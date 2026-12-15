@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -57,7 +58,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	_ = eng.DB.Query(`SELECT m.tweet_id, m.media_index, m.local_path, COALESCE(m.mime_type,'image/jpeg'), COALESCE(m.alt_text,'')
 		FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file'`+wlCond+`
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'keep') != 'ad'`+wlCond+`
 		ORDER BY m.tweet_id DESC, m.media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 		jobs = append(jobs, mediaJob{
 			tweetID:    st.ColumnText(0),
@@ -74,82 +75,94 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	touchedTweets := make(map[string]bool)
 
 	type mediaResult struct {
-		job        mediaJob
-		visSummary string
-		ocrText    string
-		errMsg     string
+		job         mediaJob
+		visSummary  string
+		ocrText     string
+		errMsg      string
+		rateLimited bool
 	}
 	results := make([]mediaResult, len(jobs))
-	sem := make(chan struct{}, 3)
-	var wg sync.WaitGroup
 	var rateLimited atomic.Bool
 	var rateLimitReason atomic.Value
-	for idx, job := range jobs {
+	const maxWorkers = 3
+	workerCount := maxWorkers
+	if len(jobs) < workerCount {
+		workerCount = len(jobs)
+	}
+	jobCh := make(chan int, len(jobs))
+	for idx := range jobs {
+		jobCh <- idx
+	}
+	close(jobCh)
+	var wg sync.WaitGroup
+	for w := 0; w < workerCount; w++ {
 		wg.Add(1)
-		go func(i int, j mediaJob) {
+		go func() {
 			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			if rateLimited.Load() {
-				return
-			}
-
-			absPath := j.localPath
-			if !filepath.IsAbs(absPath) {
-				absPath = filepath.Join(eng.DataDir, absPath)
-			}
-			rawBytes, err := os.ReadFile(absPath)
-			if err != nil || len(rawBytes) == 0 {
-				results[i] = mediaResult{job: j, errMsg: "missing local file"}
-				return
-			}
-
-			var visSummary, ocrText string
-			var verr error
-			// Multimodal Vision LLM ONLY (2-tier failover: Gemini primary -> Gemini FallbackAPIKey -> AGY adapter; zero OCR fallback).
-			if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
-				visSummary, ocrText, verr = callGeminiVision(cfg, rawBytes, j.mimeType)
-				if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
-					fbCfg := *cfg
-					fbCfg.APIKey = cfg.FallbackAPIKey
-					visSummary, ocrText, verr = callGeminiVision(&fbCfg, rawBytes, j.mimeType)
+			for i := range jobCh {
+				if rateLimited.Load() {
+					return
 				}
-				if verr != nil && cfg.AgyBin != "" {
+				j := jobs[i]
+				absPath := j.localPath
+				if !filepath.IsAbs(absPath) {
+					absPath = filepath.Join(eng.DataDir, absPath)
+				}
+				info, err := os.Stat(absPath)
+				if err != nil || info.IsDir() || info.Size() == 0 {
+					results[i] = mediaResult{job: j, errMsg: "missing local file"}
+					continue
+				}
+
+				var visSummary, ocrText string
+				var verr error
+				// Multimodal Vision LLM ONLY (2-tier failover: Gemini primary -> Gemini FallbackAPIKey -> AGY adapter; zero OCR fallback).
+				// Load image bytes lazily only when calling Gemini HTTP so Peak WS stays < 50 MiB.
+				if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
+					visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
+					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
+						fbCfg := *cfg
+						fbCfg.APIKey = cfg.FallbackAPIKey
+						visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
+					}
+					if verr != nil && cfg.AgyBin != "" {
+						visSummary, ocrText, verr = callAgyVision(cfg, absPath)
+					}
+				} else if cfg != nil && cfg.AgyBin != "" {
 					visSummary, ocrText, verr = callAgyVision(cfg, absPath)
+					if verr != nil && cfg.APIKey != "" {
+						visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
+					}
+				} else {
+					verr = fmt.Errorf("no vision provider configured")
 				}
-			} else if cfg != nil && cfg.AgyBin != "" {
-				visSummary, ocrText, verr = callAgyVision(cfg, absPath)
-				if verr != nil && cfg.APIKey != "" {
-					visSummary, ocrText, verr = callGeminiVision(cfg, rawBytes, j.mimeType)
-				}
-			} else {
-				verr = fmt.Errorf("no vision provider configured")
-			}
 
-			if verr != nil || (strings.TrimSpace(visSummary) == "" && strings.TrimSpace(ocrText) == "") {
-				errMsg := "vision LLM returned empty analysis"
-				if verr != nil {
-					errMsg = verr.Error()
+				if verr != nil || (strings.TrimSpace(visSummary) == "" && strings.TrimSpace(ocrText) == "") {
+					errMsg := "vision LLM returned empty analysis"
+					if verr != nil {
+						errMsg = verr.Error()
+					}
+					isRL := isRateLimitErr(errMsg)
+					if isRL {
+						rateLimited.Store(true)
+						rateLimitReason.Store(errMsg)
+					}
+					if len(errMsg) > 240 {
+						errMsg = errMsg[:240]
+					}
+					results[i] = mediaResult{job: j, errMsg: errMsg, rateLimited: isRL}
+					continue
 				}
-				if isRateLimitErr(errMsg) {
-					rateLimited.Store(true)
-					rateLimitReason.Store(errMsg)
-				}
-				if len(errMsg) > 240 {
-					errMsg = errMsg[:240]
-				}
-				results[i] = mediaResult{job: j, errMsg: errMsg}
-				return
+				results[i] = mediaResult{job: j, visSummary: strings.TrimSpace(visSummary), ocrText: strings.TrimSpace(ocrText)}
 			}
-			results[i] = mediaResult{job: j, visSummary: strings.TrimSpace(visSummary), ocrText: strings.TrimSpace(ocrText)}
-		}(idx, job)
+		}()
 	}
 	wg.Wait()
 
 	// Commit results sequentially on the main goroutine to keep SQLite WAL contention at zero.
 	skippedRateLimit := 0
 	for _, r := range results {
-		if r.job.tweetID == "" {
+		if r.job.tweetID == "" || r.rateLimited {
 			skippedRateLimit++
 			continue
 		}
@@ -176,7 +189,8 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	}
 
 	var remaining int64
-	_ = eng.DB.Query("SELECT COUNT(*) FROM tweet_media WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')=''", func(st *sqlite.Stmt) error {
+	_ = eng.DB.Query(`SELECT COUNT(*) FROM tweet_media m JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'keep') != 'ad'`+wlCond, func(st *sqlite.Stmt) error {
 		remaining = st.ColumnInt64(0)
 		return nil
 	})
@@ -197,6 +211,14 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		}
 	}
 	return out, nil
+}
+
+func callGeminiVisionFile(cfg *Config, absPath string, mimeType string) (string, string, error) {
+	rawBytes, err := os.ReadFile(absPath)
+	if err != nil || len(rawBytes) == 0 {
+		return "", "", fmt.Errorf("missing local file")
+	}
+	return callGeminiVision(cfg, rawBytes, mimeType)
 }
 
 func callGeminiVision(cfg *Config, imgBytes []byte, mimeType string) (string, string, error) {
@@ -235,6 +257,16 @@ func callGeminiVision(cfg *Config, imgBytes []byte, mimeType string) (string, st
 		return "", "", err
 	}
 	if code < 200 || code >= 300 {
+		snip := strings.TrimSpace(strings.ReplaceAll(string(respBody), "\n", " "))
+		if cfg.APIKey != "" {
+			snip = strings.ReplaceAll(snip, cfg.APIKey, "***")
+		}
+		if len(snip) > 200 {
+			snip = snip[:200]
+		}
+		if snip != "" {
+			return "", "", fmt.Errorf("gemini vision HTTP %d: %s", code, snip)
+		}
 		return "", "", fmt.Errorf("gemini vision HTTP %d", code)
 	}
 	var payload any
@@ -263,12 +295,20 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 	}
 	defer os.RemoveAll(tmpDir)
 	tmpImg := filepath.Join(tmpDir, "image"+filepath.Ext(absImagePath))
-	if raw, rerr := os.ReadFile(absImagePath); rerr == nil {
-		if werr := os.WriteFile(tmpImg, raw, 0o644); werr != nil {
-			return "", "", werr
-		}
-	} else {
+	srcFile, rerr := os.Open(absImagePath)
+	if rerr != nil {
 		return "", "", rerr
+	}
+	dstFile, werr := os.OpenFile(tmpImg, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if werr != nil {
+		_ = srcFile.Close()
+		return "", "", werr
+	}
+	_, cerr := io.Copy(dstFile, srcFile)
+	_ = srcFile.Close()
+	_ = dstFile.Close()
+	if cerr != nil {
+		return "", "", cerr
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -322,15 +362,6 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 		errDetail = errDetail[len(errDetail)-200:]
 	}
 	return "", "", fmt.Errorf("agy vision returned no usable JSON (detail: %s)", errDetail)
-}
-
-func isRateLimitErr(msg string) bool {
-	low := strings.ToLower(msg)
-	return strings.Contains(low, "429") ||
-		strings.Contains(low, "freeusagelimit") ||
-		strings.Contains(low, "rate limit") ||
-		strings.Contains(low, "retryafterms") ||
-		strings.Contains(low, "quota exceeded")
 }
 
 func parseVisionJSON(txt string) (string, string, error) {

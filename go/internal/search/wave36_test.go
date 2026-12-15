@@ -21,7 +21,7 @@ func TestCompareExpertsPlaybookAndTrending(t *testing.T) {
 		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_handle TEXT, author_name TEXT, clean_text TEXT, raw_text TEXT, ai_summary TEXT, ai_class TEXT, likes INTEGER, posted_ts INTEGER)`,
 		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, author_handle TEXT, author_name TEXT, title TEXT, text TEXT, raw_text TEXT, ai_summary TEXT, published_ts INTEGER)`,
 		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY)`,
-		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, name TEXT, handle TEXT)`,
+		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, name TEXT, handle TEXT, enabled INTEGER DEFAULT 1)`,
 		`CREATE TABLE videos (video_id TEXT PRIMARY KEY, channel_id TEXT, title TEXT, published_ts INTEGER, duration_ms INTEGER)`,
 		`CREATE TABLE transcripts (video_id TEXT, text TEXT, box_valid INTEGER)`,
 	} {
@@ -37,7 +37,7 @@ func TestCompareExpertsPlaybookAndTrending(t *testing.T) {
 	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('t3','stranger_bot','Stranger','Clay waterfall spam','raw','Clay waterfall spam','keep',500,?)`, now-1000)
 	_, _ = db.ExecArgs(`INSERT INTO tweet_media(tweet_id, media_index, remote_url, vision_summary) VALUES ('t1', 0, 'https://pbs.twimg.com/media/x.jpg', 'Chart showing Clay waterfall enrichment lift from 0.8% to 3.4% reply rate')`)
 	_, _ = db.ExecArgs(`INSERT INTO articles VALUES ('a1','NickSaraev','Nick Saraev','Ultimate Clay Waterfall Guide','Full Clay waterfall enrichment guide','raw','Step-by-step Clay waterfall enrichment SOP',?)`, now-10000)
-	_, _ = db.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch1','Nick Saraev','@nicksaraev')`)
+	_, _ = db.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch1','Nick Saraev','@nicksaraev',1)`)
 	_, _ = db.ExecArgs(`INSERT INTO videos VALUES ('v1','ch1','How to build a Clay waterfall in 10 minutes',?,600000)`, now-12000)
 	_, _ = db.ExecArgs(`INSERT INTO transcripts VALUES ('v1','Clay waterfall enrichment tutorial',1)`)
 

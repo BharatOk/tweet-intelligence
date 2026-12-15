@@ -30,6 +30,7 @@ import (
 const (
 	rssURL                      = "https://www.youtube.com/feeds/videos.xml?channel_id=%s"
 	maxTranscriptFetchesDefault = 25
+	transcriptFetchWorkers      = 3
 )
 
 type rssEntry struct {
@@ -381,7 +382,14 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		}
 		wg.Wait()
 	}
-	pendingFetches := 0
+	type transcriptJob struct {
+		channelID string
+		handle    string
+		videoID   string
+		langs     []string
+	}
+	var jobs []transcriptJob
+	queuedVideos := map[string]bool{}
 	for ci, ch := range channels {
 		langs := []string{"en"}
 		var parsed []string
@@ -440,33 +448,62 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		// Transcripts for this channel's pending videos first (bounded per
 		// run), then bounded retries of transient 'failed' videos. Terminal
 		// statuses (no_captions etc.) are never re-fetched (D-086).
-		var pending []string
-		_ = eng.DB.Query("SELECT video_id FROM videos WHERE channel_id=? AND transcript_status='pending' ORDER BY published_ts DESC LIMIT ?", func(st *sqlite.Stmt) error {
-			pending = append(pending, st.ColumnText(0))
-			return nil
-		}, ch.id, maxTranscripts-pendingFetches)
-		if len(pending) < maxTranscripts-pendingFetches {
-			seen := map[string]bool{}
-			for _, v := range pending {
-				seen[v] = true
-			}
-			_ = eng.DB.Query("SELECT video_id, COALESCE(retry_attempts,0) FROM videos WHERE channel_id=? AND transcript_status='failed' ORDER BY last_attempt_at ASC LIMIT ?", func(st *sqlite.Stmt) error {
-				if vid2, att := st.ColumnText(0), st.ColumnInt64(1); !seen[vid2] && retryEligible("failed", att) {
-					pending = append(pending, vid2)
-					seen[vid2] = true
+		rem := maxTranscripts - len(jobs)
+		if rem > 0 {
+			var pending []string
+			_ = eng.DB.Query("SELECT video_id FROM videos WHERE channel_id=? AND transcript_status='pending' ORDER BY published_ts DESC LIMIT ?", func(st *sqlite.Stmt) error {
+				vid := st.ColumnText(0)
+				if !queuedVideos[vid] {
+					pending = append(pending, vid)
+					queuedVideos[vid] = true
 				}
 				return nil
-			}, ch.id, maxTranscripts-pendingFetches)
-		}
-		for _, vid := range pending {
-			if pendingFetches >= maxTranscripts {
-				break
+			}, ch.id, rem)
+			if len(pending) < rem {
+				_ = eng.DB.Query("SELECT video_id, COALESCE(retry_attempts,0) FROM videos WHERE channel_id=? AND transcript_status='failed' ORDER BY last_attempt_at ASC LIMIT ?", func(st *sqlite.Stmt) error {
+					if vid2, att := st.ColumnText(0), st.ColumnInt64(1); !queuedVideos[vid2] && retryEligible("failed", att) && len(pending) < rem {
+						pending = append(pending, vid2)
+						queuedVideos[vid2] = true
+					}
+					return nil
+				}, ch.id, rem)
 			}
-			pendingFetches++
-			completeOne(eng, ch.id, ch.handle, vid, langs, stats)
+			langsCopy := append([]string(nil), langs...)
+			for _, vid := range pending {
+				if len(jobs) >= maxTranscripts {
+					break
+				}
+				jobs = append(jobs, transcriptJob{channelID: ch.id, handle: ch.handle, videoID: vid, langs: langsCopy})
+			}
 		}
-		if pendingFetches >= maxTranscripts {
-			// Continue RSS for remaining channels is cheap; transcript budget spent.
+	}
+
+	// Fetch transcripts concurrently (bounded 3-worker semaphore; pure curlx + CPU)
+	// and commit SQLite writes strictly serialized on the main goroutine so Peak WS
+	// stays < 30 MiB with zero DB lock contention.
+	if len(jobs) > 0 {
+		workers := transcriptFetchWorkers
+		if len(jobs) < workers {
+			workers = len(jobs)
+		}
+		resCh := make(chan transcriptFetchResult, workers)
+		go func() {
+			sem := make(chan struct{}, workers)
+			var wg sync.WaitGroup
+			for _, job := range jobs {
+				wg.Add(1)
+				sem <- struct{}{}
+				go func(j transcriptJob) {
+					defer wg.Done()
+					defer func() { <-sem }()
+					resCh <- fetchOneTranscript(j.channelID, j.handle, j.videoID, j.langs)
+				}(job)
+			}
+			wg.Wait()
+			close(resCh)
+		}()
+		for res := range resCh {
+			commitOneTranscript(eng, res, stats)
 		}
 	}
 
@@ -617,26 +654,35 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 	return tracks, true, "", "", pub
 }
 
-func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {
-	now := nowISO()
-	markVideo := func(status, errmsg string) {
-		_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1 WHERE video_id=?",
-			status, errmsg, now, vid)
-		stats["transcripts_failed"] = stats["transcripts_failed"].(int) + 1
-	}
+type transcriptFetchResult struct {
+	channelID   string
+	handle      string
+	videoID     string
+	publishDate string
+	failStatus  string
+	failMsg     string
+	language    string
+	isGen       bool
+	text        string
+	spans       []span
+	spansJSON   string
+	cuesZ       []byte
+	sha         string
+	maxEndMs    int64
+}
+
+// fetchOneTranscript performs pure network (curlx) + CPU parsing/compression
+// with zero DB or shared-state access so it can run safely in parallel workers.
+func fetchOneTranscript(channelID, handle, vid string, langs []string) transcriptFetchResult {
+	res := transcriptFetchResult{channelID: channelID, handle: handle, videoID: vid}
 	// InnerTube flow (watch-scraped timedtext URLs carry exp=xpe and return
 	// empty bodies; innertube-issued URLs work and mirror the Python library).
 	tracks, present, termStatus, termDetail, publishDate := fetchCaptionTracks(vid)
+	res.publishDate = publishDate
 	if termStatus != "" {
-		markVideo(termStatus, truncate(termDetail, 500))
-		return
-	}
-	// Backfill legacy NULL published_at from the innertube microformat date.
-	if publishDate != "" {
-		pubStored, pts := parsePublished(publishDate)
-		if ts, ok := pts.(int64); ok {
-			_, _ = eng.DB.ExecArgs("UPDATE videos SET published_at=COALESCE(published_at, ?), published_ts=COALESCE(published_ts, ?) WHERE video_id=?", pubStored, ts, vid)
-		}
+		res.failStatus = termStatus
+		res.failMsg = truncate(termDetail, 500)
+		return res
 	}
 	track, code := SelectTrack(tracks, present, langs)
 	if code != "" {
@@ -644,18 +690,21 @@ func completeOne(eng *search.Engine, channelID, handle, vid string, langs []stri
 		if code == "captions_disabled" {
 			msg = "captions disabled for this video"
 		}
-		markVideo(code, msg)
-		return
+		res.failStatus = code
+		res.failMsg = msg
+		return res
 	}
 	trackURL := strings.ReplaceAll(track.BaseURL, "&fmt=srv3", "")
 	if strings.Contains(trackURL, "exp=xpe") {
-		markVideo("blocked", "caption URL requires PO token (exp=xpe)")
-		return
+		res.failStatus = "blocked"
+		res.failMsg = "caption URL requires PO token (exp=xpe)"
+		return res
 	}
 	_, ttBody, err := curlx.Get(trackURL, 60)
 	if err != nil {
-		markVideo("failed", truncate(err.Error(), 500))
-		return
+		res.failStatus = "failed"
+		res.failMsg = truncate(err.Error(), 500)
+		return res
 	}
 	cues := ParseSrvTranscript(ttBody)
 	if len(cues) == 0 {
@@ -663,44 +712,73 @@ func completeOne(eng *search.Engine, channelID, handle, vid string, langs []stri
 	}
 	text := ReconstructText(cues)
 	if len(cues) == 0 || strings.TrimSpace(text) == "" {
-		markVideo("no_captions", "caption track returned no cues")
-		return
+		res.failStatus = "no_captions"
+		res.failMsg = "caption track returned no cues"
+		return res
 	}
-	isGen := strings.EqualFold(track.Kind, "asr")
 	spans := GroupSpans(cues)
 	spansJSON, _ := json.Marshal(spans)
-	cuesZ := zlibJSON(cues)
-	sha := embed.SHA256Hex([]byte(text))
-	fetchedTs := time.Now().Unix()
-	_, _ = eng.DB.ExecArgs(
-		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
-		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', 'all-MiniLM-L6-v2')`,
-		vid, track.Language, boolInt(isGen), sha, "", text, cuesZ, string(spansJSON), now, fetchedTs)
 	maxEndMs := int64(0)
 	for _, sp := range spans {
 		if sp.EndMs > maxEndMs {
 			maxEndMs = sp.EndMs
 		}
 	}
-	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", maxEndMs, now, now, vid)
+	res.language = track.Language
+	res.isGen = strings.EqualFold(track.Kind, "asr")
+	res.text = text
+	res.spans = spans
+	res.spansJSON = string(spansJSON)
+	res.cuesZ = zlibJSON(cues)
+	res.sha = embed.SHA256Hex([]byte(text))
+	res.maxEndMs = maxEndMs
+	return res
+}
+
+// commitOneTranscript persists a fetched transcript into SQLite, FTS, and
+// extra_vecs on the main goroutine (serialized DB + stats access).
+func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats map[string]any) {
+	now := nowISO()
+	if res.publishDate != "" {
+		pubStored, pts := parsePublished(res.publishDate)
+		if ts, ok := pts.(int64); ok {
+			_, _ = eng.DB.ExecArgs("UPDATE videos SET published_at=COALESCE(published_at, ?), published_ts=COALESCE(published_ts, ?) WHERE video_id=?", pubStored, ts, res.videoID)
+		}
+	}
+	if res.failStatus != "" {
+		_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1 WHERE video_id=?",
+			res.failStatus, res.failMsg, now, res.videoID)
+		stats["transcripts_failed"] = stats["transcripts_failed"].(int) + 1
+		return
+	}
+	fetchedTs := time.Now().Unix()
+	_, _ = eng.DB.ExecArgs(
+		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
+		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', 'all-MiniLM-L6-v2')`,
+		res.videoID, res.language, boolInt(res.isGen), res.sha, "", res.text, res.cuesZ, res.spansJSON, now, fetchedTs)
+	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, now, now, res.videoID)
 	// FTS (one row per transcript, mirroring exporter shape)
 	var ftsExists int64
-	_ = eng.DB.Query("SELECT 1 FROM fts WHERE kind='youtube' AND ext_id=? LIMIT 1", func(st *sqlite.Stmt) error { ftsExists = 1; return nil }, vid)
+	_ = eng.DB.Query("SELECT 1 FROM fts WHERE kind='youtube' AND ext_id=? LIMIT 1", func(st *sqlite.Stmt) error { ftsExists = 1; return nil }, res.videoID)
 	if ftsExists == 0 {
 		var title string
-		_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, vid)
-		_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", vid, title, handle, text)
+		_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, res.videoID)
+		_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", res.videoID, title, res.handle, res.text)
 	}
 	// Embed spans into extra_vecs (per-chunk sources; searched brute-force like cloud tweets).
 	if vecsOK(eng) {
-		for _, sp := range spans {
+		for _, sp := range res.spans {
 			if vec, ok := eng.EmbedText(sp.Text); ok {
 				_, _ = eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
-					fmt.Sprintf("youtube:%s:%s:%v#%d", vid, track.Language, isGen, sp.ChunkIndex), "youtube", channelID, int64(sp.StartMs/1000), embed.EncodeVec(vec))
+					fmt.Sprintf("youtube:%s:%s:%v#%d", res.videoID, res.language, res.isGen, sp.ChunkIndex), "youtube", res.channelID, int64(sp.StartMs/1000), embed.EncodeVec(vec))
 			}
 		}
 	}
 	stats["transcripts_completed"] = stats["transcripts_completed"].(int) + 1
+}
+
+func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {
+	commitOneTranscript(eng, fetchOneTranscript(channelID, handle, vid, langs), stats)
 }
 
 func boolInt(b bool) int {

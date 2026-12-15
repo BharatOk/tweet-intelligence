@@ -161,6 +161,16 @@ export interface PulseData {
   videos: Array<{ id: string; title: string; channel: string; duration_ms: number; duration: string; boxes: number; ref: string }>;
 }
 
+export interface DailyStatsPoint {
+  date: string;
+  x: number;
+  youtube: number;
+}
+
+export interface DailyStatsData {
+  days: DailyStatsPoint[];
+}
+
 export interface ChannelItem {
   channel_id: string;
   channel_url?: string;
@@ -534,6 +544,10 @@ export class ApiClient {
 
   async getPulse(days: number = 7, limit: number = 10): Promise<ApiResponse<PulseData>> {
     return this.request<PulseData>(`/v1/pulse?days=${days}&limit=${limit}`);
+  }
+
+  async getDailyStats(days: number = 30): Promise<ApiResponse<DailyStatsData>> {
+    return this.request<DailyStatsData>(`/v1/stats/daily?days=${encodeURIComponent(String(days))}`);
   }
 
   async getWatchlist(): Promise<ApiResponse<{ handles: string[]; total: number }>> {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { ApiClient, ErrorLog } from '../../api';
 import { formatFriendlyDate } from '../state';
@@ -24,7 +24,9 @@ function errorTimestamp(err: ErrorLog): string {
 export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   const [allErrors, setAllErrors] = useState<ErrorLog[]>([]);
   const [apiHistorical, setApiHistorical] = useState<number | null>(null);
+  const [filteredHistorical, setFilteredHistorical] = useState<{ count: number; hasMore: boolean } | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const loadSeqRef = useRef(0);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [facet, setFacet] = useState<FacetFilter>('all');
@@ -35,14 +37,25 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   const [retryingKey, setRetryingKey] = useState<string | null>(null);
   const [retryFeedback, setRetryFeedback] = useState<Record<string, { ok: boolean; message: string }>>({});
 
+  const isFiltered = facet !== 'all' || sourceFilter !== 'all';
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setLoadError(null);
     try {
       // Load broadly so facet/source options stay stable; filter client-side for display.
-      const res = await api.getErrorLog(undefined, 200, 30, { unresolvedOnly: false, includeStale: showHistorical });
+      // Wave 46: when a facet/source filter is active and showHistorical is false, include
+      // stale/historical rows in the fetch so historicalCount for the active filter is accurate
+      // rather than collapsing to a misleading 0.
+      const res = await api.getErrorLog(undefined, 200, 30, {
+        unresolvedOnly: false,
+        includeStale: showHistorical || isFiltered,
+      });
+      if (seq !== loadSeqRef.current) return;
       if (!res.ok || !res.data) {
         setAllErrors([]);
+        setFilteredHistorical(null);
         setHasMore(false);
         setLoadError(res.error?.message || 'Could not read errors.');
         return;
@@ -50,14 +63,40 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
       setAllErrors(res.data.items || []);
       setApiHistorical(typeof res.data.total_historical === 'number' ? res.data.total_historical : null);
       setHasMore(!!res.data.has_more);
+
+      // If the broad 200-row page was capped while a facet/source filter is active, run a
+      // targeted scan for that filter so its historical badge count stays accurate.
+      if (isFiltered && res.data.has_more) {
+        const targeted = await api.getErrorLog(
+          sourceFilter === 'all' ? undefined : sourceFilter,
+          200,
+          30,
+          {
+            facet: facet === 'all' ? undefined : facet,
+            unresolvedOnly: false,
+            includeStale: true,
+          },
+        );
+        if (seq !== loadSeqRef.current) return;
+        if (targeted.ok && targeted.data) {
+          const histCount = (targeted.data.items || []).filter((e) => e.resolved || e.stale).length;
+          setFilteredHistorical({ count: histCount, hasMore: !!targeted.data.has_more });
+        } else {
+          setFilteredHistorical(null);
+        }
+      } else {
+        setFilteredHistorical(null);
+      }
     } catch (err: any) {
+      if (seq !== loadSeqRef.current) return;
       setAllErrors([]);
+      setFilteredHistorical(null);
       setHasMore(false);
       setLoadError(err?.message || 'Could not read errors.');
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [api, showHistorical]);
+  }, [api, showHistorical, isFiltered, facet, sourceFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -117,11 +156,14 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
     () => facetSourceFiltered.filter((e) => e.resolved || e.stale).length,
     [facetSourceFiltered],
   );
-  // True DB historical count when no facet/source filter cuts the set
-  // (the loaded page is capped; the API total is not).
-  const historicalLabelCount = facet === 'all' && sourceFilter === 'all' && apiHistorical != null
+  // True DB historical count when no facet/source filter cuts the set;
+  // when filtered, prefer the targeted scan count if the broad page was capped.
+  const historicalLabelCount = !isFiltered && apiHistorical != null
     ? apiHistorical
-    : historicalCount;
+    : (filteredHistorical ? filteredHistorical.count : historicalCount);
+  const historicalBadge = isFiltered && filteredHistorical?.hasMore
+    ? `${historicalLabelCount}+`
+    : String(historicalLabelCount);
 
   const errors = useMemo(() => {
     if (showHistorical) return facetSourceFiltered;
@@ -173,12 +215,12 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
             aria-pressed={showHistorical}
             onClick={() => setShowHistorical((v) => !v)}
           >
-            {showHistorical ? 'Hide historical / stale' : `Show historical / stale (${historicalLabelCount})`}
+            {showHistorical ? 'Hide historical / stale' : `Show historical / stale (${historicalBadge})`}
           </button>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {showHistorical
               ? `${errors.length} shown (incl. historical)${hasMore ? ' · more available' : ''}`
-              : `${errors.length} actionable shown · ${historicalLabelCount} historical hidden`}
+              : `${errors.length} actionable shown · ${historicalBadge} historical hidden`}
           </span>
         </div>
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>

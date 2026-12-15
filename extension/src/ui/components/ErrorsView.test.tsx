@@ -45,3 +45,41 @@ it('wave32: defaults to actionable only and toggles historical/stale with count'
   expect(container.textContent).toContain('RESOLVED_ONE');
   expect([...container.querySelectorAll('button')].some((b) => b.textContent?.includes('Hide historical / stale'))).toBe(true);
 });
+
+it('wave46: keeps historical badge accurate when showHistorical is false and a facet filter is active', async () => {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+
+  const allItems = [
+    { ...err('X_LIVE', false, false), source: 'x', facet: 'x' },
+    { ...err('X_STALE', false, true), source: 'x', facet: 'x' },
+    { ...err('YT_LIVE', false, false), source: 'youtube', facet: 'youtube' },
+    { ...err('YT_STALE_1', false, true), source: 'youtube', facet: 'youtube' },
+    { ...err('YT_STALE_2', true, false), source: 'youtube', facet: 'youtube' },
+  ];
+  const getErrorLog = vi.fn(async (_source?: string, _cap?: number, _maxPages?: number, opts?: any) => {
+    const items = opts?.includeStale
+      ? allItems
+      : allItems.filter((item) => !item.resolved && !item.stale);
+    return { ok: true, data: { items, has_more: false, total_historical: 3 } };
+  });
+
+  await act(async () => root.render(<ErrorsView api={{ getErrorLog } as any} />));
+  const toggleBefore = [...container.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes('Show historical / stale'))!;
+  expect(toggleBefore.textContent).toContain('(3)');
+
+  const facetSelect = container.querySelector<HTMLSelectElement>('select[aria-label="Filter errors by facet"]')!;
+  await act(async () => {
+    facetSelect.value = 'youtube';
+    facetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  const toggleAfter = [...container.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes('Show historical / stale'))!;
+  expect(toggleAfter.textContent).toContain('(2)');
+  expect(container.textContent).toContain('YT_LIVE');
+  expect(container.textContent).not.toContain('YT_STALE_1');
+});

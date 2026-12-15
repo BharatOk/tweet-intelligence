@@ -1046,6 +1046,27 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
   });
 }
 
+if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup) {
+  chrome.runtime.onStartup.addListener(async () => {
+    try {
+      const existing = typeof chrome.alarms?.getAll === 'function'
+        ? await chrome.alarms.getAll()
+        : [];
+      const names = new Set((existing || []).map((a: any) => a?.name));
+      if (!names.has(ALARM_OUTBOX_REPLAY) || !names.has(ALARM_SCHEDULE_CHECK) || !names.has(ALARM_STATUS_POLL)) {
+        await setupAlarms();
+      }
+    } catch (err: any) {
+      await cacheEmergencyError({
+        message: `Failed to verify alarms on startup: ${err?.message}`,
+        stack: err?.stack,
+        source: 'worker',
+        timestamp: new Date().toISOString(),
+      });
+    }
+  });
+}
+
 export async function runScheduledXCheck(): Promise<void> {
   const preflight = await runPreflightCheck(
     defaultApiClient,
@@ -1125,9 +1146,13 @@ export async function shouldPollStatusOnAlarm(nowMs: number = Date.now()): Promi
   return true;
 }
 
-// Alarm dispatch
+// Alarm dispatch (single-flight per alarm lane to prevent MV3 overlapping wake races)
+const inFlightAlarms = new Set<string>();
 if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener(async (alarm: any) => {
+    const lane = alarm?.name === ALARM_PREFLIGHT_RETRY ? ALARM_SCHEDULE_CHECK : String(alarm?.name || '');
+    if (!lane || inFlightAlarms.has(lane)) return;
+    inFlightAlarms.add(lane);
     try {
       if (alarm.name === ALARM_OUTBOX_REPLAY) {
         const outboxCount = await defaultOutbox.count();
@@ -1165,6 +1190,8 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
         source: 'worker',
         timestamp: new Date().toISOString(),
       });
+    } finally {
+      inFlightAlarms.delete(lane);
     }
   });
 }

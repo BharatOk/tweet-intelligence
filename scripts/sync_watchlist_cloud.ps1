@@ -20,14 +20,21 @@
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
     [string]$Branch = "master",
-    [string]$ConfigRelPath = "config/x_watchlist.json",
-    # Defaults to ConfigRelPath; override only to test diff logic against a
-    # different local file without touching the real config.
-    [string]$RemoteConfigRelPath = "",
+    # Authoritative local watchlist written by ti-core (falls back to config/x_watchlist.json if absent).
+    [string]$ConfigRelPath = "",
+    # Target path on origin/$Branch read by Tier-1 cloud polling.
+    [string]$RemoteConfigRelPath = "config/x_watchlist.json",
     [switch]$DryRun,
-    [switch]$NoFetch
+    [switch]$NoFetch,
+    [switch]$Force
 )
-if (-not $RemoteConfigRelPath) { $RemoteConfigRelPath = $ConfigRelPath }
+if (-not $ConfigRelPath) {
+    if (Test-Path -LiteralPath (Join-Path $RepoRoot "data/x_watchlist.json")) {
+        $ConfigRelPath = "data/x_watchlist.json"
+    } else {
+        $ConfigRelPath = $RemoteConfigRelPath
+    }
+}
 
 $ErrorActionPreference = "Stop"
 
@@ -66,8 +73,15 @@ Write-Host "Local handles: $($localSet.Count) | origin/${Branch} handles: $($rem
 Write-Host "Added vs origin (${Branch}): $($added.Count) -> $($added -join ', ')"
 Write-Host "Removed vs origin (${Branch}): $($removed.Count) -> $($removed -join ', ')"
 
+if ($localSet.Count -eq 0) {
+    throw "Refusing to publish empty watchlist from $ConfigRelPath."
+}
+if (-not $Force -and $remoteSet.Count -ge 10 -and ($removed.Count -gt 4 -or ($removed.Count / $remoteSet.Count) -gt 0.20)) {
+    throw "Shrinkage guard: $ConfigRelPath would remove $($removed.Count) of $($remoteSet.Count) handles from origin/${Branch}. Pass -Force to override."
+}
+
 if ($added.Count -eq 0 -and $removed.Count -eq 0) {
-    Write-Host "[PASS] config/x_watchlist.json already matches origin/${Branch}; nothing to push."
+    Write-Host "[PASS] $ConfigRelPath already matches origin/${Branch}:${RemoteConfigRelPath}; nothing to push."
     exit 0
 }
 
@@ -88,9 +102,9 @@ $token = $null
 foreach ($line in $credLines) { if ($line -like "password=*") { $token = $line.Substring(9) } }
 if (-not $token) { throw "git credential fill returned no password for github.com; aborting." }
 
-$apiBase = "https://api.github.com/repos/$slug/contents/$ConfigRelPath"
-$getOut = & curl.exe -fsSL -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" "${apiBase}?ref=$Branch" 2>$null
-if ($LASTEXITCODE -ne 0) { throw "Contents API GET failed for $slug/$ConfigRelPath@$Branch" }
+$apiBase = "https://api.github.com/repos/$slug/contents/$RemoteConfigRelPath"
+$getOut = & curl.exe -fsSL --ssl-no-revoke --max-time 30 -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" "${apiBase}?ref=$Branch" 2>$null
+if ($LASTEXITCODE -ne 0) { throw "Contents API GET failed for $slug/$RemoteConfigRelPath@$Branch" }
 $sha = ($getOut | ConvertFrom-Json).sha
 if (-not $sha) { throw "Contents API GET returned no sha; aborting." }
 
@@ -104,9 +118,9 @@ $bodyObj = @{
 $bodyJson = $bodyObj | ConvertTo-Json -Compress
 $tmpBody = Join-Path $env:TEMP ("ti-watchlist-" + [guid]::NewGuid().ToString("N") + ".json")
 try {
-    Set-Content -LiteralPath $tmpBody -Value $bodyJson -Encoding UTF8 -NoNewline
-    $putOut = & curl.exe -fsSL -X PUT -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" --data "@$tmpBody" $apiBase 2>$null
-    if ($LASTEXITCODE -ne 0) { throw "Contents API PUT failed for $slug/$ConfigRelPath@$Branch" }
+    [IO.File]::WriteAllText($tmpBody, $bodyJson, (New-Object Text.UTF8Encoding($false)))
+    $putOut = & curl.exe -fsSL --ssl-no-revoke --max-time 30 -X PUT -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" --data "@$tmpBody" $apiBase 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Contents API PUT failed for $slug/$RemoteConfigRelPath@$Branch" }
     $commit = ($putOut | ConvertFrom-Json).commit
     Write-Host "[PASS] Published config/x_watchlist.json to origin/$Branch (commit $($commit.sha))."
 } finally {

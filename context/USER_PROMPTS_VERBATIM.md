@@ -296,3 +296,6 @@ Okay. I don't understand why Ember is doing the code implementation and code edi
 > @mandatory-agents-protocol
 >
 > All right, I've told you this before and I should need to tell you it again. Please add into your context documents that you're just waiting on one agent and waiting idly by. I'm pretty sure there's lots and lots of fucking stuff to do, like 10s and 20, 50 different fucking stuff, 50 different fucking stuff to do on this project. If you're not doing it correctly, orchestrate multiple agents and do work yourself. If one agent just keeps waiting on and polling a T3 thread at a time, this is going to take forever. You need to understand my intentions. Log this into context documents so you don't forget this again and also put into this project's gemini native memory.
+
+### Prompt 23 (2026-12-15, Repeated Zero-Idle-Waiting / Parallel Multi-Agent Orchestration — D-116 Enforcement)
+> no idle waiting. I see that only one sub-agent is just waiting for one T3 thread. That is the failure mode I have repeatedly told you to avoid.

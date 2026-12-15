@@ -508,7 +508,7 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 		cands = append(cands, label)
 		var cnt int64
 		if c.platform == "youtube" {
-			_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=?",
+			_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=? AND COALESCE(y.enabled,1)=1",
 				func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
 		} else {
 			_ = e.DB.Query("SELECT count(*) FROM tweets WHERE author_id=?",
@@ -1120,7 +1120,7 @@ func (e *Engine) hydrateSources(sources []string, kindFilter, authorIDFilter str
 				"COALESCE(v.published_ts, t.fetched_ts, -4611686018427387904), COALESCE(t.content_state,'complete'), " +
 				"COALESCE(t.text,'') FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id " +
 				"LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id " +
-				"WHERE t.video_id=? AND t.language=? AND t.is_generated=? LIMIT 1"
+				"WHERE t.video_id=? AND t.language=? AND t.is_generated=? AND COALESCE(y.enabled,1)=1 LIMIT 1"
 			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 				aid := st.ColumnText(2)
 				if authorIDFilter != "" && aid != authorIDFilter {
@@ -1302,7 +1302,7 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 	}
 
 	if !p.HasMedia && (wantedKind == "" || wantedKind == "youtube") {
-		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE 1=1"
+		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,1)=1"
 		var wargs []any
 		if authorID != "" {
 			where += " AND y.author_id=?"
@@ -1340,24 +1340,51 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 			})
 			return nil
 		}, args...)
+		// Batch-fetch preferred transcript track (en/manual first) for all vidRows in one query (eliminates N+1).
+		type trackInfo struct {
+			lang  string
+			gen   bool
+			state string
+			text  string
+		}
+		tracksByVid := make(map[string]trackInfo, len(vidRows))
+		for s := 0; s < len(vidRows); s += 80 {
+			part := vidRows[s:min(s+80, len(vidRows))]
+			phs := make([]string, len(part))
+			targs := make([]any, len(part))
+			for i, vr := range part {
+				phs[i] = "?"
+				targs[i] = vr.vid
+			}
+			_ = e.DB.Query("SELECT video_id, language, is_generated, COALESCE(content_state,'complete'), COALESCE(text,'') FROM transcripts "+
+				"WHERE video_id IN ("+strings.Join(phs, ",")+") ORDER BY video_id, language='en' DESC, is_generated ASC",
+				func(ts *sqlite.Stmt) error {
+					vid := ts.ColumnText(0)
+					if _, exists := tracksByVid[vid]; !exists {
+						tracksByVid[vid] = trackInfo{
+							lang:  ts.ColumnText(1),
+							gen:   ts.ColumnInt64(2) != 0,
+							state: ts.ColumnText(3),
+							text:  ts.ColumnText(4),
+						}
+					}
+					return nil
+				}, targs...)
+		}
 		for _, vr := range vidRows {
 			url := vr.url
 			if url == "" {
 				url = "https://www.youtube.com/watch?v=" + vr.vid
 			}
-			// First transcript track (en/manual preferred) for excerpt + state.
 			var lang any
 			var gen any
 			var trackText, trackState string
-			_ = e.DB.Query("SELECT language, is_generated, COALESCE(content_state,'complete'), COALESCE(text,'') FROM transcripts "+
-				"WHERE video_id=? ORDER BY language='en' DESC, is_generated ASC LIMIT 1",
-				func(ts *sqlite.Stmt) error {
-					lang = ts.ColumnText(0)
-					gen = ts.ColumnInt64(1) != 0
-					trackState = ts.ColumnText(2)
-					trackText = ts.ColumnText(3)
-					return nil
-				}, vr.vid)
+			if ti, ok := tracksByVid[vr.vid]; ok {
+				lang = ti.lang
+				gen = ti.gen
+				trackState = ti.state
+				trackText = ti.text
+			}
 			state := trackState
 			if state == "" {
 				state = "complete"

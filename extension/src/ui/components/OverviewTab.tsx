@@ -41,7 +41,7 @@ interface OverviewTabProps {
   onOpenXAccount?: () => void;
   onViewProgress?: () => void;
   /** Injected for tests; defaults to the shared Core API client. */
-  api?: Pick<typeof defaultApiClient, 'getSettings'>;
+  api?: Pick<typeof defaultApiClient, 'getSettings'> & Partial<typeof defaultApiClient>;
 }
 
 export const latestSourceTime = (...values: (string | null | undefined)[]): string | undefined =>
@@ -181,7 +181,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     const refreshOnReturn = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', refreshOnReturn);
     window.addEventListener('focus', refreshOnReturn);
-    const timer = window.setInterval(() => { if (!reading) void refresh(); }, 5000);
+    const timer = window.setInterval(() => { if (!document.hidden && !reading) void refresh(); }, 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -214,7 +214,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     void load();
     const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 15000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [api]);
 
   const mainState = computeMainSystemState(status, isOffline);
   const statusSentence = getStatusSentence(mainState, status, isOffline);
@@ -275,22 +275,42 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const [pulse, setPulse] = useState<PulseData | null>(null);
   const [pulseOpen, setPulseOpen] = useState(true);
   useEffect(() => {
-    if (typeof defaultApiClient.getPulse !== 'function') return;
+    const client = (api as Partial<typeof defaultApiClient>) || defaultApiClient;
+    const hasClientFn = typeof client.getPulse === 'function';
+    const fn = hasClientFn ? client.getPulse : defaultApiClient.getPulse;
+    if (typeof fn !== 'function') return;
     let active = true;
-    defaultApiClient.getPulse(7, 10).then((res) => {
-      if (active && res.ok && res.data) setPulse(res.data);
+    fn.call(hasClientFn ? client : defaultApiClient, 7, 10).then((res) => {
+      if (active && res?.ok && res.data) setPulse(res.data);
     }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [api]);
   useEffect(() => {
     let active = true;
     const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const client = (api as Partial<typeof defaultApiClient>) || defaultApiClient;
     const load = async () => {
+      if (typeof client.getDailyStats === 'function') {
+        try {
+          const res = await client.getDailyStats(30);
+          if (active && res?.ok && Array.isArray(res.data?.days)) {
+            setSeriesDays(
+              res.data.days.map((d) => ({
+                day: d.date,
+                x: Number(d.x) || 0,
+                y: Number(d.youtube) || 0,
+              }))
+            );
+          }
+        } catch { /* keep last known series */ }
+        return;
+      }
       const counts = new Map<string, { x: number; y: number }>();
       try {
-        const fn = defaultApiClient.getXCheckpoints;
-        if (fn) {
-          const res = await fn.call(defaultApiClient, 500);
+        const hasClientCheckpoints = typeof client.getXCheckpoints === 'function';
+        const fn = hasClientCheckpoints ? client.getXCheckpoints : defaultApiClient.getXCheckpoints;
+        if (typeof fn === 'function') {
+          const res = await fn.call(hasClientCheckpoints ? client : defaultApiClient, 500);
           if (active && res?.ok && res.data?.checkpoints) {
             for (const id of res.data.checkpoints) {
               try {
@@ -305,16 +325,20 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         }
       } catch { /* keep last known series */ }
       try {
-        const res = await defaultApiClient.search({
-          query: '', kind: 'video', days: 30, limit: 500, offset: 0,
-        });
-        if (active && res?.ok && res.data?.items) {
-          for (const item of res.data.items) {
-            const key = dayKey(Date.parse((item as any).date || ''));
-            if (!key || key === 'NaN') continue;
-            const entry = counts.get(key) || { x: 0, y: 0 };
-            entry.y += 1;
-            counts.set(key, entry);
+        const hasClientSearch = typeof client.search === 'function';
+        const searchFn = hasClientSearch ? client.search : defaultApiClient.search;
+        if (typeof searchFn === 'function') {
+          const res = await searchFn.call(hasClientSearch ? client : defaultApiClient, {
+            query: '', kind: 'video', days: 30, limit: 500, offset: 0,
+          });
+          if (active && res?.ok && res.data?.items) {
+            for (const item of res.data.items) {
+              const key = dayKey(Date.parse((item as any).date || ''));
+              if (!key || key === 'NaN') continue;
+              const entry = counts.get(key) || { x: 0, y: 0 };
+              entry.y += 1;
+              counts.set(key, entry);
+            }
           }
         }
       } catch { /* keep last known series */ }
@@ -323,7 +347,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     void load();
     const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [api]);
 
   const [period, setPeriod] = useState<Period>('DAILY');
   const ingestion = useMemo(() => {
@@ -737,11 +761,15 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 {pulse.visuals.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No indexed visuals yet.</div>
                   : pulse.visuals.slice(0, 5).map((v) => (
                     <div key={`${v.tweet_id}-${v.ref}`} style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--text-primary)', marginBottom: '4px' }}>
-                      {v.serve_url && (
-                        <a href={`${defaultApiClient.baseUrl}${v.serve_url}`} target="_blank" rel="noreferrer">
-                          <img src={`${defaultApiClient.baseUrl}${v.serve_url}`} alt="" loading="lazy" style={{ height: '40px', maxWidth: '64px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-subtle)' }} />
-                        </a>
-                      )}
+                      {v.serve_url && (() => {
+                        const base = ((api as Partial<typeof defaultApiClient>)?.baseUrl || defaultApiClient.baseUrl || '').replace(/\/+$/, '');
+                        const mediaHref = /^https?:\/\//i.test(v.serve_url) ? v.serve_url : `${base}${v.serve_url}`;
+                        return (
+                          <a href={mediaHref} target="_blank" rel="noreferrer">
+                            <img src={mediaHref} alt="" loading="lazy" style={{ height: '40px', maxWidth: '64px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-subtle)' }} />
+                          </a>
+                        );
+                      })()}
                       <span style={{ flex: 1 }}>{v.handle} {v.ref} — {v.summary}</span>
                       <CopyRefButton item={{ ref: v.ref, kind: 'tweet', id: v.tweet_id, author_handle: v.handle }} />
                     </div>

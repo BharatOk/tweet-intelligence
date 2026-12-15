@@ -41,3 +41,62 @@ it('renders Last complete metric and polite live status sentence', async () => {
     await act(async () => root.unmount());
   }
 });
+
+it('wave46: prefers injected api prop for pulse/checkpoints/search/serve_url and skips hidden outbox polls', async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.useFakeTimers();
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const customApi: any = {
+    baseUrl: 'http://127.0.0.1:4099/',
+    getSettings: vi.fn(async () => ({ ok: true, data: {} })),
+    getDiagnostics: vi.fn(async () => ({ ok: true, data: { active_runs: [], latest_runs: [] } })),
+    getLlmStatus: vi.fn(async () => ({ ok: true, data: { enabled: true, configured: true, queue: {} } })),
+    getPulse: vi.fn(async () => ({
+      ok: true,
+      data: {
+        days: 7,
+        experts: [],
+        articles: [],
+        visuals: [{ tweet_id: '123', ref: 'T-123', handle: '@alice', summary: 'Chart', serve_url: '/v1/media/123.png' }],
+        videos: [],
+      },
+    })),
+    getXCheckpoints: vi.fn(async () => ({ ok: true, data: { checkpoints: [], total: 0 } })),
+    search: vi.fn(async () => ({ ok: true, data: { items: [], total: 0 } })),
+  };
+  const hiddenDesc = Object.getOwnPropertyDescriptor(document, 'hidden');
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  try {
+    await act(async () => {
+      root.render(
+        <OverviewTab
+          status={null}
+          isOffline={false}
+          api={customApi}
+          onRunNow={noop}
+          onPauseRun={noop}
+          onResumeRun={noop}
+          onRetryConnection={noop}
+          onRetrySourceError={noop}
+        />
+      );
+    });
+    expect(customApi.getPulse).toHaveBeenCalledWith(7, 10);
+    expect(customApi.getXCheckpoints).toHaveBeenCalledWith(500);
+    expect(customApi.search).toHaveBeenCalledTimes(1);
+    const img = container.querySelector<HTMLImageElement>('img[src="http://127.0.0.1:4099/v1/media/123.png"]');
+    expect(img).not.toBeNull();
+
+    const diagCalls = customApi.getDiagnostics.mock.calls.length;
+    const ckptCalls = customApi.getXCheckpoints.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(65000); });
+    expect(customApi.getDiagnostics).toHaveBeenCalledTimes(diagCalls);
+    expect(customApi.getXCheckpoints).toHaveBeenCalledTimes(ckptCalls);
+  } finally {
+    if (hiddenDesc) Object.defineProperty(document, 'hidden', hiddenDesc);
+    else delete (document as any).hidden;
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});

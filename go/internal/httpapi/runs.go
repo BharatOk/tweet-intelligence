@@ -1194,6 +1194,87 @@ func (s *Server) handlePulse(w *Response, r *Request) {
 	writeSuccess(w, s.eng.PulseData(days, limit))
 }
 
+// handleDailyStats serves GET /v1/stats/daily?days=30 using 2 fast GROUP BY
+// date(...) SQLite queries (watched X posts + enabled-channel YouTube videos)
+// so OverviewTab's 60s chart poll avoids 500-item checkpoint + search scans.
+func (s *Server) handleDailyStats(w *Response, r *Request) {
+	if r.Method != httpMethodGet {
+		writeError(w, 405, "METHOD_NOT_ALLOWED", "Use GET.", nil)
+		return
+	}
+	days := 30
+	if v := r.Query.Get("days"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			days = n
+		}
+	}
+	if days < 1 {
+		days = 1
+	} else if days > 365 {
+		days = 365
+	}
+
+	now := time.Now().UTC()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	start := today.AddDate(0, 0, -(days - 1))
+	cutoffTs := start.Unix()
+	cutoffISO := start.Format("2006-01-02")
+
+	var wlCount int64
+	_ = s.eng.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error {
+		wlCount = st.ColumnInt64(0)
+		return nil
+	})
+	wlCond := ""
+	if wlCount > 0 {
+		wlCond = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+
+	xByDay := make(map[string]int64, days)
+	_ = s.eng.DB.Query(
+		`SELECT CASE WHEN COALESCE(posted_ts,0) > 0 THEN date(posted_ts, 'unixepoch') ELSE date(posted_at) END AS d, COUNT(*)
+		 FROM tweets
+		 WHERE (COALESCE(posted_ts,0) >= ? OR (COALESCE(posted_ts,0) = 0 AND date(posted_at) >= ?))`+wlCond+`
+		 GROUP BY d`,
+		func(st *sqlite.Stmt) error {
+			if d := st.ColumnText(0); d != "" {
+				xByDay[d] = st.ColumnInt64(1)
+			}
+			return nil
+		}, cutoffTs, cutoffISO)
+
+	ytByDay := make(map[string]int64, days)
+	_ = s.eng.DB.Query(
+		`SELECT CASE WHEN COALESCE(v.published_ts,0) > 0 THEN date(v.published_ts, 'unixepoch') ELSE date(COALESCE(NULLIF(v.published_at,''), v.discovered_at)) END AS d, COUNT(*)
+		 FROM videos v
+		 INNER JOIN youtube_channels y ON y.channel_id = v.channel_id
+		 WHERE COALESCE(y.enabled, 1) != 0
+		   AND (COALESCE(v.published_ts,0) >= ? OR (COALESCE(v.published_ts,0) = 0 AND date(COALESCE(NULLIF(v.published_at,''), v.discovered_at)) >= ?))
+		 GROUP BY d`,
+		func(st *sqlite.Stmt) error {
+			if d := st.ColumnText(0); d != "" {
+				ytByDay[d] = st.ColumnInt64(1)
+			}
+			return nil
+		}, cutoffTs, cutoffISO)
+
+	type dailyStat struct {
+		Date    string `json:"date"`
+		X       int64  `json:"x"`
+		YouTube int64  `json:"youtube"`
+	}
+	out := make([]dailyStat, 0, days)
+	for i := 0; i < days; i++ {
+		d := start.AddDate(0, 0, i).Format("2006-01-02")
+		out = append(out, dailyStat{
+			Date:    d,
+			X:       xByDay[d],
+			YouTube: ytByDay[d],
+		})
+	}
+	writeSuccess(w, map[string]any{"days": out})
+}
+
 func (s *Server) handleBrief(w *Response, r *Request) {
 	hours := 24
 	if h := r.Query.Get("hours"); h != "" {
@@ -1201,8 +1282,7 @@ func (s *Server) handleBrief(w *Response, r *Request) {
 			hours = v
 		}
 	}
-	txt := s.eng.DailyBrief(hours)
-	sections, gaps := s.eng.BriefSections(hours)
+	txt, sections, gaps := s.eng.BriefBundle(hours)
 	counts := map[string]int{}
 	for k, v := range sections {
 		counts[k] = len(v)

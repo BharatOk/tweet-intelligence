@@ -43,6 +43,24 @@ func normAuthorHandle(s string) string {
 // CrossPlatformNote returns a short curated alias note for one author row, or
 // "" for any handle outside the curated 8. onYouTube=false: row is an X
 // author, look up its YouTube alias; true: YouTube channel, look up X alias.
+// CuratedYTForX returns the curated YouTube handle and display name for an X handle.
+func CuratedYTForX(xHandle string) (string, string, bool) {
+	hit, ok := curatedXToYT[normAuthorHandle(xHandle)]
+	if !ok {
+		return "", "", false
+	}
+	return hit[0], hit[1], true
+}
+
+// CuratedXForYT returns the curated X handle and display name for a YouTube handle.
+func CuratedXForYT(ytHandle string) (string, string, bool) {
+	hit, ok := curatedYTToX[normAuthorHandle(ytHandle)]
+	if !ok {
+		return "", "", false
+	}
+	return hit[0], hit[1], true
+}
+
 func CrossPlatformNote(handle string, onYouTube bool) string {
 	h := normAuthorHandle(handle)
 	table := curatedXToYT

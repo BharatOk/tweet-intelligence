@@ -29,17 +29,22 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 
 	clean := strings.ToLower(strings.TrimPrefix(raw, "@"))
 	like := "%" + clean + "%"
+	xLookup := clean
+	if mappedX, _, ok := CuratedXForYT(clean); ok {
+		xLookup = mappedX
+	}
+	xLike := "%" + xLookup + "%"
 
-	// Resolve canonical X handle if present in tweets or watchlist.
+	// Resolve canonical X handle if present in tweets or watchlist (with curated YT->X unification).
 	var xHandle, xName string
 	var totalTweets, totalArticles, totalMedia, totalVision int64
 	var latestTS int64
 	_ = e.DB.Query(
 		`SELECT LTRIM(COALESCE(author_handle,''), '@'), COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
 		 FROM tweets
-		 WHERE LOWER(LTRIM(COALESCE(author_handle,''), '@'))=? OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?
+		 WHERE LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?
 		 GROUP BY LOWER(LTRIM(COALESCE(author_handle,''), '@'))
-		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(author_handle,''), '@'))=? THEN 0 ELSE 1 END), COUNT(*) DESC
+		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) THEN 0 ELSE 1 END), COUNT(*) DESC
 		 LIMIT 1`,
 		func(st *sqlite.Stmt) error {
 			xHandle = strings.TrimPrefix(strings.TrimSpace(st.ColumnText(0)), "@")
@@ -47,7 +52,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			totalTweets = st.ColumnInt64(2)
 			latestTS = st.ColumnInt64(3)
 			return nil
-		}, clean, like, like, clean,
+		}, clean, xLookup, xLike, like, clean, xLookup,
 	)
 
 	// Check watchlist membership.
@@ -64,20 +69,27 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		}, checkHandle,
 	)
 
-	// Resolve matching YouTube channel (by name, handle, or X handle match).
+	// Resolve matching YouTube channel (curated X->YT handle first, then handle/name match).
 	var ytChannelID, ytName string
 	var ytVideos, ytBoxes int64
+	ytExact := clean
 	ytMatch := like
-	if xName != "" {
+	if mappedYT, mappedName, ok := CuratedYTForX(checkHandle); ok {
+		ytExact = mappedYT
+		if mappedName != "" {
+			ytMatch = "%" + strings.ToLower(mappedName) + "%"
+		}
+	} else if xName != "" {
 		ytMatch = "%" + strings.ToLower(xName) + "%"
 	}
+	ytExactLike := "%" + ytExact + "%"
 	_ = e.DB.Query(
 		`SELECT y.channel_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), y.channel_id),
 		        (SELECT COUNT(*) FROM videos v WHERE v.channel_id=y.channel_id),
 		        (SELECT COUNT(*) FROM transcripts tr JOIN videos v2 ON v2.video_id=tr.video_id WHERE v2.channel_id=y.channel_id AND tr.box_valid=1)
 		 FROM youtube_channels y
-		 WHERE LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?
-		 ORDER BY (SELECT COUNT(*) FROM videos v3 WHERE v3.channel_id=y.channel_id) DESC
+		 WHERE LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?
+		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? THEN 0 ELSE 1 END), (SELECT COUNT(*) FROM videos v3 WHERE v3.channel_id=y.channel_id) DESC
 		 LIMIT 1`,
 		func(st *sqlite.Stmt) error {
 			ytChannelID = st.ColumnText(0)
@@ -85,8 +97,24 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			ytVideos = st.ColumnInt64(2)
 			ytBoxes = st.ColumnInt64(3)
 			return nil
-		}, like, like, ytMatch,
+		}, ytExact, ytExactLike, like, like, ytMatch, ytExact,
 	)
+	hasBoxesCol := e.hasTranscriptTopicBoxesCol()
+	if ytChannelID != "" && hasBoxesCol {
+		var realBoxes int64
+		_ = e.DB.Query(
+			`SELECT COALESCE(tr.topic_boxes,'') FROM transcripts tr JOIN videos v2 ON v2.video_id=tr.video_id WHERE v2.channel_id=? AND tr.box_valid=1`,
+			func(st *sqlite.Stmt) error {
+				if n, _ := extractTopicBoxStats(st.ColumnText(0)); n > 0 {
+					realBoxes += int64(n)
+				}
+				return nil
+			}, ytChannelID,
+		)
+		if realBoxes > 0 {
+			ytBoxes = realBoxes
+		}
+	}
 
 	if xHandle == "" && ytChannelID == "" {
 		return fmt.Sprintf("No creator matching %q found in the archive. Call list_experts to see available X authors and YouTube channels.", raw)
@@ -101,7 +129,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		_ = e.DB.Query(
 			`SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='' THEN 1 ELSE 0 END), 0)
 			 FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
-			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=?`,
+			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=? AND COALESCE(t.ai_class,'keep') != 'ad'`,
 			func(st *sqlite.Stmt) error {
 				totalMedia = st.ColumnInt64(0)
 				totalVision = st.ColumnInt64(1)
@@ -225,6 +253,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			`SELECT m.tweet_id, COALESCE(t.posted_ts,0), COALESCE(NULLIF(m.vision_summary,''), m.ocr_text, '')
 			 FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
 			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=?
+			   AND COALESCE(t.ai_class,'keep') != 'ad'
 			   AND (COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='')
 			   AND (?=0 OR COALESCE(t.posted_ts,0) >= ?)
 			 ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
@@ -244,15 +273,29 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	if ytChannelID != "" && ytVideos > 0 {
 		b.WriteString(fmt.Sprintf("\n== YouTube (%s) ==\n", ytName))
 		vCount := 0
+		boxSub := "''"
+		if hasBoxesCol {
+			boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
+		}
 		_ = e.DB.Query(
 			`SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.published_ts,0), COALESCE(v.duration_ms,0),
-			        (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1)
+			        (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1),
+			        `+boxSub+`
 			 FROM videos v
 			 WHERE v.channel_id=? AND (?=0 OR COALESCE(v.published_ts,0) >= ?)
 			 ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
-				b.WriteString(fmt.Sprintf("- [%s] %q (%s, %d topic boxes) | ref: youtube:%s\n",
-					formatDay(st.ColumnInt64(2)), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), st.ColumnInt64(4), st.ColumnText(0)))
+				boxCnt := st.ColumnInt64(4)
+				parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(5))
+				if parsedCnt > 0 {
+					boxCnt = int64(parsedCnt)
+				}
+				topicSuffix := ""
+				if topDesc != "" {
+					topicSuffix = " — [Topic: " + truncateOneLine(topDesc, 140) + "]"
+				}
+				b.WriteString(fmt.Sprintf("- [%s] %q (%s, %d topic boxes)%s | ref: youtube:%s\n",
+					formatDay(st.ColumnInt64(2)), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, st.ColumnText(0)))
 				vCount++
 				return nil
 			}, ytChannelID, cutoff, cutoff, min(limit, 6),

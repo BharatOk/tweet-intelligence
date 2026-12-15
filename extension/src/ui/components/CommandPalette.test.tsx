@@ -54,3 +54,31 @@ it('wave33: expert filter action dispatches library-author event', async () => {
     window.removeEventListener('ti:library-author', handler);
   }
 });
+
+it('wave46: Create Backup shows confirmation toast on success and error alert on failure', async () => {
+  const onNavigate = await mount();
+  const backupSpy = vi.spyOn(defaultApiClient, 'createBackup')
+    .mockResolvedValueOnce({ ok: true, data: { backup_file: 'backups/snap-46.db', created_at: '2026-12-15T00:00:00Z' } } as any)
+    .mockResolvedValueOnce({ ok: false, error: { code: 'DISK_FULL', message: 'No space left' } } as any);
+
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })));
+  const btn = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('Create Backup'))!;
+  expect(btn).toBeTruthy();
+  await act(async () => btn.click());
+
+  expect(backupSpy).toHaveBeenCalledTimes(1);
+  expect(onNavigate).toHaveBeenCalledWith('settings');
+  const successToast = container.querySelector('[data-testid="command-palette-toast"]')!;
+  expect(successToast).toBeTruthy();
+  expect(successToast.getAttribute('role')).toBe('status');
+  expect(successToast.textContent).toContain('backups/snap-46.db');
+
+  await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })));
+  const btn2 = [...container.querySelectorAll('button')].find((b) => b.textContent?.includes('Create Backup'))!;
+  await act(async () => btn2.click());
+
+  const errToast = container.querySelector('[data-testid="command-palette-toast"]')!;
+  expect(errToast).toBeTruthy();
+  expect(errToast.getAttribute('role')).toBe('alert');
+  expect(errToast.textContent).toContain('No space left');
+});

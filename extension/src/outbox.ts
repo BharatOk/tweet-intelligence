@@ -88,6 +88,20 @@ export class OutboxQueue {
     this.dbPromise = null;
   }
 
+  private async withDBRetry<T>(op: (db: IDBDatabase) => Promise<T>): Promise<T> {
+    try {
+      const db = await this.getDB();
+      return await op(db);
+    } catch (err: any) {
+      if (err?.name === 'InvalidStateError' || /closing/i.test(String(err?.message || ''))) {
+        this.resetConnection();
+        const db = await this.getDB();
+        return await op(db);
+      }
+      throw err;
+    }
+  }
+
   async add(
     payload: Omit<OutboxBatch, 'id' | 'created_at' | 'attempts'> & { id?: string }
   ): Promise<string> {
@@ -115,8 +129,7 @@ export class OutboxQueue {
         estimate!.quota! - estimate!.usage! < new TextEncoder().encode(JSON.stringify(batch)).byteLength) {
       throw new DOMException('Browser storage quota cannot fit this complete capture.', 'QuotaExceededError');
     }
-    const db = await this.getDB();
-    return new Promise<string>((resolve, reject) => {
+    return this.withDBRetry((db) => new Promise<string>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const req = store.add(batch);
@@ -124,7 +137,7 @@ export class OutboxQueue {
       tx.oncomplete = () => resolve(id);
       tx.onabort = () => reject(tx.error || new Error('Outbox write aborted'));
       req.onerror = () => reject(req.error);
-    });
+    }));
   }
 
   async getAll(): Promise<OutboxBatch[]> {
@@ -132,15 +145,14 @@ export class OutboxQueue {
       return Array.from(this.memoryStore.values());
     }
 
-    const db = await this.getDB();
-    return new Promise<OutboxBatch[]>((resolve, reject) => {
+    return this.withDBRetry((db) => new Promise<OutboxBatch[]>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const req = store.getAll();
 
       req.onsuccess = () => resolve(req.result || []);
       req.onerror = () => reject(req.error);
-    });
+    }));
   }
 
   async remove(batchId: string): Promise<void> {
@@ -149,8 +161,7 @@ export class OutboxQueue {
       return;
     }
 
-    const db = await this.getDB();
-    return new Promise<void>((resolve, reject) => {
+    return this.withDBRetry((db) => new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const req = store.delete(batchId);
@@ -158,7 +169,7 @@ export class OutboxQueue {
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error || new Error('Outbox removal aborted'));
       req.onerror = () => reject(req.error);
-    });
+    }));
   }
 
   async count(): Promise<number> {
@@ -166,26 +177,24 @@ export class OutboxQueue {
       return this.memoryStore.size;
     }
 
-    const db = await this.getDB();
-    return new Promise<number>((resolve, reject) => {
+    return this.withDBRetry((db) => new Promise<number>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const req = store.count();
 
       req.onsuccess = () => resolve(req.result || 0);
       req.onerror = () => reject(req.error);
-    });
+    }));
   }
 
   private async persist(batch: OutboxBatch): Promise<void> {
     if (!this.isIndexedDBAvailable()) { this.memoryStore.set(batch.id, batch); return; }
-    const db = await this.getDB();
-    await new Promise<void>((resolve, reject) => {
+    await this.withDBRetry((db) => new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       tx.objectStore(STORE_NAME).put(batch);
       tx.oncomplete = () => resolve();
       tx.onabort = tx.onerror = () => reject(tx.error || new Error('Outbox error state was not persisted'));
-    });
+    }));
   }
 
   async markRejected(batchId: string, error?: {code?: string; message?: string; retryable?: boolean}): Promise<void> {
@@ -210,14 +219,13 @@ export class OutboxQueue {
       if (!this.isIndexedDBAvailable()) {
         batch = this.memoryStore.get(batchId);
       } else {
-        const db = await this.getDB();
-        batch = await new Promise<OutboxBatch | undefined>((resolve, reject) => {
+        batch = await this.withDBRetry((db) => new Promise<OutboxBatch | undefined>((resolve, reject) => {
           const tx = db.transaction(STORE_NAME, 'readonly');
           const store = tx.objectStore(STORE_NAME);
           const req = store.get(batchId);
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
-        });
+        }));
       }
 
       if (!batch) {

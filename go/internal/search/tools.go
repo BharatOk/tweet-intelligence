@@ -510,6 +510,56 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 // last `days` days (default 7, clamp 1..90) with at most `limit` rows per
 // section (default 10, clamp 1..30). Zero-pollution: expert/article/media
 // rows are watchlist-gated whenever the watchlist table is non-empty.
+// extractTopicBoxStats parses either {"boxes":[...]} or legacy [...] topic_boxes JSON,
+// skipping unclassified boxes, and returns (count, topDescription).
+func extractTopicBoxStats(raw string) (int, string) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return 0, ""
+	}
+	type rawBox struct {
+		Description  string `json:"description"`
+		Title        string `json:"title"`
+		Summary      string `json:"summary"`
+		Unclassified bool   `json:"unclassified"`
+	}
+	var boxes []rawBox
+	var wrapped struct {
+		Boxes []rawBox `json:"boxes"`
+	}
+	if json.Unmarshal([]byte(raw), &wrapped) == nil && len(wrapped.Boxes) > 0 {
+		boxes = wrapped.Boxes
+	} else {
+		_ = json.Unmarshal([]byte(raw), &boxes)
+	}
+	cnt := 0
+	topDesc := ""
+	for _, bx := range boxes {
+		if bx.Unclassified {
+			continue
+		}
+		cnt++
+		if topDesc == "" {
+			topDesc = firstNonEmptyStr(bx.Description, bx.Summary, bx.Title)
+		}
+	}
+	return cnt, topDesc
+}
+
+func (e *Engine) hasTranscriptTopicBoxesCol() bool {
+	if e == nil || e.DB == nil {
+		return false
+	}
+	found := false
+	_ = e.DB.Query("PRAGMA table_info(transcripts)", func(st *sqlite.Stmt) error {
+		if strings.EqualFold(st.ColumnText(1), "topic_boxes") {
+			found = true
+		}
+		return nil
+	})
+	return found
+}
+
 func clampPulseParams(days, limit int) (int, int) {
 	if days <= 0 {
 		days = 7
@@ -583,7 +633,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 		if i >= limit {
 			break
 		}
-		fmt.Fprintf(&b, "- %s — %d posts — %q\n", ex.handle, ex.count, ex.snippet)
+		fmt.Fprintf(&b, "- %s — %d posts%s — %q\n", ex.handle, ex.count, CrossPlatformNote(ex.handle, false), ex.snippet)
 	}
 
 	// New X Articles.
@@ -608,7 +658,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	visCount := 0
 	var visLines []string
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') != 'ad' AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			summary := strings.TrimSpace(st.ColumnText(2))
 			if summary == "" {
@@ -629,9 +679,24 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	b.WriteString("\n== New YouTube Videos & Topic Boxes ==\n")
 	vidCount := 0
 	var vidLines []string
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
+	hasBoxesCol := e.hasTranscriptTopicBoxesCol()
+	boxSub := "''"
+	if hasBoxesCol {
+		boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
+	}
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), COALESCE(y.handle,''), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
-			vidLines = append(vidLines, fmt.Sprintf("- %s — %q (%s, %d topic boxes) video:%s", st.ColumnText(2), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), st.ColumnInt64(4), st.ColumnText(0)))
+			boxCnt := st.ColumnInt64(4)
+			parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(6))
+			if parsedCnt > 0 {
+				boxCnt = int64(parsedCnt)
+			}
+			topicSuffix := ""
+			if topDesc != "" {
+				topicSuffix = " — [Topic: " + clipWords(strings.Join(strings.Fields(topDesc), " "), 120) + "]"
+			}
+			xNote := CrossPlatformNote(st.ColumnText(5), true)
+			vidLines = append(vidLines, fmt.Sprintf("- %s%s — %q (%s, %d topic boxes)%s video:%s", st.ColumnText(2), xNote, st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, st.ColumnText(0)))
 			vidCount++
 			return nil
 		}, cutoff, limit)
@@ -672,6 +737,7 @@ type PulseVideo struct {
 	DurationMS int64  `json:"duration_ms"`
 	Duration   string `json:"duration"`
 	Boxes      int64  `json:"boxes"`
+	TopTopic   string `json:"top_topic,omitempty"`
 	Ref        string `json:"ref"`
 }
 type PulseResult struct {
@@ -741,7 +807,7 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 		}, cutoff, limit)
 
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,''), COALESCE(tm.local_path,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') != 'ad' AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			summary := strings.TrimSpace(st.ColumnText(2))
 			if summary == "" {
@@ -755,10 +821,23 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 			return nil
 		}, cutoff, limit)
 
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
+	hasBoxesCol := e.hasTranscriptTopicBoxesCol()
+	boxSub := "''"
+	if hasBoxesCol {
+		boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
+	}
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			dms := st.ColumnInt64(3)
-			out.Videos = append(out.Videos, PulseVideo{ID: st.ColumnText(0), Title: st.ColumnText(1), Channel: st.ColumnText(2), DurationMS: dms, Duration: formatMMSS(dms), Boxes: st.ColumnInt64(4), Ref: "video:" + st.ColumnText(0)})
+			boxCnt := st.ColumnInt64(4)
+			parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(5))
+			if parsedCnt > 0 {
+				boxCnt = int64(parsedCnt)
+			}
+			if topDesc != "" {
+				topDesc = clipWords(strings.Join(strings.Fields(topDesc), " "), 120)
+			}
+			out.Videos = append(out.Videos, PulseVideo{ID: st.ColumnText(0), Title: st.ColumnText(1), Channel: st.ColumnText(2), DurationMS: dms, Duration: formatMMSS(dms), Boxes: boxCnt, TopTopic: topDesc, Ref: "video:" + st.ColumnText(0)})
 			return nil
 		}, cutoff, limit)
 	return out
@@ -766,6 +845,21 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 
 // DailyBrief composes deterministic plain newspaper front page matching brief.py.
 func (e *Engine) DailyBrief(hours int) string {
+	txt, _, _ := e.BriefBundle(hours)
+	return txt
+}
+
+// BriefSections returns the structured brief (sections + gaps) for the last
+// hours, backed by the same single-pass BriefBundle computation as DailyBrief.
+func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string) {
+	_, sections, gaps := e.BriefBundle(hours)
+	return sections, gaps
+}
+
+// BriefBundle computes both the plain-text daily brief and its structured
+// sections + gaps in a single SQLite pass so text and JSON views stay in exact
+// parity and /v1/brief avoids duplicate queries.
+func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []string) {
 	if hours <= 0 {
 		hours = 24
 	}
@@ -773,15 +867,22 @@ func (e *Engine) DailyBrief(hours int) string {
 	cutoff := time.Now().Unix() - int64(hours)*3600
 
 	type briefItem struct {
-		ref    string
-		who    string
-		date   string
-		title  string
-		body   string
-		state  string
-		payoff string
-		score  float64
-		ts     int64
+		ref        string
+		extraID    string
+		url        string
+		who        string
+		date       string
+		title      string
+		body       string
+		summary    string
+		excerpt    string
+		state      string
+		serveURL   string
+		members    int
+		topicBoxes []string
+		scoreText  string
+		score      float64
+		ts         int64
 	}
 	nicheTerms := []string{
 		"cold email", "cold outreach", "outbound", "lead gen", "leadgen", "lead generation",
@@ -789,12 +890,32 @@ func (e *Engine) DailyBrief(hours int) string {
 		"appointment setting", "booked call", "reply rate", "sequence", "campaign", "copywriting",
 		"offer", "icp", "list building", "clay", "instantly", "smartlead", "apollo", "gtm", "sdr", "agency",
 	}
+	isWordByte := func(b byte) bool {
+		return (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')
+	}
+	containsNicheTerm := func(low, term string) bool {
+		idx := 0
+		for {
+			pos := strings.Index(low[idx:], term)
+			if pos < 0 {
+				return false
+			}
+			absPos := idx + pos
+			endPos := absPos + len(term)
+			leftOK := absPos == 0 || !isWordByte(low[absPos-1])
+			rightOK := endPos == len(low) || !isWordByte(low[endPos])
+			if leftOK && rightOK {
+				return true
+			}
+			idx = absPos + 1
+		}
+	}
 	scoreItem := func(kind, text string, ageH float64) float64 {
-		base := map[string]float64{"articles": 30, "posts": 20, "threads": 24, "videos": 18, "quick": 6}[kind]
+		base := map[string]float64{"articles": 30, "posts": 20, "threads": 24, "videos": 18, "visuals": 16, "quick": 6}[kind]
 		low := " " + strings.ToLower(text) + " "
 		niche := 0
 		for _, t := range nicheTerms {
-			if strings.Contains(low, t) {
+			if containsNicheTerm(low, t) {
 				niche++
 			}
 		}
@@ -802,6 +923,38 @@ func (e *Engine) DailyBrief(hours int) string {
 		fresh := math.Max(0.0, 12.0-ageH/2.0)
 		return base + 8.0*float64(min(niche, 3)) + depth + fresh
 	}
+	parseBriefTopicBoxes := func(rawBoxes string) []string {
+		rawBoxes = strings.TrimSpace(rawBoxes)
+		if rawBoxes == "" {
+			return []string{}
+		}
+		type rawBox struct {
+			Description  string `json:"description"`
+			Title        string `json:"title"`
+			Summary      string `json:"summary"`
+			Unclassified bool   `json:"unclassified"`
+		}
+		var boxes []rawBox
+		var wrapped struct {
+			Boxes []rawBox `json:"boxes"`
+		}
+		if json.Unmarshal([]byte(rawBoxes), &wrapped) == nil && len(wrapped.Boxes) > 0 {
+			boxes = wrapped.Boxes
+		} else {
+			_ = json.Unmarshal([]byte(rawBoxes), &boxes)
+		}
+		out := []string{}
+		for _, bx := range boxes {
+			if bx.Unclassified {
+				continue
+			}
+			if s := strings.TrimSpace(firstNonEmptyStr(bx.Description, bx.Summary, bx.Title)); s != "" {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+
 	now := float64(time.Now().Unix())
 	ageH := func(ts int64) float64 {
 		if ts <= 0 {
@@ -810,92 +963,172 @@ func (e *Engine) DailyBrief(hours int) string {
 		return math.Max(0, (now-float64(ts))/3600.0)
 	}
 
-	var articles, posts, quick, threads, videos []briefItem
-	var gaps []string
+	var articles, posts, quick, threads, videos, visuals []briefItem
+	gaps := []string{}
+
 	var wlCount int64
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	wlFilter := ""
 	wlFilterTw := ""
+	wlFilterT := ""
 	if wlCount > 0 {
 		wlFilter = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 		wlFilterTw = " AND lower(ltrim(COALESCE(tw.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		wlFilterT = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 	}
 
-	_ = e.DB.Query("SELECT article_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
+	_ = e.DB.Query("SELECT article_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
 		"FROM articles WHERE published_ts >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
-			ts := st.ColumnInt64(3)
-			body := st.ColumnText(5)
+			ts := st.ColumnInt64(4)
+			title := st.ColumnText(3)
+			aiSum := st.ColumnText(6)
+			fullTxt := st.ColumnText(7)
+			body := aiSum
 			if body == "" {
-				body = st.ColumnText(6)
+				body = fullTxt
 			}
+			sTxt := title + " " + aiSum + " " + fullTxt
 			articles = append(articles, briefItem{
-				ref: "article:" + st.ColumnText(0), who: st.ColumnText(1), date: formatDay(ts),
-				title: st.ColumnText(2), body: body, state: st.ColumnText(4),
-				score: scoreItem("articles", st.ColumnText(6), ageH(ts)), ts: ts,
+				ref: "article:" + st.ColumnText(0), url: st.ColumnText(1), who: st.ColumnText(2),
+				date: formatDay(ts), title: title, body: body, summary: aiSum, excerpt: fullTxt,
+				state: st.ColumnText(5), scoreText: sTxt, score: scoreItem("articles", sTxt, ageH(ts)), ts: ts,
 			})
 			return nil
 		}, cutoff)
 
-	_ = e.DB.Query("SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
-		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')=''"+wlFilter+" ORDER BY posted_ts DESC LIMIT 40",
+	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
+		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')=''"+wlFilter+" ORDER BY posted_ts DESC LIMIT 80",
 		func(st *sqlite.Stmt) error {
-			if st.ColumnText(6) != "keep" {
+			if st.ColumnText(7) != "keep" {
 				return nil
 			}
-			ts := st.ColumnInt64(2)
-			txt := st.ColumnText(5)
-			body := st.ColumnText(4)
+			ts := st.ColumnInt64(3)
+			txt := st.ColumnText(6)
+			body := st.ColumnText(5)
 			if body == "" {
 				body = txt
 			}
-			if st.ColumnText(3) != "complete" {
-				gaps = append(gaps, fmt.Sprintf("tweet:%s (%s, %s)", st.ColumnText(0), st.ColumnText(1), st.ColumnText(3)))
+			if st.ColumnText(4) != "complete" && len(gaps) < 20 {
+				gaps = append(gaps, fmt.Sprintf("tweet:%s (%s, %s)", st.ColumnText(0), st.ColumnText(2), st.ColumnText(4)))
 			}
-			it := briefItem{ref: "tweet:" + st.ColumnText(0), who: st.ColumnText(1), date: formatDay(ts), body: body, state: st.ColumnText(3), ts: ts}
-			if len(txt) >= 240 {
-				it.score = scoreItem("posts", txt, ageH(ts))
+			sTxt := body + " " + txt
+			it := briefItem{
+				ref: "tweet:" + st.ColumnText(0), url: st.ColumnText(1), who: st.ColumnText(2),
+				date: formatDay(ts), body: body, summary: body, excerpt: txt,
+				state: st.ColumnText(4), scoreText: sTxt, ts: ts,
+			}
+			flat := strings.Join(strings.Fields(txt), " ")
+			if len(flat) >= 240 {
+				it.score = scoreItem("posts", sTxt, ageH(ts))
 				posts = append(posts, it)
 			} else {
-				it.score = scoreItem("quick", txt, ageH(ts))
+				it.score = scoreItem("quick", sTxt, ageH(ts))
 				quick = append(quick, it)
 			}
 			return nil
 		}, cutoff)
 
-	_ = e.DB.Query("SELECT th.thread_id, COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.ai_summary,''), COALESCE(th.members,'[]') "+
-		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlFilterTw+" ORDER BY 3 DESC LIMIT 40",
+	_ = e.DB.Query("SELECT th.thread_id, COALESCE(tw.url,''), COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.ai_summary,''), COALESCE(th.members,'[]') "+
+		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlFilterTw+" ORDER BY 4 DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
-			ts := st.ColumnInt64(2)
+			ts := st.ColumnInt64(3)
 			var mems []struct {
 				Text string `json:"text"`
 			}
-			_ = json.Unmarshal([]byte(st.ColumnText(5)), &mems)
+			_ = json.Unmarshal([]byte(st.ColumnText(6)), &mems)
 			fullTxt := ""
 			for _, m := range mems {
 				fullTxt += " " + m.Text
 			}
-			body := st.ColumnText(4)
+			body := st.ColumnText(5)
 			if body == "" && len(mems) > 0 {
 				body = mems[0].Text
 			}
+			root := st.ColumnText(0)
+			url := st.ColumnText(1)
+			if url == "" {
+				url = "https://x.com/i/status/" + root
+			}
+			sTxt := body + " " + fullTxt
 			threads = append(threads, briefItem{
-				ref: "thread:" + st.ColumnText(0), who: st.ColumnText(1), date: formatDay(ts),
-				body: body, state: st.ColumnText(3), score: scoreItem("threads", fullTxt, ageH(ts)), ts: ts,
+				ref: "thread:" + root, url: url, who: st.ColumnText(2), date: formatDay(ts),
+				body: body, summary: body, state: st.ColumnText(4), members: len(mems),
+				scoreText: sTxt, score: scoreItem("threads", sTxt, ageH(ts)), ts: ts,
 			})
 			return nil
 		}, cutoff)
 
-	_ = e.DB.Query("SELECT t.video_id, t.language, t.is_generated, COALESCE(y.name, 'YouTube'), COALESCE(v.title, t.title, ''), COALESCE(v.published_ts, t.fetched_ts, 0), COALESCE(t.content_state,'complete'), COALESCE(t.text,'') "+
-		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? ORDER BY 6 DESC LIMIT 40",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title, t.title, ''), COALESCE(v.published_ts, t.fetched_ts, 0), COALESCE(t.content_state, v.transcript_status, 'pending'), COALESCE(t.language,''), COALESCE(t.is_generated, 0), COALESCE(t.text,''), COALESCE(t.topic_boxes,'') "+
+		"FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
+		"LEFT JOIN transcripts t ON t.video_id=v.video_id AND t.rowid=(SELECT rowid FROM transcripts WHERE video_id=v.video_id ORDER BY is_generated ASC, fetched_ts DESC LIMIT 1) "+
+		"WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 5 DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
-			ts := st.ColumnInt64(5)
-			gen := st.ColumnInt64(2) != 0
-			ref := fmt.Sprintf("youtube:%s:%s:%s", st.ColumnText(0), st.ColumnText(1), ensureBinary(gen))
+			vid := st.ColumnText(0)
+			url := st.ColumnText(1)
+			if url == "" {
+				url = "https://www.youtube.com/watch?v=" + vid
+			}
+			ts := st.ColumnInt64(4)
+			lang := strings.TrimSpace(st.ColumnText(6))
+			gen := st.ColumnInt64(7) != 0
+			ref := "youtube:" + vid
+			if lang != "" {
+				ref = fmt.Sprintf("youtube:%s:%s:%s", vid, lang, ensureBinary(gen))
+			}
+			title := strings.TrimSpace(st.ColumnText(3))
+			boxes := parseBriefTopicBoxes(st.ColumnText(9))
+			topicSummary := ""
+			if len(boxes) > 0 {
+				top := boxes
+				if len(top) > 3 {
+					top = top[:3]
+				}
+				topicSummary = strings.Join(top, "; ")
+			}
+			body := title
+			if topicSummary != "" {
+				if body != "" {
+					body += " — [Topics: " + topicSummary + "]"
+				} else {
+					body = "[Topics: " + topicSummary + "]"
+				}
+			}
+			sTxt := title + " " + strings.Join(boxes, " ") + " " + clipRunes(st.ColumnText(8), 1200)
 			videos = append(videos, briefItem{
-				ref: ref, who: st.ColumnText(3), date: formatDay(ts), title: st.ColumnText(4),
-				body: st.ColumnText(4), state: st.ColumnText(6),
-				score: scoreItem("videos", st.ColumnText(4)+" "+clipRunes(st.ColumnText(7), 1200), ageH(ts)), ts: ts,
+				ref: ref, url: url, who: st.ColumnText(2), date: formatDay(ts), title: title,
+				body: body, summary: topicSummary, state: st.ColumnText(5), topicBoxes: boxes,
+				scoreText: sTxt, score: scoreItem("videos", sTxt, ageH(ts)), ts: ts,
+			})
+			return nil
+		}, cutoff)
+
+	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(t.url,''), COALESCE(t.posted_ts,0), COALESCE(tm.local_path,'') "+
+		"FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') != 'ad' AND COALESCE(tm.vision_summary,'')!=''"+wlFilterT+" ORDER BY t.posted_ts DESC LIMIT 20",
+		func(st *sqlite.Stmt) error {
+			twID := st.ColumnText(0)
+			who := strings.TrimSpace(st.ColumnText(1))
+			if who != "" && !strings.HasPrefix(who, "@") {
+				who = "@" + who
+			}
+			summary := strings.Join(strings.Fields(strings.TrimSpace(st.ColumnText(2))), " ")
+			if summary == "" {
+				return nil
+			}
+			url := st.ColumnText(3)
+			if url == "" {
+				url = "https://x.com/i/status/" + twID
+			}
+			ts := st.ColumnInt64(4)
+			serveURL := ""
+			if lp := strings.TrimSpace(st.ColumnText(5)); lp != "" {
+				serveURL = "/v1/media/x/" + filepath.Base(lp)
+			}
+			visuals = append(visuals, briefItem{
+				ref: "tweet:" + twID, extraID: twID, url: url, who: who, date: formatDay(ts),
+				body: summary, summary: summary, serveURL: serveURL,
+				scoreText: summary, score: scoreItem("visuals", summary, ageH(ts)), ts: ts,
 			})
 			return nil
 		}, cutoff)
@@ -917,6 +1150,163 @@ func (e *Engine) DailyBrief(hours int) string {
 	quick = rankCap(quick, 8)
 	threads = rankCap(threads, 6)
 	videos = rankCap(videos, 3)
+	visuals = rankCap(visuals, 5)
+
+	// Cross-platform convergence: niche GTM terms present in BOTH X and YouTube items.
+	type convEntry struct {
+		topic      string
+		xRefs      []string
+		ytRefs     []string
+		xAuthors   []string
+		ytChannels []string
+	}
+	xPool := make([]briefItem, 0, len(articles)+len(posts)+len(quick)+len(threads)+len(visuals))
+	xPool = append(xPool, articles...)
+	xPool = append(xPool, posts...)
+	xPool = append(xPool, quick...)
+	xPool = append(xPool, threads...)
+	xPool = append(xPool, visuals...)
+
+	var convergence []convEntry
+	if len(xPool) > 0 && len(videos) > 0 {
+		xLows := make([]string, len(xPool))
+		for i, it := range xPool {
+			xLows[i] = strings.ToLower(it.scoreText)
+		}
+		ytLows := make([]string, len(videos))
+		for i, it := range videos {
+			ytLows[i] = strings.ToLower(it.scoreText)
+		}
+		for _, term := range nicheTerms {
+			var xRefs, xAuthors, ytRefs, ytChannels []string
+			seenXRef := map[string]bool{}
+			seenXAuth := map[string]bool{}
+			for i, low := range xLows {
+				if containsNicheTerm(low, term) {
+					if !seenXRef[xPool[i].ref] {
+						seenXRef[xPool[i].ref] = true
+						xRefs = append(xRefs, xPool[i].ref)
+					}
+					if xPool[i].who != "" && !seenXAuth[xPool[i].who] {
+						seenXAuth[xPool[i].who] = true
+						xAuthors = append(xAuthors, xPool[i].who)
+					}
+				}
+			}
+			if len(xRefs) == 0 {
+				continue
+			}
+			seenYTRef := map[string]bool{}
+			seenYTCh := map[string]bool{}
+			for i, low := range ytLows {
+				if containsNicheTerm(low, term) {
+					if !seenYTRef[videos[i].ref] {
+						seenYTRef[videos[i].ref] = true
+						ytRefs = append(ytRefs, videos[i].ref)
+					}
+					if videos[i].who != "" && !seenYTCh[videos[i].who] {
+						seenYTCh[videos[i].who] = true
+						ytChannels = append(ytChannels, videos[i].who)
+					}
+				}
+			}
+			if len(ytRefs) == 0 {
+				continue
+			}
+			convergence = append(convergence, convEntry{
+				topic: term, xRefs: xRefs, ytRefs: ytRefs, xAuthors: xAuthors, ytChannels: ytChannels,
+			})
+		}
+		sort.Slice(convergence, func(i, j int) bool {
+			ti := len(convergence[i].xRefs) + len(convergence[i].ytRefs)
+			tj := len(convergence[j].xRefs) + len(convergence[j].ytRefs)
+			if ti != tj {
+				return ti > tj
+			}
+			mi := min(len(convergence[i].xRefs), len(convergence[i].ytRefs))
+			mj := min(len(convergence[j].xRefs), len(convergence[j].ytRefs))
+			if mi != mj {
+				return mi > mj
+			}
+			return convergence[i].topic < convergence[j].topic
+		})
+		if len(convergence) > 8 {
+			convergence = convergence[:8]
+		}
+	}
+
+	sections := map[string][]map[string]any{
+		"articles":    {},
+		"posts":       {},
+		"quick":       {},
+		"threads":     {},
+		"videos":      {},
+		"visuals":     {},
+		"convergence": {},
+	}
+	for _, it := range articles {
+		sections["articles"] = append(sections["articles"], map[string]any{
+			"ref": it.ref, "url": it.url, "author": it.who,
+			"title": it.title, "date": it.date, "state": it.state,
+			"summary": clipWords(it.summary, 400), "excerpt": clipWords(it.excerpt, 300),
+			"score": math.Round(it.score*10) / 10,
+		})
+	}
+	for _, it := range posts {
+		sections["posts"] = append(sections["posts"], map[string]any{
+			"ref": it.ref, "url": it.url, "author": it.who,
+			"date": it.date, "state": it.state,
+			"summary": clipWords(it.summary, 400), "excerpt": clipWords(it.excerpt, 300),
+			"score": math.Round(it.score*10) / 10,
+		})
+	}
+	for _, it := range quick {
+		sections["quick"] = append(sections["quick"], map[string]any{
+			"ref": it.ref, "url": it.url, "author": it.who,
+			"date": it.date, "state": it.state,
+			"summary": clipWords(it.summary, 400), "excerpt": clipWords(it.excerpt, 300),
+			"score": math.Round(it.score*10) / 10,
+		})
+	}
+	for _, it := range threads {
+		sections["threads"] = append(sections["threads"], map[string]any{
+			"ref": it.ref, "url": it.url, "author": it.who,
+			"date": it.date, "state": it.state, "members": it.members,
+			"summary": clipWords(it.summary, 400),
+			"score":   math.Round(it.score*10) / 10,
+		})
+	}
+	for _, it := range videos {
+		tb := it.topicBoxes
+		if tb == nil {
+			tb = []string{}
+		}
+		sections["videos"] = append(sections["videos"], map[string]any{
+			"ref": it.ref, "url": it.url, "channel": it.who,
+			"title": it.title, "date": it.date, "state": it.state,
+			"summary": clipWords(it.summary, 400), "topic_boxes": tb,
+			"score": math.Round(it.score*10) / 10,
+		})
+	}
+	for _, it := range visuals {
+		sections["visuals"] = append(sections["visuals"], map[string]any{
+			"ref": it.ref, "tweet_id": it.extraID, "url": it.url, "author": it.who,
+			"date": it.date, "summary": clipWords(it.body, 200), "serve_url": it.serveURL,
+			"score": math.Round(it.score*10) / 10,
+		})
+	}
+	for _, c := range convergence {
+		sections["convergence"] = append(sections["convergence"], map[string]any{
+			"topic":       c.topic,
+			"x_count":     len(c.xRefs),
+			"yt_count":    len(c.ytRefs),
+			"total_count": len(c.xRefs) + len(c.ytRefs),
+			"x_refs":      c.xRefs,
+			"yt_refs":     c.ytRefs,
+			"x_authors":   c.xAuthors,
+			"yt_channels": c.ytChannels,
+		})
+	}
 
 	today := time.Now().UTC().Format("2006-01-02")
 	out := []string{fmt.Sprintf("THE BRIEF - last %dh - %s", hours, today)}
@@ -943,34 +1333,28 @@ func (e *Engine) DailyBrief(hours int) string {
 	renderSec("IN BRIEF", quick, 140)
 	renderSec("THREADS", threads, 300)
 	renderSec("NEW VIDEOS", videos, 300)
-	// Wave 33: visual highlights + watchlist health.
-	{
-		var visLines []string
-		_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='')"+e.watchlistSQL("t")+" ORDER BY t.posted_ts DESC LIMIT 5",
-			func(st *sqlite.Stmt) error {
-				summary := strings.TrimSpace(st.ColumnText(2))
-				if summary == "" {
-					summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
-				}
-				who := strings.TrimSpace(st.ColumnText(1))
-				if who != "" && !strings.HasPrefix(who, "@") {
-					who = "@" + who
-				}
-				visLines = append(visLines, fmt.Sprintf("  - %s tweet:%s: %s", who, st.ColumnText(0), clipWords(strings.Join(strings.Fields(summary), " "), 160)))
-				return nil
-			}, cutoff)
-		if len(visLines) > 0 {
-			out = append(out, "VISUAL HIGHLIGHTS")
-			out = append(out, visLines...)
-			out = append(out, "")
+
+	if len(visuals) > 0 {
+		out = append(out, "VISUAL HIGHLIGHTS")
+		for _, it := range visuals {
+			out = append(out, fmt.Sprintf("  - %s %s (%s): %s", it.who, it.ref, it.date, clipWords(it.body, 160)))
 		}
-		var wlTotal, wlActive int64
-		_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlTotal = st.ColumnInt64(0); return nil })
-		if wlTotal > 0 {
-			_ = e.DB.Query("SELECT COUNT(DISTINCT lower(ltrim(author_handle,'@'))) FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)", func(st *sqlite.Stmt) error { wlActive = st.ColumnInt64(0); return nil })
-			out = append(out, fmt.Sprintf("Watchlist health: %d/%d active", wlActive, wlTotal))
-			out = append(out, "")
+		out = append(out, "")
+	}
+	if len(convergence) > 0 {
+		out = append(out, "CROSS-PLATFORM CONVERGENCE")
+		for _, c := range convergence {
+			out = append(out, fmt.Sprintf("  - %s (X: %d, YouTube: %d) — X[%s] + YT[%s]",
+				c.topic, len(c.xRefs), len(c.ytRefs),
+				strings.Join(c.xRefs, ", "), strings.Join(c.ytRefs, ", ")))
 		}
+		out = append(out, "")
+	}
+	if wlCount > 0 {
+		var wlActive int64
+		_ = e.DB.Query("SELECT COUNT(DISTINCT lower(ltrim(author_handle,'@'))) FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)", func(st *sqlite.Stmt) error { wlActive = st.ColumnInt64(0); return nil })
+		out = append(out, fmt.Sprintf("Watchlist health: %d/%d active", wlActive, wlCount))
+		out = append(out, "")
 	}
 	if len(gaps) > 0 {
 		out = append(out, "GAPS (stored but not complete)")
@@ -979,114 +1363,9 @@ func (e *Engine) DailyBrief(hours int) string {
 		}
 		out = append(out, "")
 	}
-	out = append(out, fmt.Sprintf("-- %d articles, %d long posts, %d in brief, %d threads, %d videos.",
-		len(articles), len(posts), len(quick), len(threads), len(videos)))
-	return strings.TrimSpace(strings.Join(out, "\n"))
-}
-
-// BriefSections returns the structured brief (sections + counts + gaps) for
-// the last hours, mirroring DailyBrief's window/caps so text and structured
-// views describe the same edition.
-func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string) {
-	if hours <= 0 {
-		hours = 24
-	}
-	hours = max(1, min(hours, 24*14))
-	cutoff := time.Now().Unix() - int64(hours)*3600
-	sections := map[string][]map[string]any{
-		"articles": {}, "posts": {}, "quick": {}, "threads": {}, "videos": {},
-	}
-	var gaps []string
-
-	wlPlain := e.watchlistSQL("")
-	wlTW := e.watchlistSQL("tw")
-	_ = e.DB.Query("SELECT article_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
-		"FROM articles WHERE published_ts >= ?"+wlPlain+" ORDER BY published_ts DESC LIMIT 40",
-		func(st *sqlite.Stmt) error {
-			ts := st.ColumnInt64(4)
-			sections["articles"] = append(sections["articles"], map[string]any{
-				"ref": "article:" + st.ColumnText(0), "url": st.ColumnText(1), "author": st.ColumnText(2),
-				"title": st.ColumnText(3), "date": formatDay(ts), "state": st.ColumnText(5),
-				"summary": clipWords(st.ColumnText(6), 400), "excerpt": clipWords(st.ColumnText(7), 300),
-			})
-			return nil
-		}, cutoff)
-
-	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
-		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')=''"+wlPlain+" ORDER BY posted_ts DESC LIMIT 80",
-		func(st *sqlite.Stmt) error {
-			if st.ColumnText(7) != "keep" {
-				return nil
-			}
-			ts := st.ColumnInt64(3)
-			txt := st.ColumnText(6)
-			summary := st.ColumnText(5)
-			if summary == "" {
-				summary = txt
-			}
-			if st.ColumnText(4) != "complete" && len(gaps) < 20 {
-				gaps = append(gaps, fmt.Sprintf("tweet:%s (%s, %s)", st.ColumnText(0), st.ColumnText(2), st.ColumnText(4)))
-			}
-			bucket := "quick"
-			flat := strings.Join(strings.Fields(txt), " ")
-			if len(flat) >= 240 {
-				bucket = "posts"
-			}
-			sections[bucket] = append(sections[bucket], map[string]any{
-				"ref": "tweet:" + st.ColumnText(0), "url": st.ColumnText(1), "author": st.ColumnText(2),
-				"date": formatDay(ts), "state": st.ColumnText(4),
-				"summary": clipWords(summary, 400), "excerpt": clipWords(txt, 300),
-			})
-			return nil
-		}, cutoff)
-
-	_ = e.DB.Query("SELECT th.thread_id, COALESCE(tw.url,''), COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.members,'[]') "+
-		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlTW+" ORDER BY 4 DESC LIMIT 40",
-		func(st *sqlite.Stmt) error {
-			var mems []struct {
-				Text string `json:"text"`
-			}
-			_ = json.Unmarshal([]byte(st.ColumnText(5)), &mems)
-			root := st.ColumnText(0)
-			url := st.ColumnText(1)
-			if url == "" {
-				url = "https://x.com/i/status/" + root
-			}
-			sections["threads"] = append(sections["threads"], map[string]any{
-				"ref": "thread:" + root, "url": url, "author": st.ColumnText(2),
-				"date": formatDay(st.ColumnInt64(3)), "state": st.ColumnText(4),
-				"members": len(mems),
-			})
-			return nil
-		}, cutoff)
-
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(y.name, y.handle, 'YouTube'), COALESCE(v.title,''), COALESCE(v.published_ts, t.fetched_ts, 0), COALESCE(v.transcript_status,'pending') "+
-		"FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
-		"LEFT JOIN transcripts t ON t.video_id=v.video_id AND t.rowid=(SELECT MIN(rowid) FROM transcripts WHERE video_id=v.video_id) "+
-		"WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? ORDER BY 5 DESC LIMIT 40",
-		func(st *sqlite.Stmt) error {
-			vid := st.ColumnText(0)
-			url := st.ColumnText(1)
-			if url == "" {
-				url = "https://www.youtube.com/watch?v=" + vid
-			}
-			sections["videos"] = append(sections["videos"], map[string]any{
-				"ref": "youtube:" + vid, "url": url, "channel": st.ColumnText(2),
-				"title": st.ColumnText(3), "date": formatDay(st.ColumnInt64(4)), "state": st.ColumnText(5),
-			})
-			return nil
-		}, cutoff)
-
-	caps := map[string]int{"articles": 6, "posts": 8, "quick": 8, "threads": 6, "videos": 3}
-	for k, capN := range caps {
-		if len(sections[k]) > capN {
-			sections[k] = sections[k][:capN]
-		}
-	}
-	if gaps == nil {
-		gaps = []string{}
-	}
-	return sections, gaps
+	out = append(out, fmt.Sprintf("-- %d articles, %d long posts, %d in brief, %d threads, %d videos, %d visuals, %d convergence.",
+		len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals), len(convergence)))
+	return strings.TrimSpace(strings.Join(out, "\n")), sections, gaps
 }
 
 func minFloat(a, b float64) float64 {

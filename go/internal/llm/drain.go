@@ -260,6 +260,18 @@ func extractPath(payload any, path string) (any, error) {
 }
 
 var ceilingRe = regexp.MustCompile(`(?i)max_?output_?tokens|output token limit`)
+var cfgKeyMu sync.Mutex
+
+func isRateLimitErr(msg string) bool {
+	low := strings.ToLower(msg)
+	return strings.Contains(low, "429") ||
+		strings.Contains(low, "freeusagelimit") ||
+		strings.Contains(low, "rate limit") ||
+		strings.Contains(low, "retryafterms") ||
+		strings.Contains(low, "quota exceeded") ||
+		strings.Contains(low, "resource_exhausted") ||
+		strings.Contains(low, "too many requests")
+}
 
 var errAgyBinUnavailable = errors.New("agy adapter binary unavailable")
 
@@ -446,12 +458,17 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 		}
 		return string(lastBody), lastCode, nil
 	}
+	cfgKeyMu.Lock()
 	primaryKey := cfg.APIKey
+	fbKey := cfg.FallbackAPIKey
+	cfgKeyMu.Unlock()
 	bodyStr, code, err := attempt(primaryKey)
-	if err != nil && code == 429 && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != primaryKey {
-		cfg.APIKey = cfg.FallbackAPIKey // session-sticky swap (SPEC-1): later calls use fallback directly
+	if err != nil && code == 429 && fbKey != "" && fbKey != primaryKey {
+		cfgKeyMu.Lock()
+		cfg.APIKey = fbKey // session-sticky swap (SPEC-1): later calls use fallback directly
+		cfgKeyMu.Unlock()
 		time.Sleep(1200 * time.Millisecond)
-		bodyStr, _, err = attempt(cfg.FallbackAPIKey)
+		bodyStr, _, err = attempt(fbKey)
 	}
 	if err != nil {
 		return "", err
@@ -996,6 +1013,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	// Wave 32: reserve >=20 classify slots for long-form so shorts can never
 	// starve longs out of the budget (the 31 remaining long A30 tweets were
 	// stuck behind an all-shorts queue). Small limits (<20) keep old behavior.
+	var rateLimited atomic.Bool
 	type idText struct{ id, text string }
 	shortsCap := classifyLimit
 	if classifyLimit > 20 {
@@ -1020,7 +1038,6 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 				errMsg string
 			}
 			results := make([]chunkRes, len(chunks))
-			var rateLimited atomic.Bool
 			sem := make(chan struct{}, 3)
 			var wg sync.WaitGroup
 			for ci, ch := range chunks {
@@ -1045,7 +1062,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 					out, err := CallLLM(cfg, "short_tweet", map[string]string{"posts": strings.Join(lines, "\n")}, "")
 					if err != nil {
 						msg := truncate(err.Error(), 300)
-						if strings.Contains(msg, "429") || strings.Contains(strings.ToLower(msg), "rate") {
+						if isRateLimitErr(msg) {
 							rateLimited.Store(true)
 						}
 						results[idx] = chunkRes{shorts: batch, errMsg: msg}
@@ -1087,7 +1104,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 
 	// --- Long-form (tweets >380, threads, articles) in one detailed_batch call ---
 	remaining := classifyLimit - classified
-	if remaining > 0 {
+	if remaining > 0 && !rateLimited.Load() {
 		type longItem struct{ ref, kind, key, title, content string }
 		var items []longItem
 		used := 0
@@ -1166,6 +1183,9 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 			}
 			out, err := CallLLM(cfg, "detailed_batch", map[string]string{"items": strings.Join(lines, "\n")}, "")
 			if err != nil {
+				if isRateLimitErr(err.Error()) {
+					rateLimited.Store(true)
+				}
 				if _, has := stats["error"]; !has {
 					stats["error"] = truncate(err.Error(), 300)
 				}
@@ -1198,10 +1218,13 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 
 	// --- Topic boxes with remaining budget ---
 	remaining = limit - classified
-	if remaining > 0 {
+	if remaining > 0 && !rateLimited.Load() {
 		built := buildBoxes(eng, cfg, remaining, nowISO, stats)
 		stats["boxes_built"] = built
 		remaining -= built
+	}
+	if rateLimited.Load() {
+		stats["rate_limited"] = true
 	}
 	_ = remaining
 
@@ -1237,11 +1260,17 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 		gen       bool
 	}
 	var cands []cand
-	_ = eng.DB.Query("SELECT video_id, language, is_generated FROM transcripts WHERE (topic_boxes IS NULL OR topic_boxes='') AND content_state='complete' ORDER BY length(text) DESC LIMIT 200",
+	if qErr := eng.DB.Query("SELECT t.video_id, t.language, t.is_generated FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE (t.topic_boxes IS NULL OR t.topic_boxes='') AND t.content_state='complete' AND COALESCE(y.enabled,1)=1 ORDER BY length(t.text) DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
 			cands = append(cands, cand{st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2) != 0})
 			return nil
-		})
+		}); qErr != nil {
+		_ = eng.DB.Query("SELECT video_id, language, is_generated FROM transcripts WHERE (topic_boxes IS NULL OR topic_boxes='') AND content_state='complete' ORDER BY length(text) DESC LIMIT 200",
+			func(st *sqlite.Stmt) error {
+				cands = append(cands, cand{st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2) != 0})
+				return nil
+			})
+	}
 	built := 0
 	for _, c := range cands {
 		if built >= budget {
@@ -1296,6 +1325,10 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 			if err != nil {
 				if _, has := stats["error"]; !has {
 					stats["error"] = truncate(err.Error(), 300)
+				}
+				if isRateLimitErr(err.Error()) {
+					stats["rate_limited"] = true
+					return built
 				}
 				failed = true
 				break

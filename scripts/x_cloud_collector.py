@@ -370,12 +370,32 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
 
     records = dict(existing)
     enriched = 0
+    # Wave 46: 4-worker concurrent FxTwitter prefetch before main-thread chain resolution
+    prefetched: dict[str, dict] = {}
+    prefetch_errs: dict[str, str] = {}
+    if to_enrich:
+        def _fetch_one(tid_handle: tuple[str, str]):
+            t_id, h = tid_handle
+            try:
+                return t_id, json.loads(fetch(f"https://api.fxtwitter.com/{h}/status/{t_id}")), None
+            except Exception as exc:
+                return t_id, None, str(exc)[:200]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for t_id, pl, err_s in pool.map(_fetch_one, [(t, discovered[t]) for t in to_enrich]):
+                if err_s:
+                    prefetch_errs[t_id] = err_s
+                elif pl is not None:
+                    prefetched[t_id] = pl
+
     for tid in to_enrich:
         if tid in records:
             continue
         handle = discovered[tid]
+        if tid in prefetch_errs:
+            errors.append({"handle": handle, "tweet_id": tid, "error": prefetch_errs[tid]})
+            continue
         try:
-            payload = json.loads(fetch(f"https://api.fxtwitter.com/{handle}/status/{tid}"))
+            payload = prefetched.get(tid) or json.loads(fetch(f"https://api.fxtwitter.com/{handle}/status/{tid}"))
             record = map_status(handle, payload)
             if record["tweet_id"]:
                 records[record["tweet_id"]] = record
@@ -439,7 +459,6 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                             r["is_thread_root"] = True
         except Exception as exc:
             errors.append({"handle": handle, "tweet_id": tid, "error": str(exc)[:200]})
-        time.sleep(0.05)
 
     cutoff = now - timedelta(days=max_age_days)
     kept = []

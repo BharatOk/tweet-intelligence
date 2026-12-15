@@ -1,54 +1,52 @@
 # Work Area I — X Media & Vision Intelligence
 
-> **Authoritative Work Area Document** (created 2026-12-14, Wave 28). Owns end-to-end X image capture, local storage, Vision/OCR extraction, search indexing, HTTP serving, and automatic multimodal delivery to desktop agents via MCP.
+> **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–45, 2026-12-15). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 ### Product Intent
-Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images. Whenever an image is attached to any X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its visual/OCR data into searchable text + vectors, AND deliver both extracted text and native image blocks automatically whenever any desktop agent pulls that item via MCP.
+Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any A30 notifications-ON X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
 
 ### What Done Looks Like & What Exceeds Expectations
 - **Done**:
-  1. `tweet_media` table in `data/ti.sqlite` persists every attached X image (`tweet_id, media_index, media_type, remote_url, local_path, mime_type, bytes, width, height, alt_text, ocr_text, vision_summary, downloaded_at, processed_at, error`) across both Tier-1 cloud sync (`SyncCloud`) and Tier-2 local batch commits (`commitXBatchBytes`), plus backfill from `threads.members` and FxEmbed.
-  2. `bin/ti-core.exe sync-media` downloads pending images locally to `data/media/x/<tweet_id>_<idx>.<ext>` via `curl.exe` (`--max-filesize 10485760`, 0 `net/http`, 0 `crypto/*`, Peak WS `< 20 MiB`).
-  3. `bin/ti-core.exe drain-media` extracts `vision_summary` + `ocr_text` via Multimodal Vision LLM (Gemini HTTP `inlineData` or `opencode_cli_adapter.py --image`) with a zero-cost built-in Windows 11 WinRT OCR fallback (`Windows.Media.Ocr.OcrEngine`), and re-indexes extracted image text into `fts` (`kind='tweet'`) and `extra_vecs` so searching for text inside a screenshot finds the tweet.
-  4. MCP `pull`, `read_source`, `get_tweet`, and dedicated `read_media` automatically return:
-     - Formatted `### Attached Images (N)` text (`local_path`, `alt_text`, `vision_summary`, `ocr_text`), AND
-     - Native MCP `{"type": "image", "data": "<base64>", "mimeType": "image/..."}` content blocks (default `include_images: true`, bounded at 4 images / 3.5 MiB per call) so multimodal desktop agents see and process the image directly.
-  5. HTTP API exposes `GET /v1/media/x/{filename}` (safe static image serve), attaches `media` array to `GET /v1/tweets/{id}`, and reports `media` counts in `GET /v1/status`.
-  6. Hourly hidden Windows Scheduled Task `\TweetIntelMediaSync` keeps local image downloads and Vision/OCR extraction caught up automatically with `0.0 MiB / 0.0%` idle footprint.
+  1. `tweet_media` table in `data/ti.sqlite` persists every attached X image (`tweet_id, media_index, media_type, remote_url, local_path, mime_type, bytes, width, height, alt_text, ocr_text, vision_summary, downloaded_at, processed_at, error`) across both Tier-1 cloud sync (`SyncCloud`) and Tier-2 local batch commits (`commitXBatchBytes`), plus `threads.members` backfill and FxEmbed discovery.
+  2. `bin/ti-core.exe sync-media` uses a **6-worker concurrent download/discovery pool** (Wave 39 `4de1acc`, 5.3× faster with 404/DNS recovery) to download pending images locally to `data/media/x/<tweet_id>_<idx>.<ext>` via `curl.exe` (`--max-filesize 10485760`, 0 `net/http`, 0 `crypto/*`, Peak WS `< 20 MiB`).
+  3. `bin/ti-core.exe drain-media` uses a **3-worker Vision LLM pool** with **2-tier Vision LLM failover (zero OCR fallback per D-114)** (`runWindowsOCR` permanently removed in Wave 34 `0cbf9fb`; 2-tier failover added in Wave 40 `957883b`), strictly scoped to the A30 watchlist (`DrainMedia` watchlist purity + media-only tweet `'ad'` protection, Wave 39 `4de1acc`), and indexes extracted Vision summaries into **`tweet_media_fts`**, `fts` (`kind='tweet'`), and `extra_vecs`.
+  4. Search & MCP integration (**32 MCP tools** on `bin/ti-mcp.exe`):
+     - `mediaManifestHits` queries **`tweet_media_fts` FTS5 fast path** (Waves 38 & 40), suppresses false `WEAK COVERAGE` warnings on `[vision]` hits, preserves `story` visual recall, and inlines quoted + thread media.
+     - `pull` defaults to `include_images=false` (protecting agent context budgets) with opt-in `include_images=true`; `read_media`, `read_source`, and `get_tweet` deliver formatted `### Attached Images (N)` Vision summaries plus native MCP `{"type": "image", "data": "<base64>", "mimeType": "image/..."}` content blocks (bounded at 4 images / 3.5 MiB on `pull`/`read_source`, up to 6 images / 4.5 MiB on `read_media`).
+  5. HTTP API exposes `GET /v1/media/x/{filename}` with **`ETag` + `304 Not Modified`** caching (Wave 40 `957883b`), attaches `media` array to `GET /v1/tweets/{id}`, and reports `media` counts in `GET /v1/status`.
+  6. Dashboard Library (`DocumentDetailModal.tsx`, Waves 31/33/36) renders inline thumbnail previews, Vision Lightbox, Vision badges, and `Has Media` filter while suppressing legacy unread-media warnings when Vision summaries exist.
+  7. Hourly hidden Windows Scheduled Task `\TweetIntelMediaSync` keeps local image downloads and Vision LLM extraction caught up automatically with **`0.0 MiB / 0.0%`** idle footprint.
 - **Exceeds Expectations**:
-  - Zero-cost offline OCR guarantees text extraction even when free Vision LLM quotas rate-limit.
-  - Searching via `search` / `search_tweets` / `search_all` surfaces tweets based purely on numbers/text printed inside an attached screenshot.
+  - 2-tier Vision LLM failover guarantees semantic interpretation of complex charts, graphs, and dashboards without ever degrading to brittle OCR (**D-114**).
+  - Searching via `search` / `search_tweets` / `search_all` surfaces tweets instantly via `tweet_media_fts` based purely on data inside an attached screenshot.
 
 ### All User Standards & Invariants
-- **8 GB Laptop Budget**: `sync-media` uses direct SQLite (no IVF/embedder load) `< 20 MiB` Peak WS; `drain-media` bounded `< 50 MiB` Peak WS; idle = `0.0 MiB / 0.0%`.
-- **Go Binary Invariants**: Zero `net/http`, zero `crypto/*` deps; `media.go` (read-only + MCP blocks) compiles into both `ti-core.exe` and `ti-mcp.exe`, while `media_sync.go` and `media_vision.go` carry `//go:build !ti_mcp` to keep `ti-mcp.exe` minimal.
+- **D-114 (Vision LLM Only — Hard No on OCR)**: Zero OCR fallback anywhere in Go or Python (`runWindowsOCR` permanently removed). Every image is analyzed by Vision LLM with 2-tier Vision LLM failover.
+- **Strict A30 Watchlist Purity**: Both media discovery (`sync-media`) and Vision extraction (`drain-media`) operate strictly on Bharat's 30 notifications-ON (`device_follow`) handles; zero LLM credits wasted on stranger posts.
+- **8 GB Laptop Budget**: `sync-media` 6-worker pool stays `< 20 MiB` Peak WS (live `16.86 MiB`); `drain-media` bounded `< 50 MiB` Peak WS; `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`**; `ti-mcp.exe` **14.62–16.88 MiB Peak WS**.
+- **Go Binary Invariants**: Zero `net/http`, zero `crypto/*` deps, `.data < 1 MiB`; `media.go` compiles into both `ti-core.exe` and `ti-mcp.exe`, while `media_sync.go` and `media_vision.go` carry `//go:build !ti_mcp`.
 - **Safety Caps**: Max 10 MB per downloaded image; video `.mp4`/`.m3u8` streams are never downloaded (only poster thumbnails `video_thumb`); MCP image attachments capped at 4 images / 3.5 MiB (`read_media` up to 6 images / 4.5 MiB).
 
 ### Code Anchors
-- `go/internal/search/media.go` — `tweet_media` schema, `ExtractMediaFromJSON`, `UpsertTweetMedia`, `GetTweetMedia`, `FormatTweetMediaSection`, `CollectMediaBlocks`, `ReadMedia`, `MediaStats`.
-- `go/internal/search/media_sync.go` — `SyncMedia` (`threads.members` backfill, bounded FxEmbed discovery, `curl.exe` download to `data/media/x/`).
-- `go/internal/llm/media_vision.go` — `DrainMedia` (Gemini Vision / AGY `--image` / WinRT OCR fallback + FTS5/vector re-indexing).
-- `go/internal/mcp/server.go` — `read_media` tool + automatic native MCP `image` blocks on `pull`, `read_source`, `get_tweet`.
-- `go/internal/httpapi/server.go` — `GET /v1/media/x/{filename}` + `/v1/status` `media` stats.
+- `go/internal/search/media.go` — `tweet_media` + `tweet_media_fts` schema, `ExtractMediaFromJSON`, `UpsertTweetMedia`, `GetTweetMedia`, `FormatTweetMediaSection`, `CollectMediaBlocks`, `ReadMedia`, `MediaStats`, `mediaManifestHits` FTS5 fast path.
+- `go/internal/search/media_sync.go` — `SyncMedia` (6-worker concurrent pool, `threads.members` backfill, watchlist-scoped FxEmbed discovery, 404/DNS recovery, `curl.exe` download to `data/media/x/`).
+- `go/internal/llm/media_vision.go` — `DrainMedia` (3-worker Vision LLM pool, 2-tier Vision LLM failover, zero OCR per D-114, watchlist purity, media-only `'ad'` protection, `tweet_media_fts` + `fts` + `extra_vecs` re-indexing).
+- `go/internal/mcp/server.go` — 32 MCP tools including `read_media` + `include_images` (`false` default on `pull`, opt-in `true`) + native MCP `image` blocks.
+- `go/internal/httpapi/server.go` — `GET /v1/media/x/{filename}` (`ETag` + `304 Not Modified`) + `/v1/status` `media` stats.
+- `extension/src/components/DocumentDetailModal.tsx` — inline media thumbnails + Vision Lightbox.
 - `backend/tweet_intelligence/opencode_cli_adapter.py` — `--image <path>` flag + `media_vision` layer routing.
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current State (Wave 28 — 2026-12-14)
-- Implemented in Go + OpenCode adapter and queued for Windows 11 build, live backfill, and empirical verification (pending Wave 27/28 Windows proof results).
+### Current Live State (Waves 39–45, 2026-12-15)
+- **Media Inventory (Live SQLite)**: **`tweet_media=1,010 / 999 downloaded`**, **`A30 unregistered=4`** (down from 544 in Wave 39 via 6-worker concurrent `sync-media` pool).
+- **Queue & Error Health**: **`counters.pending=85–86`** (accurate watchlist+trim+`>=15m` `llmQueueCounts`, Wave 41 `38fd379`), **`actionable_unresolved=0`**.
+- **Vision LLM Pipeline (D-114)**: 3-worker Vision LLM pool + 2-tier Vision LLM failover active (zero OCR fallback anywhere); `tweet_media_fts` FTS5 fast path active in `mediaManifestHits` (Wave 40 `957883b`); `GET /v1/media/x/{filename}` serves with `ETag` + `304 Not Modified`.
+- **MCP & Runtime Footprint**: **32 MCP tools** on `bin/ti-mcp.exe` (**14.62–16.88 MiB Peak WS**), `sync-media` 6-worker pool (**16.86 MiB Peak WS**, 0 failed), `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0` `net/http`, `0` `crypto/*`, `.data < 1 MiB`.
+- **Cross-Surface Retrieval Parity (Waves 43–45)**: `WhatsNew` reserves up to 6 YouTube + 4 Article slots (`7620b99`) and unmarshals canonical `{"boxes":[...]}` `topic_boxes` JSON (Wave 45), ensuring visual X posts, articles, and boxed YouTube videos coexist without crowding.
+- **Scheduled Task**: `\TweetIntelMediaSync` registered (hourly, hidden, `StartWhenAvailable=True`, `0.0 MiB / 0.0%` idle).
 
 ### Open Loops
-- Backfill remaining historical `unread_media > 0` tweets (2,642 historical rows) gradually via hourly `\TweetIntelMediaSync` (bounded FxEmbed discovery + `curl.exe` download + Vision/OCR drain).
-- Optional Dashboard UI enhancement: render inline thumbnail previews from `GET /v1/media/x/{filename}` inside the Library tweet detail drawer.
-
-## Live Empirical Verification Proofs (Waves 28–30, 2026-12-15)
-- **Binary Invariants (`161dbde`, `55bd220`, `6908675`)**: `bin/ti-core.exe` `.data` `717,088 B` (`700.3 KiB`), `bin/ti-mcp.exe` `.data` `704,768 B` (`688.2 KiB`), `0` `net/http`, `0` `crypto/*`, `go test ./...` 7/7 PASS.
-- **Image Download (`sync-media -limit 40`)**: 40/40 downloaded (`8,072,257 B`, `0` failed, Peak WS **14.8 MiB** / Private **17.7 MiB**).
-- **Zero-Cost WinRT OCR Fallback (`drain-media -limit 10`)**: 10/10 processed (`9` with extracted OCR text, `7` tweets reindexed into FTS5 + `extra_vecs`, `0` failed, Peak WS **33.3 MiB**).
-- **Multimodal Vision LLM (`agy` fix in Wave 29 `55bd220`)**: Fixed Go `.cmd` space-in-path mangling (`Tweet Intelligence`) via space-free temp copy + 180s timeout; live proof `drain-media -limit 3` → **`vision_llm=1, ocr_fallback=0`** with rich semantic summary stored.
-- **HTTP Serving (`serve` on `:3010`)**: `GET /v1/media/x/2132609609647169808_0.jpg` → `200 OK`, `image/jpeg`, `104,121 B` exact disk match; `GET /v1/tweets/2132609609647169808` → `200 OK` with `media[]`.
-- **Native MCP Multimodal (`bin/ti-mcp.exe`)**: `tools/list` exposes `read_media` + `include_images` on `pull`/`read_source`/`read_media`; live JSON-RPC `pull` and `read_media` on `2132609609647169808` return **2 native `type: "image"` (`image/jpeg`) blocks** + `### Attached Images` at **14.3 MiB Peak WS** (`19.0 MiB` Private).
-- **Scheduled Task**: `\TweetIntelMediaSync` registered (hourly, hidden, `StartWhenAvailable=True`, runs `sync-media -limit 40` + `drain-media -limit 20`, `0.0 MiB / 0.0%` idle).
-- **Dashboard Gallery (Wave 31)**: Wiring attached images + Vision/OCR summaries directly into `DocumentDetailModal.tsx` (suppressing legacy unread-media warning when Vision/OCR text exists).
+- Drain the remaining `A30 unregistered=4` media tweets and pending Vision LLM backlog autonomously via hourly `\TweetIntelMediaSync` (2-tier Vision LLM failover, zero OCR).

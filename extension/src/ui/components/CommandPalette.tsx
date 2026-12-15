@@ -1,5 +1,5 @@
 /**
- * CommandPalette (Wave 33/38): keyboard-first jump/search palette.
+ * CommandPalette (Wave 33/38/46): keyboard-first jump/search palette.
  * Opens with Ctrl/Cmd+K, '/' when not typing in an input, or the topbar trigger.
  * Actions: navigate routes, filter Library by kind/expert/Has Media/Pinned,
  * run collection, create backup, and copy MCP prompts.
@@ -38,10 +38,33 @@ export const CommandPalette: React.FC<{
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const [experts, setExperts] = useState<string[]>([]);
+  const [toast, setToast] = useState<{ kind: 'info' | 'success' | 'error'; message: string } | null>(null);
   const expertsLoadedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navViaKeyboardRef = useRef(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+  const isBackingUpRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((kind: 'info' | 'success' | 'error', message: string, autoHideMs?: number) => {
+    if (!mountedRef.current) return;
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ kind, message });
+    if (autoHideMs && autoHideMs > 0) {
+      toastTimerRef.current = setTimeout(() => {
+        if (mountedRef.current) setToast(null);
+      }, autoHideMs);
+    }
+  }, []);
 
   const navigate = useCallback((route: string) => {
     if (onNavigate) onNavigate(route);
@@ -119,7 +142,40 @@ export const CommandPalette: React.FC<{
       label: 'Create Backup',
       hint: 'verified database snapshot',
       run: () => {
-        void defaultApiClient.createBackup().catch(() => {});
+        if (isBackingUpRef.current) {
+          showToast('info', 'Backup already in progress…', 4000);
+          navigate('settings');
+          return;
+        }
+        isBackingUpRef.current = true;
+        showToast('info', 'Creating verified database backup…');
+        void defaultApiClient.createBackup()
+          .then((res) => {
+            if (!mountedRef.current) return;
+            if (res?.ok) {
+              const target = res.data?.backup_file || 'data/backups';
+              showToast('success', `Backup created successfully at ${target}`, 6000);
+            } else {
+              const code = res?.error?.code || '';
+              const detail = res?.error?.message || 'Unknown error';
+              const msg = ['OFFLINE', 'TIMEOUT'].includes(code)
+                ? `Could not confirm backup completion: ${detail}. Check Diagnostics for the latest verified backup before retrying.`
+                : `Backup failed: ${detail}`;
+              showToast('error', msg, 8000);
+            }
+          })
+          .catch((err: any) => {
+            if (!mountedRef.current) return;
+            const detail = err?.message || 'Could not reach Core';
+            showToast(
+              'error',
+              `Could not confirm backup completion: ${detail}. Check Diagnostics for the latest verified backup before retrying.`,
+              8000,
+            );
+          })
+          .finally(() => {
+            isBackingUpRef.current = false;
+          });
         navigate('settings');
       },
     });
@@ -213,11 +269,54 @@ export const CommandPalette: React.FC<{
     const q = query.trim().toLowerCase().replace(/^@/, '');
     if (!q) return list;
     return list.filter((a) => `${a.label} ${a.hint}`.toLowerCase().includes(q));
-  }, [experts, query, navigate, onRunCollection]);
+  }, [experts, query, navigate, onRunCollection, showToast]);
 
   useEffect(() => { setActiveIdx(0); }, [query]);
 
-  if (!open) return null;
+  const toastNode = toast ? (
+    <div
+      role={toast.kind === 'error' ? 'alert' : 'status'}
+      aria-live={toast.kind === 'error' ? 'assertive' : 'polite'}
+      data-testid="command-palette-toast"
+      style={{
+        position: 'fixed',
+        right: '20px',
+        bottom: '20px',
+        zIndex: 1100,
+        maxWidth: 'min(420px, 90vw)',
+        padding: '10px 14px',
+        borderRadius: '8px',
+        fontSize: '13px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+        backgroundColor: 'var(--bg-surface-elevated, #1e293b)',
+        color: toast.kind === 'error' ? '#FCA5A5' : toast.kind === 'success' ? '#6EE7B7' : 'var(--text-primary, #f8fafc)',
+        border: `1px solid ${toast.kind === 'error' ? '#EF4444' : toast.kind === 'success' ? '#10B981' : 'var(--border-subtle, #334155)'}`,
+      }}
+    >
+      <span style={{ flex: 1 }}>{toast.message}</span>
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        onClick={() => setToast(null)}
+        style={{
+          background: 'none',
+          border: 'none',
+          color: 'inherit',
+          cursor: 'pointer',
+          fontSize: '14px',
+          lineHeight: 1,
+          padding: '2px 4px',
+        }}
+      >
+        ×
+      </button>
+    </div>
+  ) : null;
+
+  if (!open) return toastNode;
 
   const choose = (action: PaletteAction) => {
     setOpen(false);
@@ -242,10 +341,12 @@ export const CommandPalette: React.FC<{
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
+    <>
+      {toastNode}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
       style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: '12vh' }}
       onClick={() => setOpen(false)}
     >
@@ -291,5 +392,6 @@ export const CommandPalette: React.FC<{
         </div>
       </div>
     </div>
+    </>
   );
 };

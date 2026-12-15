@@ -1917,8 +1917,13 @@ func (e *Engine) fetchVideoSideInfo(srcs map[string]bool) map[string]*videoSide 
 					var bdoc struct {
 						Boxes []topicBox `json:"boxes"`
 					}
-					if json.Unmarshal([]byte(rawBoxes), &bdoc) == nil {
+					if json.Unmarshal([]byte(rawBoxes), &bdoc) == nil && len(bdoc.Boxes) > 0 {
 						vs.boxes = bdoc.Boxes
+					} else {
+						var legacy []topicBox
+						if json.Unmarshal([]byte(rawBoxes), &legacy) == nil && len(legacy) > 0 {
+							vs.boxes = legacy
+						}
 					}
 				}
 				return nil
@@ -2728,7 +2733,15 @@ func (e *Engine) ListBoxes(videoID string) string {
 	var bdoc struct {
 		Boxes []topicBox `json:"boxes"`
 	}
-	if valid == 0 || boxesRaw == "" || json.Unmarshal([]byte(boxesRaw), &bdoc) != nil || len(bdoc.Boxes) == 0 {
+	if valid != 0 && boxesRaw != "" {
+		if json.Unmarshal([]byte(boxesRaw), &bdoc) != nil || len(bdoc.Boxes) == 0 {
+			var legacy []topicBox
+			if json.Unmarshal([]byte(boxesRaw), &legacy) == nil && len(legacy) > 0 {
+				bdoc.Boxes = legacy
+			}
+		}
+	}
+	if valid == 0 || len(bdoc.Boxes) == 0 {
 		return fmt.Sprintf("No Topic Boxes saved for video %s (pull a chunk ref or the whole transcript instead).", videoID)
 	}
 	var spans []transcriptSpan

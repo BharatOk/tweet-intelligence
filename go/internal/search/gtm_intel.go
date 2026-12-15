@@ -119,7 +119,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		vConds = append(vConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ?)")
 		vArgs = append(vArgs, pat, pat)
 	}
-	vWhere := "WHERE (" + strings.Join(vConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
+	vWhere := "WHERE (" + strings.Join(vConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
 	if cutoff > 0 {
 		vWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 		vArgs = append(vArgs, cutoff)
@@ -203,14 +203,14 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
 		yArgs = append(yArgs, pat, pat)
 	}
-	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ")"
+	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
 	if cutoff > 0 {
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
 	}
 	yArgs = append(yArgs, 60)
 	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
-	                       COALESCE(v.published_ts,0), COALESCE(v.title,'')
+	                       COALESCE(v.published_ts,0), COALESCE(v.title,''), COALESCE(y.handle,'')
 	                FROM videos v
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
 	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
@@ -220,16 +220,24 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			if ch == "" {
 				return nil
 			}
-			// Unify YouTube creator with matching X watched expert when handle/name overlaps.
+			ytHandle := strings.TrimSpace(st.ColumnText(4))
+			// Unify YouTube creator with matching X watched expert (curated map first, then handle/name overlap).
 			normCh := compactAlphaNum(ch)
 			key := "yt:" + strings.ToLower(ch)
-			for xk, xLbl := range displayName {
-				if strings.HasPrefix(xk, "yt:") {
-					continue
+			if mappedX, _, ok := CuratedXForYT(ytHandle); ok {
+				if _, exists := displayName[mappedX]; exists {
+					key = mappedX
 				}
-				if normCh != "" && (compactAlphaNum(xk) == normCh || strings.Contains(compactAlphaNum(xLbl), normCh) || strings.Contains(normCh, compactAlphaNum(xk))) {
-					key = xk
-					break
+			}
+			if strings.HasPrefix(key, "yt:") {
+				for xk, xLbl := range displayName {
+					if strings.HasPrefix(xk, "yt:") {
+						continue
+					}
+					if normCh != "" && (compactAlphaNum(xk) == normCh || strings.Contains(compactAlphaNum(xLbl), normCh) || strings.Contains(normCh, compactAlphaNum(xk))) {
+						key = xk
+						break
+					}
 				}
 			}
 			if authorFilter != nil && !authorFilter[strings.ToLower(ch)] && !authorFilter[key] {
@@ -555,20 +563,29 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
 		yArgs = append(yArgs, pat, pat)
 	}
-	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ")"
+	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
 	if cutoff > 0 {
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
 	}
 	yArgs = append(yArgs, 15)
-	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), v.channel_id), COALESCE(v.published_ts,0), COALESCE(v.title,'')
+	boxSel := "''"
+	if e.hasTranscriptTopicBoxesCol() {
+		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
+	}
+	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), v.channel_id), COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`
 	                FROM videos v
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
 	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
 	                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
-			ytLines = append(ytLines, fmt.Sprintf("- [%s | %s] %s | ref: youtube:%s\n",
-				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 180), st.ColumnText(0)))
+			_, topDesc := extractTopicBoxStats(st.ColumnText(4))
+			topicSuffix := ""
+			if topDesc != "" {
+				topicSuffix = " — [Topic: " + truncateOneLine(topDesc, 140) + "]"
+			}
+			ytLines = append(ytLines, fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
+				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 180), topicSuffix, st.ColumnText(0)))
 			return nil
 		}, yArgs...)
 	if len(ytLines) > 0 {
@@ -754,7 +771,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	_ = e.DB.Query(`SELECT m.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 	                       COALESCE(t.posted_ts,0), COALESCE(m.vision_summary,'')
 	                FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
-	                WHERE COALESCE(m.vision_summary,'')!='' AND COALESCE(t.posted_ts,0) >= ?`+
+	                WHERE COALESCE(m.vision_summary,'')!='' AND COALESCE(t.ai_class,'keep') != 'ad' AND COALESCE(t.posted_ts,0) >= ?`+
 		strings.ReplaceAll(wlSQL, "author_handle", "t.author_handle")+`
 	                ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT 5`,
 		func(st *sqlite.Stmt) error {

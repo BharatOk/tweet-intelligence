@@ -26,7 +26,7 @@ const (
 	backupMinFreeMultiple = 3 // free >= 3x source DB size
 )
 
-var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors"}
+var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "watchlist", "tweet_media", "pins"}
 
 // RunVerifiedBackup creates a WAL-safe SQLite backup via VACUUM INTO, verifies
 // it (PRAGMA integrity_check + per-table row counts), writes
@@ -120,7 +120,11 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		"tables":            counts,
 	}
 	if b, err := json.MarshalIndent(record, "", "  "); err == nil {
-		_ = os.WriteFile(filepath.Join(backupDir, "last_verified_backup.json"), b, 0o644)
+		metaPath := filepath.Join(backupDir, "last_verified_backup.json")
+		tmpPath := metaPath + ".tmp"
+		if os.WriteFile(tmpPath, b, 0o644) == nil {
+			_ = os.Rename(tmpPath, metaPath)
+		}
 	}
 
 	pruned := pruneBackups(backupDir, backupRetentionKeep)
@@ -146,7 +150,7 @@ func EnsureDailyBackupTask(exePath, dataDir string) error {
 	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; ` +
 		`$action=New-ScheduledTaskAction -Execute $exe -Argument ('backup -data-dir "{0}"' -f $dd); ` +
 		`$trigger=New-ScheduledTaskTrigger -Daily -At 3:30AM; ` +
-		`$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; ` +
+		`$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15); ` +
 		`$principal=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive; ` +
 		`Register-ScheduledTask -TaskName 'TweetIntelDailyBackup' -TaskPath '\' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)

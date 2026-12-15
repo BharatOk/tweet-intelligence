@@ -72,7 +72,8 @@ func TestWave38WatchlistPurityQuoteMediaAndYouTubePins(t *testing.T) {
 		`CREATE TABLE youtube_channels (
 			channel_id TEXT PRIMARY KEY,
 			name TEXT,
-			handle TEXT
+			handle TEXT,
+			enabled INTEGER DEFAULT 1
 		)`,
 		`CREATE TABLE transcripts (
 			video_id TEXT,

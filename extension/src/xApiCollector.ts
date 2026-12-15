@@ -101,17 +101,27 @@ function deviceFollowUrl(pageCount: number, cursor?: string | null): string {
  * entries pollutes both the watchlist and the archive with stranger rows
  * (Wave 29: this fallback synced 131 handles instead of the 30 device_follow
  * authors). Missing entries -> no timeline ids this page. */
+function getAddEntries(payload: any): any[] {
+  const instructions = payload?.timeline?.instructions;
+  if (!Array.isArray(instructions)) return [];
+  const out: any[] = [];
+  for (const inst of instructions) {
+    if (Array.isArray(inst?.addEntries?.entries)) {
+      out.push(...inst.addEntries.entries);
+    }
+  }
+  return out;
+}
+
 export function extractTimelineTweetIds(payload: any): string[] {
-  const entries = payload?.timeline?.instructions?.[0]?.addEntries?.entries;
+  const entries = getAddEntries(payload);
   const ids: string[] = [];
   const seen = new Set<string>();
-  if (Array.isArray(entries)) {
-    for (const entry of entries) {
-      const m = String(entry?.entryId || '').match(/^tweet-(\d+)$/);
-      if (m && !seen.has(m[1])) {
-        seen.add(m[1]);
-        ids.push(m[1]);
-      }
+  for (const entry of entries) {
+    const m = String(entry?.entryId || '').match(/^tweet-(\d+)$/);
+    if (m && !seen.has(m[1])) {
+      seen.add(m[1]);
+      ids.push(m[1]);
     }
   }
   return ids;
@@ -119,8 +129,7 @@ export function extractTimelineTweetIds(payload: any): string[] {
 
 /** Bottom pagination cursor from timeline entries, or null. */
 export function extractBottomCursor(payload: any): string | null {
-  const entries = payload?.timeline?.instructions?.[0]?.addEntries?.entries;
-  if (!Array.isArray(entries)) return null;
+  const entries = getAddEntries(payload);
   for (const entry of entries) {
     const cursor = entry?.content?.operation?.cursor;
     if (cursor?.cursorType === 'Bottom' && typeof cursor.value === 'string' && cursor.value) {
@@ -188,9 +197,14 @@ function mapOneDeviceFollowTweet(id: string, t: any, users: any): { record: any;
   const handle = String(user.screen_name || '');
   const authorId = t.user_id_str ? String(t.user_id_str) : undefined;
   const entities = t.entities || {};
-  const media: string[] = (Array.isArray(entities.media) ? entities.media : [])
-    .map((m: any) => m?.media_url_https || m?.url || '')
-    .filter(Boolean);
+  const rawMedia = Array.isArray(t.extended_entities?.media) && t.extended_entities.media.length
+    ? t.extended_entities.media
+    : (Array.isArray(entities.media) ? entities.media : []);
+  const media: string[] = Array.from(new Set<string>(
+    rawMedia
+      .map((m: any) => m?.media_url_https || m?.url || '')
+      .filter(Boolean),
+  ));
   const postedAt = isoFromTwitterDate(t.created_at);
   const likes = Number(t.favorite_count) || 0;
   const replies = Number(t.reply_count) || 0;
@@ -382,8 +396,11 @@ export async function collectXViaDeviceFollow(
     }
 
     for (const record of mapDeviceFollowRecords(payload, timelineIds)) {
-      if (known.has(record.tweet_id) || bufferedIds.has(record.tweet_id)) continue;
-      bufferedIds.add(record.tweet_id);
+      const dedupKey = record.kind === 'article'
+        ? `article:${record.article_id || record.tweet_id}`
+        : `tweet:${record.tweet_id}`;
+      if (known.has(record.tweet_id) || bufferedIds.has(dedupKey)) continue;
+      bufferedIds.add(dedupKey);
       buffered.push(record);
     }
 

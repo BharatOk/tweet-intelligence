@@ -60,7 +60,7 @@ func isProbeRequest(method, path string) bool {
 	// (PUT /v1/settings, POST batches/search/...) still count as activity.
 	if method == httpMethodGet {
 		switch path {
-		case "/v1/settings", "/v1/diagnostics", "/v1/x/checkpoints", "/v1/x/captured-ids":
+		case "/v1/settings", "/v1/diagnostics", "/v1/x/checkpoints", "/v1/x/captured-ids", "/v1/stats/daily":
 			return true
 		}
 	}
@@ -159,6 +159,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleBrief(w, r)
 	case p == "/v1/pulse":
 		s.handlePulse(w, r)
+	case p == "/v1/stats/daily":
+		s.handleDailyStats(w, r)
 	case strings.HasPrefix(p, "/v1/tweets/"):
 		s.handleTweetByID(w, r)
 	case p == "/v1/x/checkpoints":
@@ -415,16 +417,34 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	}
 
 	var lastBkpAt any
+	var bkpAgeH any
+	bkpStale := true
 	if b, err := os.ReadFile(filepath.Join(s.eng.DataDir, "backups", "last_verified_backup.json")); err == nil {
 		var bd struct {
 			LastVerifiedAt string `json:"last_verified_at"`
+			VerifiedAt     string `json:"verified_at"`
 		}
-		if json.Unmarshal(b, &bd) == nil && bd.LastVerifiedAt != "" {
-			lastBkpAt = bd.LastVerifiedAt
+		if json.Unmarshal(b, &bd) == nil {
+			ts := bd.LastVerifiedAt
+			if ts == "" {
+				ts = bd.VerifiedAt
+			}
+			if ts != "" {
+				lastBkpAt = ts
+				if parsed, perr := time.Parse(time.RFC3339, ts); perr == nil {
+					age := math.Round(time.Since(parsed).Hours()*10) / 10
+					bkpAgeH = age
+					bkpStale = age > 36.0
+				}
+			}
 		}
 	}
 
 	freeB := diskFreeBytes(s.eng.DataDir)
+	diskStatus := "ok"
+	if freeB > 0 && freeB < backupMinFreeBytes {
+		diskStatus = "low"
+	}
 	chunks := 0
 	if s.eng.IVF != nil {
 		chunks = s.eng.IVF.NVec
@@ -434,18 +454,20 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		"version":        "2.0.0-go",
 		"timestamp":      time.Now().UTC().Format(time.RFC3339),
 		"core_available": true,
-		"storage_state":  "ok",
+		"storage_state":  diskStatus,
 		"disk_space": map[string]any{
 			"free_bytes":       freeB,
 			"target_dir":       s.eng.DataDir,
 			"ingestion_paused": false,
-			"status":           "ok",
+			"status":           diskStatus,
 			"message":          nil,
 		},
 		"storage": map[string]any{
-			"data_folder":     s.eng.DataDir,
-			"free_disk_bytes": freeB,
-			"last_backup_at":  lastBkpAt,
+			"data_folder":      s.eng.DataDir,
+			"free_disk_bytes":  freeB,
+			"last_backup_at":   lastBkpAt,
+			"backup_age_hours": bkpAgeH,
+			"backup_stale":     bkpStale,
 		},
 		"x_state":       "idle",
 		"youtube_state": "idle",
@@ -474,8 +496,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			if wlTotal > 0 {
 				_ = s.eng.DB.Query("SELECT COUNT(DISTINCT lower(ltrim(author_handle,'@'))) FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)", func(st *sqlite.Stmt) error { wlActive = st.ColumnInt64(0); return nil })
 			}
-			_ = s.eng.DB.Query("SELECT COUNT(*) FROM youtube_channels", func(st *sqlite.Stmt) error { ytTracked = st.ColumnInt64(0); return nil })
-			_ = s.eng.DB.Query("SELECT COUNT(DISTINCT channel_id) FROM videos WHERE channel_id IN (SELECT channel_id FROM youtube_channels)", func(st *sqlite.Stmt) error { ytWithVideos = st.ColumnInt64(0); return nil })
+			_ = s.eng.DB.Query("SELECT COUNT(*) FROM youtube_channels WHERE COALESCE(enabled,1)=1", func(st *sqlite.Stmt) error { ytTracked = st.ColumnInt64(0); return nil })
+			_ = s.eng.DB.Query("SELECT COUNT(DISTINCT channel_id) FROM videos WHERE channel_id IN (SELECT channel_id FROM youtube_channels WHERE COALESCE(enabled,1)=1)", func(st *sqlite.Stmt) error { ytWithVideos = st.ColumnInt64(0); return nil })
 			var xCoverage, ytCoverage any
 			if wlTotal > 0 {
 				xCoverage = fmt.Sprintf("%d/%d watched handles · Cloud + Local", wlActive, wlTotal)
@@ -554,7 +576,7 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		errLines = []string{}
 	}
 
-	backupInfo := map[string]any{"last_verified_at": nil, "path": nil}
+	backupInfo := map[string]any{"last_verified_at": nil, "path": nil, "stale": true}
 	if b, err := os.ReadFile(filepath.Join(s.eng.DataDir, "backups", "last_verified_backup.json")); err == nil {
 		var bm map[string]any
 		if json.Unmarshal(b, &bm) == nil {
@@ -563,6 +585,16 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 				backupInfo["last_verified_at"] = v
 			}
 			backupInfo["path"] = bm["path"]
+			if sz, ok := bm["size_bytes"]; ok {
+				backupInfo["size_bytes"] = sz
+			}
+			if tsStr, ok := backupInfo["last_verified_at"].(string); ok && tsStr != "" {
+				if parsed, perr := time.Parse(time.RFC3339, tsStr); perr == nil {
+					age := math.Round(time.Since(parsed).Hours()*10) / 10
+					backupInfo["age_hours"] = age
+					backupInfo["stale"] = age > 36.0
+				}
+			}
 			if bt, ok := bm["tables"].(map[string]any); ok {
 				backupInfo["tables"] = bt
 				if btw, ok := bt["tweets"].(float64); ok && btw > 0 {
@@ -631,8 +663,14 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		"disk_space": map[string]any{
 			"free_bytes": freeB,
 			"target_dir": s.eng.DataDir,
-			"status":     "ok",
+			"status": func() string {
+				if freeB > 0 && freeB < backupMinFreeBytes {
+					return "low"
+				}
+				return "ok"
+			}(),
 		},
+		"media":         s.eng.MediaStats(),
 		"recent_errors": map[string]any{"from_errors_log": errLines},
 		"backup":        backupInfo,
 		"active_runs":   activeRuns,
@@ -803,22 +841,6 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 	}
 	// Preserve stored credentials when the client sends the redacted form
 	// returned by GET ("" or "***") or omits them (OF-199 round-trip safety).
-	if existingLLM, ok := settings["llm"].(map[string]any); ok {
-		if updLLM, ok := upd["llm"].(map[string]any); ok {
-			for _, k := range []string{"api_key", "fallback_api_key"} {
-				cur, _ := updLLM[k].(string)
-				if strings.TrimSpace(cur) == "" || cur == "***" {
-					if stored, ok := existingLLM[k].(string); ok && stored != "" {
-						updLLM[k] = stored
-					} else {
-						delete(updLLM, k)
-					}
-				}
-			}
-		}
-	}
-	// Preserve stored credentials when the client sends the redacted form
-	// returned by GET ("" or "***") or omits the key (OF-199 round-trip).
 	if existingLLM, ok := settings["llm"].(map[string]any); ok {
 		if updLLM, ok := upd["llm"].(map[string]any); ok {
 			for _, k := range []string{"api_key", "fallback_api_key"} {
