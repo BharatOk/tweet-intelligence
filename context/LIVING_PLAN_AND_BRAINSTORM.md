@@ -60,6 +60,13 @@ Ideas proactively generated from deep reads of Bharat's context docs, `PRODUCT-I
 | **7** | **MCP `author_activity` / `trending_topics` Weekly Pulse** | `queued` | Let desktop agents ask "what are my curated experts talking about this week?" in one zero-pollution tool call instead of running 5 exploratory searches. |
 | **8** | **Dashboard Overview Zero-Placeholder Telemetry & Media Gallery** | `in_progress` (Wave 27–28) | Populated real `last_complete_at`, `last_attempt_at`, `next_due_time`, and `media` stats in `/v1/status`; ordered `/v1/errors` newest actionable first; next UI polish: surface attached image thumbnails directly inside Library tweet cards via `/v1/media/x/{filename}`. |
 | **9** | **FTS5 Indexed Deletes & Single-Transaction Bulk Ingest** | `in_progress` (Wave 27) | Eliminates 12.5-min `sync-cloud` CPU spin by replacing full-scan `DELETE FROM fts WHERE kind=? AND ext_id=?` with `rowid IN (SELECT rowid FROM fts WHERE ext_id MATCH ? ...)`. |
+| **10** | **Zero-Flash Cold-Wake Skeletons & Real Coverage Telemetry** | `in_progress` (Wave 33) | Replaces transient "Unavailable / Offline / Never / 0 items" flashes during bridge wake with clean "Waking Core…" skeletons; surfaces true `total_stale` DB count on Errors toggle and real `30/30` / `19/19` coverage on Source Health. |
+| **11** | **Overview "GTM Pulse" Executive Hero Card** | `in_progress` (Wave 33) | 15-second morning briefing right on Overview (24h/7d toggle): Top Active Watched Experts, Latest X Articles, Visual/Image Highlights with clickable thumbnails, and New YouTube Videos/Topic Boxes. |
+| **12** | **Library Inline Media Thumbnails + "Has Media" Filter + 1-Click Copy-for-Agent** | `in_progress` (Wave 33) | Lazy-loaded mini thumbnails + `Vision`/`OCR` pills right on Library cards, 1-click "Has Media" filter for visual frameworks/charts, and 1-click "Copy ref" (`tweet:`/`article:`/`video:`) for instant handoff to Claude/Gemini/T3 Code. |
+| **13** | **Global `Ctrl+K` / `/` Keyboard Command Palette** | `in_progress` (Wave 33) | Instant keyboard navigation across routes, archive search, and 30 watched experts without clicking through menus. |
+| **14** | **MCP Search `[img:N vision]` & `[quote-parent]` Manifest Badges + Enriched `daily_brief`** | `in_progress` (Wave 33) | Desktop agents instantly see which search hits carry indexed visual data vs. quoted parent context, and `daily_brief` includes Visual/Image Highlights + Watchlist Health. |
+| **15** | **Cross-Platform Creator Dossiers & Topic-Evolution Timelines** | `queued` (Wave 34+) | Single-call MCP `expert_dossier` / `topic_timeline` synthesizing an expert's X posts + X Articles + attached image frameworks + YouTube Topic Boxes chronologically so agents can track how an expert's playbook evolved over months. |
+| **16** | **Saved Playbook Collections & High-Signal Pinning** | `queued` (Wave 34+) | Star/bookmark gold-standard GTM frameworks (outbound scripts, deliverability tear-downs, case studies) in Dashboard & expose `get_pinned` via MCP so desktop agents always have Bharat's curated "greatest hits" on tap. |
 
 ---
 
@@ -97,3 +104,12 @@ Every rejected path is logged here with firmness and empirical proof so no futur
 - **Zero-Cost Windows 11 OCR**: `go/internal/llm/media_vision.go` falls back to native Windows 11 WinRT `Windows.Media.Ocr.OcrEngine` via PowerShell when Vision LLM is unavailable or rate-limited — zero API cost, zero extra RAM at idle.
 - **Brave Profile 5**: `@OverTimeBharat`, unpacked extension `extension/dist/` (`abcckjflghfoiodbijgppbkfbojalidk`), `popup_tabs_after=0`, `x.com/home` untouched.
 - **Whole-Desktop RAM Honesty**: `0.0 MiB / 0.0%` idle applies strictly to `ti-core.exe` (60s auto-exit). `ti-bridge.exe` (port 3011 Tailscale wake proxy) holds ~1.6 MiB WS / ~13 MiB Private, and each active desktop agent session spawns its own `ti-mcp.exe` (~17–35 MiB Private, auto-trims after 30s idle).
+
+### Wave 34 — Gemini-Authored 10× Leap & Audit #14 Complete Closure (2026-12-15)
+- **D-066 Vision-LLM-Only Media**: Removed `runWindowsOCR` fallback completely from `media_vision.go`; upgraded Vision LLM prompt for complex graphs, multi-series charts, dashboards, and chat threads; cleaned all UI/MCP/CLI wording away from OCR.
+- **P1-5 Screenshot-Text Search Parity**: Added `mediaManifestHits` inside `ManifestSearch` (`research.go`) so visual-only text ranks #1 in `search`; updated stale footer; fixed full-scan `DELETE FROM fts` in `media_vision.go` & `engine_enrich.go` to rowid-indexed deletes.
+- **P1-4 X/YouTube Balanced Manifests**: Upgraded `selectBalancedManifest` to cap YouTube at `ceil(k/2)` when X candidates exist so YouTube transcripts never drown out X posts.
+- **P1-6 Watchlist-Gated `DailyBrief`**: Added `watchlist` filter to `articles`, `tweets`, and `threads` in `DailyBrief`.
+- **P1-7 Snowflake `posted_at` Backfill**: Added `ti-core.exe backfill-dates` (zero-API 64-bit Twitter Snowflake decoder) + ingest fallback in `engine_sync.go`.
+- **10× MCP Tools #24–#27**: `expert_dossier` (cross-platform creator dossier), `pinned_playbooks`, `pin_item`, `unpin_item`.
+- **10× Dashboard UX**: `/v1/pins` + Library `☆ Pin`/`★ Pinned` toggle & filter chip, Overview 1-click `Export Brief (.md)`, Diagnostics `"SQLite Storage"` label + backup lineage drift warning.

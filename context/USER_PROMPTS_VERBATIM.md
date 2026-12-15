@@ -242,3 +242,44 @@ Please make sure of that, and please continue the project.
 ```text
 @mandatory-agents-protocol  Okay, I think the project's going too slow because you're just running one agent that is waiting on just one T3 code thread. I think there are lots and lots of things that still need to be done according to all that I've communicated. You should be managing multiple subagents at a time and even doing work yourself instead of waiting. Please continue. 
 ```
+
+
+---
+
+## Prompt 16 (Full Empirical Context-vs-Live GAP Audit + Loop + Aim Much, Much Higher UX Improvements)
+
+```text
+@mandatory-agents-protocol  Please do that, but also I want you to do another full GAP audit comparing the context documents based on the current working, current empirical works of the product, not code based, and then start looping.
+
+Also, creatively think of any user experience. Super cool improvements you can make for me at every facet. Aim much, much higher.
+```
+
+
+---
+
+## Prompt 17 (10× Better at EVERY Single Facet — Do Not Stop Until Empirically Proven)
+
+```text
+Just an interjection.  
+Please aim for a product that is 10 times better than the current product at every single facet.  
+Continue working and do not stop working until every single facet of the product is empirically proven to be at least 10 times better, according to all my, according to your understanding of all my nuanced goals.  
+You have full responsibility and full authority.  
+Please continue.
+```
+
+
+---
+
+## Prompt 18 (Gemini Owns & Writes the Code Directly — Never Delegate Code Authorship to Ember)
+
+```text
+Okay. I don't understand why Ember is doing the code implementation and code edits when I have communicated that primarily you own the code. Continue, please.
+```
+
+### Prompt 19 (2026-12-15, Vision LLM Only — Ditch OCR Fallback)
+> Just a nudge.
+> I think you need to stop talking about OCR and even ditch OCR as a fallback because here's the thing. OCR cannot, as far as I know, accurately interpret graphs, complicated graphs, and chats. This is why a vision LLM has to do it.
+>
+> Now continue, please.
+> Continue where you left off.
+> Don't lose the momentum.
