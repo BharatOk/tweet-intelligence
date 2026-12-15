@@ -321,6 +321,8 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		maxTranscripts = maxTranscriptFetchesDefault
 	}
 	started := time.Now()
+	// Backfill NULL content_kind for already-stored videos so Area D metadata stays clean.
+	_, _ = eng.DB.ExecArgs("UPDATE videos SET content_kind = CASE WHEN url LIKE '%/shorts/%' OR (COALESCE(duration_ms,0) BETWEEN 1 AND 61000) THEN 'short' ELSE 'regular' END WHERE (content_kind IS NULL OR content_kind='') AND (url LIKE '%/shorts/%' OR COALESCE(duration_ms,0) > 0)")
 	stats := map[string]any{
 		"channels_synced":       0,
 		"new_videos":            0,
@@ -801,7 +803,11 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
 		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', ?)`,
 		res.videoID, res.language, boolInt(res.isGen), res.sha, "", res.text, res.cuesZ, res.spansJSON, now, fetchedTs, modelName)
-	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, now, now, res.videoID)
+	kind := "regular"
+	if res.maxEndMs > 0 && res.maxEndMs <= 61000 {
+		kind = "short"
+	}
+	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, content_kind=COALESCE(NULLIF(content_kind,''), ?), transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, kind, now, now, res.videoID)
 	// FTS (one row per transcript, mirroring exporter shape)
 	var ftsExists int64
 	_ = eng.DB.Query("SELECT 1 FROM fts WHERE kind='youtube' AND ext_id=? LIMIT 1", func(st *sqlite.Stmt) error { ftsExists = 1; return nil }, res.videoID)

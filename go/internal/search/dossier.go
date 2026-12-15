@@ -197,10 +197,13 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			`SELECT article_id, COALESCE(title,''), COALESCE(published_ts,0), COALESCE(NULLIF(ai_summary,''), NULLIF(text,''), raw_text, '')
 			 FROM articles
 			 WHERE LOWER(LTRIM(COALESCE(author_handle,''),'@'))=? AND (?=0 OR COALESCE(published_ts,0) >= ?)
+			   AND length(trim(COALESCE(NULLIF(text,''), raw_text, ai_summary, ''))) >= 120
 			 ORDER BY COALESCE(published_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				summary := st.ColumnText(3)
+				title := sanitizeArticleTitle(st.ColumnText(1), summary)
 				b.WriteString(fmt.Sprintf("- [%s] %q — %s | ref: article:%s\n",
-					formatDay(st.ColumnInt64(2)), st.ColumnText(1), truncateOneLine(st.ColumnText(3), 180), st.ColumnText(0)))
+					formatDay(st.ColumnInt64(2)), title, truncateOneLine(summary, 180), st.ColumnText(0)))
 				artCount++
 				return nil
 			}, strings.ToLower(xHandle), cutoff, cutoff, min(limit, 6),
@@ -210,10 +213,15 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		}
 	}
 
-	// 3. Top & Recent X Posts (excluding ads/stories)
+	// 3. Top & Recent X Posts (excluding ads/stories; quality floor avoids 0-like throwaways)
 	if xHandle != "" {
 		b.WriteString("\n== Top & Recent X Posts ==\n")
-		twCount := 0
+		type dossierPost struct {
+			id, text string
+			ts, likes, mc, vc int64
+			qualifies bool
+		}
+		var highSig, fallback []dossierPost
 		_ = e.DB.Query(
 			`SELECT t.tweet_id, COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
 			        COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, ''),
@@ -226,21 +234,39 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			 ORDER BY COALESCE(t.posted_ts,0) DESC, COALESCE(t.likes,0) DESC
 			 LIMIT ?`,
 			func(st *sqlite.Stmt) error {
-				imgBadge := ""
-				if mc := st.ColumnInt64(4); mc > 0 {
-					if vc := st.ColumnInt64(5); vc > 0 {
-						imgBadge = fmt.Sprintf(" [img:%d vision]", mc)
-					} else {
-						imgBadge = fmt.Sprintf(" [img:%d]", mc)
-					}
+				dp := dossierPost{
+					id: st.ColumnText(0), ts: st.ColumnInt64(1), likes: st.ColumnInt64(2),
+					text: st.ColumnText(3), mc: st.ColumnInt64(4), vc: st.ColumnInt64(5),
 				}
-				b.WriteString(fmt.Sprintf("- [%s | %d likes]%s %s | ref: tweet:%s\n",
-					formatDay(st.ColumnInt64(1)), st.ColumnInt64(2), imgBadge, truncateOneLine(st.ColumnText(3), 200), st.ColumnText(0)))
-				twCount++
+				dp.qualifies = dp.likes >= 3 || len(strings.TrimSpace(dp.text)) >= 140 || dp.mc > 0
+				if dp.qualifies {
+					highSig = append(highSig, dp)
+				} else {
+					fallback = append(fallback, dp)
+				}
 				return nil
-			}, strings.ToLower(xHandle), cutoff, cutoff, limit,
+			}, strings.ToLower(xHandle), cutoff, cutoff, limit*3,
 		)
-		if twCount == 0 {
+		chosen := highSig
+		if len(chosen) == 0 {
+			chosen = fallback
+		}
+		if len(chosen) > limit {
+			chosen = chosen[:limit]
+		}
+		for _, dp := range chosen {
+			imgBadge := ""
+			if dp.mc > 0 {
+				if dp.vc > 0 {
+					imgBadge = fmt.Sprintf(" [img:%d vision]", dp.mc)
+				} else {
+					imgBadge = fmt.Sprintf(" [img:%d]", dp.mc)
+				}
+			}
+			b.WriteString(fmt.Sprintf("- [%s | %d likes]%s %s | ref: tweet:%s\n",
+				formatDay(dp.ts), dp.likes, imgBadge, truncateOneLine(dp.text, 200), dp.id))
+		}
+		if len(chosen) == 0 {
 			b.WriteString("- (no keep posts in window)\n")
 		}
 	}
@@ -307,4 +333,16 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 
 	b.WriteString("\nNext: pull(refs=[...]) for verbatim content, read_media(ref=...) to inspect attached screenshots, or pin_item(ref, note) to save a playbook.")
 	return strings.TrimSpace(b.String())
+}
+
+func sanitizeArticleTitle(title, body string) string {
+	t := strings.TrimSpace(title)
+	if t != "" && !strings.EqualFold(t, "Untitled Article") && !strings.EqualFold(t, "Untitled") {
+		return t
+	}
+	fallback := truncateOneLine(body, 68)
+	if fallback != "" {
+		return fallback
+	}
+	return "X Article"
 }

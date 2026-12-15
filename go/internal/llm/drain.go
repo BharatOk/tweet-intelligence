@@ -1423,3 +1423,17 @@ func dedupeInts(in []int) []int {
 	sort.Ints(out)
 	return out
 }
+
+// BoxMinDurationMs returns the configured minimum YouTube video duration (ms)
+// eligible for Topic Boxing from settings.json (default 15m, matching DrainAll).
+func BoxMinDurationMs(dataDir string) int64 {
+	cfg, _ := LoadConfig(dataDir)
+	minM := 15.0
+	if cfg != nil {
+		minM = cfg.BoxMinMinutes
+	}
+	if minM <= 0 {
+		minM = 15
+	}
+	return int64(minM) * 60000
+}

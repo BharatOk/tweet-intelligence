@@ -136,7 +136,7 @@ func TestExpertDossierCrossPlatform(t *testing.T) {
 	_, _ = db.ExecArgs(`INSERT INTO watchlist VALUES ('nicksaraev','2026-12-15T00:00:00Z')`)
 	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('t1','NickSaraev','Nick Saraev','Clay table architecture','Clay table architecture','Clay enrichment table blueprint',?,120,'keep')`, now-3600)
 	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('t2','NickSaraev','Nick Saraev','Buy my merch','Buy my merch','',?,5,'ad')`, now-1800)
-	_, _ = db.ExecArgs(`INSERT INTO articles VALUES ('a1','NickSaraev','Cold Email OS','Full guide','Full guide','Complete agency outbound OS',?)`, now-7200)
+	_, _ = db.ExecArgs(`INSERT INTO articles VALUES ('a1','NickSaraev','Cold Email OS','Full guide to cold email outbound systems, deliverability warmup, sequencing, enrichment, inbox placement and reply handling at scale.','Full guide','Complete agency outbound OS',?)`, now-7200)
 	_, _ = db.ExecArgs(`INSERT INTO tweet_media VALUES ('t1',0,'Flowchart of 4-step Clay enrichment waterfall','TOTAL CONTACTS -> VERIFY -> SEND')`)
 	_, _ = db.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_nick','Nick Saraev','@nicksaraev',1)`)
 	_, _ = db.ExecArgs(`INSERT INTO videos VALUES ('v_nick1','ch_nick','Make.com + Clay Full Build',1800000,?)`, now-86400)

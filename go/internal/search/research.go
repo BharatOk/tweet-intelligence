@@ -594,20 +594,21 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	nowSec := float64(time.Now().Unix())
 	recs := e.IVF.Meta.Records
 	authorsTbl := e.IVF.Meta.Authors
+	halfLife, boostWeight, stalePenalty, staleAgeDays := detectTemporalIntent(p.Queries, p.PreferRecent)
 	for gid := range fused {
 		var decay float64 = 0.3
+		ageDays := 9999.0
 		if int(gid) < len(recs) {
 			dts := recs[gid].DateTS
 			if dts != vectors.UnknownDate && dts > 0 {
-				ageDays := math.Max(0.0, (nowSec-float64(dts))/86400.0)
-				decay = math.Exp(-math.Log(2.0) * ageDays / 180.0)
+				ageDays = math.Max(0.0, (nowSec-float64(dts))/86400.0)
+				decay = math.Exp(-math.Log(2.0) * ageDays / halfLife)
 			}
 		}
-		weight := 0.05
-		if p.PreferRecent {
-			weight = 0.35
+		fused[gid] *= 1.0 + boostWeight*decay
+		if p.Days == 0 && stalePenalty < 1.0 && ageDays > staleAgeDays {
+			fused[gid] *= stalePenalty
 		}
-		fused[gid] *= 1.0 + weight*decay
 		if len(p.AuthorWeights) > 0 && int(gid) < len(recs) {
 			aid := ""
 			aidx := recs[gid].AuthorIdx
@@ -1111,20 +1112,21 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				fused[gid] += 1.0 / float64(60+rank+1)
 			}
 		}
+		qHalfLife, qBoostWeight, qStalePenalty, qStaleAgeDays := detectTemporalIntent([]string{q}, p.PreferRecent)
 		for gid := range fused {
 			var decay float64 = 0.3
+			ageDays := 9999.0
 			if int(gid) < len(recs) {
 				dts := recs[gid].DateTS
 				if dts != vectors.UnknownDate && dts > 0 {
-					ageDays := math.Max(0.0, (nowSec-float64(dts))/86400.0)
-					decay = math.Exp(-math.Log(2.0) * ageDays / 180.0)
+					ageDays = math.Max(0.0, (nowSec-float64(dts))/86400.0)
+					decay = math.Exp(-math.Log(2.0) * ageDays / qHalfLife)
 				}
 			}
-			w := 0.05
-			if p.PreferRecent {
-				w = 0.35
+			fused[gid] *= 1.0 + qBoostWeight*decay
+			if p.Days == 0 && qStalePenalty < 1.0 && ageDays > qStaleAgeDays {
+				fused[gid] *= qStalePenalty
 			}
-			fused[gid] *= 1.0 + w*decay
 			if len(p.AuthorWeights) > 0 && int(gid) < len(recs) {
 				aid := ""
 				aidx := recs[gid].AuthorIdx
@@ -3138,4 +3140,27 @@ func expandGTMSynonyms(q string) string {
 		added = append(added, synMap[k])
 	}
 	return strings.Join(added, " ")
+}
+
+// detectTemporalIntent inspects queries for temporal urgency cues ("right now",
+// "latest", "this week", "2026") so Research and Search strongly favor current
+// tactics over multi-year-old posts when the user asks what works now.
+func detectTemporalIntent(queries []string, preferRecent bool) (halfLifeDays, boostWeight, stalePenalty, staleAgeDays float64) {
+	joined := strings.ToLower(strings.Join(queries, " "))
+	urgentCues := []string{"right now", "this week", "today", "latest", "currently", "just dropped", "new in 2026"}
+	for _, c := range urgentCues {
+		if strings.Contains(joined, c) {
+			return 21.0, 1.6, 0.45, 180.0
+		}
+	}
+	recentCues := []string{"this month", "recent", "recently", "2026", "trending"}
+	for _, c := range recentCues {
+		if strings.Contains(joined, c) {
+			return 60.0, 0.9, 0.70, 365.0
+		}
+	}
+	if preferRecent {
+		return 180.0, 0.35, 1.0, 0.0
+	}
+	return 180.0, 0.05, 1.0, 0.0
 }

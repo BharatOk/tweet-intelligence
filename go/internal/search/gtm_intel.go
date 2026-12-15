@@ -687,12 +687,13 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	}
 
 	freq := make(map[string]int)
+	authorFreq := make(map[string]map[string]bool)
 	authorCounts := make(map[string]int)
 	type topPost struct {
 		ref, author, date, text string
 		likes                   int64
 	}
-	var posts []topPost
+	var posts, fallbackPosts []topPost
 	totalRecent := 0
 	_ = e.DB.Query(`SELECT tweet_id, LTRIM(COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), '@'),
 	                       COALESCE(posted_ts,0), COALESCE(likes,0),
@@ -705,45 +706,74 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 			author := "@" + st.ColumnText(1)
 			authorCounts[author]++
 			txt := st.ColumnText(4)
+			likes := st.ColumnInt64(3)
 			seen := make(map[string]bool)
-			toks := extractQueryTokens(txt, 25)
-			var cleanToks []string
-			for _, tok := range toks {
-				if len(tok) < 4 || clusterFiller[tok] || isAllDigits(tok) {
+			rawToks := extractQueryTokens(txt, 30)
+			prevClean := ""
+			for _, tok := range rawToks {
+				if len(tok) < 4 || isTrendingStopword(tok) || isAllDigits(tok) {
+					prevClean = ""
 					continue
 				}
-				cleanToks = append(cleanToks, tok)
 				if !seen[tok] {
 					seen[tok] = true
 					freq[tok]++
+					if authorFreq[tok] == nil {
+						authorFreq[tok] = make(map[string]bool)
+					}
+					authorFreq[tok][author] = true
 				}
-			}
-			for i := 0; i+1 < len(cleanToks); i++ {
-				bg := cleanToks[i] + " " + cleanToks[i+1]
-				if !seen[bg] {
-					seen[bg] = true
-					freq[bg]++
+				if prevClean != "" && prevClean != tok {
+					bg := prevClean + " " + tok
+					if !seen[bg] {
+						seen[bg] = true
+						freq[bg]++
+						if authorFreq[bg] == nil {
+							authorFreq[bg] = make(map[string]bool)
+						}
+						authorFreq[bg][author] = true
+					}
 				}
+				prevClean = tok
 			}
-			if len(posts) < limit {
-				posts = append(posts, topPost{
-					ref: "tweet:" + st.ColumnText(0), author: author,
-					date: formatDay(st.ColumnInt64(2)), likes: st.ColumnInt64(3),
-					text: truncateOneLine(txt, 200),
-				})
+			p := topPost{
+				ref: "tweet:" + st.ColumnText(0), author: author,
+				date: formatDay(st.ColumnInt64(2)), likes: likes,
+				text: truncateOneLine(txt, 200),
+			}
+			if (likes >= 5 || len(strings.TrimSpace(txt)) >= 120) && len(posts) < limit {
+				posts = append(posts, p)
+			} else if len(fallbackPosts) < limit {
+				fallbackPosts = append(fallbackPosts, p)
 			}
 			return nil
 		}, cutoff)
+	if len(posts) < limit {
+		for _, fp := range fallbackPosts {
+			if len(posts) >= limit {
+				break
+			}
+			posts = append(posts, fp)
+		}
+	}
 
 	type kv struct {
 		k string
 		v int
 	}
-	var themes []kv
+	var themes, singleAuthorThemes []kv
 	for k, v := range freq {
-		if v >= 2 {
-			themes = append(themes, kv{k, v})
+		if v < 2 {
+			continue
 		}
+		if len(authorFreq[k]) >= 2 {
+			themes = append(themes, kv{k, v})
+		} else {
+			singleAuthorThemes = append(singleAuthorThemes, kv{k, v})
+		}
+	}
+	if len(themes) < 4 {
+		themes = append(themes, singleAuthorThemes...)
 	}
 	sort.Slice(themes, func(i, j int) bool {
 		if themes[i].v != themes[j].v {
@@ -1315,4 +1345,22 @@ func matchTopicBox(raw string, tokens []string) (string, int) {
 		return bestDesc, bestHits
 	}
 	return firstDesc, 0
+}
+
+var trendingExtraStop = map[string]bool{
+	"people": true, "post": true, "posts": true, "thread": true, "video": true,
+	"year": true, "years": true, "week": true, "weeks": true, "month": true, "months": true,
+	"money": true, "business": true, "company": true, "companies": true, "founder": true, "founders": true,
+	"world": true, "actually": true, "literally": true, "million": true, "billion": true,
+	"https": true, "http": true, "twitter": true, "youtube": true, "watch": true, "read": true,
+	"link": true, "reply": true, "share": true, "free": true, "best": true, "real": true,
+	"life": true, "game": true, "start": true, "stop": true, "make": true, "making": true,
+	"thing": true, "things": true, "time": true, "today": true, "work": true, "working": true,
+	"just": true, "like": true, "know": true, "want": true, "need": true, "good": true,
+	"great": true, "right": true, "every": true, "never": true, "always": true, "going": true,
+	"really": true, "still": true, "think": true, "someone": true, "something": true, "everything": true,
+}
+
+func isTrendingStopword(tok string) bool {
+	return clusterFiller[tok] || trendingExtraStop[tok] || strings.Contains(tok, "http") || strings.HasPrefix(tok, "@")
 }

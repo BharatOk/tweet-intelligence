@@ -425,7 +425,9 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	})
 	// Actionable = unresolved AND not stale. (The old unresolved-minus-stale
 	// subtraction also subtracted resolved stale rows, pinning this at 0.)
-	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN resolved=0 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=1 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=0 THEN 1 ELSE 0 END) FROM errors",
+	// Ensure lightweight covering indexes exist so /v1/status never full-scans multi-MB text blobs.
+	s.ensureStatusIndexes()
+	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
 		func(st *sqlite.Stmt) error {
 			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 			return nil
@@ -522,8 +524,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			"backup_age_hours": bkpAgeH,
 			"backup_stale":     bkpStale,
 		},
-		"x_state":       "idle",
-		"youtube_state": "idle",
+		"x_state":       deriveSourceState("x", activeRuns),
+		"youtube_state": deriveSourceState("youtube", activeRuns),
 		"active_run":    activeRun,
 		"active_runs":   activeRuns,
 		"db": map[string]any{
@@ -559,8 +561,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 				ytCoverage = fmt.Sprintf("%d/%d tracked channels", ytWithVideos, ytTracked)
 			}
 			return map[string]any{
-				"x":       map[string]any{"status": "idle", "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": []any{}},
-				"youtube": map[string]any{"status": "idle", "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": []any{}},
+				"x":       map[string]any{"status": deriveSourceState("x", activeRuns), "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": []any{}},
+				"youtube": map[string]any{"status": deriveSourceState("youtube", activeRuns), "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": []any{}},
 			}
 		}(),
 		"media": s.eng.MediaStats(),
@@ -571,16 +573,19 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		},
 		"counters": func() map[string]any {
 			q := s.llmQueueCounts()
-			var pend int64
+			var pend, llmNeeds int64
 			for _, k := range []string{"boxes", "short_posts", "long_posts", "threads", "articles"} {
 				if bm, ok := q[k].(map[string]any); ok {
 					pend += toInt64(bm["pending"])
+					llmNeeds += toInt64(bm["needs_attention"])
 				}
 			}
 			return map[string]any{
-				"new_saved":      twCount + ytCount,
-				"need_attention": actionable,
-				"pending":        pend,
+				"new_saved":             twCount + ytCount,
+				"need_attention":        actionable + llmNeeds,
+				"errors_need_attention": actionable,
+				"llm_needs_attention":   llmNeeds,
+				"pending":               pend,
 			}
 		}(),
 		"error_counts": map[string]any{
@@ -688,7 +693,9 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		})
 
 	var errTotal, errUnres, errStale, actionable int64
-	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN resolved=0 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=1 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=0 AND stale=0 THEN 1 ELSE 0 END) FROM errors",
+	// Ensure lightweight covering indexes exist so /v1/status never full-scans multi-MB text blobs.
+	s.ensureStatusIndexes()
+	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
 		func(st *sqlite.Stmt) error {
 			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 			return nil
@@ -1495,4 +1502,33 @@ func nullableStrHTTP(s string) any {
 		return nil
 	}
 	return s
+}
+
+var statusIdxOnce sync.Once
+
+func (s *Server) ensureStatusIndexes() {
+	statusIdxOnce.Do(func() {
+		if s == nil || s.eng == nil || s.eng.DB == nil {
+			return
+		}
+		_ = s.eng.DB.Exec("CREATE INDEX IF NOT EXISTS idx_transcripts_status_meta ON transcripts(box_valid, content_state, video_id, fetched_at)")
+		_ = s.eng.DB.Exec("CREATE INDEX IF NOT EXISTS idx_tweets_collected ON tweets(collected_at DESC)")
+		_ = s.eng.DB.Exec("CREATE INDEX IF NOT EXISTS idx_tweets_llm_state ON tweets(ai_class, ai_done_at, author_handle)")
+		_ = s.eng.DB.Exec("CREATE INDEX IF NOT EXISTS idx_videos_chan_dur ON videos(channel_id, duration_ms)")
+	})
+}
+
+func deriveSourceState(source string, activeRuns []any) string {
+	for _, r := range activeRuns {
+		if rm, ok := r.(map[string]any); ok {
+			src, _ := rm["source"].(string)
+			if src == source || src == "all" {
+				if st, _ := rm["status"].(string); st != "" {
+					return st
+				}
+				return "running"
+			}
+		}
+	}
+	return "idle"
 }

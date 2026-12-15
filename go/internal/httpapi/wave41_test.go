@@ -21,8 +21,8 @@ func TestWave41_LlmQueueCountsRespectsWatchlistTrimAnd15mBoxFilter(t *testing.T)
 	// 1 >=15m video (counted in boxes.pending) and 1 <15m video (excluded from boxes.pending)
 	_, _ = db.ExecArgs(`INSERT INTO videos (video_id, channel_id, duration_ms) VALUES ('v_long', 'ch1', 960000)`)
 	_, _ = db.ExecArgs(`INSERT INTO videos (video_id, channel_id, duration_ms) VALUES ('v_short', 'ch1', 300000)`)
-	_, _ = db.ExecArgs(`INSERT INTO transcripts (video_id, language, is_generated, box_valid) VALUES ('v_long', 'en', 0, 0)`)
-	_, _ = db.ExecArgs(`INSERT INTO transcripts (video_id, language, is_generated, box_valid) VALUES ('v_short', 'en', 0, 0)`)
+	_, _ = db.ExecArgs(`INSERT INTO transcripts (video_id, language, is_generated, box_valid, content_state) VALUES ('v_long', 'en', 0, 0, 'complete')`)
+	_, _ = db.ExecArgs(`INSERT INTO transcripts (video_id, language, is_generated, box_valid, content_state) VALUES ('v_short', 'en', 0, 0, 'complete')`)
 
 	s := &Server{eng: &search.Engine{DB: db}}
 	counts := s.llmQueueCounts()

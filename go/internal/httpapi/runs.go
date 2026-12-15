@@ -18,6 +18,7 @@ import (
 	"unsafe"
 
 	"tweet-intelligence/internal/embed"
+	"tweet-intelligence/internal/llm"
 	"tweet-intelligence/internal/search"
 	"tweet-intelligence/internal/sqlite"
 	"tweet-intelligence/internal/youtube"
@@ -895,15 +896,18 @@ func (s *Server) llmQueueCounts() map[string]any {
 		wlCond = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 		wlThreadsCond = " AND root_tweet_id IN (SELECT tweet_id FROM tweets WHERE lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist))"
 	}
+	minBoxMs := llm.BoxMinDurationMs(s.eng.DataDir)
 	var bP, bD, bN int64
 	_ = s.eng.DB.Query(`SELECT
-		COALESCE(SUM(CASE WHEN box_valid=0 AND video_id IN (SELECT video_id FROM videos WHERE COALESCE(duration_ms,0) >= 900000) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN box_valid=1 THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN box_valid=0 AND topic_boxes IS NOT NULL AND length(topic_boxes)>2 THEN 1 ELSE 0 END),0)
-		FROM transcripts`, func(st *sqlite.Stmt) error {
+		COALESCE(SUM(CASE WHEN t.box_valid=0 AND t.content_state='complete' AND COALESCE(v.duration_ms,0) >= ? AND COALESCE(y.enabled,1)=1 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN t.box_valid=1 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN t.box_valid=0 AND t.topic_boxes IS NOT NULL AND length(t.topic_boxes)>2 THEN 1 ELSE 0 END),0)
+		FROM transcripts t
+		LEFT JOIN videos v ON v.video_id = t.video_id
+		LEFT JOIN youtube_channels y ON y.channel_id = v.channel_id`, func(st *sqlite.Stmt) error {
 		bP, bD, bN = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 		return nil
-	})
+	}, minBoxMs)
 	var thP, thD, thN int64
 	_ = s.eng.DB.Query(`SELECT
 		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND coverage_state='complete'`+wlThreadsCond+` THEN 1 ELSE 0 END),0),
