@@ -33,13 +33,15 @@ function isTypingTarget(t: EventTarget | null): boolean {
 export const CommandPalette: React.FC<{
   onNavigate?: (route: string) => void;
   onRunCollection?: () => void;
-}> = ({ onNavigate, onRunCollection }) => {
+}> = React.memo(({ onNavigate, onRunCollection }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const [experts, setExperts] = useState<string[]>([]);
   const [toast, setToast] = useState<{ kind: 'info' | 'success' | 'error'; message: string } | null>(null);
   const expertsLoadedRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const navViaKeyboardRef = useRef(false);
@@ -99,11 +101,18 @@ export const CommandPalette: React.FC<{
 
   useEffect(() => {
     if (!open) return;
+    openerRef.current = document.activeElement as HTMLElement | null;
     setQuery('');
     setActiveIdx(0);
     const t = setTimeout(() => inputRef.current?.focus(), 0);
+    const restoreFocus = () => {
+      clearTimeout(t);
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener?.isConnected) opener.focus();
+    };
     if (expertsLoadedRef.current) {
-      return () => { clearTimeout(t); };
+      return restoreFocus;
     }
     let cancelled = false;
     defaultApiClient.getWatchlist().then((res) => {
@@ -112,7 +121,7 @@ export const CommandPalette: React.FC<{
         setExperts(res.data.handles || []);
       }
     }).catch(() => {});
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => { cancelled = true; restoreFocus(); };
   }, [open]);
 
   useEffect(() => {
@@ -229,29 +238,32 @@ export const CommandPalette: React.FC<{
         window.dispatchEvent(new Event('ti:library-pinned'));
       },
     });
+    const copyMcpPrompt = (label: string, text: string) => {
+      if (!navigator.clipboard?.writeText) {
+        showToast('error', `Clipboard unavailable — could not copy ${label}.`, 5000);
+        return;
+      }
+      void navigator.clipboard.writeText(text)
+        .then(() => showToast('success', `Copied ${label} prompt to clipboard`, 3000))
+        .catch(() => showToast('error', `Could not copy ${label} prompt to clipboard.`, 5000));
+    };
     list.push({
       id: 'mcp:diagnose',
       label: 'Copy MCP Prompt: Diagnose Campaign',
       hint: 'campaign_diagnose()',
-      run: () => {
-        navigator.clipboard?.writeText('Use Tweet Intelligence MCP campaign_diagnose(symptom="0.6% cold email reply rate") and pull the top 5 refs with Vision LLM charts.').catch(() => {});
-      },
+      run: () => copyMcpPrompt('Diagnose Campaign', 'Use Tweet Intelligence MCP campaign_diagnose(symptom="0.6% cold email reply rate") and pull the top 5 refs with Vision LLM charts.'),
     });
     list.push({
       id: 'mcp:compare',
       label: 'Copy MCP Prompt: Compare Experts',
       hint: 'compare_experts()',
-      run: () => {
-        navigator.clipboard?.writeText('Use Tweet Intelligence MCP compare_experts(topic="Clay waterfall enrichment") and synthesize agreements vs contradictions.').catch(() => {});
-      },
+      run: () => copyMcpPrompt('Compare Experts', 'Use Tweet Intelligence MCP compare_experts(topic="Clay waterfall enrichment") and synthesize agreements vs contradictions.'),
     });
     list.push({
       id: 'mcp:radar',
       label: 'Copy MCP Prompt: Weekly GTM Radar',
       hint: 'trending_topics()',
-      run: () => {
-        navigator.clipboard?.writeText('Use Tweet Intelligence MCP trending_topics(days=7) and highlight the top 3 actionable visual frameworks.').catch(() => {});
-      },
+      run: () => copyMcpPrompt('Weekly GTM Radar', 'Use Tweet Intelligence MCP trending_topics(days=7) and highlight the top 3 actionable visual frameworks.'),
     });
     for (const h of experts) {
       const handle = String(h).replace(/^@/, '');
@@ -323,8 +335,21 @@ export const CommandPalette: React.FC<{
     action.run();
   };
 
-  const onInputKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { setOpen(false); return; }
+  const onDialogKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+    if (e.key === 'Tab') {
+      const focusables = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>('input:not([disabled]), button:not([disabled])') || [],
+      );
+      if (focusables.length === 0) { e.preventDefault(); return; }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!dialogRef.current?.contains(document.activeElement) || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+      return;
+    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       navViaKeyboardRef.current = true;
@@ -333,12 +358,26 @@ export const CommandPalette: React.FC<{
       e.preventDefault();
       navViaKeyboardRef.current = true;
       setActiveIdx((i) => Math.max(i - 1, 0));
+    } else if (e.key === 'Home') {
+      if (document.activeElement !== inputRef.current) {
+        e.preventDefault();
+        navViaKeyboardRef.current = true;
+        setActiveIdx(0);
+      }
+    } else if (e.key === 'End') {
+      if (document.activeElement !== inputRef.current) {
+        e.preventDefault();
+        navViaKeyboardRef.current = true;
+        setActiveIdx(Math.max(0, actions.length - 1));
+      }
     } else if (e.key === 'Enter') {
       e.preventDefault();
       const a = actions[activeIdx];
       if (a) choose(a);
     }
   };
+
+  const activeOptionId = actions[activeIdx] ? `ti-cmd-opt-${activeIdx}` : undefined;
 
   return (
     <>
@@ -347,10 +386,12 @@ export const CommandPalette: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: '12vh' }}
-      onClick={() => setOpen(false)}
-    >
+        onKeyDown={onDialogKey}
+        style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 1000, display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: '12vh' }}
+        onClick={() => setOpen(false)}
+      >
       <div
+        ref={dialogRef}
         className="ti-card"
         style={{ width: 'min(560px, 92vw)', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}
         onClick={(e) => e.stopPropagation()}
@@ -358,24 +399,27 @@ export const CommandPalette: React.FC<{
         <input
           ref={inputRef}
           aria-label="Command search"
+          aria-controls="ti-command-listbox"
+          aria-activedescendant={activeOptionId}
           placeholder="Jump to a view, filter by expert, Articles/Threads/Videos…  (Ctrl+K)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={onInputKey}
           style={{ width: '100%', minHeight: '40px', padding: '8px 12px', fontSize: '14px' }}
         />
-        <div role="listbox" aria-label="Commands" style={{ maxHeight: '320px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <div id="ti-command-listbox" role="listbox" aria-label="Commands" style={{ maxHeight: '320px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
           {actions.length === 0 && (
             <div style={{ padding: '10px 12px', color: 'var(--text-muted)', fontSize: '13px' }}>No matching commands.</div>
           )}
           {actions.map((a, i) => (
             <button
               key={a.id}
+              id={`ti-cmd-opt-${i}`}
               ref={(el) => { optionRefs.current[i] = el; }}
               type="button"
               role="option"
               aria-selected={i === activeIdx}
               onClick={() => choose(a)}
+              onFocus={() => setActiveIdx(i)}
               onMouseEnter={() => setActiveIdx(i)}
               style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px',
@@ -394,4 +438,4 @@ export const CommandPalette: React.FC<{
     </div>
     </>
   );
-};
+});

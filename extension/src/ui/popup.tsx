@@ -6,7 +6,7 @@
  * Core's state, the error shape, or the polling guards.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { defaultApiClient, ChannelResolveResponse } from '../api';
 import { useShellController } from './shell';
@@ -20,6 +20,8 @@ import './styles.css';
 
 export const PopupApp: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'channels'>('overview');
+  const overviewTabRef = useRef<HTMLButtonElement>(null);
+  const channelsTabRef = useRef<HTMLButtonElement>(null);
   const shell = useShellController({ channelPollMs: null });
   useEffect(() => { initTheme(); }, []);
   const { fetchStatus, fetchChannels } = shell;
@@ -67,10 +69,32 @@ export const PopupApp: React.FC = () => {
     <div className="popup-root">
       <Header connectionState={shell.connectionState} lastSnapshotAgeMs={lastSnapshotAgeMs} />
 
-      <nav className="ti-tabs" role="tablist" aria-label="Main Navigation">
+      <nav
+        className="ti-tabs"
+        role="tablist"
+        aria-label="Main Navigation"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const next = activeTab === 'overview' ? 'channels' : 'overview';
+            setActiveTab(next);
+            (next === 'overview' ? overviewTabRef : channelsTabRef).current?.focus();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            setActiveTab('overview');
+            overviewTabRef.current?.focus();
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            setActiveTab('channels');
+            channelsTabRef.current?.focus();
+          }
+        }}
+      >
         <button
+          ref={overviewTabRef}
           type="button"
           role="tab"
+          tabIndex={activeTab === 'overview' ? 0 : -1}
           aria-selected={activeTab === 'overview'}
           className={`ti-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveTab('overview')}
@@ -79,8 +103,10 @@ export const PopupApp: React.FC = () => {
         </button>
 
         <button
+          ref={channelsTabRef}
           type="button"
           role="tab"
+          tabIndex={activeTab === 'channels' ? 0 : -1}
           aria-selected={activeTab === 'channels'}
           className={`ti-tab-btn ${activeTab === 'channels' ? 'active' : ''}`}
           onClick={() => setActiveTab('channels')}

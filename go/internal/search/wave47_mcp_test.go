@@ -31,7 +31,7 @@ func setupWave47DB(t *testing.T, name string) *Engine {
 		)`,
 		`CREATE TABLE tweet_media (
 			tweet_id TEXT NOT NULL, media_index INTEGER NOT NULL, media_type TEXT,
-			remote_url TEXT, local_path TEXT, vision_summary TEXT, ocr_text TEXT,
+			remote_url TEXT, local_path TEXT, vision_summary TEXT, ocr_text TEXT, alt_text TEXT,
 			PRIMARY KEY (tweet_id, media_index)
 		)`,
 		`CREATE TABLE youtube_channels (
@@ -64,8 +64,8 @@ func TestWave47_WeeklyPulseTopicBoxesVisionAndCrossPlatform(t *testing.T) {
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw1','@ENowoslawski','Eric Nowoslawski','Cold email deliverability stack with Clay waterfall enrichment','raw','Clay waterfall deliverability','keep',?,140)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@ENowoslawski','Eric Nowoslawski','Quick dashboard screenshot','raw','','story',?,80)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_ad','@ENowoslawski','Eric Nowoslawski','Promo ad screenshot','raw','','ad',?,10)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','C:\m\story.jpg','Inbox placement chart hitting 94% on dedicated Microsoft pools','')`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_ad',0,'photo','','C:\m\ad.jpg','Buy my course 50% off banner','')`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','C:\m\story.jpg','Inbox placement chart hitting 94% on dedicated Microsoft pools','','')`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_ad',0,'photo','','C:\m\ad.jpg','Buy my course 50% off banner','','')`)
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_eric','Growth Engine X','@ericnowoslawski',1)`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_eric','ch_eric','Clay Waterfall Masterclass',900000,?)`, recent)
@@ -100,7 +100,7 @@ func TestWave47_ExpertDossierBidirectionalUnificationAndBoxes(t *testing.T) {
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO watchlist(handle,last_seen_at) VALUES ('ENowoslawski','2026-12-15T00:00:00Z'), ('tharrowofapollo','2026-12-15T00:00:00Z')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_e1','@ENowoslawski','Eric Nowoslawski','Outbound infrastructure playbook','raw','Outbound infra playbook','keep',?,200)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_e1',0,'photo','','','Deliverability scorecard 96% primary inbox','')`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_e1',0,'photo','','','Deliverability scorecard 96% primary inbox','','')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_e','Growth Engine X','@ericnowoslawski',1)`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_e','ch_e','Cold Email Infrastructure 2026',600000,?)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_e','en',0,'Cold email infra','{"boxes":[{"id":"b1","description":"SPF DKIM DMARC rotation cadence","chunks":[0]},{"id":"b2","description":"Reply-rate diagnostics","chunks":[1]}]}',1)`)
@@ -146,7 +146,7 @@ func TestWave47_CompareExpertsAndPlaybookSynthesis(t *testing.T) {
 	_, _ = eng.DB.ExecArgs(`INSERT INTO watchlist(handle,last_seen_at) VALUES ('tharrowofapollo','2026-12-15T00:00:00Z')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw1','@tharrowofapollo','Taylor','Cold email deliverability warmup checklist','raw','Cold email deliverability warmup','keep',?,50)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@tharrowofapollo','Taylor','Screenshot','raw','','story',?,40)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','','Cold email deliverability warmup visual benchmark 95%','')`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','','Cold email deliverability warmup visual benchmark 95%','','')`)
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_t','Sales Systems Lab','@tayloraharen',1)`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_off','Disabled Channel','@disabled',0)`)

@@ -7,7 +7,7 @@
  * lives in `shell.ts`, and every view receives the same `coreReady` gate.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   LayoutDashboard,
@@ -42,6 +42,16 @@ const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics' | 'errors';
 
 const ROUTES: AppRoute[] = ['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics', 'errors'];
+
+const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: React.ReactNode }> = [
+  { route: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} /> },
+  { route: 'channels', label: 'Channels', icon: <Tv size={18} /> },
+  { route: 'library', label: 'Library', icon: <BookOpen size={18} /> },
+  { route: 'rejected', label: 'Rejected', icon: <EyeOff size={18} /> },
+  { route: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
+  { route: 'diagnostics', label: 'Diagnostics', icon: <Activity size={18} /> },
+  { route: 'errors', label: 'Errors', icon: <AlertTriangle size={18} /> },
+];
 
 export const FullApp: React.FC = () => {
   const [currentRoute, setCurrentRoute] = useState<AppRoute>('overview');
@@ -79,18 +89,30 @@ export const FullApp: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigateTo = (route: AppRoute) => {
+  const navigateTo = useCallback((route: AppRoute) => {
     window.location.hash = `#/${route}`;
     setCurrentRoute(route);
     if (route === 'overview') void fetchStatus();
-  };
+  }, [fetchStatus]);
 
-  const handleResolveChannel = async (input: string): Promise<ChannelResolveResponse | null> => {
+  const handlePaletteNavigate = useCallback((route: string) => {
+    navigateTo(route as AppRoute);
+  }, [navigateTo]);
+
+  const handleRunCollection = useCallback(() => {
+    void shell.handleRunNow();
+  }, [shell.handleRunNow]);
+
+  const handleViewDiagnostics = useCallback(() => {
+    navigateTo('diagnostics');
+  }, [navigateTo]);
+
+  const handleResolveChannel = useCallback(async (input: string): Promise<ChannelResolveResponse | null> => {
     const res = await defaultApiClient.resolveChannel(input);
     return res.ok && res.data ? res.data : null;
-  };
+  }, []);
 
-  const handleAddChannel = async (
+  const handleAddChannel = useCallback(async (
     channelId: string,
     metadata?: { name?: string; handle?: string; rss_url?: string }
   ): Promise<boolean> => {
@@ -100,40 +122,30 @@ export const FullApp: React.FC = () => {
       return true;
     }
     throw new Error(res.error?.message || 'Could not add this channel.');
-  };
+  }, [fetchChannels]);
 
-  const handleToggleChannel = async (channelId: string, enabled: boolean) => {
+  const handleToggleChannel = useCallback(async (channelId: string, enabled: boolean) => {
     const response = await defaultApiClient.updateChannel(channelId, { enabled });
     if (!response.ok) throw new Error(response.error?.message || 'Could not change channel tracking.');
     await fetchChannels();
-  };
+  }, [fetchChannels]);
 
-  const handleUpdateLanguages = async (channelId: string, languages: string[]) => {
+  const handleUpdateLanguages = useCallback(async (channelId: string, languages: string[]) => {
     const response = await defaultApiClient.updateChannel(channelId, { preferred_languages: languages });
     if (!response.ok) throw new Error(response.error?.message || 'Could not save languages.');
     await fetchChannels();
     return true;
-  };
+  }, [fetchChannels]);
 
-  const handleDeleteChannel = async (channelId: string) => {
+  const handleDeleteChannel = useCallback(async (channelId: string) => {
     const response = await defaultApiClient.deleteChannel(channelId);
     if (!response.ok) throw new Error(response.error?.message || 'Could not stop tracking this channel.');
     await fetchChannels();
-  };
-
-  const navItems: Array<{ route: AppRoute; label: string; icon: React.ReactNode }> = [
-    { route: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} /> },
-    { route: 'channels', label: 'Channels', icon: <Tv size={18} /> },
-    { route: 'library', label: 'Library', icon: <BookOpen size={18} /> },
-    { route: 'rejected', label: 'Rejected', icon: <EyeOff size={18} /> },
-    { route: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
-    { route: 'diagnostics', label: 'Diagnostics', icon: <Activity size={18} /> },
-    { route: 'errors', label: 'Errors', icon: <AlertTriangle size={18} /> },
-  ];
+  }, [fetchChannels]);
 
   return (
     <div className={`app-container ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-      <CommandPalette onNavigate={(route) => navigateTo(route as AppRoute)} onRunCollection={() => void shell.handleRunNow()} />
+      <CommandPalette onNavigate={handlePaletteNavigate} onRunCollection={handleRunCollection} />
       <aside className="app-sidebar" role="navigation" aria-label="Main Navigation">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">TI</span>
@@ -144,7 +156,7 @@ export const FullApp: React.FC = () => {
         </div>
 
         <div className="sidebar-section">Workspace</div>
-        {navItems.slice(0, 4).map(item => (
+        {NAV_ITEMS.slice(0, 4).map(item => (
           <button
             key={item.route}
             type="button"
@@ -160,8 +172,8 @@ export const FullApp: React.FC = () => {
         ))}
 
         <div className="sidebar-section">Quick actions</div>
-        <button type="button" className="app-nav-item" aria-label="Run collection" title="Start a collection run" onClick={() => void shell.handleRunNow()}>
-          <Play size={18} /><span>Run collection</span>
+        <button type="button" className="app-nav-item" aria-label="Run collection" title="Start a collection run" disabled={shell.isStartingRun} onClick={handleRunCollection}>
+          <Play size={18} /><span>{shell.isStartingRun ? 'Starting…' : 'Run collection'}</span>
         </button>
         <button type="button" className="app-nav-item" aria-label="Core health" title="Open Core health diagnostics" onClick={() => navigateTo('diagnostics')}>
           <Activity size={18} /><span>Core health</span>
@@ -177,7 +189,7 @@ export const FullApp: React.FC = () => {
         </button>
 
         <div className="sidebar-section">System</div>
-        {navItems.slice(4).map(item => (
+        {NAV_ITEMS.slice(4).map(item => (
           <button
             key={item.route}
             type="button"
@@ -212,7 +224,7 @@ export const FullApp: React.FC = () => {
             >
               <Menu size={17} />
             </button>
-            <div className="topbar-crumb">Pages / <strong>{navItems.find(item => item.route === currentRoute)?.label}</strong></div>
+            <div className="topbar-crumb">Pages / <strong>{NAV_ITEMS.find(item => item.route === currentRoute)?.label}</strong></div>
           </div>
           <div className="topbar-right">
             <button
@@ -234,6 +246,43 @@ export const FullApp: React.FC = () => {
           </div>
         </div>
 
+        {currentRoute !== 'overview' && shell.actionError && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            data-testid="global-action-error"
+            className="ti-card"
+            style={{
+              margin: '0 0 12px',
+              padding: '10px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              borderColor: 'var(--status-error, #EF4444)',
+            }}
+          >
+            <span style={{ fontSize: '13px' }}>
+              {shell.actionError.message}
+              {shell.actionError.action ? ` — ${shell.actionError.action}` : ''}
+            </span>
+            <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+              {shell.pausedXRunId ? (
+                <button type="button" className="btn btn-primary" onClick={() => void shell.handleResumeRun(shell.pausedXRunId!)}>
+                  Resume
+                </button>
+              ) : (
+                <button type="button" className="btn btn-secondary" onClick={() => navigateTo('overview')}>
+                  Overview
+                </button>
+              )}
+              <button type="button" className="btn btn-secondary" aria-label="Dismiss error" onClick={shell.clearActionError}>
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {currentRoute === 'overview' && (
           <OverviewTab
             status={shell.status}
@@ -248,7 +297,7 @@ export const FullApp: React.FC = () => {
             onRetryConnection={shell.fetchStatus}
             onRetrySourceError={shell.handleRetrySourceError}
             retryingSources={shell.retryingSources}
-            onViewProgress={() => navigateTo('diagnostics')}
+            onViewProgress={handleViewDiagnostics}
           />
         )}
 

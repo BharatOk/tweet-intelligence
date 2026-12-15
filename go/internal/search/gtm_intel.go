@@ -1,6 +1,7 @@
 package search
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -116,8 +117,8 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 	var vArgs []any
 	for _, tok := range tokens {
 		pat := "%" + tok + "%"
-		vConds = append(vConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ?)")
-		vArgs = append(vArgs, pat, pat)
+		vConds = append(vConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
+		vArgs = append(vArgs, pat, pat, pat)
 	}
 	vWhere := "WHERE (" + strings.Join(vConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
 	if cutoff > 0 {
@@ -127,7 +128,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 	vArgs = append(vArgs, 150)
 	_ = e.DB.Query(`SELECT m.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 	                       COALESCE(t.author_name,''), COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
-	                       COALESCE(NULLIF(m.vision_summary,''), m.ocr_text, '')
+	                       COALESCE(NULLIF(m.vision_summary,''), NULLIF(m.ocr_text,''), m.alt_text, '')
 	                FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id `+vWhere+` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
 			handle := strings.TrimSpace(st.ColumnText(1))
@@ -144,7 +145,12 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 				return nil
 			}
 			if displayName[key] == "" {
-				displayName[key] = "@" + handle
+				name := strings.TrimSpace(st.ColumnText(2))
+				if name != "" && !strings.EqualFold(name, handle) {
+					displayName[key] = fmt.Sprintf("%s (@%s)", name, handle)
+				} else {
+					displayName[key] = "@" + handle
+				}
 			}
 			byExpert[key] = append(byExpert[key], expertHit{
 				ref: "tweet:" + st.ColumnText(0), kind: "X visual", date: formatDay(st.ColumnInt64(3)),
@@ -195,13 +201,19 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			return nil
 		}, aArgs...)
 
-	// 4. Search YouTube videos
+	// 4. Search YouTube videos (including canonical {"boxes":[...]} topic boxes)
+	hasBoxes := e.hasTranscriptTopicBoxesCol()
 	var yConds []string
 	var yArgs []any
 	for _, tok := range tokens {
 		pat := "%" + tok + "%"
-		yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
-		yArgs = append(yArgs, pat, pat)
+		if hasBoxes {
+			yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ? OR LOWER(COALESCE(tr.topic_boxes,'')) LIKE ?)")
+			yArgs = append(yArgs, pat, pat, pat)
+		} else {
+			yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
+			yArgs = append(yArgs, pat, pat)
+		}
 	}
 	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
 	if cutoff > 0 {
@@ -209,8 +221,12 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		yArgs = append(yArgs, cutoff)
 	}
 	yArgs = append(yArgs, 60)
+	boxSel := "''"
+	if hasBoxes {
+		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
+	}
 	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
-	                       COALESCE(v.published_ts,0), COALESCE(v.title,''), COALESCE(y.handle,'')
+	                       COALESCE(v.published_ts,0), COALESCE(v.title,''), COALESCE(y.handle,''), `+boxSel+`
 	                FROM videos v
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
 	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
@@ -244,7 +260,8 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 				return nil
 			}
 			title := strings.TrimSpace(st.ColumnText(3))
-			mc := countTokenHits(strings.ToLower(title), tokens)
+			bestBox, _ := matchTopicBox(st.ColumnText(5), tokens)
+			mc := countTokenHits(strings.ToLower(title+" "+bestBox), tokens)
 			if mc == 0 {
 				mc = 1
 			}
@@ -253,9 +270,13 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			} else if !strings.HasPrefix(key, "yt:") && !strings.Contains(displayName[key], "+ YouTube") {
 				displayName[key] = displayName[key] + " + YouTube"
 			}
+			label := truncateOneLine(title, 180)
+			if bestBox != "" {
+				label += " — [Topic: " + truncateOneLine(bestBox, 120) + "]"
+			}
 			byExpert[key] = append(byExpert[key], expertHit{
 				ref: "youtube:" + st.ColumnText(0), kind: "YouTube", date: formatDay(st.ColumnInt64(2)),
-				ts: st.ColumnInt64(2), text: truncateOneLine(title, 200), matches: mc,
+				ts: st.ColumnInt64(2), text: label, matches: mc,
 			})
 			return nil
 		}, yArgs...)
@@ -554,40 +575,76 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		}
 	}
 
-	// Section 4: YouTube Video Playbooks
+	// Section 4: YouTube Video Playbooks (relevance-ranked + best-matching topic box)
 	var ytLines []string
+	hasBoxes := e.hasTranscriptTopicBoxesCol()
 	var yConds []string
 	var yArgs []any
 	for _, tok := range tokens {
 		pat := "%" + tok + "%"
-		yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
-		yArgs = append(yArgs, pat, pat)
+		if hasBoxes {
+			yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ? OR LOWER(COALESCE(tr.topic_boxes,'')) LIKE ?)")
+			yArgs = append(yArgs, pat, pat, pat)
+		} else {
+			yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
+			yArgs = append(yArgs, pat, pat)
+		}
 	}
 	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
 	if cutoff > 0 {
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
 	}
-	yArgs = append(yArgs, 15)
+	yArgs = append(yArgs, 40)
 	boxSel := "''"
-	if e.hasTranscriptTopicBoxesCol() {
+	if hasBoxes {
 		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
 	}
-	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), v.channel_id), COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`
+	type ytCand struct {
+		line  string
+		score int
+		ts    int64
+	}
+	var ytCands []ytCand
+	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), v.channel_id), COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(MAX(tr.text),'')
 	                FROM videos v
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
 	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
 	                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
-			_, topDesc := extractTopicBoxStats(st.ColumnText(4))
-			topicSuffix := ""
-			if topDesc != "" {
-				topicSuffix = " — [Topic: " + truncateOneLine(topDesc, 140) + "]"
+			title := st.ColumnText(3)
+			bestDesc, _ := matchTopicBox(st.ColumnText(4), tokens)
+			blob := strings.ToLower(title + " " + bestDesc + " " + st.ColumnText(5))
+			mc := countTokenHits(blob, tokens)
+			if mc == 0 {
+				return nil
 			}
-			ytLines = append(ytLines, fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
-				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 180), topicSuffix, st.ColumnText(0)))
+			topicSuffix := ""
+			if bestDesc != "" {
+				topicSuffix = " — [Topic: " + truncateOneLine(bestDesc, 140) + "]"
+			}
+			ytCands = append(ytCands, ytCand{
+				line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
+					st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(title, 180), topicSuffix, st.ColumnText(0)),
+				score: mc,
+				ts:    st.ColumnInt64(2),
+			})
 			return nil
 		}, yArgs...)
+	sort.Slice(ytCands, func(i, j int) bool {
+		if ytCands[i].score != ytCands[j].score {
+			return ytCands[i].score > ytCands[j].score
+		}
+		return ytCands[i].ts > ytCands[j].ts
+	})
+	// Prefer multi-token matches when available; fall back to 1-token matches rather than dropping all videos.
+	hasMultiYT := len(tokens) >= 2 && len(ytCands) > 0 && ytCands[0].score >= 2
+	for _, c := range ytCands {
+		if hasMultiYT && c.score < 2 {
+			break
+		}
+		ytLines = append(ytLines, c.line)
+	}
 	if len(ytLines) > 0 {
 		writeLine("\n== 4. YouTube Playbooks ==\n")
 		for i := 0; i < len(ytLines) && i < 5; i++ {
@@ -766,17 +823,26 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 		}
 	}
 
-	// Latest Vision LLM highlights in window
+	// Latest Vision LLM highlights in window (deduplicated by tweet_id so multi-image posts don't repeat)
 	var visLines []string
+	seenVis := make(map[string]bool)
 	_ = e.DB.Query(`SELECT m.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 	                       COALESCE(t.posted_ts,0), COALESCE(m.vision_summary,'')
 	                FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
 	                WHERE COALESCE(m.vision_summary,'')!='' AND COALESCE(t.ai_class,'keep') != 'ad' AND COALESCE(t.posted_ts,0) >= ?`+
 		strings.ReplaceAll(wlSQL, "author_handle", "t.author_handle")+`
-	                ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT 5`,
+	                ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT 20`,
 		func(st *sqlite.Stmt) error {
+			if len(visLines) >= 5 {
+				return nil
+			}
+			tid := st.ColumnText(0)
+			if seenVis[tid] {
+				return nil
+			}
+			seenVis[tid] = true
 			visLines = append(visLines, fmt.Sprintf("- [@%s | %s] %s | ref: tweet:%s\n",
-				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 180), st.ColumnText(0)))
+				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 180), tid))
 			return nil
 		}, cutoff)
 	if len(visLines) > 0 {
@@ -786,6 +852,40 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 		}
 	}
 
+	// Latest enabled YouTube releases with {"boxes":[...]} topic boxes in window
+	var ytLines []string
+	boxSel := "''"
+	if e.hasTranscriptTopicBoxesCol() {
+		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
+	}
+	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
+	                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`
+	                FROM videos v
+	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
+                LEFT JOIN transcripts tr ON tr.video_id=v.video_id
+                WHERE COALESCE(y.enabled,1)=1 AND COALESCE(v.published_ts,0) >= ?
+                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 5`,
+		func(st *sqlite.Stmt) error {
+			_, topDesc := extractTopicBoxStats(st.ColumnText(4))
+			suffix := ""
+			if topDesc != "" {
+				suffix = " — [Topic: " + truncateOneLine(topDesc, 120) + "]"
+			}
+			ytLines = append(ytLines, fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
+				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 160), suffix, st.ColumnText(0)))
+			return nil
+		}, cutoff)
+	if len(ytLines) > 0 {
+		b.WriteString("\n== Recent YouTube Releases (Topic Boxes) ==\n")
+		for _, ln := range ytLines {
+			b.WriteString(ln)
+		}
+	}
+
+	if totalRecent == 0 && len(visLines) == 0 && len(ytLines) == 0 {
+		b.WriteString(fmt.Sprintf("\nNo watched-expert posts, visuals, or YouTube videos found in the last %d days. Try a wider window (e.g. days=30) or call whats_new(days=30).", days))
+		return b.String()
+	}
 	b.WriteString("\nNext: call compare_experts(topic=...) or playbook_synthesis(topic=...) on any hot theme above.")
 	return b.String()
 }
@@ -867,8 +967,8 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		var args []any
 		for _, kw := range dim.probes {
 			pat := "%" + kw + "%"
-			conds = append(conds, "(LOWER(COALESCE(t.ai_summary,'')) LIKE ? OR LOWER(COALESCE(t.clean_text,'')) LIKE ?)")
-			args = append(args, pat, pat)
+			conds = append(conds, "(LOWER(COALESCE(t.ai_summary,'')) LIKE ? OR LOWER(COALESCE(t.clean_text,'')) LIKE ? OR LOWER(COALESCE(t.raw_text,'')) LIKE ?)")
+			args = append(args, pat, pat, pat)
 		}
 		where := "WHERE (" + strings.Join(conds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
 		if cutoff > 0 {
@@ -935,6 +1035,77 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		}
 	}
 
+	// 5. YouTube Diagnostic Breakdowns (enabled channels + {"boxes":[...]} topic boxes)
+	if len(symTokens) > 0 {
+		hasBoxes := e.hasTranscriptTopicBoxesCol()
+		var yConds []string
+		var yArgs []any
+		for _, tok := range symTokens {
+			pat := "%" + tok + "%"
+			if hasBoxes {
+				yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ? OR LOWER(COALESCE(tr.topic_boxes,'')) LIKE ?)")
+				yArgs = append(yArgs, pat, pat, pat)
+			} else {
+				yConds = append(yConds, "(LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(COALESCE(tr.text,'')) LIKE ?)")
+				yArgs = append(yArgs, pat, pat)
+			}
+		}
+		yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
+		if cutoff > 0 {
+			yWhere += " AND COALESCE(v.published_ts,0) >= ?"
+			yArgs = append(yArgs, cutoff)
+		}
+		yArgs = append(yArgs, 20)
+		boxSel := "''"
+		if hasBoxes {
+			boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
+		}
+		type ytDiag struct {
+			line  string
+			score int
+			ts    int64
+		}
+		var ytDiags []ytDiag
+		_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
+		                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(MAX(tr.text),'')
+		                FROM videos v
+		                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
+		                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
+		                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				title := st.ColumnText(3)
+				bestDesc, _ := matchTopicBox(st.ColumnText(4), symTokens)
+				sc := countTokenHits(strings.ToLower(title+" "+bestDesc+" "+st.ColumnText(5)), symTokens)
+				if sc == 0 {
+					return nil
+				}
+				suffix := ""
+				if bestDesc != "" {
+					suffix = " — [Topic: " + truncateOneLine(bestDesc, 120) + "]"
+				}
+				ytDiags = append(ytDiags, ytDiag{
+					line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
+						st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(title, 160), suffix, st.ColumnText(0)),
+					score: sc,
+					ts:    st.ColumnInt64(2),
+				})
+				return nil
+			}, yArgs...)
+		sort.Slice(ytDiags, func(i, j int) bool {
+			if ytDiags[i].score != ytDiags[j].score {
+				return ytDiags[i].score > ytDiags[j].score
+			}
+			return ytDiags[i].ts > ytDiags[j].ts
+		})
+		if len(ytDiags) > 0 {
+			b.WriteString("\n== 5. YouTube Diagnostic Breakdowns (Topic Boxes) ==\n")
+			for i := 0; i < len(ytDiags) && i < 3; i++ {
+				totalHits++
+				b.WriteString(ytDiags[i].line)
+			}
+		}
+	}
+
 	if totalHits == 0 {
 		return fmt.Sprintf("No diagnostic evidence matched %q. Try broader GTM terms or remove the day window.", sym)
 	}
@@ -971,8 +1142,8 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 		var orConds []string
 		for _, tok := range tokens {
 			pat := "%" + tok + "%"
-			orConds = append(orConds, "(LOWER(COALESCE(clean_text,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ?)")
-			args = append(args, pat, pat)
+			orConds = append(orConds, "(LOWER(COALESCE(clean_text,'')) LIKE ? OR LOWER(COALESCE(raw_text,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ?)")
+			args = append(args, pat, pat, pat)
 		}
 		whereParts = append(whereParts, "("+strings.Join(orConds, " OR ")+")")
 	}
@@ -983,23 +1154,34 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 	whereSQL := "WHERE " + strings.Join(whereParts, " AND ") + wlSQL
 	args = append(args, limit*6)
 
+	visSel := "0"
+	hasMediaTable := false
+	_ = e.DB.Query("PRAGMA table_info(tweet_media)", func(st *sqlite.Stmt) error { hasMediaTable = true; return nil })
+	if hasMediaTable {
+		visSel = "EXISTS(SELECT 1 FROM tweet_media m WHERE m.tweet_id=t.tweet_id AND COALESCE(m.vision_summary,'')!='')"
+	}
+
 	type hookRow struct {
 		ref, author, date, hook string
 		likes                   int64
 		matches                 int
+		hasVisual               bool
 	}
 	var rows []hookRow
-	_ = e.DB.Query(`SELECT tweet_id, LTRIM(COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), '@'),
-	                       COALESCE(posted_ts,0), COALESCE(likes,0), COALESCE(NULLIF(clean_text,''), raw_text, '')
-	                FROM tweets `+whereSQL+` ORDER BY COALESCE(likes,0) DESC, COALESCE(posted_ts,0) DESC LIMIT ?`,
+	seenHook := make(map[string]bool)
+	_ = e.DB.Query(`SELECT t.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
+	                       COALESCE(t.posted_ts,0), COALESCE(t.likes,0), COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''),
+	                       COALESCE(t.ai_summary,''), `+visSel+`
+	                FROM tweets t `+strings.ReplaceAll(whereSQL, "author_handle", "t.author_handle")+` ORDER BY COALESCE(t.likes,0) DESC, COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
 			txt := strings.TrimSpace(st.ColumnText(4))
 			if txt == "" {
 				return nil
 			}
+			summary := strings.TrimSpace(st.ColumnText(5))
 			mc := 1
 			if len(tokens) > 0 {
-				mc = countTokenHits(strings.ToLower(txt), tokens)
+				mc = countTokenHits(strings.ToLower(txt+" "+summary), tokens)
 				if mc == 0 {
 					return nil
 				}
@@ -1010,9 +1192,17 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 				hook = hook[:nl]
 			}
 			hook = truncateOneLine(hook, 180)
+			normKey := compactAlphaNum(hook)
+			if normKey != "" && seenHook[normKey] {
+				return nil
+			}
+			if normKey != "" {
+				seenHook[normKey] = true
+			}
 			rows = append(rows, hookRow{
 				ref: "tweet:" + st.ColumnText(0), author: "@" + st.ColumnText(1),
 				date: formatDay(st.ColumnInt64(2)), likes: st.ColumnInt64(3), hook: hook, matches: mc,
+				hasVisual: st.ColumnInt64(6) == 1,
 			})
 			return nil
 		}, args...)
@@ -1056,7 +1246,11 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 	}
 	b.WriteString(fmt.Sprintf("GTM HOOK BANK: %q | %d high-engagement hooks\n\n", label, len(rows)))
 	for i, r := range rows {
-		b.WriteString(fmt.Sprintf("%d. [%s | %s | %d likes] %q | ref: %s\n", i+1, r.author, r.date, r.likes, r.hook, r.ref))
+		visTag := ""
+		if r.hasVisual {
+			visTag = " [+visual]"
+		}
+		b.WriteString(fmt.Sprintf("%d. [%s | %s | %d likes%s] %q | ref: %s\n", i+1, r.author, r.date, r.likes, visTag, r.hook, r.ref))
 	}
 	b.WriteString("\nNext: call pull(refs=[...]) on any hook above to read the full post/thread, or pin_item(ref=..., tag='hooks') to save it.")
 	return b.String()
@@ -1070,4 +1264,53 @@ func compactAlphaNum(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// matchTopicBox parses canonical {"boxes":[...]} or legacy [...] topic_boxes JSON,
+// skipping unclassified boxes, and returns the box description with the highest
+// token overlap for the given query tokens (falling back to the first valid box).
+func matchTopicBox(raw string, tokens []string) (string, int) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", 0
+	}
+	type rawBox struct {
+		Description  string `json:"description"`
+		Title        string `json:"title"`
+		Summary      string `json:"summary"`
+		Unclassified bool   `json:"unclassified"`
+	}
+	var boxes []rawBox
+	var wrapped struct {
+		Boxes []rawBox `json:"boxes"`
+	}
+	if json.Unmarshal([]byte(raw), &wrapped) == nil && len(wrapped.Boxes) > 0 {
+		boxes = wrapped.Boxes
+	} else if json.Unmarshal([]byte(raw), &boxes) != nil {
+		return "", 0
+	}
+	bestDesc := ""
+	bestHits := -1
+	firstDesc := ""
+	for _, bx := range boxes {
+		if bx.Unclassified {
+			continue
+		}
+		desc := strings.TrimSpace(firstNonEmptyStr(bx.Description, bx.Summary, bx.Title))
+		if desc == "" {
+			continue
+		}
+		if firstDesc == "" {
+			firstDesc = desc
+		}
+		hits := countTokenHits(strings.ToLower(desc), tokens)
+		if hits > bestHits {
+			bestHits = hits
+			bestDesc = desc
+		}
+	}
+	if bestHits > 0 {
+		return bestDesc, bestHits
+	}
+	return firstDesc, 0
 }
