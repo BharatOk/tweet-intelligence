@@ -559,6 +559,13 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 	search.EnsureMediaSchema(s.eng.DB)
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	saved, updated := 0, 0
+	_, _ = s.eng.DB.ExecArgs("BEGIN IMMEDIATE")
+	committed := false
+	defer func() {
+		if !committed {
+			_, _ = s.eng.DB.ExecArgs("ROLLBACK")
+		}
+	}()
 
 	for _, rec := range recs {
 		aid := strings.TrimSpace(rec.AuthorID)
@@ -616,7 +623,27 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				modelName = "all-MiniLM-L6-v2"
 			}
 			_, _ = s.eng.DB.ExecArgs(
-				"INSERT OR REPLACE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				`INSERT INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,model_name)
+				 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+				 ON CONFLICT(tweet_id) DO UPDATE SET
+				   url=COALESCE(NULLIF(excluded.url,''), tweets.url),
+				   author_id=COALESCE(NULLIF(excluded.author_id,''), tweets.author_id),
+				   author_handle=COALESCE(NULLIF(excluded.author_handle,''), tweets.author_handle),
+				   author_name=COALESCE(NULLIF(excluded.author_name,''), tweets.author_name),
+				   raw_text=CASE WHEN length(COALESCE(excluded.raw_text,'')) > length(COALESCE(tweets.raw_text,'')) THEN excluded.raw_text ELSE tweets.raw_text END,
+				   clean_text=CASE WHEN length(COALESCE(excluded.clean_text,'')) > length(COALESCE(tweets.clean_text,'')) THEN excluded.clean_text ELSE tweets.clean_text END,
+				   posted_at=COALESCE(NULLIF(excluded.posted_at,''), tweets.posted_at),
+				   posted_ts=COALESCE(excluded.posted_ts, tweets.posted_ts),
+				   likes=MAX(COALESCE(tweets.likes,0), COALESCE(excluded.likes,0)),
+				   replies=MAX(COALESCE(tweets.replies,0), COALESCE(excluded.replies,0)),
+				   reposts=MAX(COALESCE(tweets.reposts,0), COALESCE(excluded.reposts,0)),
+				   thread_id=COALESCE(excluded.thread_id, tweets.thread_id),
+				   is_thread_root=CASE WHEN excluded.is_thread_root THEN 1 ELSE tweets.is_thread_root END,
+				   reply_to_tweet_id=COALESCE(excluded.reply_to_tweet_id, tweets.reply_to_tweet_id),
+				   quote_tweet_id=COALESCE(excluded.quote_tweet_id, tweets.quote_tweet_id),
+				   content_state=CASE WHEN tweets.content_state='complete' THEN tweets.content_state ELSE excluded.content_state END,
+				   chunk_spans=CASE WHEN length(COALESCE(excluded.clean_text,'')) > length(COALESCE(tweets.clean_text,'')) THEN excluded.chunk_spans ELSE tweets.chunk_spans END,
+				   model_name=COALESCE(excluded.model_name, tweets.model_name)`,
 				rec.TweetID, rec.URL, aid, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, rawTxt, txt, rec.PostedAt, pts, nowISO,
 				rec.Likes, rec.Replies, rec.Reposts, nullableStrHTTP(rec.ThreadID), rec.IsThreadRoot, nullableStrHTTP(rec.ReplyTo), nullableStrHTTP(rec.QuoteTo),
 				cstate, string(spansJSON), modelName,
@@ -653,7 +680,21 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				modelName = "all-MiniLM-L6-v2"
 			}
 			_, _ = s.eng.DB.ExecArgs(
-				"INSERT OR REPLACE INTO articles(article_id,url,linked_tweet_id,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+				`INSERT INTO articles(article_id,url,linked_tweet_id,author_id,title,author_handle,author_name,raw_text,text,published_at,published_ts,collected_at,content_state,model_name)
+				 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+				 ON CONFLICT(article_id) DO UPDATE SET
+				   url=COALESCE(NULLIF(excluded.url,''), articles.url),
+				   linked_tweet_id=COALESCE(excluded.linked_tweet_id, articles.linked_tweet_id),
+				   author_id=COALESCE(NULLIF(excluded.author_id,''), articles.author_id),
+				   title=COALESCE(NULLIF(excluded.title,''), articles.title),
+				   author_handle=COALESCE(NULLIF(excluded.author_handle,''), articles.author_handle),
+				   author_name=COALESCE(NULLIF(excluded.author_name,''), articles.author_name),
+				   raw_text=CASE WHEN length(COALESCE(excluded.raw_text,'')) > length(COALESCE(articles.raw_text,'')) THEN excluded.raw_text ELSE articles.raw_text END,
+				   text=CASE WHEN length(COALESCE(excluded.text,'')) > length(COALESCE(articles.text,'')) THEN excluded.text ELSE articles.text END,
+				   published_at=COALESCE(NULLIF(excluded.published_at,''), articles.published_at),
+				   published_ts=COALESCE(excluded.published_ts, articles.published_ts),
+				   content_state=CASE WHEN articles.content_state='complete' THEN articles.content_state ELSE excluded.content_state END,
+				   model_name=COALESCE(excluded.model_name, articles.model_name)`,
 				rec.ArticleID, rec.URL, nullableStrHTTP(rec.TweetID), aid, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, firstNonEmpty(rec.RawText, body), body, pub, pts, nowISO, cstate, modelName,
 			)
 			if body != "" && exists == 0 {
@@ -681,11 +722,21 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			}
 			covState := firstNonEmpty(rec.CoverageState, "complete")
 			_, _ = s.eng.DB.ExecArgs(
-				"INSERT OR REPLACE INTO threads(thread_id,root_tweet_id,tweet_ids,members,coverage_state,updated_at,updated_ts) VALUES (?,?,?,?,?,?,?)",
+				`INSERT INTO threads(thread_id,root_tweet_id,tweet_ids,members,coverage_state,updated_at,updated_ts)
+				 VALUES (?,?,?,?,?,?,?)
+				 ON CONFLICT(thread_id) DO UPDATE SET
+				   root_tweet_id=COALESCE(NULLIF(excluded.root_tweet_id,''), threads.root_tweet_id),
+				   tweet_ids=CASE WHEN length(excluded.tweet_ids) > length(COALESCE(threads.tweet_ids,'')) THEN excluded.tweet_ids ELSE threads.tweet_ids END,
+				   members=CASE WHEN length(excluded.members) > length(COALESCE(threads.members,'')) THEN excluded.members ELSE threads.members END,
+				   coverage_state=CASE WHEN threads.coverage_state='complete' THEN threads.coverage_state ELSE excluded.coverage_state END,
+				   updated_at=excluded.updated_at,
+				   updated_ts=excluded.updated_ts`,
 				rec.ThreadID, rec.TweetID, tids, mems, covState, nowISO, time.Now().Unix(),
 			)
 		}
 	}
+	_, _ = s.eng.DB.ExecArgs("COMMIT")
+	committed = true
 
 	if runObj != nil {
 		counts, _ := runObj["counts"].(map[string]any)
@@ -1321,7 +1372,22 @@ func (s *Server) handleAuthorAliases(w *Response, r *Request) {
 }
 
 func (s *Server) handleLlmErrors(w *Response, r *Request) {
-	writeSuccess(w, map[string]any{"items": []any{}})
+	items := make([]map[string]any, 0)
+	_ = s.eng.DB.Query(`SELECT id, COALESCE(source,''), COALESCE(item_url,''), COALESCE(message,''), COALESCE(last_seen_at,''), COALESCE(occurrences,1), COALESCE(resolved,0), COALESCE(code,'')
+		FROM errors WHERE source='system:llm' AND COALESCE(resolved,0)=0 ORDER BY last_seen_at DESC LIMIT 50`, func(st *sqlite.Stmt) error {
+		items = append(items, map[string]any{
+			"id":           st.ColumnInt64(0),
+			"source":       st.ColumnText(1),
+			"item_url":     st.ColumnText(2),
+			"message":      st.ColumnText(3),
+			"last_seen_at": st.ColumnText(4),
+			"count":        st.ColumnInt64(5),
+			"resolved":     st.ColumnInt64(6) != 0,
+			"code":         st.ColumnText(7),
+		})
+		return nil
+	})
+	writeSuccess(w, map[string]any{"items": items})
 }
 
 func (s *Server) handleRejectedPosts(w *Response, r *Request) {

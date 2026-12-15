@@ -36,8 +36,24 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xml,application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+    last_exc = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read().decode("utf-8", errors="ignore")
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(0.6 * (2 ** attempt))
+                continue
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(0.4 * (attempt + 1))
+                continue
+            raise
+    raise last_exc
 
 
 def extract_status_ids(html: str, handle: str) -> list:
@@ -351,6 +367,8 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
     records = dict(existing)
     enriched = 0
     for tid in to_enrich:
+        if tid in records:
+            continue
         handle = discovered[tid]
         try:
             payload = json.loads(fetch(f"https://api.fxtwitter.com/{handle}/status/{tid}"))

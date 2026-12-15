@@ -106,11 +106,22 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 
 			var visSummary, ocrText string
 			var verr error
-			// Multimodal Vision LLM ONLY (Gemini HTTP inlineData OR AGY adapter --image; no OCR fallback).
+			// Multimodal Vision LLM ONLY (2-tier failover: Gemini primary -> Gemini FallbackAPIKey -> AGY adapter; zero OCR fallback).
 			if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
 				visSummary, ocrText, verr = callGeminiVision(cfg, rawBytes, j.mimeType)
+				if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
+					fbCfg := *cfg
+					fbCfg.APIKey = cfg.FallbackAPIKey
+					visSummary, ocrText, verr = callGeminiVision(&fbCfg, rawBytes, j.mimeType)
+				}
+				if verr != nil && cfg.AgyBin != "" {
+					visSummary, ocrText, verr = callAgyVision(cfg, absPath)
+				}
 			} else if cfg != nil && cfg.AgyBin != "" {
 				visSummary, ocrText, verr = callAgyVision(cfg, absPath)
+				if verr != nil && cfg.APIKey != "" {
+					visSummary, ocrText, verr = callGeminiVision(cfg, rawBytes, j.mimeType)
+				}
 			} else {
 				verr = fmt.Errorf("no vision provider configured")
 			}

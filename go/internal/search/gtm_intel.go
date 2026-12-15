@@ -300,23 +300,44 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		}
 		return groups[i].label < groups[j].label
 	})
-	// Ensure cross-platform YouTube representation when matching YouTube creators exist
+	// Ensure multi-video cross-platform YouTube representation when matching YouTube creators exist
 	if len(groups) > limit {
 		top := append([]expertGroup(nil), groups[:limit]...)
-		hasYT := false
+		ytInTop := 0
 		for _, g := range top {
 			for _, h := range g.hits {
 				if h.kind == "YouTube" {
-					hasYT = true
+					ytInTop++
 					break
 				}
 			}
 		}
-		if !hasYT && limit >= 2 {
+		targetYT := 1
+		if limit >= 4 {
+			targetYT = 2
+		}
+		if ytInTop < targetYT && limit >= 2 {
+			replaceIdx := limit - 1
 			for _, g := range groups[limit:] {
-				if strings.HasPrefix(g.key, "yt:") || strings.Contains(g.label, "YouTube") {
-					top[limit-1] = g
+				if ytInTop >= targetYT || replaceIdx < 1 {
 					break
+				}
+				hasYTHit := strings.HasPrefix(g.key, "yt:") || strings.Contains(g.label, "YouTube")
+				if !hasYTHit {
+					continue
+				}
+				// Don't overwrite an existing YouTube slot in top
+				for replaceIdx >= 1 {
+					isYT := strings.HasPrefix(top[replaceIdx].key, "yt:") || strings.Contains(top[replaceIdx].label, "YouTube")
+					if !isYT {
+						break
+					}
+					replaceIdx--
+				}
+				if replaceIdx >= 1 {
+					top[replaceIdx] = g
+					ytInTop++
+					replaceIdx--
 				}
 			}
 		}

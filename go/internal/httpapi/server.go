@@ -1364,6 +1364,18 @@ func (s *Server) handleMediaX(w *Response, r *Request) {
 		return
 	}
 	fullPath := filepath.Join(s.eng.DataDir, "media", "x", name)
+	info, serr := os.Stat(fullPath)
+	if serr != nil {
+		writeError(w, 404, "NOT_FOUND", "Media file not found", nil)
+		return
+	}
+	etag := fmt.Sprintf(`"%x-%x"`, info.Size(), info.ModTime().UnixNano())
+	w.SetHeader("ETag", etag)
+	w.SetHeader("Cache-Control", "public, max-age=86400")
+	if inm := strings.TrimSpace(r.Header["if-none-match"]); inm != "" && inm == etag {
+		w.WriteStatus(304)
+		return
+	}
 	raw, err := os.ReadFile(fullPath)
 	if err != nil {
 		writeError(w, 404, "NOT_FOUND", "Media file not found", nil)

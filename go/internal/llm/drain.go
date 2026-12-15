@@ -1082,7 +1082,8 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		// threads
 		if len(items) < remaining {
 			var th []struct{ id, members string }
-			_ = eng.DB.Query("SELECT thread_id, COALESCE(members,'[]') FROM threads WHERE ai_summary IS NULL AND coverage_state='complete' ORDER BY updated_at DESC LIMIT ?",
+			wlThreads := ` AND (NOT EXISTS (SELECT 1 FROM watchlist) OR root_tweet_id IN (SELECT tweet_id FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)))`
+			_ = eng.DB.Query("SELECT thread_id, COALESCE(members,'[]') FROM threads WHERE ai_summary IS NULL AND coverage_state='complete'"+wlThreads+" ORDER BY updated_at DESC LIMIT ?",
 				func(st *sqlite.Stmt) error {
 					th = append(th, struct{ id, members string }{st.ColumnText(0), st.ColumnText(1)})
 					return nil
@@ -1108,7 +1109,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		// articles
 		if len(items) < remaining {
 			var ar []struct{ id, title, body string }
-			_ = eng.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(NULLIF(text,''), raw_text, '') FROM articles WHERE ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200 ORDER BY collected_at DESC LIMIT ?",
+			_ = eng.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(NULLIF(text,''), raw_text, '') FROM articles WHERE ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200"+watchlistAuthorFilter+" ORDER BY collected_at DESC LIMIT ?",
 				func(st *sqlite.Stmt) error {
 					ar = append(ar, struct{ id, title, body string }{st.ColumnText(0), st.ColumnText(1), st.ColumnText(2)})
 					return nil

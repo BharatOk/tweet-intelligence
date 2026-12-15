@@ -1651,10 +1651,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		score   float64
 	}
 	bestByTweet := make(map[string]*hit)
-	qSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
-	                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
-	         FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id ` + where + ` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`
-	_ = e.DB.Query(qSQL, func(st *sqlite.Stmt) error {
+	scoreRow := func(st *sqlite.Stmt) error {
 		tid := st.ColumnText(0)
 		vis := strings.TrimSpace(st.ColumnText(4))
 		ocr := strings.TrimSpace(st.ColumnText(5))
@@ -1684,7 +1681,41 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 			}
 		}
 		return nil
-	}, args...)
+	}
+
+	// Wave 40: FTS5 fast path via tweet_media_fts (falls back to LIKE scan if 0 hits).
+	var ftsTokens []string
+	for _, tok := range tokens {
+		ftsTokens = append(ftsTokens, `"`+strings.ReplaceAll(tok, `"`, "")+`"`)
+	}
+	if len(ftsTokens) > 0 {
+		ftsMatch := strings.Join(ftsTokens, " OR ")
+		var ftsArgs []any
+		ftsWhere := "WHERE tweet_media_fts MATCH ? AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
+		ftsArgs = append(ftsArgs, ftsMatch)
+		if authorID != "" {
+			ftsWhere += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
+			ftsArgs = append(ftsArgs, authorID, strings.TrimPrefix(authorID, "x:"))
+		}
+		if days > 0 {
+			cutoff := time.Now().Unix() - int64(days)*86400
+			ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
+			ftsArgs = append(ftsArgs, cutoff)
+		}
+		ftsArgs = append(ftsArgs, max(250, limit*20))
+		ftsSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
+		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
+		           FROM tweet_media_fts f
+		           JOIN tweet_media m ON m.tweet_id=f.tweet_id AND m.media_index=f.media_index
+		           JOIN tweets t ON t.tweet_id=m.tweet_id ` + ftsWhere + ` ORDER BY bm25(tweet_media_fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ?`
+		_ = e.DB.Query(ftsSQL, scoreRow, ftsArgs...)
+	}
+	if len(bestByTweet) == 0 {
+		qSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
+		                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
+		         FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id ` + where + ` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`
+		_ = e.DB.Query(qSQL, scoreRow, args...)
+	}
 
 	if len(bestByTweet) == 0 {
 		return nil
