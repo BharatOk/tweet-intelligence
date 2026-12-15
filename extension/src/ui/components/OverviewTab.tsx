@@ -195,17 +195,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   useEffect(() => {
     let active = true;
     const load = async () => {
+      const client = (api as typeof defaultApiClient) || defaultApiClient;
       try {
-        const fn = defaultApiClient.getDiagnostics;
+        const fn = client.getDiagnostics || defaultApiClient.getDiagnostics;
         if (fn) {
-          const res = await fn.call(defaultApiClient);
+          const res = await fn.call(typeof client.getDiagnostics === 'function' ? client : defaultApiClient);
           if (active && res?.ok && res.data) setDiagnostics(res.data);
         }
       } catch { /* keep last known data */ }
       try {
-        const fn = defaultApiClient.getLlmStatus;
+        const fn = client.getLlmStatus || defaultApiClient.getLlmStatus;
         if (fn) {
-          const res = await fn.call(defaultApiClient);
+          const res = await fn.call(typeof client.getLlmStatus === 'function' ? client : defaultApiClient);
           if (active && res?.ok && res.data) setLlm(res.data);
         }
       } catch { /* keep last known data */ }

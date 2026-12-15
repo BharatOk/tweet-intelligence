@@ -1089,9 +1089,11 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 			out["youtube_error"] = err.Error()
 		} else {
 			out["youtube"] = stats
+			ytErrs, _ := stats["errors"].([]map[string]any)
+			if len(ytErrs) == 0 {
+				_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
+			}
 		}
-		// A completed retry supersedes the unresolved youtube errors it addressed.
-		_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
 	}
 	if runX {
 		stats, err := s.eng.SyncCloud("", "")

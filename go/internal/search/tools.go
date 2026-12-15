@@ -413,21 +413,28 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 			ref := fmt.Sprintf("youtube:%s:%s:%s", st.ColumnText(3), st.ColumnText(4), ensureBinary(gen))
 			boxSummary := ""
 			if rawBoxes := strings.TrimSpace(st.ColumnText(7)); rawBoxes != "" {
-				var boxes []struct {
+				type rawBox struct {
 					Description  string `json:"description"`
 					Title        string `json:"title"`
 					Summary      string `json:"summary"`
 					Unclassified bool   `json:"unclassified"`
 				}
-				if json.Unmarshal([]byte(rawBoxes), &boxes) == nil {
-					for _, bx := range boxes {
-						if bx.Unclassified {
-							continue
-						}
-						boxSummary = firstNonEmptyStr(bx.Description, bx.Summary, bx.Title)
-						if boxSummary != "" {
-							break
-						}
+				var boxes []rawBox
+				var wrapped struct {
+					Boxes []rawBox `json:"boxes"`
+				}
+				if json.Unmarshal([]byte(rawBoxes), &wrapped) == nil && len(wrapped.Boxes) > 0 {
+					boxes = wrapped.Boxes
+				} else {
+					_ = json.Unmarshal([]byte(rawBoxes), &boxes)
+				}
+				for _, bx := range boxes {
+					if bx.Unclassified {
+						continue
+					}
+					boxSummary = firstNonEmptyStr(bx.Description, bx.Summary, bx.Title)
+					if boxSummary != "" {
+						break
 					}
 				}
 			}

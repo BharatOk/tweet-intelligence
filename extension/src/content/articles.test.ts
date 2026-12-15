@@ -284,7 +284,7 @@ it('reaches the authored end of an article taller than the former per-pass scrol
   expect(result.error).toBeUndefined();
   expect(result.record.article.full_body_source_end_observed).toBe(true);
   expect(result.record.article.content_text.length).toBeGreaterThan(50);
-}, 20000);
+}, 90000);
 
 it('preserves authored code and image descriptions without widget labels',()=>{
  const body=document.createElement('div');

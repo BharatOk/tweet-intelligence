@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"tweet-intelligence/internal/curlx"
@@ -355,19 +356,39 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 	_, _ = eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
 
 	rid := runID()
+	type rssFetchRes struct {
+		status int
+		body   []byte
+		err    error
+	}
+	rssResults := make([]rssFetchRes, len(channels))
+	if len(channels) > 0 {
+		sem := make(chan struct{}, 4)
+		var wg sync.WaitGroup
+		for idx, ch := range channels {
+			wg.Add(1)
+			go func(i int, chID string) {
+				defer wg.Done()
+				sem <- struct{}{}
+				defer func() { <-sem }()
+				st, bd, fe := curlx.Get(fmt.Sprintf(rssURL, chID), 20)
+				if fe != nil || st >= 400 {
+					time.Sleep(600 * time.Millisecond)
+					st, bd, fe = curlx.Get(fmt.Sprintf(rssURL, chID), 20)
+				}
+				rssResults[i] = rssFetchRes{status: st, body: bd, err: fe}
+			}(idx, ch.id)
+		}
+		wg.Wait()
+	}
 	pendingFetches := 0
-	for _, ch := range channels {
+	for ci, ch := range channels {
 		langs := []string{"en"}
 		var parsed []string
 		if json.Unmarshal([]byte(ch.langs), &parsed) == nil && len(parsed) > 0 {
 			langs = parsed
 		}
-		status, body, ferr := curlx.Get(fmt.Sprintf(rssURL, ch.id), 20)
-		if ferr != nil || status >= 400 {
-			// Brief backoff retry for transient DNS/connection failures.
-			time.Sleep(600 * time.Millisecond)
-			status, body, ferr = curlx.Get(fmt.Sprintf(rssURL, ch.id), 20)
-		}
+		status, body, ferr := rssResults[ci].status, rssResults[ci].body, rssResults[ci].err
 		now := nowISO()
 		if ferr != nil || status >= 400 {
 			msg := fmt.Sprintf("Channel %s feed sync failed: %v (HTTP %d)", ch.id, ferr, status)

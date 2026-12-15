@@ -110,7 +110,7 @@ func TestWave44_WhatsNewReservesYouTubeSlotsUnderHighXVolume(t *testing.T) {
 	_, _ = db.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch1', 'LeadGen Lab', 1)`)
 	_, _ = db.ExecArgs(`INSERT INTO videos VALUES ('vid_reserved', 'ch1', 'Deliverability Deep Dive', ?)`, now-7200)
 	_, _ = db.ExecArgs(`INSERT INTO transcripts VALUES ('vid_reserved', 'en', 0, 'Deliverability Deep Dive', ?, 'complete', ?)`,
-		now-7200, `[{"id":"b1","description":"SPF DKIM DMARC warmup setup","chunks":[0]}]`)
+		now-7200, `{"boxes":[{"id":"b1","description":"SPF DKIM DMARC warmup setup","chunks":[0]}]}`)
 
 	eng := &Engine{DB: db}
 	out := eng.WhatsNew(7, 1500)
