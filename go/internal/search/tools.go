@@ -349,6 +349,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 	cutoff := time.Now().Unix() - int64(days)*86400
 
 	type entry struct {
+		kind   string
 		ts     int64
 		ready  bool
 		line   string
@@ -374,7 +375,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(1)
 			desc := strings.TrimSpace(st.ColumnText(2))
-			items = append(items, entry{pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
+			items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
 				st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
 			return nil
 		}, cutoff)
@@ -389,7 +390,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 			}
 			pts := st.ColumnInt64(2)
 			desc := strings.TrimSpace(st.ColumnText(3))
-			items = append(items, entry{pts, desc != "", fmt.Sprintf("X thread %s %s thread:%s: %s",
+			items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X thread %s %s thread:%s: %s",
 				st.ColumnText(1), formatDay(pts), st.ColumnText(0), stateful(desc, "complete", ""))})
 			return nil
 		}, cutoff)
@@ -399,7 +400,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(2)
 			desc := strings.TrimSpace(st.ColumnText(3))
-			items = append(items, entry{pts, desc != "" || strings.TrimSpace(st.ColumnText(0)) != "", fmt.Sprintf("Article %s %s article:%s: %s",
+			items = append(items, entry{"article", pts, desc != "" || strings.TrimSpace(st.ColumnText(0)) != "", fmt.Sprintf("Article %s %s article:%s: %s",
 				st.ColumnText(1), formatDay(pts), st.ColumnText(4), stateful(desc, st.ColumnText(5), st.ColumnText(0)))})
 			return nil
 		}, cutoff)
@@ -439,7 +440,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 					ytDesc = "[Topic: " + boxSummary + "]"
 				}
 			}
-			items = append(items, entry{pts, boxSummary != "", fmt.Sprintf("YouTube %s %s %s: %s",
+			items = append(items, entry{"yt", pts, boxSummary != "", fmt.Sprintf("YouTube %s %s %s: %s",
 				st.ColumnText(1), formatDay(pts), ref, stateful(ytDesc, st.ColumnText(6), vidTitle))})
 			return nil
 		}, cutoff)
@@ -453,14 +454,47 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 	if len(items) == 0 {
 		return fmt.Sprintf("Nothing added in the last %d days.", days)
 	}
-	var out []string
+	// Reserve up to 6 YouTube slots and 4 Article slots so X volume never crowds out cross-platform updates.
+	picked := make([]bool, len(items))
+	var chosen []entry
 	used := 0
-	for _, it := range items {
-		if len(out) > 0 && used+len(it.line) > budget {
+	reserveKind := func(kind string, maxSlots int) {
+		cnt := 0
+		for i, it := range items {
+			if cnt >= maxSlots || it.kind != kind || picked[i] {
+				continue
+			}
+			if len(chosen) > 0 && used+len(it.line) > budget {
+				continue
+			}
+			picked[i] = true
+			chosen = append(chosen, it)
+			used += len(it.line)
+			cnt++
+		}
+	}
+	reserveKind("yt", 6)
+	reserveKind("article", 4)
+	for i, it := range items {
+		if picked[i] {
+			continue
+		}
+		if len(chosen) > 0 && used+len(it.line) > budget {
 			break
 		}
-		out = append(out, it.line)
+		picked[i] = true
+		chosen = append(chosen, it)
 		used += len(it.line)
+	}
+	sort.Slice(chosen, func(i, j int) bool {
+		if chosen[i].ready != chosen[j].ready {
+			return chosen[i].ready
+		}
+		return chosen[i].ts > chosen[j].ts
+	})
+	var out []string
+	for _, it := range chosen {
+		out = append(out, it.line)
 	}
 	return fmt.Sprintf("WHATS NEW (last %d days, %d/%d items)\n", days, len(out), len(items)) + strings.Join(out, "\n")
 }
