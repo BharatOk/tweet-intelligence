@@ -44,7 +44,11 @@ def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
         except urllib.error.HTTPError as exc:
             last_exc = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
-                time.sleep(0.6 * (2 ** attempt))
+                ra = exc.headers.get("Retry-After") if exc.headers else None
+                delay = 0.6 * (2 ** attempt)
+                if ra and str(ra).strip().isdigit():
+                    delay = min(5.0, max(delay, float(str(ra).strip())))
+                time.sleep(delay)
                 continue
             raise
         except Exception as exc:

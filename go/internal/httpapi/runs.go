@@ -911,7 +911,7 @@ func (s *Server) llmQueueCounts() map[string]any {
 		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(trim(COALESCE(clean_text,''))) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads)`+wlCond+` THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(trim(COALESCE(clean_text,'')))>=40`+wlCond+` THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL THEN 1 ELSE 0 END),0)
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL`+wlCond+` THEN 1 ELSE 0 END),0)
 		FROM tweets`, func(st *sqlite.Stmt) error {
 		sP, sD, sN = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 		lP, lD, lN = st.ColumnInt64(3), st.ColumnInt64(4), st.ColumnInt64(5)

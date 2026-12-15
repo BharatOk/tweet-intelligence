@@ -61,7 +61,7 @@ it('loads the exact stored transcript track and exposes real timestamp links', a
   const api = {search: vi.fn(async () => ({ok:true, data:{total:1, items:[{id:'video1',kind:'youtube',title:'Video title',clean_text:'Search excerpt',url:'https://www.youtube.com/watch?v=video1',language:'en',is_generated:false}]}})),
     getTranscript: vi.fn(async () => ({ok:true,data:{text:'Full source parent',language:'en',is_generated:false,content_state:'complete',cues:[{text:'First source cue',start_ms:1200,end_ms:2300},{text:'Final source cue',start_ms:6100,end_ms:8200}]}}))};
   await render(api);
-  await act(async () => container.querySelector<HTMLElement>('[role=button]')!.click());
+  await act(async () => container.querySelector<HTMLElement>('article button')!.click());
   expect(api.getTranscript).toHaveBeenCalledWith('video1','en',false,false);
   const modal = container.querySelector('[role=dialog]')!;
   expect(modal.textContent).toContain('TRANSCRIPT CUES (2)');
@@ -74,7 +74,7 @@ it('fetches the full article parent instead of reusing its search excerpt', asyn
   const api = {search: vi.fn(async () => ({ok:true,data:{total:1,items:[{id:'article1',kind:'article',clean_text:'Short excerpt'}]}})),
     getArticle: vi.fn(async () => ({ok:true,data:{text:'Complete parent ending',blocks:[{type:'paragraph',text:'Complete parent ending'}],content_state:'complete'}}))};
   await render(api);
-  await act(async () => container.querySelector<HTMLElement>('[role=button]')!.click());
+  await act(async () => container.querySelector<HTMLElement>('article button')!.click());
   expect(api.getArticle).toHaveBeenCalledWith('article1');
   expect(container.querySelector('[role=dialog]')!.textContent).toContain('Complete parent ending');
 });
@@ -115,7 +115,7 @@ it('keeps keyboard focus in the document and returns it to the opener', async ()
   const api = {search: vi.fn(async () => ({ok:true,data:{total:1,items:[{id:'focus1',kind:'tweet',clean_text:'Focus source'}]}})),
     getTweet: vi.fn(async () => ({ok:true,data:{clean_text:'Full focus source',content_state:'complete'}}))};
   await render(api);
-  const opener = container.querySelector<HTMLElement>('[role=button]')!; opener.focus();
+  const opener = container.querySelector<HTMLElement>('article button')!; opener.focus();
   await act(async () => opener.click());
   const dialog = container.querySelector<HTMLElement>('[role=dialog]')!;
   const first = dialog.querySelector<HTMLButtonElement>('[aria-label="Close document modal"]')!;

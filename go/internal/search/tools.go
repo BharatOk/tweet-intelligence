@@ -401,13 +401,26 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT COALESCE(v.title, t.title, ''), COALESCE(y.name,''), COALESCE(v.published_ts, t.fetched_ts, 0), v.video_id, t.language, t.is_generated, COALESCE(t.content_state,'complete'), COALESCE(t.topic_boxes,'') "+
-		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? ORDER BY 3 DESC",
+		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 3 DESC",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(2)
 			gen := st.ColumnInt64(5) != 0
 			ref := fmt.Sprintf("youtube:%s:%s:%s", st.ColumnText(3), st.ColumnText(4), ensureBinary(gen))
+			boxSummary := ""
+			if rawBoxes := strings.TrimSpace(st.ColumnText(7)); rawBoxes != "" {
+				var boxes []struct {
+					Title   string `json:"title"`
+					Summary string `json:"summary"`
+				}
+				if json.Unmarshal([]byte(rawBoxes), &boxes) == nil && len(boxes) > 0 {
+					boxSummary = strings.TrimSpace(boxes[0].Title)
+					if boxes[0].Summary != "" {
+						boxSummary = strings.TrimSpace(boxes[0].Title + " — " + boxes[0].Summary)
+					}
+				}
+			}
 			items = append(items, entry{pts, fmt.Sprintf("YouTube %s %s %s: %s",
-				st.ColumnText(1), formatDay(pts), ref, stateful("", st.ColumnText(6), st.ColumnText(0)))})
+				st.ColumnText(1), formatDay(pts), ref, stateful(boxSummary, st.ColumnText(6), st.ColumnText(0)))})
 			return nil
 		}, cutoff)
 
@@ -550,7 +563,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	b.WriteString("\n== New YouTube Videos & Topic Boxes ==\n")
 	vidCount := 0
 	var vidLines []string
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			vidLines = append(vidLines, fmt.Sprintf("- %s — %q (%s, %d topic boxes) video:%s", st.ColumnText(2), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), st.ColumnInt64(4), st.ColumnText(0)))
 			vidCount++
@@ -676,7 +689,7 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 			return nil
 		}, cutoff, limit)
 
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			dms := st.ColumnInt64(3)
 			out.Videos = append(out.Videos, PulseVideo{ID: st.ColumnText(0), Title: st.ColumnText(1), Channel: st.ColumnText(2), DurationMS: dms, Duration: formatMMSS(dms), Boxes: st.ColumnInt64(4), Ref: "video:" + st.ColumnText(0)})

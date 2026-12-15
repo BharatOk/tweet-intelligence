@@ -607,27 +607,25 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
             const hasVision = (item.media || []).some((m) => m.vision_summary);
             const authorLabel = item.author_name || item.author_handle || item.id;
             return (
-              <div
+              <article
                 key={`${item.kind}:${item.id}`}
                 className="ti-card"
-                style={{ cursor: 'pointer', transition: 'background 120ms ease' }}
-                onClick={() => { void openItem(item); }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    if (e.key === ' ') e.preventDefault();
-                    void openItem(item);
-                  }
-                }}
+                style={{ transition: 'background 120ms ease' }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={() => { void openItem(item); }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none',
+                      padding: 0, cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)',
+                    }}
+                  >
                     <span style={{ color: 'var(--accent-light)' }}>{getKindIcon(item.kind)}</span>
                     <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
                       {item.title ? decodeHtmlEntities(item.title) : authorLabel}
                     </span>
-                  </div>
+                  </button>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <button
@@ -694,9 +692,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                   )}
 
                   <CopyRefButton item={item} style={{ marginLeft: 'auto' }} />
-                  <span style={{ color: 'var(--accent-light)', fontWeight: 500 }}>View full →</span>
+                  <button
+                    type="button"
+                    onClick={() => { void openItem(item); }}
+                    style={{
+                      background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                      color: 'var(--accent-light)', fontWeight: 500, fontSize: 'inherit',
+                    }}
+                  >
+                    View full →
+                  </button>
                 </div>
-              </div>
+              </article>
             );
           })
         )}
