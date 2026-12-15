@@ -561,7 +561,17 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
 
 	case "campaign_diagnose":
-		return s.eng.CampaignDiagnose(asString(args["symptom"]), asString(args["niche"]), asInt(args["days"], 0)), false
+		sym := strings.TrimSpace(asString(args["symptom"]))
+		if sym == "" {
+			sym = strings.TrimSpace(asString(args["issue"]))
+		}
+		if sym == "" {
+			sym = strings.TrimSpace(asString(args["problem"]))
+		}
+		if sym == "" {
+			sym = strings.TrimSpace(asString(args["query"]))
+		}
+		return s.eng.CampaignDiagnose(sym, asString(args["niche"]), asInt(args["days"], 0)), false
 
 	case "hook_bank":
 		return s.eng.HookBank(asString(args["topic"]), asInt(args["days"], 0), asInt(args["limit"], 10)), false

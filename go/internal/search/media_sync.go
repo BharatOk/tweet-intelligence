@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -86,14 +87,14 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	})
 	discoveredFx := 0
 	probedFx := 0
+	var wlCount int64
+	_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlCond := ""
+	if wlCount > 0 {
+		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
 	if int(pendingBefore) < limit {
-		probeBudget := min(limit-int(pendingBefore), 60)
-		var wlCount int64
-		_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
-		wlCond := ""
-		if wlCount > 0 {
-			wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
-		}
+		probeBudget := min(limit-int(pendingBefore), 150)
 		var probeIDs []string
 		_ = db.Query(`SELECT t.tweet_id FROM tweets t
 			LEFT JOIN tweet_media tm ON tm.tweet_id = t.tweet_id
@@ -102,20 +103,54 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 			probeIDs = append(probeIDs, st.ColumnText(0))
 			return nil
 		}, probeBudget)
-		for _, tid := range probeIDs {
-			probedFx++
-			items, ferr := fetchFxMedia(tid)
-			if ferr != nil {
-				continue
+		type probeRes struct {
+			tid   string
+			items []TweetMedia
+			clear bool
+		}
+		pResults := make([]probeRes, len(probeIDs))
+		pSem := make(chan struct{}, 6)
+		var pWg sync.WaitGroup
+		for idx, tid := range probeIDs {
+			pWg.Add(1)
+			go func(i int, id string) {
+				defer pWg.Done()
+				pSem <- struct{}{}
+				defer func() { <-pSem }()
+				items, ferr := fetchFxMedia(id)
+				if ferr != nil {
+					if strings.Contains(ferr.Error(), "404") || strings.Contains(ferr.Error(), "410") {
+						pResults[i] = probeRes{tid: id, clear: true}
+					}
+					return
+				}
+				if len(items) == 0 {
+					pResults[i] = probeRes{tid: id, clear: true}
+					return
+				}
+				pResults[i] = probeRes{tid: id, items: items}
+			}(idx, tid)
+		}
+		pWg.Wait()
+		probedFx = len(probeIDs)
+		if len(pResults) > 0 {
+			_, _ = db.ExecArgs("BEGIN IMMEDIATE")
+			for _, r := range pResults {
+				if r.tid == "" {
+					continue
+				}
+				if r.clear {
+					_, _ = db.ExecArgs("UPDATE tweets SET unread_media=0 WHERE tweet_id=?", r.tid)
+				} else if len(r.items) > 0 {
+					discoveredFx += UpsertTweetMedia(db, r.tid, r.items)
+				}
 			}
-			if len(items) == 0 {
-				// Valid FxEmbed response confirmed no downloadable photo/poster media.
-				_, _ = db.ExecArgs("UPDATE tweets SET unread_media=0 WHERE tweet_id=?", tid)
-				continue
-			}
-			discoveredFx += UpsertTweetMedia(db, tid, items)
+			_, _ = db.ExecArgs("COMMIT")
 		}
 	}
+
+	// Clear transient DNS/timeout download errors so they retry automatically on Pass 3.
+	_, _ = db.ExecArgs(`UPDATE tweet_media SET error=NULL WHERE COALESCE(local_path,'')='' AND (LOWER(COALESCE(error,'')) LIKE '%could not resolve%' OR LOWER(COALESCE(error,'')) LIKE '%timed out%' OR LOWER(COALESCE(error,'')) LIKE '%timeout%')`)
 
 	// Pass 3: Download up to `limit` pending images via curl.exe.
 	type dlTask struct {
@@ -124,9 +159,10 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 		remoteURL  string
 	}
 	var tasks []dlTask
-	_ = db.Query(`SELECT tweet_id, media_index, remote_url FROM tweet_media
-		WHERE COALESCE(local_path,'')='' AND COALESCE(remote_url,'')!='' AND COALESCE(error,'')=''
-		ORDER BY tweet_id DESC, media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
+	_ = db.Query(`SELECT m.tweet_id, m.media_index, m.remote_url FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(m.local_path,'')='' AND COALESCE(m.remote_url,'')!='' AND COALESCE(m.error,'')=''`+wlCond+`
+		ORDER BY m.tweet_id DESC, m.media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 		tasks = append(tasks, dlTask{
 			tweetID:    st.ColumnText(0),
 			mediaIndex: int(st.ColumnInt64(1)),
@@ -139,61 +175,91 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	var bytesTotal int64
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 
-	for _, t := range tasks {
-		ext := guessExtFromURL(t.remoteURL)
-		baseName := fmt.Sprintf("%s_%d%s", t.tweetID, t.mediaIndex, ext)
-		finalPath := filepath.Join(mediaDir, baseName)
-		tmpPath := finalPath + ".tmp"
+	type dlRes struct {
+		task    dlTask
+		relPath string
+		mime    string
+		size    int64
+		errMsg  string
+	}
+	dlResults := make([]dlRes, len(tasks))
+	dlSem := make(chan struct{}, 6)
+	var dlWg sync.WaitGroup
+	for idx, task := range tasks {
+		dlWg.Add(1)
+		go func(i int, t dlTask) {
+			defer dlWg.Done()
+			dlSem <- struct{}{}
+			defer func() { <-dlSem }()
+			ext := guessExtFromURL(t.remoteURL)
+			baseName := fmt.Sprintf("%s_%d%s", t.tweetID, t.mediaIndex, ext)
+			finalPath := filepath.Join(mediaDir, baseName)
+			tmpPath := finalPath + ".tmp"
 
-		cmd := exec.Command("curl.exe", "-fsSL", "--max-time", "20", "--max-filesize", "10485760",
-			"-A", "tweet-intelligence-core/2.0-go", "-o", tmpPath, t.remoteURL)
-		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
-		out, cerr := cmd.CombinedOutput()
-		if cerr != nil {
-			_ = os.Remove(tmpPath)
-			msg := strings.TrimSpace(string(out))
-			if msg == "" {
-				msg = cerr.Error()
+			cmd := exec.Command("curl.exe", "-fsSL", "--max-time", "20", "--max-filesize", "10485760",
+				"-A", "tweet-intelligence-core/2.0-go", "-o", tmpPath, t.remoteURL)
+			cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
+			out, cerr := cmd.CombinedOutput()
+			if cerr != nil {
+				_ = os.Remove(tmpPath)
+				msg := strings.TrimSpace(string(out))
+				if msg == "" {
+					msg = cerr.Error()
+				}
+				if len(msg) > 200 {
+					msg = msg[:200]
+				}
+				dlResults[i] = dlRes{task: t, errMsg: msg}
+				return
 			}
-			if len(msg) > 200 {
-				msg = msg[:200]
+			info, serr := os.Stat(tmpPath)
+			if serr != nil || info.Size() == 0 {
+				_ = os.Remove(tmpPath)
+				dlResults[i] = dlRes{task: t, errMsg: "empty download"}
+				return
 			}
-			_, _ = db.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?", msg, t.tweetID, t.mediaIndex)
-			failed++
-			continue
+			hdr := make([]byte, 16)
+			if f, ferr := os.Open(tmpPath); ferr == nil {
+				n, _ := f.Read(hdr)
+				hdr = hdr[:n]
+				_ = f.Close()
+			}
+			mime := detectImageMime(finalPath, hdr)
+			wantExt := extForMime(mime)
+			if wantExt != ext {
+				baseName = fmt.Sprintf("%s_%d%s", t.tweetID, t.mediaIndex, wantExt)
+				finalPath = filepath.Join(mediaDir, baseName)
+			}
+			_ = os.Remove(finalPath)
+			if rerr := os.Rename(tmpPath, finalPath); rerr != nil {
+				_ = os.Remove(tmpPath)
+				dlResults[i] = dlRes{task: t, errMsg: rerr.Error()}
+				return
+			}
+			dlResults[i] = dlRes{
+				task:    t,
+				relPath: filepath.ToSlash(filepath.Join("media", "x", baseName)),
+				mime:    mime,
+				size:    info.Size(),
+			}
+		}(idx, task)
+	}
+	dlWg.Wait()
+
+	if len(dlResults) > 0 {
+		_, _ = db.ExecArgs("BEGIN IMMEDIATE")
+		for _, r := range dlResults {
+			if r.errMsg != "" {
+				_, _ = db.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?", r.errMsg, r.task.tweetID, r.task.mediaIndex)
+				failed++
+				continue
+			}
+			_, _ = db.ExecArgs("UPDATE tweet_media SET local_path=?, mime_type=?, bytes=?, downloaded_at=?, error=NULL WHERE tweet_id=? AND media_index=?",
+				r.relPath, r.mime, r.size, nowISO, r.task.tweetID, r.task.mediaIndex)
+			downloaded++
+			bytesTotal += r.size
 		}
-		info, serr := os.Stat(tmpPath)
-		if serr != nil || info.Size() == 0 {
-			_ = os.Remove(tmpPath)
-			_, _ = db.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?", "empty download", t.tweetID, t.mediaIndex)
-			failed++
-			continue
-		}
-		// Sniff first 16 bytes for accurate MIME + extension.
-		hdr := make([]byte, 16)
-		if f, ferr := os.Open(tmpPath); ferr == nil {
-			n, _ := f.Read(hdr)
-			hdr = hdr[:n]
-			_ = f.Close()
-		}
-		mime := detectImageMime(finalPath, hdr)
-		wantExt := extForMime(mime)
-		if wantExt != ext {
-			baseName = fmt.Sprintf("%s_%d%s", t.tweetID, t.mediaIndex, wantExt)
-			finalPath = filepath.Join(mediaDir, baseName)
-		}
-		_ = os.Remove(finalPath)
-		if rerr := os.Rename(tmpPath, finalPath); rerr != nil {
-			_ = os.Remove(tmpPath)
-			_, _ = db.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?", rerr.Error(), t.tweetID, t.mediaIndex)
-			failed++
-			continue
-		}
-		relPath := filepath.ToSlash(filepath.Join("media", "x", baseName))
-		_, _ = db.ExecArgs("UPDATE tweet_media SET local_path=?, mime_type=?, bytes=?, downloaded_at=?, error=NULL WHERE tweet_id=? AND media_index=?",
-			relPath, mime, info.Size(), nowISO, t.tweetID, t.mediaIndex)
-		downloaded++
-		bytesTotal += info.Size()
+		_, _ = db.ExecArgs("COMMIT")
 	}
 
 	var remainingDL int64

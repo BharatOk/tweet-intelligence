@@ -974,7 +974,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	// to describe, and the short/long queries below exclude them by design.
 	{
 		var emptyIDs []string
-		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
+		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0 AND COALESCE(unread_media,0) = 0 AND tweet_id NOT IN (SELECT tweet_id FROM tweet_media)"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
 				emptyIDs = append(emptyIDs, st.ColumnText(0))
 				return nil
@@ -1199,12 +1199,11 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 	type cand struct {
 		vid, lang string
 		gen       bool
-		spansRaw  string
 	}
 	var cands []cand
-	_ = eng.DB.Query("SELECT video_id, language, is_generated, COALESCE(chunk_spans,'') FROM transcripts WHERE (topic_boxes IS NULL OR topic_boxes='') AND content_state='complete' ORDER BY length(text) DESC LIMIT 500",
+	_ = eng.DB.Query("SELECT video_id, language, is_generated FROM transcripts WHERE (topic_boxes IS NULL OR topic_boxes='') AND content_state='complete' ORDER BY length(text) DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
-			cands = append(cands, cand{st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2) != 0, st.ColumnText(3)})
+			cands = append(cands, cand{st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2) != 0})
 			return nil
 		})
 	built := 0
@@ -1212,8 +1211,15 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 		if built >= budget {
 			break
 		}
+		var spansRaw string
+		genInt := 0
+		if c.gen {
+			genInt = 1
+		}
+		_ = eng.DB.Query("SELECT COALESCE(chunk_spans,'') FROM transcripts WHERE video_id=? AND language=? AND is_generated=? LIMIT 1",
+			func(st *sqlite.Stmt) error { spansRaw = st.ColumnText(0); return nil }, c.vid, c.lang, genInt)
 		var spans []spanRef
-		if err := json.Unmarshal([]byte(c.spansRaw), &spans); err != nil || len(spans) == 0 {
+		if err := json.Unmarshal([]byte(spansRaw), &spans); err != nil || len(spans) == 0 {
 			continue
 		}
 		var maxEnd int64
@@ -1314,13 +1320,9 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 			"chunk_count": len(spans), "boxes": boxes,
 		}
 		docJSON, _ := json.Marshal(doc)
-		sig := embed.SHA256Hex([]byte(c.spansRaw))
+		sig := embed.SHA256Hex([]byte(spansRaw))
 		if len(sig) > 32 {
 			sig = sig[:32]
-		}
-		genInt := 0
-		if c.gen {
-			genInt = 1
 		}
 		_, _ = eng.DB.ExecArgs("UPDATE transcripts SET topic_boxes=?, box_sig=?, box_valid=1, ai_done_at=? WHERE video_id=? AND language=? AND is_generated=?",
 			string(docJSON), sig, nowISO, c.vid, c.lang, genInt)

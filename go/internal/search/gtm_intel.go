@@ -300,8 +300,27 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		}
 		return groups[i].label < groups[j].label
 	})
+	// Ensure cross-platform YouTube representation when matching YouTube creators exist
 	if len(groups) > limit {
-		groups = groups[:limit]
+		top := append([]expertGroup(nil), groups[:limit]...)
+		hasYT := false
+		for _, g := range top {
+			for _, h := range g.hits {
+				if h.kind == "YouTube" {
+					hasYT = true
+					break
+				}
+			}
+		}
+		if !hasYT && limit >= 2 {
+			for _, g := range groups[limit:] {
+				if strings.HasPrefix(g.key, "yt:") || strings.Contains(g.label, "YouTube") {
+					top[limit-1] = g
+					break
+				}
+			}
+		}
+		groups = top
 	}
 
 	var b strings.Builder
@@ -312,9 +331,34 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 	b.WriteString(fmt.Sprintf("EXPERT COMPARISON: %q | %d experts matched | window: %s\n", q, len(groups), win))
 	for i, g := range groups {
 		b.WriteString(fmt.Sprintf("\n%d. %s (%d matching items)\n", i+1, g.label, g.total))
-		shown := min(len(g.hits), 3)
-		for j := 0; j < shown; j++ {
-			h := g.hits[j]
+		// Show up to 3 items per expert, reserving 1 slot for a YouTube hit if unified expert has one
+		var picked []expertHit
+		var ytHit *expertHit
+		for idx := range g.hits {
+			if g.hits[idx].kind == "YouTube" {
+				ytHit = &g.hits[idx]
+				break
+			}
+		}
+		for _, h := range g.hits {
+			if len(picked) >= 3 {
+				break
+			}
+			picked = append(picked, h)
+		}
+		if ytHit != nil && len(picked) == 3 {
+			seenYT := false
+			for _, p := range picked {
+				if p.kind == "YouTube" {
+					seenYT = true
+					break
+				}
+			}
+			if !seenYT {
+				picked[2] = *ytHit
+			}
+		}
+		for _, h := range picked {
 			b.WriteString(fmt.Sprintf("   - [%s | %s] %s | ref: %s\n", h.kind, h.date, h.text, h.ref))
 		}
 	}
@@ -944,6 +988,25 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 		}
 		return rows[i].likes > rows[j].likes
 	})
+	// Enforce per-author diversity cap (max 2 hooks per expert first, then backfill if needed)
+	var diverse []hookRow
+	var overflow []hookRow
+	perAuth := make(map[string]int)
+	for _, r := range rows {
+		if perAuth[r.author] < 2 {
+			perAuth[r.author]++
+			diverse = append(diverse, r)
+		} else {
+			overflow = append(overflow, r)
+		}
+	}
+	for _, r := range overflow {
+		if len(diverse) >= limit {
+			break
+		}
+		diverse = append(diverse, r)
+	}
+	rows = diverse
 	if len(rows) > limit {
 		rows = rows[:limit]
 	}

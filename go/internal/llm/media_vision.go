@@ -47,11 +47,18 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		mimeType   string
 		altText    string
 	}
+	var wlCount int64
+	_ = eng.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlCond := ""
+	if wlCount > 0 {
+		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
 	var jobs []mediaJob
-	_ = eng.DB.Query(`SELECT tweet_id, media_index, local_path, COALESCE(mime_type,'image/jpeg'), COALESCE(alt_text,'')
-		FROM tweet_media
-		WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')=''
-		ORDER BY tweet_id DESC, media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
+	_ = eng.DB.Query(`SELECT m.tweet_id, m.media_index, m.local_path, COALESCE(m.mime_type,'image/jpeg'), COALESCE(m.alt_text,'')
+		FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file'`+wlCond+`
+		ORDER BY m.tweet_id DESC, m.media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 		jobs = append(jobs, mediaJob{
 			tweetID:    st.ColumnText(0),
 			mediaIndex: int(st.ColumnInt64(1)),

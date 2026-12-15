@@ -804,54 +804,63 @@ func (s *Server) handleContentChunks(w *Response, r *Request) {
 // partial rows (a result marker without the classification marker) — the
 // rows handleLlmRequeue resets.
 func (s *Server) llmQueueCounts() map[string]any {
-	count := func(sql string) int64 {
-		var c int64
-		_ = s.eng.DB.Query(sql, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil })
-		return c
-	}
 	bucket := func(pending, done, needs int64) map[string]any {
 		return map[string]any{"pending": pending, "waiting": int64(0), "needs_attention": needs, "done": done}
 	}
-	standalone := "(thread_id IS NULL OR thread_id='' OR thread_id NOT IN (SELECT thread_id FROM threads WHERE coverage_state='complete' AND json_array_length(members)>=2))"
-	short := "length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND " + standalone
-	long := "length(COALESCE(clean_text,'')) > 380 AND " + standalone
-	boxes := bucket(
-		count("SELECT COUNT(*) FROM transcripts WHERE box_valid=0"),
-		count("SELECT COUNT(*) FROM transcripts WHERE box_valid=1"),
-		count("SELECT COUNT(*) FROM transcripts WHERE box_valid=0 AND topic_boxes IS NOT NULL AND length(topic_boxes)>2"),
+	var bP, bD, bN int64
+	_ = s.eng.DB.Query(`SELECT
+		COALESCE(SUM(CASE WHEN box_valid=0 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN box_valid=1 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN box_valid=0 AND topic_boxes IS NOT NULL AND length(topic_boxes)>2 THEN 1 ELSE 0 END),0)
+		FROM transcripts`, func(st *sqlite.Stmt) error {
+		bP, bD, bN = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+		return nil
+	})
+	var thP, thD, thN int64
+	_ = s.eng.DB.Query(`SELECT
+		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND coverage_state='complete' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND ai_summary IS NULL THEN 1 ELSE 0 END),0)
+		FROM threads`, func(st *sqlite.Stmt) error {
+		thP, thD, thN = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+		return nil
+	})
+	var aP, aD, aN int64
+	_ = s.eng.DB.Query(`SELECT
+		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND ai_summary IS NULL THEN 1 ELSE 0 END),0)
+		FROM articles`, func(st *sqlite.Stmt) error {
+		aP, aD, aN = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+		return nil
+	})
+	var sP, sD, sN, lP, lD, lN, tP, tD, tN int64
+	_ = s.eng.DB.Query(`WITH complete_threads AS (
+		SELECT thread_id FROM threads WHERE coverage_state='complete' AND json_array_length(members)>=2
 	)
-	threads := bucket(
-		count("SELECT COUNT(*) FROM threads WHERE ai_summary IS NULL AND coverage_state='complete'"),
-		count("SELECT COUNT(*) FROM threads WHERE ai_done_at IS NOT NULL"),
-		count("SELECT COUNT(*) FROM threads WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL"),
-	)
-	articles := bucket(
-		count("SELECT COUNT(*) FROM articles WHERE ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200"),
-		count("SELECT COUNT(*) FROM articles WHERE ai_done_at IS NOT NULL"),
-		count("SELECT COUNT(*) FROM articles WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL"),
-	)
-	// NOTE: no legacy "transcripts" alias here — it duplicated the boxes
-	// bucket verbatim (531 pending / 425 done shown twice in Settings) while
-	// boxes is the only LLM task transcripts have in the Go schema.
+	SELECT
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND length(COALESCE(clean_text,'')) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND length(COALESCE(clean_text,'')) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(COALESCE(clean_text,'')) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(COALESCE(clean_text,''))>=40 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL THEN 1 ELSE 0 END),0)
+		FROM tweets`, func(st *sqlite.Stmt) error {
+		sP, sD, sN = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+		lP, lD, lN = st.ColumnInt64(3), st.ColumnInt64(4), st.ColumnInt64(5)
+		tP, tD, tN = st.ColumnInt64(6), st.ColumnInt64(7), st.ColumnInt64(8)
+		return nil
+	})
 	return map[string]any{
-		"boxes": boxes,
-		"short_posts": bucket(
-			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND "+short),
-			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL AND "+short),
-			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND ai_summary IS NOT NULL AND "+short),
-		),
-		"long_posts": bucket(
-			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND "+long),
-			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL AND "+long),
-			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND ai_summary IS NOT NULL AND "+long),
-		),
-		"tweets": bucket(
-			count("SELECT COUNT(*) FROM tweets WHERE ai_summary IS NULL AND length(COALESCE(clean_text,''))>=40"),
-			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL"),
-			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND ai_summary IS NOT NULL"),
-		),
-		"threads":  threads,
-		"articles": articles,
+		"boxes":       bucket(bP, bD, bN),
+		"short_posts": bucket(sP, sD, sN),
+		"long_posts":  bucket(lP, lD, lN),
+		"tweets":      bucket(tP, tD, tN),
+		"threads":     bucket(thP, thD, thN),
+		"articles":    bucket(aP, aD, aN),
 	}
 }
 
