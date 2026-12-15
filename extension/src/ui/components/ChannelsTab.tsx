@@ -344,7 +344,14 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
               fontSize: '13px',
             }}
           >
-            {isLoading ? 'Loading channels...' : loadError ? 'Retry to load your tracked channels.' : 'Add the channels you learn from.'}
+            {isLoading ? (
+              <span role="status">
+                <span style={{ display: 'block', marginBottom: '10px' }}>Waking Core…</span>
+                {[0, 1, 2].map((i) => (
+                  <span key={i} style={{ display: 'block', height: '44px', borderRadius: '6px', backgroundColor: 'var(--bg-surface-elevated)', opacity: 0.55, marginBottom: '8px' }} />
+                ))}
+              </span>
+            ) : loadError ? 'Retry to load your tracked channels.' : 'Add the channels you learn from.'}
           </div>
         ) : (
           channels.map((c) => (

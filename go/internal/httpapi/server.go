@@ -157,6 +157,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleSettings(w, r)
 	case p == "/v1/brief":
 		s.handleBrief(w, r)
+	case p == "/v1/pulse":
+		s.handlePulse(w, r)
 	case strings.HasPrefix(p, "/v1/tweets/"):
 		s.handleTweetByID(w, r)
 	case p == "/v1/x/checkpoints":
@@ -464,9 +466,24 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			if ytAttempt == "" || ytLast > ytAttempt {
 				ytAttempt = ytLast
 			}
+			// Real Source Health coverage labels (Wave 33).
+			var wlTotal, wlActive, ytTracked, ytWithVideos int64
+			_ = s.eng.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlTotal = st.ColumnInt64(0); return nil })
+			if wlTotal > 0 {
+				_ = s.eng.DB.Query("SELECT COUNT(DISTINCT lower(ltrim(author_handle,'@'))) FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)", func(st *sqlite.Stmt) error { wlActive = st.ColumnInt64(0); return nil })
+			}
+			_ = s.eng.DB.Query("SELECT COUNT(*) FROM youtube_channels", func(st *sqlite.Stmt) error { ytTracked = st.ColumnInt64(0); return nil })
+			_ = s.eng.DB.Query("SELECT COUNT(DISTINCT channel_id) FROM videos WHERE channel_id IN (SELECT channel_id FROM youtube_channels)", func(st *sqlite.Stmt) error { ytWithVideos = st.ColumnInt64(0); return nil })
+			var xCoverage, ytCoverage any
+			if wlTotal > 0 {
+				xCoverage = fmt.Sprintf("%d/%d watched handles · Cloud + Local", wlActive, wlTotal)
+			}
+			if ytTracked > 0 {
+				ytCoverage = fmt.Sprintf("%d/%d tracked channels", ytWithVideos, ytTracked)
+			}
 			return map[string]any{
-				"x":       map[string]any{"status": "idle", "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "errors": []any{}},
-				"youtube": map[string]any{"status": "idle", "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "errors": []any{}},
+				"x":       map[string]any{"status": "idle", "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": []any{}},
+				"youtube": map[string]any{"status": "idle", "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": []any{}},
 			}
 		}(),
 		"media": s.eng.MediaStats(),
@@ -618,6 +635,7 @@ func (s *Server) handleSearch(w *Response, r *Request) {
 			Limit         *int    `json:"limit"`
 			Offset        *int    `json:"offset"`
 			CaptureStatus *string `json:"capture_status"`
+			HasMedia      *bool   `json:"has_media"`
 		}
 		if err := json.Unmarshal(r.Body, &body); err != nil {
 			writeError(w, 400, "INVALID_JSON", "Malformed JSON body: "+err.Error(), nil)
@@ -649,6 +667,9 @@ func (s *Server) handleSearch(w *Response, r *Request) {
 		if body.CaptureStatus != nil {
 			params.CaptureStatus = *body.CaptureStatus
 		}
+		if body.HasMedia != nil {
+			params.HasMedia = *body.HasMedia
+		}
 	} else {
 		q := r.Query
 		params.Query = q.Get("query")
@@ -656,6 +677,7 @@ func (s *Server) handleSearch(w *Response, r *Request) {
 		params.Author = q.Get("author")
 		params.Historical = q.Get("historical") == "true"
 		params.CaptureStatus = q.Get("capture_status")
+		params.HasMedia = q.Get("has_media") == "true" || q.Get("has_media") == "1"
 		if d := q.Get("days"); d != "" {
 			dv, err := strconv.Atoi(d)
 			if err != nil || dv < 1 || dv > 36500 {
@@ -1267,9 +1289,9 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 			off = v
 		}
 	}
-	var total, staleTotal int64
-	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN stale=1 THEN 1 ELSE 0 END) FROM errors", func(st *sqlite.Stmt) error {
-		total, staleTotal = st.ColumnInt64(0), st.ColumnInt64(1)
+	var total, staleTotal, historicalTotal int64
+	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN stale=1 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=1 OR stale=1 THEN 1 ELSE 0 END) FROM errors", func(st *sqlite.Stmt) error {
+		total, staleTotal, historicalTotal = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 		return nil
 	})
 	var items []map[string]any
@@ -1297,12 +1319,14 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 		items = []map[string]any{}
 	}
 	writeSuccess(w, map[string]any{
-		"items":       items,
-		"limit":       lim,
-		"offset":      off,
-		"total":       total,
-		"stale_total": staleTotal,
-		"has_more":    int64(off+len(items)) < total,
+		"items":            items,
+		"limit":            lim,
+		"offset":           off,
+		"total":            total,
+		"stale_total":      staleTotal,
+		"total_stale":      staleTotal,
+		"total_historical": historicalTotal,
+		"has_more":         int64(off+len(items)) < total,
 	})
 }
 

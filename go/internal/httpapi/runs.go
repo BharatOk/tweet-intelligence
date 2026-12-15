@@ -1102,6 +1102,23 @@ func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
 	})
 }
 
+// handlePulse serves the structured WeeklyPulse digest for the Overview
+// GTM Pulse card (GET /v1/pulse?days=7\&limit=10).
+func (s *Server) handlePulse(w *Response, r *Request) {
+	days, limit := 7, 10
+	if v := r.Query.Get("days"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			days = n
+		}
+	}
+	if v := r.Query.Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			limit = n
+		}
+	}
+	writeSuccess(w, s.eng.PulseData(days, limit))
+}
+
 func (s *Server) handleBrief(w *Response, r *Request) {
 	hours := 24
 	if h := r.Query.Get("hours"); h != "" {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -416,7 +417,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 // last `days` days (default 7, clamp 1..90) with at most `limit` rows per
 // section (default 10, clamp 1..30). Zero-pollution: expert/article/media
 // rows are watchlist-gated whenever the watchlist table is non-empty.
-func (e *Engine) WeeklyPulse(days, limit int) string {
+func clampPulseParams(days, limit int) (int, int) {
 	if days <= 0 {
 		days = 7
 	}
@@ -425,6 +426,11 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 		limit = 10
 	}
 	limit = max(1, min(limit, 30))
+	return days, limit
+}
+
+func (e *Engine) WeeklyPulse(days, limit int) string {
+	days, limit = clampPulseParams(days, limit)
 	cutoff := time.Now().Unix() - int64(days)*86400
 
 	var wlCount int64
@@ -544,6 +550,125 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	}
 
 	return strings.TrimSpace(b.String())
+}
+
+// PulseData is the structured twin of WeeklyPulse for the dashboard GTM
+// Pulse card (GET /v1/pulse): same windows, gates, and ordering.
+type PulseExpert struct {
+	Handle  string `json:"handle"`
+	Posts   int64  `json:"posts"`
+	Snippet string `json:"snippet"`
+}
+type PulseArticle struct {
+	ID     string `json:"id"`
+	Title  string `json:"title"`
+	Handle string `json:"handle"`
+	Ref    string `json:"ref"`
+}
+type PulseVisual struct {
+	TweetID  string `json:"tweet_id"`
+	Handle   string `json:"handle"`
+	Summary  string `json:"summary"`
+	ServeURL string `json:"serve_url,omitempty"`
+	Ref      string `json:"ref"`
+}
+type PulseVideo struct {
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	Channel    string `json:"channel"`
+	DurationMS int64  `json:"duration_ms"`
+	Duration   string `json:"duration"`
+	Boxes      int64  `json:"boxes"`
+	Ref        string `json:"ref"`
+}
+type PulseResult struct {
+	Days     int           `json:"days"`
+	Limit    int           `json:"limit"`
+	Experts  []PulseExpert `json:"experts"`
+	Articles []PulseArticle `json:"articles"`
+	Visuals  []PulseVisual  `json:"visuals"`
+	Videos   []PulseVideo   `json:"videos"`
+}
+
+func (e *Engine) PulseData(days, limit int) PulseResult {
+	days, limit = clampPulseParams(days, limit)
+	cutoff := time.Now().Unix() - int64(days)*86400
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlFilter := ""
+	if wlCount > 0 {
+		wlFilter = ` AND lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)`
+	}
+	displayHandle := func(h string) string {
+		h = strings.TrimSpace(h)
+		if h == "" {
+			return "@unknown"
+		}
+		if !strings.HasPrefix(h, "@") {
+			h = "@" + h
+		}
+		return h
+	}
+	out := PulseResult{Days: days, Limit: limit, Experts: []PulseExpert{}, Articles: []PulseArticle{}, Visuals: []PulseVisual{}, Videos: []PulseVideo{}}
+
+	expByNorm := map[string]*PulseExpert{}
+	var experts []*PulseExpert
+	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE posted_ts >= ? AND (ai_class IS NULL OR ai_class='keep')"+wlFilter+" ORDER BY posted_ts DESC LIMIT 500",
+		func(st *sqlite.Stmt) error {
+			norm := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(st.ColumnText(0), "@")))
+			if norm == "" {
+				return nil
+			}
+			ex, ok := expByNorm[norm]
+			if !ok {
+				ex = &PulseExpert{Handle: displayHandle(st.ColumnText(0)), Snippet: clipWords(strings.Join(strings.Fields(st.ColumnText(1)), " "), 140)}
+				expByNorm[norm] = ex
+				experts = append(experts, ex)
+			}
+			ex.Posts++
+			return nil
+		}, cutoff)
+	sort.Slice(experts, func(i, j int) bool {
+		if experts[i].Posts != experts[j].Posts {
+			return experts[i].Posts > experts[j].Posts
+		}
+		return experts[i].Handle < experts[j].Handle
+	})
+	for i, ex := range experts {
+		if i >= limit {
+			break
+		}
+		out.Experts = append(out.Experts, *ex)
+	}
+
+	_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
+		func(st *sqlite.Stmt) error {
+			out.Articles = append(out.Articles, PulseArticle{ID: st.ColumnText(0), Title: st.ColumnText(1), Handle: displayHandle(st.ColumnText(2)), Ref: "article:" + st.ColumnText(0)})
+			return nil
+		}, cutoff, limit)
+
+	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,''), COALESCE(tm.local_path,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
+		"WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
+		func(st *sqlite.Stmt) error {
+			summary := strings.TrimSpace(st.ColumnText(2))
+			if summary == "" {
+				summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
+			}
+			serveURL := ""
+			if lp := strings.TrimSpace(st.ColumnText(4)); lp != "" {
+				serveURL = "/v1/media/x/" + filepath.Base(lp)
+			}
+			out.Visuals = append(out.Visuals, PulseVisual{TweetID: st.ColumnText(0), Handle: displayHandle(st.ColumnText(1)), Summary: clipWords(strings.Join(strings.Fields(summary), " "), 160), ServeURL: serveURL, Ref: "tweet:" + st.ColumnText(0)})
+			return nil
+		}, cutoff, limit)
+
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? ORDER BY v.published_ts DESC LIMIT ?",
+		func(st *sqlite.Stmt) error {
+			dms := st.ColumnInt64(3)
+			out.Videos = append(out.Videos, PulseVideo{ID: st.ColumnText(0), Title: st.ColumnText(1), Channel: st.ColumnText(2), DurationMS: dms, Duration: formatMMSS(dms), Boxes: st.ColumnInt64(4), Ref: "video:" + st.ColumnText(0)})
+			return nil
+		}, cutoff, limit)
+	return out
 }
 
 // DailyBrief composes deterministic plain newspaper front page matching brief.py.
@@ -717,6 +842,35 @@ func (e *Engine) DailyBrief(hours int) string {
 	renderSec("IN BRIEF", quick, 140)
 	renderSec("THREADS", threads, 300)
 	renderSec("NEW VIDEOS", videos, 300)
+	// Wave 33: visual highlights + watchlist health.
+	{
+		var visLines []string
+		_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') ORDER BY t.posted_ts DESC LIMIT 5",
+			func(st *sqlite.Stmt) error {
+				summary := strings.TrimSpace(st.ColumnText(2))
+				if summary == "" {
+					summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
+				}
+				who := strings.TrimSpace(st.ColumnText(1))
+				if who != "" && !strings.HasPrefix(who, "@") {
+					who = "@" + who
+				}
+				visLines = append(visLines, fmt.Sprintf("  - %s tweet:%s: %s", who, st.ColumnText(0), clipWords(strings.Join(strings.Fields(summary), " "), 160)))
+				return nil
+			}, cutoff)
+		if len(visLines) > 0 {
+			out = append(out, "VISUAL HIGHLIGHTS")
+			out = append(out, visLines...)
+			out = append(out, "")
+		}
+		var wlTotal, wlActive int64
+		_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlTotal = st.ColumnInt64(0); return nil })
+		if wlTotal > 0 {
+			_ = e.DB.Query("SELECT COUNT(DISTINCT lower(ltrim(author_handle,'@'))) FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)", func(st *sqlite.Stmt) error { wlActive = st.ColumnInt64(0); return nil })
+			out = append(out, fmt.Sprintf("Watchlist health: %d/%d active", wlActive, wlTotal))
+			out = append(out, "")
+		}
+	}
 	if len(gaps) > 0 {
 		out = append(out, "GAPS (stored but not complete)")
 		for _, g := range gaps {

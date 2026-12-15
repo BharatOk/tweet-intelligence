@@ -16,6 +16,7 @@ export interface SourceData {
   last_completed_at?: string | null;
   items_count: number | null;
   coverage_until: string | null;
+  coverage_label?: string | null;
   errors: Array<{
     code: string;
     message: string;
@@ -99,7 +100,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
         <div>
           <span style={{ color: 'var(--text-muted)' }}>Coverage: </span>
           <span style={{ color: 'var(--text-primary)' }}>
-            {data.coverage_until ? formatFriendlyDate(data.coverage_until) : 'Unknown'}
+            {data.coverage_label || (data.coverage_until ? formatFriendlyDate(data.coverage_until) : 'Unknown')}
           </span>
         </div>
 

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { defaultOutbox } from '../../outbox';
 import {
-  defaultApiClient, SystemStatusData, DiagnosticsData, LlmStatusData,
+  defaultApiClient, SystemStatusData, DiagnosticsData, LlmStatusData, PulseData,
 } from '../../api';
 import {
   computeMainSystemState, getStatusSentence, formatFriendlyDate,
@@ -270,6 +270,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   // IDs carry their creation time; YouTube items come from the archive search.
   // Both are read-only Core calls with the existing client contract.
   const [seriesDays, setSeriesDays] = useState<{ day: string; x: number; y: number }[] | null>(null);
+  const [pulse, setPulse] = useState<PulseData | null>(null);
+  const [pulseOpen, setPulseOpen] = useState(true);
+  useEffect(() => {
+    if (typeof defaultApiClient.getPulse !== 'function') return;
+    let active = true;
+    defaultApiClient.getPulse(7, 10).then((res) => {
+      if (active && res.ok && res.data) setPulse(res.data);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -476,10 +486,19 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
         <div className="hero-body">
           <div className="hero-metrics">
+            {!status && !isOffline ? (
+              <div role="status" aria-label="Waking Core" style={{ display: 'flex', gap: '24px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Waking Core…</span>
+                {[0, 1, 2].map((i) => (
+                  <span key={i} style={{ display: 'inline-block', width: '72px', height: '44px', borderRadius: '6px', backgroundColor: 'var(--bg-surface-elevated)', opacity: 0.55 }} />
+                ))}
+              </div>
+            ) : (<>
             <div className="hero-metric"><strong>{savedTotal.toLocaleString()}</strong><span>Saved items</span></div>
             <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_attempt_at || xSourceData.last_attempted_at, ytSourceData.last_attempt_at || ytSourceData.last_attempted_at) ? shortDate(latestSourceTime(xSourceData.last_attempt_at || xSourceData.last_attempted_at, ytSourceData.last_attempt_at || ytSourceData.last_attempted_at)) : '—'}</strong><span>Last attempt</span></div>
             <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_complete_at || xSourceData.last_completed_at, ytSourceData.last_complete_at || ytSourceData.last_completed_at) ? shortDate(latestSourceTime(xSourceData.last_complete_at || xSourceData.last_completed_at, ytSourceData.last_complete_at || ytSourceData.last_completed_at)) : '—'}</strong><span>Last complete</span></div>
             <div className="hero-metric"><strong>{shortDate(status?.schedule?.next_due_time)}</strong><span>Next due</span></div>
+            </>)}
             <button
               type="button"
               className="hero-cta"
@@ -569,6 +588,60 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="gradient-art" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /></div>
         </div>
       </div>
+
+      {/* GTM Pulse executive hero card (Wave 33) */}
+      {pulse && (
+        <section className="ti-card" aria-label="GTM Pulse" style={{ marginTop: '14px' }}>
+          <button
+            type="button"
+            onClick={() => setPulseOpen((v) => !v)}
+            aria-expanded={pulseOpen}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600, padding: 0 }}
+          >
+            <span>GTM Pulse (7d)</span>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{pulseOpen ? 'Hide' : 'Show'}</span>
+          </button>
+          {pulseOpen && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px', fontSize: '12px' }}>
+              <div>
+                <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Top Active Watched Experts</div>
+                {pulse.experts.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No expert activity in window.</div>
+                  : pulse.experts.slice(0, 5).map((ex) => (
+                    <div key={ex.handle} style={{ color: 'var(--text-primary)' }}>{ex.handle} — {ex.posts} posts</div>
+                  ))}
+              </div>
+              <div>
+                <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Latest X Articles</div>
+                {pulse.articles.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No new articles.</div>
+                  : pulse.articles.slice(0, 5).map((a) => (
+                    <div key={a.id} style={{ color: 'var(--text-primary)' }}>{a.title} <span style={{ color: 'var(--text-muted)' }}>{a.handle} · {a.ref}</span></div>
+                  ))}
+              </div>
+              <div>
+                <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>Latest Visual / Image Highlights</div>
+                {pulse.visuals.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No indexed visuals yet.</div>
+                  : pulse.visuals.slice(0, 5).map((v) => (
+                    <div key={`${v.tweet_id}-${v.ref}`} style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--text-primary)' }}>
+                      {v.serve_url && (
+                        <a href={`${defaultApiClient.baseUrl}${v.serve_url}`} target="_blank" rel="noreferrer">
+                          <img src={`${defaultApiClient.baseUrl}${v.serve_url}`} alt="" loading="lazy" style={{ height: '40px', maxWidth: '64px', objectFit: 'cover', borderRadius: '4px', border: '1px solid var(--border-subtle)' }} />
+                        </a>
+                      )}
+                      <span>{v.handle} {v.ref} — {v.summary}</span>
+                    </div>
+                  ))}
+              </div>
+              <div>
+                <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>New YouTube Videos / Topic Boxes</div>
+                {pulse.videos.length === 0 ? <div style={{ color: 'var(--text-muted)' }}>No new videos.</div>
+                  : pulse.videos.slice(0, 5).map((v) => (
+                    <div key={v.id} style={{ color: 'var(--text-primary)' }}>{v.channel} — {v.title} <span style={{ color: 'var(--text-muted)' }}>({v.duration}, {v.boxes} topic boxes) · {v.ref}</span></div>
+                  ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* LLM processing chart + recent activity */}
       <div className="dash-split">

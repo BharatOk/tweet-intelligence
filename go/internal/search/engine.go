@@ -533,6 +533,7 @@ type SearchParams struct {
 	Limit         int
 	Offset        int
 	CaptureStatus string
+	HasMedia      bool
 	AuthorWeights map[string]float64
 }
 
@@ -800,7 +801,20 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 	byIdent := make(map[string]rankedItem)
 	nonX := make([]rankedItem, 0, len(hydrated))
 
+	// Wave 33 HasMedia filter: only tweets with downloaded local media pass.
+	var mediaTweetIDs map[string]bool
+	if p.HasMedia {
+		mediaTweetIDs = make(map[string]bool)
+		_ = e.DB.Query("SELECT DISTINCT tweet_id FROM tweet_media WHERE COALESCE(local_path,'')<>''", func(st *sqlite.Stmt) error {
+			mediaTweetIDs[st.ColumnText(0)] = true
+			return nil
+		})
+	}
+
 	for srcKey, item := range hydrated {
+		if p.HasMedia && (item.kind != "tweet" || !mediaTweetIDs[item.id]) {
+			continue
+		}
 		sr, hasSem := semRank[srcKey]
 		kr, hasKw := kwRank[srcKey]
 		var semTerm, kwTerm float64
@@ -1161,6 +1175,10 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 		ts  int64
 	}
 	mixed := wantedKind == ""
+	if p.HasMedia {
+		// Media lives only on tweets: HasMedia browse is tweet-only.
+		mixed = false
+	}
 	fetchLimit := p.Limit
 	if mixed {
 		fetchLimit = p.Offset + p.Limit
@@ -1186,6 +1204,9 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 		if p.CaptureStatus != "" {
 			where += " AND COALESCE(content_state,'complete')=?"
 			wargs = append(wargs, p.CaptureStatus)
+		}
+		if p.HasMedia {
+			where += " AND EXISTS (SELECT 1 FROM tweet_media tm WHERE tm.tweet_id=tweets.tweet_id AND COALESCE(tm.local_path,'')<>'')"
 		}
 		_ = e.DB.Query("SELECT COUNT(*) "+where, func(st *sqlite.Stmt) error { total += st.ColumnInt64(0); return nil }, wargs...)
 		sqlStr := "SELECT tweet_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), " +
@@ -1227,7 +1248,7 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 		}, args...)
 	}
 
-	if wantedKind == "" || wantedKind == "article" {
+	if !p.HasMedia && (wantedKind == "" || wantedKind == "article") {
 		where := "FROM articles WHERE 1=1"
 		var wargs []any
 		if authorID != "" {
@@ -1280,7 +1301,7 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 		}, args...)
 	}
 
-	if wantedKind == "" || wantedKind == "youtube" {
+	if !p.HasMedia && (wantedKind == "" || wantedKind == "youtube") {
 		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE 1=1"
 		var wargs []any
 		if authorID != "" {

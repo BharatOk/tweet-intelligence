@@ -9,6 +9,7 @@ import { Search, Filter, MessageSquare, FileText, Video } from 'lucide-react';
 import { StoredItem, ApiClient, SearchParams } from '../../api';
 import { truncateSnippet, formatFriendlyDate } from '../state';
 import { DocumentDetailModal } from './DocumentDetailModal';
+import { CopyRefButton } from './CopyRefButton';
 
 interface LibraryViewProps {
   api: ApiClient;
@@ -33,6 +34,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const [filterError, setFilterError] = useState<string | null>(null);
   const [authorCandidates, setAuthorCandidates] = useState<string[]>([]);
   const [selectedKind, setSelectedKind] = useState<'all' | 'tweet' | 'thread' | 'article' | 'video'>('all');
+  const [hasMedia, setHasMedia] = useState(false);
   const [results, setResults] = useState<StoredItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -44,6 +46,37 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const latestDetailRequestId = useRef(0);
 
   const closeItem = useCallback(() => { latestDetailRequestId.current++; setSelectedItem(null); }, []);
+
+  // Wave 33 command palette handoff: sessionStorage keys + custom events.
+  useEffect(() => {
+    const applyAuthor = (h: string) => {
+      if (!h) return;
+      setAuthor(h);
+      setAppliedFilters((prev) => ({ ...prev, author: h }));
+      setPageOffset(0);
+    };
+    const applyHasMedia = () => {
+      setHasMedia(true);
+      setAppliedFilters((prev) => ({ ...prev, has_media: true }));
+      setPageOffset(0);
+    };
+    try {
+      const a = sessionStorage.getItem('ti_library_author');
+      if (a) { sessionStorage.removeItem('ti_library_author'); applyAuthor(a); }
+      if (sessionStorage.getItem('ti_library_has_media') === '1') {
+        sessionStorage.removeItem('ti_library_has_media');
+        applyHasMedia();
+      }
+    } catch { /* storage unavailable */ }
+    const onAuthor = (e: Event) => applyAuthor((e as CustomEvent<string>).detail || '');
+    const onMedia = () => applyHasMedia();
+    window.addEventListener('ti:library-author', onAuthor);
+    window.addEventListener('ti:library-has-media', onMedia);
+    return () => {
+      window.removeEventListener('ti:library-author', onAuthor);
+      window.removeEventListener('ti:library-has-media', onMedia);
+    };
+  }, []);
 
   const openItem = async (item: StoredItem) => {
     const detailRequestId = ++latestDetailRequestId.current;
@@ -272,6 +305,22 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           </button>
         ))}
 
+        <button
+          type="button"
+          disabled={isLoading}
+          aria-pressed={hasMedia}
+          className={`btn ${hasMedia ? 'btn-primary' : 'btn-secondary'}`}
+          style={{ minHeight: '30px', padding: '4px 12px', fontSize: '12px' }}
+          onClick={() => {
+            const next = !hasMedia;
+            setHasMedia(next);
+            setPageOffset(0);
+            setAppliedFilters((prev) => ({ ...prev, has_media: next ? true : undefined }));
+          }}
+        >
+          Has Media
+        </button>
+
         <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--text-muted)' }}>
           {totalCount} items
         </span>
@@ -282,8 +331,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
       {/* Cards List */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {isLoading ? (
-          <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
-            Loading library items...
+          <div className="ti-card" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }} role="status">
+            {results.length === 0 && totalCount === 0 ? (<>
+              <div style={{ marginBottom: '12px' }}>Waking Core…</div>
+              {[0, 1, 2].map((i) => (
+                <div key={i} style={{ height: '54px', borderRadius: '6px', backgroundColor: 'var(--bg-surface-elevated)', opacity: 0.55, marginBottom: '8px' }} />
+              ))}
+            </>) : 'Loading library items...'}
           </div>
         ) : errorCode ? (
           <div className="ti-card" role="alert" style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-muted)' }}>
@@ -329,6 +383,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                   (item.kind === 'thread' ? 'No member text was captured. Recapture required.' : 'No text was captured.')}
               </p>
 
+              {/* Inline media thumbnails (Wave 33) */}
+              {item.media && item.media.length > 0 && (
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '6px' }}>
+                  {item.media.slice(0, 3).map((m, idx) => {
+                    const src = m.serve_url ? `${api.baseUrl || 'http://127.0.0.1:3010'}${m.serve_url}` : (m.media_url || m.remote_url || '');
+                    return src ? (
+                      <img
+                        key={m.media_index ?? idx}
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        style={{ height: '64px', maxWidth: '96px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}
+                      />
+                    ) : null;
+                  })}
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', color: 'var(--text-muted)' }}>
                 <span className={`status-badge ${item.content_state === 'complete' ? 'idle' : 'partial'}`}>
                   {item.content_state}
@@ -337,7 +409,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                 {item.has_unread_media && (
                   <span style={{ color: '#FCD34D' }}>Unread media</span>
                 )}
+                {(item.media || []).some((m) => m.vision_summary) && (
+                  <span style={{ color: '#FCD34D' }}>Vision</span>
+                )}
+                {(item.media || []).some((m) => m.ocr_text) && (
+                  <span style={{ color: '#FCD34D' }}>OCR</span>
+                )}
 
+                <CopyRefButton item={item} style={{ marginLeft: 'auto' }} />
                 <span style={{ color: 'var(--accent-light)', fontWeight: 500 }}>View full →</span>
               </div>
             </div>

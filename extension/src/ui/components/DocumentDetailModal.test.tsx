@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React, {act} from 'react';
 import {createRoot, Root} from 'react-dom/client';
-import {afterEach, expect, it} from 'vitest';
+import {afterEach, expect, it, vi} from 'vitest';
 import {DocumentDetailModal} from './DocumentDetailModal';
 
 let root: Root; let container: HTMLDivElement;
@@ -87,6 +87,24 @@ it('wave31: unread-media banner still shows when attached media has no vision/OC
   } as any);
   expect(container.textContent).toContain('ATTACHED IMAGES & VISION/OCR');
   expect(container.textContent).toContain('Unread media notice: Item contains attached media/video without searchable transcript text.');
+});
+
+it('wave33: Copy ref copies the MCP pull handle + author metadata with Copied feedback', async () => {
+  const writeText = vi.fn(async (_t: string) => { void _t; });
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  await render({
+    id:'t1', kind:'tweet', content_state:'complete', source_url:'https://x.com/a/status/1', content_text:'hi',
+    author_handle:'@alice', collected_at:'2026-12-14T00:00:00Z',
+    media:[{media_index:0, media_url:'https://pbs.twimg.com/x.jpg', vision_summary:'A chart'}],
+  } as any);
+  const btn = [...container.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Copy ref')!;
+  expect(btn).toBeTruthy();
+  await act(async () => btn.click());
+  expect(writeText).toHaveBeenCalledTimes(1);
+  const copied = String(writeText.mock.calls[0][0]);
+  expect(copied).toContain('tweet:t1');
+  expect(copied).toContain('@alice');
+  expect(btn.textContent).toContain('Copied!');
 });
 
 it('renders canonical X heading and blockquote block types with their intended styles', async () => {

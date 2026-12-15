@@ -34,6 +34,7 @@ import { RejectedView } from './components/RejectedView';
 import { SettingsView } from './components/SettingsView';
 import { DiagnosticsView } from './components/DiagnosticsView';
 import { ErrorsView } from './components/ErrorsView';
+import { CommandPalette } from './components/CommandPalette';
 import './styles.css';
 
 const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
@@ -132,6 +133,7 @@ export const FullApp: React.FC = () => {
 
   return (
     <div className={`app-container ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
+      <CommandPalette onNavigate={(route) => navigateTo(route as AppRoute)} />
       <aside className="app-sidebar" role="navigation" aria-label="Main Navigation">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">TI</span>

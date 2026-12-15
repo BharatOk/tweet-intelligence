@@ -49,6 +49,7 @@ export interface SystemStatusData {
       last_completed_at?: string | null;
       items_count: number | null;
       coverage_until: string | null;
+      coverage_label?: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
     youtube: {
@@ -59,6 +60,7 @@ export interface SystemStatusData {
       last_completed_at?: string | null;
       items_count: number | null;
       coverage_until: string | null;
+      coverage_label?: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
   };
@@ -145,6 +147,17 @@ export interface ErrorLogPage {
   source?: string;
   facet?: string;
   unresolved_only?: boolean;
+  total_stale?: number;
+  total_historical?: number;
+}
+
+export interface PulseData {
+  days: number;
+  limit: number;
+  experts: Array<{ handle: string; posts: number; snippet: string }>;
+  articles: Array<{ id: string; title: string; handle: string; ref: string }>;
+  visuals: Array<{ tweet_id: string; handle: string; summary: string; serve_url?: string; ref: string }>;
+  videos: Array<{ id: string; title: string; channel: string; duration_ms: number; duration: string; boxes: number; ref: string }>;
 }
 
 export interface ChannelItem {
@@ -265,6 +278,7 @@ export interface SearchParams {
   author?: string;
   days?: number;
   capture_status?: 'complete' | 'partial' | 'preview' | 'unavailable' | 'failed';
+  has_media?: boolean;
   historical?: boolean;
   limit?: number;
   offset?: number;
@@ -450,8 +464,12 @@ export class ApiClient {
     timeoutMs: number | null = this.timeoutMs
   ): Promise<ApiResponse<T>> {
     let last = await this.requestOnce<T>(path, options, timeoutMs);
+    // Read-only requests only: GET/HEAD plus the read-only POST /v1/search.
+    // Mutations (batches, settings writes, run control) are never replayed.
+    const method = ((options.method || 'GET') as string).toUpperCase();
+    const retryableMethod = method === 'GET' || method === 'HEAD' || path.startsWith('/v1/search');
     for (let attempt = 0; attempt < 2 && !last.res.ok; attempt++) {
-      const transient = last.offline || (last.httpStatus === 503 && !last.structured);
+      const transient = retryableMethod && (last.offline || (last.httpStatus === 503 && !last.structured));
       if (!transient) break;
       await new Promise((resolve) => setTimeout(resolve, 800));
       last = await this.requestOnce<T>(path, options, timeoutMs);
@@ -552,6 +570,14 @@ export class ApiClient {
 
   async getDiagnostics(): Promise<ApiResponse<DiagnosticsData>> {
     return this.request<DiagnosticsData>('/v1/diagnostics');
+  }
+
+  async getPulse(days: number = 7, limit: number = 10): Promise<ApiResponse<PulseData>> {
+    return this.request<PulseData>(`/v1/pulse?days=${days}&limit=${limit}`);
+  }
+
+  async getWatchlist(): Promise<ApiResponse<{ handles: string[]; total: number }>> {
+    return this.request<{ handles: string[]; total: number }>('/v1/x/watchlist');
   }
 
   async retryMissingEmbeddings(): Promise<ApiResponse<{ total_backfilled: number; errors: string[] }>> {
@@ -820,15 +846,19 @@ export class ApiClient {
     let offset = 0;
     let pages = 0;
     let exhausted = false;
+    let totalStale: number | undefined;
+    let totalHistorical: number | undefined;
     const facet = opts?.facet;
     const unresolvedOnly = opts?.unresolvedOnly === true;
     while (matched.length < cap && pages < maxPages) {
-      const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean }>(
+      const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean; total_stale?: number; total_historical?: number }>(
         `/v1/errors?limit=100&offset=${offset}`, {}, 30000
       );
       if (!res.ok || !res.data) {
         return { ok: false, error: res.error };
       }
+      if (totalStale === undefined) totalStale = res.data.total_stale;
+      if (totalHistorical === undefined) totalHistorical = res.data.total_historical;
       const pageItems = res.data.items || [];
       for (const item of pageItems) {
         if (source && item.source !== source) continue;
@@ -856,6 +886,8 @@ export class ApiClient {
         source,
         facet,
         unresolved_only: unresolvedOnly,
+        total_stale: totalStale,
+        total_historical: totalHistorical,
       },
     };
   }

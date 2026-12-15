@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare, Boxes } from 'lucide-react';
 import { StoredItem, ApiClient, VideoTopicBoxesData } from '../../api';
 import { AuthorAliasesEditor } from './AuthorAliasesEditor';
+import { CopyRefButton } from './CopyRefButton';
 import {
   buildTranscriptTimestampUrl,
   formatFriendlyDate,
@@ -451,6 +452,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
 
         {/* Footer */}
         <div className="modal-footer">
+          <CopyRefButton item={item} />
           <button
             type="button"
             className="btn btn-secondary"

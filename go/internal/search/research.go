@@ -41,6 +41,7 @@ type ResearchPassage struct {
 	Thread  string  `json:"thread,omitempty"`
 	Score   float64 `json:"score"`
 	Cluster string  `json:"cluster,omitempty"`
+	Badges  string  `json:"badges,omitempty"`
 }
 
 type ResearchResult struct {
@@ -684,6 +685,26 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			Cluster: labelOf[g],
 		})
 	}
+	// Wave 33: annotate tweet passages with media/quote-parent badges.
+	{
+		var ids []string
+		for _, p := range passages {
+			if p.Kind == "tweet" {
+				if idx := strings.IndexByte(p.Source, ':'); idx > 0 && p.Source[:idx] == "tweet" {
+					ids = append(ids, strings.TrimSpace(p.Source[idx+1:]))
+				}
+			}
+		}
+		badges := e.tweetBadges(ids)
+		for i := range passages {
+			if passages[i].Kind != "tweet" {
+				continue
+			}
+			if idx := strings.IndexByte(passages[i].Source, ':'); idx > 0 {
+				passages[i].Badges = badges[strings.TrimSpace(passages[i].Source[idx+1:])]
+			}
+		}
+	}
 	res.Passages = passages
 	res.Tokens = usedTok
 	res.NotShown = max(0, len(order)-len(chosen))
@@ -747,7 +768,11 @@ func FormatPack(res *ResearchResult) string {
 		if p.State != "" && p.State != "complete" {
 			warn = fmt.Sprintf(" [%s]", p.State)
 		}
-		out = append(out, fmt.Sprintf("[%d] %s | %s | %s%s | rel %.3f%s", i+1, lbl, p.Author, p.Date, when, p.Score, warn))
+		badges := ""
+		if p.Badges != "" {
+			badges = " " + p.Badges
+		}
+		out = append(out, fmt.Sprintf("[%d] %s | %s | %s%s | rel %.3f%s%s", i+1, lbl, p.Author, p.Date, when, p.Score, warn, badges))
 		extra := ""
 		if p.Thread != "" {
 			extra = fmt.Sprintf(" (in thread:%s)", p.Thread)
@@ -794,6 +819,7 @@ type manifestRow struct {
 	ChunkGIDs    []uint32
 	Cluster      string
 	BoxesPending bool
+	Badges       string
 }
 
 type topicBox struct {
@@ -827,6 +853,68 @@ func (e *Engine) rememberManifest(it *manifestRow) {
 		e.order = e.order[1:]
 		delete(e.cache, oldest)
 	}
+}
+
+// tweetBadges annotates tweet ids for search/research manifests (Wave 33):
+// "[img:N vision]" / "[img:N]" when the tweet has downloaded media in
+// tweet_media (vision/OCR-indexed counts as vision), and "[quote-parent]"
+// when the tweet is a non-watchlist author quoted by a watched tweet.
+func (e *Engine) tweetBadges(ids []string) map[string]string {
+	out := make(map[string]string)
+	seen := make(map[string]bool)
+	var uniq []string
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id != "" && !seen[id] {
+			seen[id] = true
+			uniq = append(uniq, id)
+		}
+	}
+	if len(uniq) == 0 || e.DB == nil {
+		return out
+	}
+	imgBadge := make(map[string]string)
+	qpSet := make(map[string]bool)
+	for start := 0; start < len(uniq); start += 400 {
+		end := min(start+400, len(uniq))
+		part := uniq[start:end]
+		ph := make([]string, len(part))
+		args := make([]any, len(part))
+		for i, id := range part {
+			ph[i] = "?"
+			args[i] = id
+		}
+		inList := strings.Join(ph, ",")
+		_ = e.DB.Query("SELECT tweet_id, COUNT(*), SUM(CASE WHEN COALESCE(vision_summary,'')!='' OR COALESCE(ocr_text,'')!='' THEN 1 ELSE 0 END) FROM tweet_media WHERE tweet_id IN ("+inList+") AND COALESCE(local_path,'')<>'' GROUP BY tweet_id",
+			func(st *sqlite.Stmt) error {
+				n := st.ColumnInt64(1)
+				hasVision := st.ColumnInt64(2) > 0
+				badge := fmt.Sprintf("[img:%d]", n)
+				if hasVision {
+					badge = fmt.Sprintf("[img:%d vision]", n)
+				}
+				imgBadge[st.ColumnText(0)] = badge
+				return nil
+			}, args...)
+		_ = e.DB.Query("SELECT tweet_id FROM tweets WHERE tweet_id IN ("+inList+") AND lower(ltrim(author_handle,'@')) NOT IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) AND tweet_id IN (SELECT quote_tweet_id FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) AND quote_tweet_id IS NOT NULL AND quote_tweet_id!='')",
+			func(st *sqlite.Stmt) error {
+				qpSet[st.ColumnText(0)] = true
+				return nil
+			}, args...)
+	}
+	for _, id := range uniq {
+		var parts []string
+		if b := imgBadge[id]; b != "" {
+			parts = append(parts, b)
+		}
+		if qpSet[id] {
+			parts = append(parts, "[quote-parent]")
+		}
+		if len(parts) > 0 {
+			out[id] = strings.Join(parts, " ")
+		}
+	}
+	return out
 }
 
 func sourceOfRef(ref string) string {
@@ -1246,6 +1334,23 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		if len(orderedItems) > 0 {
 			items = orderedItems
 		}
+		// Wave 33: media / quote-parent badges for tweet rows.
+		{
+			var ids []string
+			for _, it := range items {
+				if it.Kind == "tweet" {
+					if id := xRefIdentity(it.Ref); id != "" {
+						ids = append(ids, id)
+					}
+				}
+			}
+			badges := e.tweetBadges(ids)
+			for _, it := range items {
+				if it.Kind == "tweet" {
+					it.Badges = badges[xRefIdentity(it.Ref)]
+				}
+			}
+		}
 		for _, it := range items {
 			e.rememberManifest(it)
 		}
@@ -1281,8 +1386,12 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			if same == "" {
 				seenGlob[it.Ref] = lbl
 			}
-			out = append(out, fmt.Sprintf("  %s | rel %.2f | ~%d tok | %s | %s | %s",
-				lbl, it.Rel, it.Tokens, rowLabels[it.Kind], it.Author, it.Date))
+			badges := ""
+			if it.Badges != "" {
+				badges = " " + it.Badges
+			}
+			out = append(out, fmt.Sprintf("  %s | rel %.2f | ~%d tok | %s | %s | %s%s",
+				lbl, it.Rel, it.Tokens, rowLabels[it.Kind], it.Author, it.Date, badges))
 			out = append(out, "      ref: "+it.Ref)
 			if same != "" {
 				out = append(out, fmt.Sprintf("      (same item as %s; pull it once)", same))

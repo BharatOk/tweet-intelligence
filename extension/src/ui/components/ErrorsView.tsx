@@ -23,6 +23,7 @@ function errorTimestamp(err: ErrorLog): string {
 
 export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   const [allErrors, setAllErrors] = useState<ErrorLog[]>([]);
+  const [apiHistorical, setApiHistorical] = useState<number | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
         return;
       }
       setAllErrors(res.data.items || []);
+      setApiHistorical(typeof res.data.total_historical === 'number' ? res.data.total_historical : null);
       setHasMore(!!res.data.has_more);
     } catch (err: any) {
       setAllErrors([]);
@@ -84,6 +86,11 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
     () => facetSourceFiltered.filter((e) => e.resolved || e.stale).length,
     [facetSourceFiltered],
   );
+  // True DB historical count when no facet/source filter cuts the set
+  // (the loaded page is capped; the API total is not).
+  const historicalLabelCount = facet === 'all' && sourceFilter === 'all' && apiHistorical != null
+    ? apiHistorical
+    : historicalCount;
 
   const errors = useMemo(() => {
     if (showHistorical) return facetSourceFiltered;
@@ -91,8 +98,7 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   }, [facetSourceFiltered, showHistorical]);
 
   const total = allErrors.length;
-
-  const unresolvedCount = useMemo(() => errors.filter(e => !e.resolved).length, [errors]);
+  void total; // retained for future breakdowns; header now uses actionable/historical counts
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -137,10 +143,12 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
             aria-pressed={showHistorical}
             onClick={() => setShowHistorical((v) => !v)}
           >
-            {showHistorical ? 'Hide historical / stale' : `Show historical / stale (${historicalCount})`}
+            {showHistorical ? 'Hide historical / stale' : `Show historical / stale (${historicalLabelCount})`}
           </button>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {unresolvedCount} unresolved shown · {total} matching{hasMore ? '+ (more available)' : ''}
+            {showHistorical
+              ? `${errors.length} shown (incl. historical)${hasMore ? ' · more available' : ''}`
+              : `${errors.length} actionable shown · ${historicalLabelCount} historical hidden`}
           </span>
         </div>
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
