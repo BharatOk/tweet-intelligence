@@ -59,6 +59,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           source_url: detail.url || item.source_url,
           collected_at: detail.collected_at || detail.fetched_at || item.collected_at,
           content_state: detail.content_state || item.content_state,
+          media: detail.media || item.media,
           transcript_language: detail.language,
           transcript_is_generated: detail.is_generated,
           article_blocks: array(detail.blocks).map((block, index) => ({id: block.id || String(index), block_type: block.block_type || block.type, content: block.content ?? block.text ?? ''})),
@@ -142,6 +143,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           has_unread_media: Boolean(item.has_unread_media || item.unread_media),
           transcript_language: item.language,
           transcript_is_generated: item.is_generated,
+          media: item.media,
         }));
         setResults(normalized);
         setTotalCount(res.data.total ?? normalized.length);

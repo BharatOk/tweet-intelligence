@@ -410,6 +410,140 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 	return fmt.Sprintf("WHATS NEW (last %d days, %d/%d items)\n", days, len(out), len(items)) + strings.Join(out, "\n")
 }
 
+// WeeklyPulse is an executive GTM digest over the curated archive for the
+// last `days` days (default 7, clamp 1..90) with at most `limit` rows per
+// section (default 10, clamp 1..30). Zero-pollution: expert/article/media
+// rows are watchlist-gated whenever the watchlist table is non-empty.
+func (e *Engine) WeeklyPulse(days, limit int) string {
+	if days <= 0 {
+		days = 7
+	}
+	days = max(1, min(days, 90))
+	if limit <= 0 {
+		limit = 10
+	}
+	limit = max(1, min(limit, 30))
+	cutoff := time.Now().Unix() - int64(days)*86400
+
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlFilter := ""
+	if wlCount > 0 {
+		wlFilter = ` AND lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)`
+	}
+	displayHandle := func(h string) string {
+		h = strings.TrimSpace(h)
+		if h == "" {
+			return "@unknown"
+		}
+		if !strings.HasPrefix(h, "@") {
+			h = "@" + h
+		}
+		return h
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "WEEKLY PULSE — executive GTM digest, last %d days (top %d/section)", days, limit)
+
+	// Most Active Curated Experts.
+	b.WriteString("\n\n== Most Active Curated Experts ==\n")
+	type expert struct {
+		handle  string
+		count   int64
+		snippet string
+	}
+	expByNorm := map[string]*expert{}
+	var experts []*expert
+	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(posted_ts,0) FROM tweets WHERE posted_ts >= ? AND (ai_class IS NULL OR ai_class='keep')"+wlFilter+" ORDER BY posted_ts DESC LIMIT 500",
+		func(st *sqlite.Stmt) error {
+			norm := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(st.ColumnText(0), "@")))
+			if norm == "" {
+				return nil
+			}
+			ex, ok := expByNorm[norm]
+			if !ok {
+				ex = &expert{handle: displayHandle(st.ColumnText(0)), snippet: clipWords(strings.Join(strings.Fields(st.ColumnText(1)), " "), 140)}
+				expByNorm[norm] = ex
+				experts = append(experts, ex)
+			}
+			ex.count++
+			return nil
+		}, cutoff)
+	sort.Slice(experts, func(i, j int) bool {
+		if experts[i].count != experts[j].count {
+			return experts[i].count > experts[j].count
+		}
+		return experts[i].handle < experts[j].handle
+	})
+	if len(experts) == 0 {
+		b.WriteString("- (none in window)\n")
+	}
+	for i, ex := range experts {
+		if i >= limit {
+			break
+		}
+		fmt.Fprintf(&b, "- %s — %d posts — %q\n", ex.handle, ex.count, ex.snippet)
+	}
+
+	// New X Articles.
+	b.WriteString("\n== New X Articles ==\n")
+	artCount := 0
+	var artLines []string
+	_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
+		func(st *sqlite.Stmt) error {
+			artLines = append(artLines, fmt.Sprintf("- %q %s article:%s", st.ColumnText(1), displayHandle(st.ColumnText(2)), st.ColumnText(0)))
+			artCount++
+			return nil
+		}, cutoff, limit)
+	if artCount == 0 {
+		b.WriteString("- (none in window)\n")
+	}
+	for _, ln := range artLines {
+		b.WriteString(ln + "\n")
+	}
+
+	// Visual / Image Highlights.
+	b.WriteString("\n== Visual / Image Highlights ==\n")
+	visCount := 0
+	var visLines []string
+	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
+		"WHERE t.posted_ts >= ? AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
+		func(st *sqlite.Stmt) error {
+			summary := strings.TrimSpace(st.ColumnText(2))
+			if summary == "" {
+				summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
+			}
+			visLines = append(visLines, fmt.Sprintf("- %s tweet:%s — %s", displayHandle(st.ColumnText(1)), st.ColumnText(0), clipWords(strings.Join(strings.Fields(summary), " "), 160)))
+			visCount++
+			return nil
+		}, cutoff, limit)
+	if visCount == 0 {
+		b.WriteString("- (none in window)\n")
+	}
+	for _, ln := range visLines {
+		b.WriteString(ln + "\n")
+	}
+
+	// New YouTube Videos & Topic Boxes.
+	b.WriteString("\n== New YouTube Videos & Topic Boxes ==\n")
+	vidCount := 0
+	var vidLines []string
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1) FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? ORDER BY v.published_ts DESC LIMIT ?",
+		func(st *sqlite.Stmt) error {
+			vidLines = append(vidLines, fmt.Sprintf("- %s — %q (%s, %d topic boxes) video:%s", st.ColumnText(2), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), st.ColumnInt64(4), st.ColumnText(0)))
+			vidCount++
+			return nil
+		}, cutoff, limit)
+	if vidCount == 0 {
+		b.WriteString("- (none in window)\n")
+	}
+	for _, ln := range vidLines {
+		b.WriteString(ln + "\n")
+	}
+
+	return strings.TrimSpace(b.String())
+}
+
 // DailyBrief composes deterministic plain newspaper front page matching brief.py.
 func (e *Engine) DailyBrief(hours int) string {
 	if hours <= 0 {

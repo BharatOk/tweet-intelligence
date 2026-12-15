@@ -175,8 +175,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
             </div>
           )}
 
-          {/* Unread Media Warning */}
-          {item.has_unread_media && (
+          {/* Unread Media Warning — suppressed once any attached image carries vision/OCR text (gallery below covers it) */}
+          {item.has_unread_media && !(item.media || []).some((m) => m.vision_summary || m.ocr_text) && (
             <div
               style={{
                 display: 'flex',
@@ -352,6 +352,53 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               }}
             >
               {item.content_text}
+            </div>
+          )}
+
+          {/* Attached Images & Vision/OCR Gallery */}
+          {item.media && item.media.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
+              <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
+                ATTACHED IMAGES &amp; VISION/OCR
+              </h3>
+              {item.media.map((m, idx) => {
+                const src = m.serve_url
+                  ? `${api?.baseUrl || 'http://127.0.0.1:3010'}${m.serve_url}`
+                  : (m.media_url || m.remote_url || '');
+                return (
+                  <div
+                    key={m.media_index ?? idx}
+                    style={{
+                      backgroundColor: 'var(--bg-app)',
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: '6px',
+                      padding: '10px 12px',
+                      display: 'flex', flexDirection: 'column', gap: '6px',
+                    }}
+                  >
+                    {src && (
+                      <a href={src} target="_blank" rel="noreferrer">
+                        <img
+                          src={src}
+                          alt={m.vision_summary || `Attached image ${idx + 1}`}
+                          style={{ maxHeight: '320px', objectFit: 'contain', borderRadius: '6px', border: '1px solid var(--border-subtle)', maxWidth: '100%' }}
+                        />
+                      </a>
+                    )}
+                    {m.vision_summary && (
+                      <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
+                        <strong>Vision:</strong> {m.vision_summary}
+                      </div>
+                    )}
+                    {m.ocr_text && (
+                      <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                        <strong>OCR:</strong>{' '}
+                        <span style={{ whiteSpace: 'pre-wrap' }}>{m.ocr_text}</span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 

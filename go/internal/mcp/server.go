@@ -139,6 +139,11 @@ func (s *Server) ToolDefs() []ToolDef {
 			InputSchema: objSchema(map[string]any{"hours": intSchema(24)}),
 		},
 		{
+			Name:        "weekly_pulse",
+			Description: "Executive GTM digest: most active curated experts, new X articles, visual/image highlights, and new YouTube videos with topic boxes.",
+			InputSchema: objSchema(map[string]any{"days": intSchema(7), "limit": intSchema(10)}),
+		},
+		{
 			Name:        "archive_status",
 			Description: "Coverage and data-quality report: counts, missing embeddings, date range, index size.",
 			InputSchema: objSchema(map[string]any{}),
@@ -433,6 +438,9 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 
 	case "daily_brief":
 		return s.eng.DailyBrief(asInt(args["hours"], 24)), false
+
+	case "weekly_pulse":
+		return s.eng.WeeklyPulse(asInt(args["days"], 7), asInt(args["limit"], 10)), false
 
 	case "archive_status", "get_status":
 		return s.eng.ArchiveStatus(), false

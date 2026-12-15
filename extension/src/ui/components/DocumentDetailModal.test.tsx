@@ -59,6 +59,36 @@ it('keeps short and empty transcripts usable without unnecessary paging controls
   expect(button('Next transcript page')).toBeNull();
 });
 
+it('wave31: renders attached-images gallery with vision/OCR and suppresses the unread-media banner', async () => {
+  await render({
+    id:'t1', kind:'tweet', content_state:'complete', source_url:'https://x.com/a/status/1', content_text:'post with chart',
+    has_unread_media:true,
+    media:[{media_index:0, media_url:'https://pbs.twimg.com/media/x.jpg', serve_url:'/v1/media/x/1_0.jpg', vision_summary:'Revenue chart growing 40% QoQ', ocr_text:'Revenue $10M'}],
+  } as any);
+  expect(container.textContent).toContain('ATTACHED IMAGES & VISION/OCR');
+  expect(container.textContent).toContain('Vision:');
+  expect(container.textContent).toContain('Revenue chart growing 40% QoQ');
+  expect(container.textContent).toContain('OCR:');
+  expect(container.textContent).toContain('Revenue $10M');
+  expect(container.textContent).not.toContain('Unread media notice');
+  const img = container.querySelector('img');
+  expect(img?.getAttribute('src')).toBe('http://127.0.0.1:3010/v1/media/x/1_0.jpg');
+  expect(img?.getAttribute('alt')).toContain('Revenue chart');
+  const link = img?.closest('a');
+  expect(link?.getAttribute('href')).toBe('http://127.0.0.1:3010/v1/media/x/1_0.jpg');
+  expect(link?.getAttribute('target')).toBe('_blank');
+});
+
+it('wave31: unread-media banner still shows when attached media has no vision/OCR text', async () => {
+  await render({
+    id:'t2', kind:'tweet', content_state:'complete', source_url:'https://x.com/a/status/2', content_text:'photo post',
+    has_unread_media:true,
+    media:[{media_index:0, media_url:'https://pbs.twimg.com/media/y.jpg'}],
+  } as any);
+  expect(container.textContent).toContain('ATTACHED IMAGES & VISION/OCR');
+  expect(container.textContent).toContain('Unread media notice: Item contains attached media/video without searchable transcript text.');
+});
+
 it('renders canonical X heading and blockquote block types with their intended styles', async () => {
   const blocks = ['h1','h2','h3','header','blockquote','quote','p'].map((type,index)=>({id:String(index),block_type:type,content:`block ${type}`}));
   await render({id:'article',kind:'article',content_state:'complete',source_url:'https://x.com/i/article/123',article_blocks:blocks} as any);

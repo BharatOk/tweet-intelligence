@@ -235,6 +235,16 @@ export interface StoredItem {
   }>;
   transcript_language?: string;
   transcript_is_generated?: boolean;
+  media?: Array<{
+    media_index: number;
+    media_url: string;
+    remote_url?: string;
+    local_path?: string;
+    serve_url?: string;
+    vision_summary?: string;
+    ocr_text?: string;
+    status?: string;
+  }>;
 }
 
 export interface SearchParams {
@@ -406,7 +416,7 @@ export interface SettingsDoc {
 }
 
 export class ApiClient {
-  private baseUrl: string;
+  baseUrl: string;
   private timeoutMs: number;
 
   constructor(baseUrl: string = LOOPBACK_BASE_URL, timeoutMs: number = 8000) {

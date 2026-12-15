@@ -49,7 +49,7 @@ func TestInitializeAndToolsList(t *testing.T) {
 	}
 	for _, want := range []string{
 		"search", "pull", "narrow", "list_boxes", "research", "read_source",
-		"related_content", "list_experts", "whats_new", "daily_brief", "archive_status", "errors",
+		"related_content", "list_experts", "whats_new", "daily_brief", "weekly_pulse", "archive_status", "errors",
 		"search_tweets", "get_thread", "get_article", "get_recent_tweets", "get_tweets_by_author",
 		"search_youtube_transcripts", "get_video_transcript", "get_channel_videos", "search_all",
 	} {
