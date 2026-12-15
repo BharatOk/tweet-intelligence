@@ -16,6 +16,14 @@ interface LibraryViewProps {
   onCoreReady?: () => void;
 }
 
+// Wave 32: captured text may carry HTML entities (&amp; &#39; &quot; …) from
+// X payloads; decode single-pass (no double-decoding) before card rendering.
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&#x27;': "'", '&#x2F;': '/',
+};
+const decodeHtmlEntities = (text: string) =>
+  text.replace(/&(?:amp|lt|gt|quot|#39|apos|#x27|#x2F);/g, (m) => HTML_ENTITIES[m] ?? m);
+
 export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = true, onCoreReady }) => {
   const [query, setQuery] = useState('');
   const [author, setAuthor] = useState('');
@@ -317,7 +325,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
 
               {/* 150-char Snippet */}
               <p style={{ fontSize: '13px', color: '#D1D5DB', lineHeight: '1.5' }}>
-                {truncateSnippet(item.content_text || (item as any).clean_text || (item as any).text, 150) ||
+                {truncateSnippet(decodeHtmlEntities(item.content_text || (item as any).clean_text || (item as any).text || ''), 150) ||
                   (item.kind === 'thread' ? 'No member text was captured. Recapture required.' : 'No text was captured.')}
               </p>
 

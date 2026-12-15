@@ -124,6 +124,11 @@ it('does not restart a successful Library search solely because a status snapsho
  const waiting=deferred();
  vi.mocked(defaultApiClient.getStatus).mockResolvedValueOnce(snapshot() as any).mockImplementation(()=>waiting.promise);
  const search=vi.spyOn(defaultApiClient,'search').mockResolvedValue({ok:true,data:{items:[],total:0}} as any);
+ // OverviewTab's ingest-series load also calls search (kind=video) after
+ // getXCheckpoints; mock it resolved so that call lands during mount, not
+ // during the fake-timer advance below (Wave 32 retry backoff otherwise
+ // delays the real-fetch failure + continuation into the assertion window).
+ vi.spyOn(defaultApiClient,'getXCheckpoints').mockResolvedValue({ok:true,data:{checkpoints:[],total:0}} as any);
  await mount(FullApp);const initial=search.mock.calls.length;
  await act(async()=>vi.advanceTimersByTimeAsync(20000));
  expect(container.textContent).toContain('Core Stale');

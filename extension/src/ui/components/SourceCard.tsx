@@ -10,8 +10,10 @@ import { formatFriendlyDate } from '../state';
 
 export interface SourceData {
   status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
-  last_attempted_at: string | null;
-  last_completed_at: string | null;
+  last_attempt_at?: string | null;
+  last_attempted_at?: string | null;
+  last_complete_at?: string | null;
+  last_completed_at?: string | null;
   items_count: number | null;
   coverage_until: string | null;
   errors: Array<{
@@ -104,7 +106,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({
         <div style={{ gridColumn: 'span 2' }}>
           <span style={{ color: 'var(--text-muted)' }}>Last complete: </span>
           <span style={{ color: 'var(--text-primary)' }}>
-            {formatFriendlyDate(data.last_completed_at)}
+            {formatFriendlyDate(data.last_complete_at || data.last_completed_at)}
           </span>
         </div>
       </div>

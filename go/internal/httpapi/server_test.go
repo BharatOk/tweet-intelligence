@@ -281,6 +281,49 @@ func TestWatchlistAuthoritativeSync(t *testing.T) {
 	}
 }
 
+// Wave 32: shrinkage guard — a truncated capture (30 -> 22) must NOT silently
+// drop watched handles without force:true; merge-only + shrink_guarded info.
+func TestWatchlistShrinkageGuard(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+	mkHandles := func(n int) []string {
+		out := make([]string, 0, n)
+		for i := 0; i < n; i++ {
+			out = append(out, "h"+string(rune('a'+i/26))+string(rune('a'+i%26)))
+		}
+		return out
+	}
+	mkBody := func(handles []string, force bool) string {
+		b, _ := json.Marshal(map[string]any{"handles": handles, "force": force})
+		return string(b)
+	}
+	all30 := mkHandles(30)
+	code, doc := doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30, false))
+	if code != 200 || doc["data"].(map[string]any)["total"] != float64(30) {
+		t.Fatalf("seed 30 = %d doc=%v", code, doc)
+	}
+	// Truncated capture: 22 of 30 (drops 8 = both >4 and >20%).
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], false))
+	if code != 200 {
+		t.Fatalf("truncated sync = %d doc=%v", code, doc)
+	}
+	data := doc["data"].(map[string]any)
+	if data["total"] != float64(30) || data["shrink_guarded"] != true || data["dropped_prevented"] != float64(8) || data["dropped"] != float64(0) {
+		t.Fatalf("guarded sync = %v, want total=30 shrink_guarded=true dropped_prevented=8 dropped=0", data)
+	}
+	// force:true applies the authoritative shrink.
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], true))
+	data = doc["data"].(map[string]any)
+	if data["total"] != float64(22) || data["shrink_guarded"] != false {
+		t.Fatalf("forced sync = %v, want total=22 shrink_guarded=false", data)
+	}
+	// Small drop (1 of 22) stays authoritative without force.
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:21], false))
+	data = doc["data"].(map[string]any)
+	if data["total"] != float64(21) || data["shrink_guarded"] != false {
+		t.Fatalf("small-drop sync = %v, want total=21 shrink_guarded=false", data)
+	}
+}
+
 func newTestServer(t *testing.T) (*Server, *sqlite.DB, string) {
 	t.Helper()
 	db, dir := newTestDB(t)

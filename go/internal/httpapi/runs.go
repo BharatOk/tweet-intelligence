@@ -830,9 +830,11 @@ func (s *Server) llmQueueCounts() map[string]any {
 		count("SELECT COUNT(*) FROM articles WHERE ai_done_at IS NOT NULL"),
 		count("SELECT COUNT(*) FROM articles WHERE ai_done_at IS NOT NULL AND ai_summary IS NULL"),
 	)
+	// NOTE: no legacy "transcripts" alias here — it duplicated the boxes
+	// bucket verbatim (531 pending / 425 done shown twice in Settings) while
+	// boxes is the only LLM task transcripts have in the Go schema.
 	return map[string]any{
-		"boxes":       boxes,
-		"transcripts": boxes,
+		"boxes": boxes,
 		"short_posts": bucket(
 			count("SELECT COUNT(*) FROM tweets WHERE ai_class IS NULL AND "+short),
 			count("SELECT COUNT(*) FROM tweets WHERE ai_done_at IS NOT NULL AND "+short),

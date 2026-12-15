@@ -291,7 +291,9 @@ func (e *Engine) ListExperts(limit int) string {
 	limit = max(1, min(limit, 200))
 	out := []string{"X AUTHORS (handle | name | posts saved | latest)"}
 	xCnt := 0
-	_ = e.DB.Query("SELECT author_handle, COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' GROUP BY author_handle ORDER BY COUNT(*) DESC LIMIT ?",
+	// Group by normalized handle so '@alice' and 'alice' rows (both present in
+	// the archive from different ingest paths) don't fragment one author.
+	_ = e.DB.Query("SELECT '@' || lower(ltrim(author_handle,'@')), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			xCnt++
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",

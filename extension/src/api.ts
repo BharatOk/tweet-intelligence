@@ -43,16 +43,20 @@ export interface SystemStatusData {
   sources: {
     x: {
       status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
-      last_attempted_at: string | null;
-      last_completed_at: string | null;
+      last_attempt_at?: string | null;
+      last_attempted_at?: string | null;
+      last_complete_at?: string | null;
+      last_completed_at?: string | null;
       items_count: number | null;
       coverage_until: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
     youtube: {
       status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
-      last_attempted_at: string | null;
-      last_completed_at: string | null;
+      last_attempt_at?: string | null;
+      last_attempted_at?: string | null;
+      last_complete_at?: string | null;
+      last_completed_at?: string | null;
       items_count: number | null;
       coverage_until: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
@@ -76,6 +80,14 @@ export interface SystemStatusData {
     data_folder: string;
     free_disk_bytes: number;
     last_backup_at: string | null;
+  };
+  media?: {
+    total: number;
+    downloaded: number;
+    processed: number;
+    pending_download: number;
+    pending_vision: number;
+    failed: number;
   };
 }
 
@@ -424,11 +436,36 @@ export class ApiClient {
     this.timeoutMs = timeoutMs;
   }
 
+  // Cold-open bridge wake (Wave 32): the first request after idle often hits
+  // a not-yet-listening Core (connection refused / 503 while ti-core boots).
+  // Retry genuine network-offline failures and non-structured HTTP 503s up to
+  // 2 times with 800ms backoff so Overview / Library / Channels open cleanly
+  // instead of flashing Offline/Unavailable. Structured backend rejections
+  // (valid envelopes, incl. synthetic OFFLINE codes), malformed envelopes,
+  // and deliberate timeouts are NEVER retried — mutation uploads keep their
+  // stop-on-first-rejection semantics.
   private async request<T>(
     path: string,
     options: RequestInit = {},
     timeoutMs: number | null = this.timeoutMs
   ): Promise<ApiResponse<T>> {
+    let last = await this.requestOnce<T>(path, options, timeoutMs);
+    for (let attempt = 0; attempt < 2 && !last.res.ok; attempt++) {
+      const transient = last.offline || (last.httpStatus === 503 && !last.structured);
+      if (!transient) break;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      last = await this.requestOnce<T>(path, options, timeoutMs);
+    }
+    return last.res;
+  }
+
+  private async requestOnce<T>(
+    path: string,
+    options: RequestInit = {},
+    timeoutMs: number | null = this.timeoutMs
+  ): Promise<{ res: ApiResponse<T>; offline: boolean; structured: boolean; httpStatus?: number }> {
+    const done = (res: ApiResponse<T>, offline = false, structured = false, httpStatus?: number) =>
+      ({ res, offline, structured, httpStatus });
     const url = `${this.baseUrl}${path}`;
     const controller = new AbortController();
     const timer = timeoutMs === null ? undefined : setTimeout(() => controller.abort(), timeoutMs);
@@ -449,14 +486,14 @@ export class ApiClient {
       try {
         json = await res.json();
       } catch {
-        return {
+        return done({
           ok: false,
           error: {
             code: 'INVALID_JSON',
             message: `Server returned non-JSON response with HTTP ${res.status}`,
             retryable: true,
           },
-        };
+        }, false, true, res.status);
       }
 
       const envelope = json as ApiResponse<T> | null;
@@ -465,27 +502,27 @@ export class ApiClient {
         && typeof envelope.error.code === 'string' && envelope.error.code.trim().length > 0
         && typeof envelope.error.message === 'string' && envelope.error.message.trim().length > 0;
       // Preserve Core's explicit rejection, including retryability and recovery details.
-      if (validFailure) return envelope;
+      if (validFailure) return done(envelope, false, true, res.status);
 
       // HTTP rejection can never acknowledge stored source or a completed action.
       if (res.ok === false) {
-        return { ok: false, error: {
+        return done({ ok: false, error: {
           code: 'HTTP_ERROR', message: `Server rejected the request with HTTP ${res.status}`,
           retryable: true, details: { http_status: res.status },
-        } };
+        } }, false, false, res.status);
       }
       if (!validObject || envelope.ok !== true
         || !Object.prototype.hasOwnProperty.call(envelope, 'data')
         || Object.prototype.hasOwnProperty.call(envelope, 'error')) {
-        return { ok: false, error: {
+        return done({ ok: false, error: {
           code: 'INVALID_RESPONSE', message: 'Server returned an invalid API response envelope.', retryable: true,
-        } };
+        } }, false, true, res.status);
       }
 
-      return json as ApiResponse<T>;
+      return done(json as ApiResponse<T>, false, false, res.status);
     } catch (err: any) {
       const isAbort = err?.name === 'AbortError';
-      return {
+      return done({
         ok: false,
         error: {
           code: isAbort ? 'TIMEOUT' : 'OFFLINE',
@@ -495,7 +532,7 @@ export class ApiClient {
           retryable: true,
           action: 'Start or check the backend core service on 127.0.0.1:3010.',
         },
-      };
+      }, !isAbort, false);
     } finally {
       if (timer !== undefined) clearTimeout(timer);
     }

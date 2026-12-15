@@ -28,7 +28,9 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [facet, setFacet] = useState<FacetFilter>('all');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
-  const [showResolved, setShowResolved] = useState(false);
+  // Wave 32: default to Actionable only (!resolved && !stale, matching
+  // Overview's actionable_unresolved); historical/resolved rows are one click away.
+  const [showHistorical, setShowHistorical] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,14 +72,23 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
     return ['all', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
   }, [allErrors]);
 
-  const errors = useMemo(() => {
+  const facetSourceFiltered = useMemo(() => {
     return allErrors.filter((err) => {
-      if (!showResolved && err.resolved) return false;
       if (facet !== 'all' && errorFacet(err).toLowerCase() !== facet.toLowerCase()) return false;
       if (sourceFilter !== 'all' && String(err.source || '') !== sourceFilter) return false;
       return true;
     });
-  }, [allErrors, facet, sourceFilter, showResolved]);
+  }, [allErrors, facet, sourceFilter]);
+
+  const historicalCount = useMemo(
+    () => facetSourceFiltered.filter((e) => e.resolved || e.stale).length,
+    [facetSourceFiltered],
+  );
+
+  const errors = useMemo(() => {
+    if (showHistorical) return facetSourceFiltered;
+    return facetSourceFiltered.filter((err) => !err.resolved && !err.stale);
+  }, [facetSourceFiltered, showHistorical]);
 
   const total = allErrors.length;
 
@@ -120,21 +131,20 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
               {sources.map(s => <option key={s} value={s}>{s === 'all' ? 'All sources' : s}</option>)}
             </select>
           </label>
-          <label style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <input
-              type="checkbox"
-              aria-label="Show resolved errors"
-              checked={showResolved}
-              onChange={(e) => setShowResolved(e.target.checked)}
-            />
-            Show resolved
-          </label>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-pressed={showHistorical}
+            onClick={() => setShowHistorical((v) => !v)}
+          >
+            {showHistorical ? 'Hide historical / stale' : `Show historical / stale (${historicalCount})`}
+          </button>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {unresolvedCount} unresolved shown · {total} matching{hasMore ? '+ (more available)' : ''}
           </span>
         </div>
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-          All recorded errors across X, YouTube, LLM, storage, scheduler, MCP, Core, and UI. Nothing is hidden; resolved errors stay visible when enabled.
+          Actionable errors (unresolved, not stale) shown by default across X, YouTube, LLM, storage, scheduler, MCP, Core, and UI. Historical, resolved, and stale rows stay hidden until you ask.
         </div>
       </div>
 

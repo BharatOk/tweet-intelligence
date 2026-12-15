@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Play, Pause, ExternalLink, RefreshCw, AlertTriangle, Activity,
-  Database, HardDrive, Layers, CircleCheck, CircleAlert,
+  Database, HardDrive, Layers, CircleCheck, CircleAlert, Image as ImageIcon,
 } from 'lucide-react';
 import { defaultOutbox } from '../../outbox';
 import {
@@ -234,7 +234,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const defaultSourceData = {
     status: 'idle' as const,
+    last_attempt_at: null,
     last_attempted_at: null,
+    last_complete_at: null,
     last_completed_at: null,
     items_count: null,
     coverage_until: null,
@@ -475,8 +477,8 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div className="hero-body">
           <div className="hero-metrics">
             <div className="hero-metric"><strong>{savedTotal.toLocaleString()}</strong><span>Saved items</span></div>
-            <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_attempted_at, ytSourceData.last_attempted_at) ? shortDate(latestSourceTime(xSourceData.last_attempted_at, ytSourceData.last_attempted_at)) : '—'}</strong><span>Last attempt</span></div>
-            <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_completed_at, ytSourceData.last_completed_at) ? shortDate(latestSourceTime(xSourceData.last_completed_at, ytSourceData.last_completed_at)) : '—'}</strong><span>Last complete</span></div>
+            <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_attempt_at || xSourceData.last_attempted_at, ytSourceData.last_attempt_at || ytSourceData.last_attempted_at) ? shortDate(latestSourceTime(xSourceData.last_attempt_at || xSourceData.last_attempted_at, ytSourceData.last_attempt_at || ytSourceData.last_attempted_at)) : '—'}</strong><span>Last attempt</span></div>
+            <div className="hero-metric"><strong>{latestSourceTime(xSourceData.last_complete_at || xSourceData.last_completed_at, ytSourceData.last_complete_at || ytSourceData.last_completed_at) ? shortDate(latestSourceTime(xSourceData.last_complete_at || xSourceData.last_completed_at, ytSourceData.last_complete_at || ytSourceData.last_completed_at)) : '—'}</strong><span>Last complete</span></div>
             <div className="hero-metric"><strong>{shortDate(status?.schedule?.next_due_time)}</strong><span>Next due</span></div>
             <button
               type="button"
@@ -657,6 +659,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <span className="status-item-label">Disk</span>
           <strong>{status?.disk_space?.status || 'Unknown'}</strong>
           <small>{status?.disk_space?.free_bytes ? `${(status.disk_space.free_bytes / 1024 ** 3).toFixed(1)} GB free` : 'Unavailable'}</small>
+        </div>
+        <div className="status-item">
+          <ImageIcon size={15} style={{ color: PURPLE }} />
+          <span className="status-item-label">X Media &amp; Vision</span>
+          <strong>{status?.media ? `${status.media.downloaded.toLocaleString()} downloaded` : 'Unavailable'}</strong>
+          <small>{status?.media ? `${status.media.processed.toLocaleString()} vision/OCR indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending` : 'No media data'}</small>
         </div>
         <div className="status-item">
           <CircleAlert size={15} style={{ color: attention > 0 ? PINK : GREEN }} />

@@ -313,6 +313,11 @@ func (s *Server) callToolContent(name string, args map[string]any) ([]map[string
 	}
 	txt, isErr := s.callTool(name, args)
 	content := []map[string]any{{"type": "text", "text": txt}}
+	// Wave 32: a Bad-ref pull error must return immediately — never append
+	// native image blocks to an error response.
+	if name == "pull" && strings.Contains(txt, "ERROR: Bad ref") {
+		return content, false
+	}
 	if !isErr && asBool(args["include_images"], true) {
 		var refs []string
 		switch name {

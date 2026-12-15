@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 
@@ -291,6 +292,47 @@ func TestDrainEmptyWatchlistAllowsAll(t *testing.T) {
 			t.Fatalf("%s ai_class=%s want keep with empty watchlist", id, gv)
 		}
 	}
+}
+
+// Wave 32: shorts must not starve long-form tweets — at least 20 classify
+// slots are reserved for longs even when shorts could fill the whole budget.
+func TestDrainReservesLongFormSlots(t *testing.T) {
+	dir := t.TempDir()
+	longText := strings.Repeat("longform cold email tactic ", 40) // >380 chars
+	var seed [][4]string
+	for i := 0; i < 30; i++ {
+		seed = append(seed, [4]string{fmtID("s", i), "@alice", "short tactic", "2026-12-10T10:00:00Z"})
+	}
+	for i := 0; i < 25; i++ {
+		seed = append(seed, [4]string{fmtID("l", i), "@alice", longText, "2026-12-10T10:00:00Z"})
+	}
+	db := drainWatchlistTestDB(t, dir, nil, seed) // empty watchlist: all candidates
+	fake := &drainFakeLLM{}
+	srv := httptest.NewServer(http.HandlerFunc(fake.handler))
+	defer srv.Close()
+	cfg := testCfg(srv.URL+"/{model}", "k1", "")
+	eng := &search.Engine{DB: db, DataDir: dir}
+	stats, err := Drain(eng, cfg, 40) // classifyLimit=38, shortsCap=18, reserve=20
+	if err != nil {
+		t.Fatalf("Drain err=%v", err)
+	}
+	countClassified := func(prefix string) int {
+		var n int
+		_ = db.Query("SELECT COUNT(*) FROM tweets WHERE tweet_id LIKE ? AND ai_class IS NOT NULL", func(st *sqlite.Stmt) error { n = int(st.ColumnInt64(0)); return nil }, prefix+"%")
+		return n
+	}
+	shortsDone := countClassified("s")
+	longsDone := countClassified("l")
+	if shortsDone > 18 {
+		t.Fatalf("shorts classified=%d want <=18 (reserve violated)", shortsDone)
+	}
+	if longsDone < 20 {
+		t.Fatalf("longs classified=%d want >=20 reserved slots (stats=%v)", longsDone, stats)
+	}
+}
+
+func fmtID(prefix string, i int) string {
+	return prefix + string(rune('a'+i/10)) + string(rune('0'+i%10))
 }
 
 func TestBoxReserveFor(t *testing.T) {

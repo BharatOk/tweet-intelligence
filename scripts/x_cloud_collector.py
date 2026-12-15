@@ -297,6 +297,26 @@ def load_existing(output_path) -> dict:
         return {}
 
 
+def _dedupe_records(records):
+    """Drop exact duplicate records (same kind + tweet_id), keeping the first.
+
+    Tweet+article pairs share a tweet_id by design (the article's announcing
+    tweet) and are both kept — dedupe is kind-aware so article bodies are
+    never lost (Wave 32).
+    """
+    seen = set()
+    out = []
+    for rec in records:
+        tid = str(rec.get("tweet_id") or "")
+        if tid:
+            key = (rec.get("kind"), tid)
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(rec)
+    return out
+
+
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
             max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=5, now=None) -> dict:
     handles = load_watchlist(watchlist_path)
@@ -412,6 +432,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
         if dt is not None and dt < cutoff:
             continue
         kept.append(rec)
+    kept = _dedupe_records(kept)
     kept.sort(key=lambda r: (r.get("posted_at") or "", str(r.get("tweet_id") or "")), reverse=True)
     kept = kept[:max_records]
 

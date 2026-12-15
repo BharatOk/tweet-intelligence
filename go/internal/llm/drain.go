@@ -991,9 +991,16 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	}
 
 	// --- Short tweets (<=380 chars) in bounded 40-item rounds (Wave 27 P1-3) ---
+	// Wave 32: reserve >=20 classify slots for long-form so shorts can never
+	// starve longs out of the budget (the 31 remaining long A30 tweets were
+	// stuck behind an all-shorts queue). Small limits (<20) keep old behavior.
 	type idText struct{ id, text string }
-	for round := 0; round < 3 && classified < classifyLimit; round++ {
-		batchCap := min(40, classifyLimit-classified)
+	shortsCap := classifyLimit
+	if classifyLimit > 20 {
+		shortsCap = classifyLimit - 20
+	}
+	for round := 0; round < 3 && classified < shortsCap; round++ {
+		batchCap := min(40, shortsCap-classified)
 		var shorts []idText
 		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {

@@ -39,6 +39,21 @@ describe('API response contract', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not JSON', {status: 502})));
     expect(await new ApiClient().getHealth()).toMatchObject({ok: false, error: {code: 'INVALID_JSON'}});
   });
+  it('wave32: retries transient offline failures twice then succeeds (cold-open wake)', async () => {
+    const fetcher = vi.fn()
+      .mockRejectedValueOnce(new TypeError('Disconnected'))
+      .mockRejectedValueOnce(new TypeError('Disconnected'))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ok: true, data: {status: 'ok'}}), {status: 200}));
+    vi.stubGlobal('fetch', fetcher);
+    expect(await new ApiClient().getHealth()).toMatchObject({ok: true, data: {status: 'ok'}});
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+  it('wave32: gives up after 2 retries on persistent offline', async () => {
+    const fetcher = vi.fn().mockRejectedValue(new TypeError('Disconnected'));
+    vi.stubGlobal('fetch', fetcher);
+    expect(await new ApiClient().getHealth()).toMatchObject({ok: false, error: {code: 'OFFLINE'}});
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
   it('keeps network failures distinct', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Disconnected')));
     expect(await new ApiClient().getHealth()).toMatchObject({ok: false, error: {code: 'OFFLINE'}});

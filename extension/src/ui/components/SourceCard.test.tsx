@@ -16,6 +16,17 @@ it('shows the persisted cooldown and rejects clicks before it expires',async()=>
  }finally{act(()=>root.unmount());}
 });
 
+it('wave32: shows the real Go last_complete_at instead of Never',async()=>{
+ const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+ const data={status:'idle',items_count:5899,errors:[],last_attempt_at:'2026-12-15T00:41:50Z',last_complete_at:'2026-12-15T00:03:59Z',coverage_until:null} as any;
+ try{
+  await act(async()=>root.render(<SourceCard sourceName="x" title="X" data={data}/>));
+  expect(container.textContent).toContain('Last complete:');
+  expect(container.textContent).not.toContain('Never');
+  expect(container.textContent).toContain('2026');
+ }finally{act(()=>root.unmount());}
+});
+
 it('passes indexing error identity to the recovery handler',async()=>{
  const container=document.createElement('div');const root=createRoot(container);const retry=vi.fn();(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  const data={status:'partial',items_count:1,last_attempted_at:null,last_completed_at:null,coverage_until:null,errors:[{code:'EMBEDDING_FAILED',message:'Saved source needs indexing',item_url:'https://x.com/a/status/123',retryable:true}]} as any;

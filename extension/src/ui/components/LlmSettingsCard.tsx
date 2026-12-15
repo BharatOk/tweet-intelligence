@@ -250,7 +250,10 @@ export const LlmSettingsCard: React.FC<LlmSettingsCardProps> = ({ api, coreConne
       <div role="status" aria-live="polite" style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-muted)' }}>
         <span>Key set: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.api_key_set ? 'yes' : 'no') : 'unknown'}</strong></span>
         <span>Worker: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.worker_alive ? 'running' : 'stopped') : 'unknown'}</strong></span>
-        {Object.entries(queueSummary).map(([layer, counts]) => (
+        {Object.entries(queueSummary)
+          // 'transcripts' was a legacy alias duplicating 'boxes' verbatim; never show both.
+          .filter(([layer]) => !(layer === 'transcripts' && queueSummary.boxes))
+          .map(([layer, counts]) => (
           <span key={layer}>
             {layer}: <strong style={{ color: 'var(--text-primary)' }}>{counts?.pending ?? 0} pending</strong>
             {typeof counts?.waiting === 'number' && counts.waiting > 0 ? `, ${counts.waiting} waiting` : ''}

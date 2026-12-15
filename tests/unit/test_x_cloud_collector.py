@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts.x_cloud_collector import (
+    _dedupe_records,
     collect,
     extract_rss_status_ids,
     extract_status_ids,
@@ -181,6 +182,23 @@ class TestCollect(unittest.TestCase):
             self.assertEqual(articles[0]["article_id"], "1777000000000000001")
             self.assertEqual(articles[0]["title"], "Quoted Article Title")
             self.assertIn("quoted article body paragraph", articles[0]["text"])
+
+    def test_dedupe_records_kind_aware(self):
+        # Wave 32: exact duplicates (same kind + tweet_id) collapse; the
+        # tweet+article pair sharing one tweet_id is NOT a duplicate.
+        recs = [
+            {"kind": "tweet", "tweet_id": "1"},
+            {"kind": "tweet", "tweet_id": "1"},
+            {"kind": "article", "tweet_id": "1", "article_id": "1"},
+            {"kind": "article", "tweet_id": "1", "article_id": "1"},
+            {"kind": "tweet", "tweet_id": "2"},
+            {"kind": "tweet", "tweet_id": ""},
+        ]
+        out = _dedupe_records(recs)
+        self.assertEqual(
+            [(r["kind"], r["tweet_id"]) for r in out],
+            [("tweet", "1"), ("article", "1"), ("tweet", "2"), ("tweet", "")],
+        )
 
     def test_load_watchlist_dedupes_lowercase(self):
         with tempfile.TemporaryDirectory() as td:

@@ -209,7 +209,7 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 	} else {
 		return "", "", rerr
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	args := []string{"--image", tmpImg, "--input-format", "text", "--output-format", "json"}
 	if strings.TrimSpace(cfg.Model) != "" {
