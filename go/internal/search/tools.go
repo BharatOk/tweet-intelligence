@@ -405,8 +405,8 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 			return nil
 		}, cutoff)
 
-	_ = e.DB.Query("SELECT COALESCE(v.title, t.title, ''), COALESCE(y.name,''), COALESCE(v.published_ts, t.fetched_ts, 0), v.video_id, t.language, t.is_generated, COALESCE(t.content_state,'complete'), COALESCE(t.topic_boxes,'') "+
-		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 3 DESC",
+	_ = e.DB.Query("SELECT COALESCE(v.title, t.title, ''), COALESCE(y.name,''), MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)), v.video_id, t.language, t.is_generated, COALESCE(t.content_state,'complete'), COALESCE(t.topic_boxes,'') "+
+		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 3 DESC",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(2)
 			gen := st.ColumnInt64(5) != 0
@@ -1059,10 +1059,10 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			return nil
 		}, cutoff)
 
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title, t.title, ''), COALESCE(v.published_ts, t.fetched_ts, 0), COALESCE(t.content_state, v.transcript_status, 'pending'), COALESCE(t.language,''), COALESCE(t.is_generated, 0), COALESCE(t.text,''), COALESCE(t.topic_boxes,'') "+
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title, t.title, ''), MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)), COALESCE(t.content_state, v.transcript_status, 'pending'), COALESCE(t.language,''), COALESCE(t.is_generated, 0), COALESCE(t.text,''), COALESCE(t.topic_boxes,'') "+
 		"FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
 		"LEFT JOIN transcripts t ON t.video_id=v.video_id AND t.rowid=(SELECT rowid FROM transcripts WHERE video_id=v.video_id ORDER BY is_generated ASC, fetched_ts DESC LIMIT 1) "+
-		"WHERE COALESCE(v.published_ts, t.fetched_ts, 0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 5 DESC LIMIT 40",
+		"WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 5 DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			vid := st.ColumnText(0)
 			url := st.ColumnText(1)

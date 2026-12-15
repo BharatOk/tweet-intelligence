@@ -52,7 +52,8 @@ while ((Get-Date) -lt $Deadline) {
             $Listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue |
                 Where-Object { $_.OwningProcess -gt 0 } | Select-Object -First 1
             $ReadyPid = if ($Listener) { $Listener.OwningProcess } else { 'unknown' }
-            $State = (Get-ScheduledTask -TaskName $Contract.TaskName).State
+            $TaskObj = Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
+            $State = if ($TaskObj) { $TaskObj.State } else { 'not-registered' }
             Write-Host "[PASS] Core ready on http://127.0.0.1:$Port (PID $ReadyPid, task $State)" -ForegroundColor Green
             exit 0
         }
@@ -62,6 +63,7 @@ while ((Get-Date) -lt $Deadline) {
     Start-Sleep -Seconds 2
 }
 
-$State = (Get-ScheduledTask -TaskName $Contract.TaskName).State
+$TaskObj = Get-ScheduledTask -TaskName $Contract.TaskName -ErrorAction SilentlyContinue
+$State = if ($TaskObj) { $TaskObj.State } else { 'not-registered' }
 Write-Host "[FAIL] Core did not report ready within $TimeoutSeconds s (task $State)." -ForegroundColor Red
 exit 1

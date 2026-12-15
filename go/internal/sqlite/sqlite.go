@@ -124,8 +124,9 @@ func ensureDLL() error {
 
 // DB wraps a single low-memory SQLite connection protected by a mutex.
 type DB struct {
-	mu sync.Mutex
-	db uintptr
+	mu       sync.Mutex
+	db       uintptr
+	readOnly bool
 }
 
 func Open(path string, readOnly bool) (*DB, error) {
@@ -142,7 +143,7 @@ func Open(path string, readOnly bool) (*DB, error) {
 	}
 	var handle uintptr
 	r, _, _ := procOpenV2.Call(uintptr(unsafe.Pointer(cpath)), uintptr(unsafe.Pointer(&handle)), flags, 0)
-	s := &DB{db: handle}
+	s := &DB{db: handle, readOnly: readOnly}
 	if r != sqliteOK {
 		msg := s.errmsg()
 		if handle != 0 {
@@ -151,14 +152,19 @@ func Open(path string, readOnly bool) (*DB, error) {
 		}
 		return nil, fmt.Errorf("sqlite3_open_v2 rc=%d (%s): %s", r, path, msg)
 	}
-	procBusyTimeout.Call(s.db, 5000)
+	procBusyTimeout.Call(s.db, 15000)
 	pragmas := []string{
 		"PRAGMA cache_size=-1500",
 		"PRAGMA temp_store=MEMORY",
 		"PRAGMA mmap_size=0",
 	}
 	if !readOnly {
-		pragmas = append(pragmas, "PRAGMA journal_mode=WAL", "PRAGMA synchronous=NORMAL")
+		pragmas = append(pragmas,
+			"PRAGMA journal_mode=WAL",
+			"PRAGMA synchronous=NORMAL",
+			"PRAGMA wal_autocheckpoint=1000",
+			"PRAGMA journal_size_limit=8388608",
+		)
 	}
 	for _, pr := range pragmas {
 		if err := s.Exec(pr); err != nil {
@@ -189,10 +195,26 @@ func (s *DB) errmsg() string {
 	return string(unsafe.Slice(p, n))
 }
 
+// CheckpointTruncate runs a best-effort WAL TRUNCATE checkpoint to reclaim WAL disk space.
+func (s *DB) CheckpointTruncate() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.db == 0 || s.readOnly {
+		return nil
+	}
+	return s.ExecLocked("PRAGMA wal_checkpoint(TRUNCATE)")
+}
+
 func (s *DB) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.db != 0 {
+		if !s.readOnly {
+			// Lower busy_timeout briefly so clean shutdown never stalls if another
+			// reader is active, while still truncating WAL to 0 bytes when idle.
+			procBusyTimeout.Call(s.db, 250)
+			_ = s.ExecLocked("PRAGMA wal_checkpoint(TRUNCATE)")
+		}
 		procCloseV2.Call(s.db)
 		s.db = 0
 	}
@@ -208,6 +230,9 @@ func (s *DB) Exec(sqlText string) error {
 }
 
 func (s *DB) ExecLocked(sqlText string) error {
+	if s.db == 0 {
+		return fmt.Errorf("sqlite db is closed")
+	}
 	cs, err := syscall.BytePtrFromString(sqlText)
 	if err != nil {
 		return err
@@ -220,6 +245,9 @@ func (s *DB) ExecLocked(sqlText string) error {
 }
 
 func (s *DB) PrepareLocked(sqlText string) (*Stmt, error) {
+	if s.db == 0 {
+		return nil, fmt.Errorf("sqlite db is closed")
+	}
 	cs, err := syscall.BytePtrFromString(sqlText)
 	if err != nil {
 		return nil, err
@@ -404,8 +432,8 @@ func (st *Stmt) ColumnIsNull(col int) bool {
 }
 
 func (st *Stmt) ColumnText(col int) string {
-	n, _, _ := procColumnBytes.Call(st.stmt, uintptr(col))
 	r, _, _ := procColumnText.Call(st.stmt, uintptr(col))
+	n, _, _ := procColumnBytes.Call(st.stmt, uintptr(col))
 	if r == 0 || n == 0 {
 		return ""
 	}
@@ -418,8 +446,8 @@ func (st *Stmt) ColumnInt64(col int) int64 {
 }
 
 func (st *Stmt) ColumnBlobCopy(col int) []byte {
-	n, _, _ := procColumnBytes.Call(st.stmt, uintptr(col))
 	r, _, _ := procColumnBlob.Call(st.stmt, uintptr(col))
+	n, _, _ := procColumnBytes.Call(st.stmt, uintptr(col))
 	if r == 0 || n == 0 {
 		return nil
 	}

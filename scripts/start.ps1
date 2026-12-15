@@ -89,7 +89,8 @@ if (-not $LegacyPython) {
                 Write-Host "[PASS] Go engine ready on http://127.0.0.1:$Port"
                 exit 0
             }
-        } catch { Start-Sleep -Milliseconds 500 }
+        } catch { }
+        Start-Sleep -Milliseconds 500
     }
     Write-Host '[FAIL] Go engine did not report ready within 30s.' -ForegroundColor Red
     exit 1

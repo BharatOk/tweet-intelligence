@@ -15,6 +15,7 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 $credInput = "protocol=https`nhost=github.com`n`n"
 $credLines = $credInput | git credential fill 2>$null
@@ -36,7 +37,7 @@ $pair = "{0}:{1}" -f ($cred['username']), $password
 $basic = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes($pair))
 $uri = "https://api.github.com/repos/$OwnerRepo/actions/workflows/$Workflow/dispatches"
 try {
-    $resp = Invoke-WebRequest -Uri $uri -Method Post -Headers @{
+    $resp = Invoke-WebRequest -Uri $uri -Method Post -TimeoutSec 30 -Headers @{
         Authorization = "Basic $basic"
         Accept        = 'application/vnd.github+json'
         'X-GitHub-Api-Version' = '2022-11-28'
@@ -44,7 +45,14 @@ try {
     Write-Host "[OK] workflow_dispatch $Workflow@$Ref -> HTTP $($resp.StatusCode)"
     exit 0
 } catch {
-    $code = $_.Exception.Response.StatusCode.value__
-    Write-Host "[FAIL] workflow_dispatch $Workflow@$Ref -> HTTP $code"
+    $code = $null
+    if ($_.Exception.Response) {
+        try { $code = $_.Exception.Response.StatusCode.value__ } catch { }
+    }
+    if ($code) {
+        Write-Host "[FAIL] workflow_dispatch $Workflow@$Ref -> HTTP $code"
+    } else {
+        Write-Host "[FAIL] workflow_dispatch $Workflow@$Ref -> $($_.Exception.Message)"
+    }
     exit 1
 }

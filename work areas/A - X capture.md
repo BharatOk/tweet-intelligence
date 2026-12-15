@@ -309,6 +309,15 @@ He reads X himself as a spot-check and compares against the archive ("if I see t
 - **§20 error-ledger audit** - ALL 2150 ledger rows paged (`limit=100`, offsets 0..2100); top classes (MANUAL_RUN_FAILED 47, X_COLLECTOR_PROGRESS_STALLED 12, X_CAPTURE_FAILED 9, X_CAPTURE_WEIRD_ISSUE 8, NO_MATCHING_LANGUAGE 7, X_COLLECTOR_LOST 4) are HISTORICAL recency-slice counts, NOT totals; only 3 writes in the last hour; **17:25Z MANUAL_RUN_FAILED is NOT a regression** - `run_20261123_171211_151cf8` saved=2, loud failure, no stall, bounded retry DID fire 3 attempts (§17 had "not observed"); no class actively accruing; no time-based auto-stale (ledger_total 2150 / unresolved 707 / actionable 3); resolve needs an explicit UI/ops contract, NOT done. -> reliability §20.
 - **§21 X_DISPATCH_INITIAL_SEND_FAILED** - `run_20261123_191855_83f741`: 7 receipts, saved 12 + updated 3, failed=0, records_processed=15, terminal `failed` with a single `MANUAL_RUN_FAILED`; **8 occurrences over ~40 days**, transient, data committed, no silent loss -> NOT a defect, no ObservedFailures row; state advanced to 2144 / errors:[]. Optional recovery hardening owner MAIN/X. -> reliability §21.
 
+## 2026-12-16 X Capture & Cloud Pipeline Hardening (Waves 46–50)
+- **Mega-Wave 46–48 (`e58c60e`, SHIPPED):**
+  - **Critical silent X Article drop fix (`extension/src/xApiCollector.ts`):** Keyed dedup/items as `${kind}:${article_id || tweet_id}` so X Articles sharing a parent `tweet_id` are never silently dropped, and added `extended_entities?.media` extraction.
+  - **Watchlist cloud sync (`scripts/sync_watchlist_cloud.ps1`):** Fixed source path to gitignored `data/x_watchlist.json` + added shrinkage guard.
+  - **MV3 service-worker resilience (`extension/src/worker.ts`, `outbox.ts`):** Added `onStartup` hook, single-flight alarms, and IndexedDB retry.
+- **Mega-Wave 49–50 (Deploying Next):**
+  - **GitHub Actions `cloud-x-feed` durability:** History-wipeout guard + `fetch-depth: 1`.
+  - **Cloud collector (`scripts/x_cloud_collector.py`):** Shared 429 cooldown across handles + atomic `fsync` writes.
+
 ## 2026-12-15 Ground-Truth `device_follow` Purity Fix (Waves 29–30, VERIFIED LIVE)
 - **Ground-Truth Audit (`@OverTimeBharat`)**: Live `friends/list.json` pagination (463 followed accounts) + 22 pages of `device_follow.json` (737 tweets, 22/22 authors a 100% subset of `notifications: true`) proved **exactly 30 notifications-ON handles**.
 - **Root Causes Eliminated Permanently**:

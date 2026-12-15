@@ -1139,18 +1139,31 @@ func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
 	}
 	_, _ = s.eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
 	type cand struct {
-		id, aid, txt string
-		pts          int64
+		kind, id, aid, txt string
+		pts                int64
 	}
 	var cands []cand
 	_ = s.eng.DB.Query("SELECT tweet_id, COALESCE(author_id,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(posted_ts, 0) FROM tweets WHERE model_name IS NULL AND length(trim(COALESCE(NULLIF(clean_text,''), raw_text, ''))) > 0 LIMIT ?",
 		func(st *sqlite.Stmt) error {
-			cands = append(cands, cand{id: st.ColumnText(0), aid: st.ColumnText(1), txt: st.ColumnText(2), pts: st.ColumnInt64(3)})
+			cands = append(cands, cand{kind: "tweet", id: st.ColumnText(0), aid: st.ColumnText(1), txt: st.ColumnText(2), pts: st.ColumnInt64(3)})
 			return nil
 		}, limit)
+	if rem := limit - len(cands); rem > 0 {
+		_ = s.eng.DB.Query("SELECT article_id, COALESCE(author_id,''), COALESCE(NULLIF(text,''), raw_text, ''), COALESCE(published_ts, 0) FROM articles WHERE model_name IS NULL AND length(trim(COALESCE(NULLIF(text,''), raw_text, ''))) > 0 LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				cands = append(cands, cand{kind: "article", id: st.ColumnText(0), aid: st.ColumnText(1), txt: st.ColumnText(2), pts: st.ColumnInt64(3)})
+				return nil
+			}, rem)
+	}
 	filled := 0
+	errs := []string{}
 	deadline := time.Now().Add(10 * time.Second)
 	timedOut := false
+	type computedVec struct {
+		c   cand
+		vec []byte
+	}
+	batch := make([]computedVec, 0, len(cands))
 	for _, c := range cands {
 		if time.Now().After(deadline) {
 			timedOut = true
@@ -1158,14 +1171,43 @@ func (s *Server) handleBackfillEmbeddings(w *Response, r *Request) {
 		}
 		vec, ok := s.eng.EmbedText(c.txt)
 		if !ok {
+			errs = append(errs, "embedder returned empty vector for "+c.kind+":"+c.id)
 			break
 		}
-		_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
-			"tweet:"+c.id, "tweet", c.aid, c.pts, embed.EncodeVec(vec))
-		_, _ = s.eng.DB.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", c.id)
-		filled++
+		batch = append(batch, computedVec{c: c, vec: embed.EncodeVec(vec)})
 	}
-	errs := []string{}
+	if len(batch) > 0 {
+		inTx := false
+		if _, berr := s.eng.DB.ExecArgs("BEGIN IMMEDIATE"); berr == nil {
+			inTx = true
+		}
+		for _, item := range batch {
+			srcKey := item.c.kind + ":" + item.c.id
+			if _, werr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
+				srcKey, item.c.kind, item.c.aid, item.c.pts, item.vec); werr != nil {
+				errs = append(errs, "write extra_vecs "+srcKey+": "+werr.Error())
+				continue
+			}
+			var uerr error
+			if item.c.kind == "article" {
+				_, uerr = s.eng.DB.ExecArgs("UPDATE articles SET model_name='all-MiniLM-L6-v2' WHERE article_id=?", item.c.id)
+			} else {
+				_, uerr = s.eng.DB.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", item.c.id)
+			}
+			if uerr != nil {
+				errs = append(errs, "update model_name "+srcKey+": "+uerr.Error())
+				continue
+			}
+			filled++
+		}
+		if inTx {
+			if _, cerr := s.eng.DB.ExecArgs("COMMIT"); cerr != nil {
+				_, _ = s.eng.DB.ExecArgs("ROLLBACK")
+				errs = append(errs, "commit failed: "+cerr.Error())
+				filled = 0
+			}
+		}
+	}
 	if timedOut {
 		errs = append(errs, "batch budget reached; call again to continue")
 	}

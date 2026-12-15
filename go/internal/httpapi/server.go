@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -269,7 +270,26 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 	}
 	defer ln.Close()
 
+	serveCtx, serveCancel := context.WithCancel(ctx)
+	defer serveCancel()
+
 	done := make(chan struct{})
+	var idleTriggered atomic.Bool
+	var connWg sync.WaitGroup
+
+	drainConnections := func() {
+		serveCancel()
+		drained := make(chan struct{})
+		go func() {
+			connWg.Wait()
+			close(drained)
+		}()
+		select {
+		case <-drained:
+		case <-time.After(5 * time.Second):
+		}
+	}
+
 	go func() {
 		select {
 		case <-ctx.Done():
@@ -280,7 +300,11 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 
 	if s.idleTimeout > 0 {
 		go func() {
-			tick := time.NewTicker(1 * time.Second)
+			interval := 1 * time.Second
+			if s.idleTimeout < interval {
+				interval = 50 * time.Millisecond
+			}
+			tick := time.NewTicker(interval)
 			defer tick.Stop()
 			for {
 				select {
@@ -292,6 +316,7 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 					if s.activeReqs.Load() == 0 {
 						idleFor := time.Since(time.Unix(0, s.lastActive.Load()))
 						if idleFor >= s.idleTimeout {
+							idleTriggered.Store(true)
 							_ = ln.Close()
 							return
 						}
@@ -305,19 +330,17 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
-			select {
-			case <-ctx.Done():
-				return nil
-			default:
-				if strings.Contains(err.Error(), "use of closed network connection") {
-					return nil
-				}
+			drainConnections()
+			if ctx.Err() != nil || idleTriggered.Load() || strings.Contains(err.Error(), "use of closed network connection") {
 				return nil
 			}
+			return err
 		}
+		connWg.Add(1)
 		go func(c net.Conn) {
+			defer connWg.Done()
 			defer c.Close()
-			connCtx, cancel := context.WithCancel(ctx)
+			connCtx, cancel := context.WithCancel(serveCtx)
 			defer cancel()
 			req, rerr := readHTTPRequest(connCtx, c)
 			if rerr != nil {

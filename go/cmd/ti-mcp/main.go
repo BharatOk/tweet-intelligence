@@ -49,12 +49,22 @@ func main() {
 	debug.SetMemoryLimit(24 << 20)
 	debug.SetGCPercent(15)
 
+	defaultIdle := 30 * time.Minute
+	if envIdle := os.Getenv("TI_MCP_IDLE_TIMEOUT"); envIdle != "" {
+		if d, err := time.ParseDuration(envIdle); err == nil && d >= 0 {
+			defaultIdle = d
+		}
+	}
+
 	fs := flag.NewFlagSet("ti-mcp", flag.ExitOnError)
 	dataDir := fs.String("data-dir", "", "Path to data directory")
+	idleTimeout := fs.Duration("idle-timeout", defaultIdle, "Self-exit after this idle duration (0 disables)")
 	_ = fs.Parse(os.Args[1:])
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctx, cancel := context.WithCancel(sigCtx)
+	defer cancel()
 
 	eng, err := search.OpenEngine(resolveDataDir(*dataDir))
 	if err != nil {
@@ -64,10 +74,12 @@ func main() {
 	defer eng.Close()
 
 	srv := mcp.NewServer(eng, nil)
+	parentPID := os.Getppid()
 
-	// Idle trimmer (Wave 11 P1-3): after 30s without a tool call, release the
-	// INT8 embedder weights and return heap pages to the OS. The next
-	// embed/search call lazy-reloads transparently (~tens of ms).
+	// Idle trimmer (Wave 11 P1-3) + orphan/idle process hygiene (Wave 49):
+	// - After 30s idle, release INT8 embedder weights and return heap pages to OS.
+	// - Every 5s, exit cleanly if parent process died (prevents orphan ti-mcp.exe pileup on Windows).
+	// - If idleTimeout > 0 and no RPC arrives for idleTimeout, self-exit cleanly.
 	go func() {
 		tick := time.NewTicker(5 * time.Second)
 		defer tick.Stop()
@@ -76,6 +88,14 @@ func main() {
 			case <-ctx.Done():
 				return
 			case <-tick.C:
+				if !parentAlive(parentPID) {
+					cancel()
+					return
+				}
+				if *idleTimeout > 0 && srv.IdleFor() >= *idleTimeout {
+					cancel()
+					return
+				}
 				if srv.IdleFor() > 30*time.Second && eng.EmbedderLoaded() {
 					eng.ReleaseEmbedder()
 					runtime.GC()

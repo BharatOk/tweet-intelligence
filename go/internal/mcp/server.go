@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"sync"
@@ -22,13 +23,17 @@ type Server struct {
 	sessions   map[string]chan []byte
 	onActivity func(delta int)
 	lastCall   atomic.Int64
+	startedAt  time.Time
 }
 
-// IdleFor reports time since the last JSON-RPC call (ti-mcp trimmer hook).
+// IdleFor reports time since the last JSON-RPC call (or server start before any call).
 func (s *Server) IdleFor() time.Duration {
 	last := s.lastCall.Load()
 	if last == 0 {
-		return time.Since(time.Unix(0, 0)) // never called: effectively forever
+		if s.startedAt.IsZero() {
+			return 0
+		}
+		return time.Since(s.startedAt)
 	}
 	return time.Since(time.Unix(0, last))
 }
@@ -38,6 +43,7 @@ func NewServer(eng *search.Engine, onActivity func(int)) *Server {
 		eng:        eng,
 		sessions:   make(map[string]chan []byte),
 		onActivity: onActivity,
+		startedAt:  time.Now(),
 	}
 }
 
@@ -666,29 +672,63 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 	return strings.Join(out, "\n"), false
 }
 
-// ServeStdio runs MCP JSON-RPC 2.0 over stdin/stdout with zero background idle threads.
+// ServeStdio runs MCP JSON-RPC 2.0 over stdin/stdout and exits promptly on
+// stdin EOF, broken stdout pipe, or context cancellation (parent exit / idle timeout).
 func (s *Server) ServeStdio(ctx context.Context) error {
-	scanner := bufio.NewScanner(os.Stdin)
-	scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
-	w := bufio.NewWriter(os.Stdout)
-	for scanner.Scan() {
+	return s.ServeReaderWriter(ctx, os.Stdin, os.Stdout)
+}
+
+// ServeReaderWriter runs MCP JSON-RPC 2.0 over arbitrary reader/writer streams.
+func (s *Server) ServeReaderWriter(ctx context.Context, r io.Reader, out io.Writer) error {
+	type readMsg struct {
+		line string
+		err  error
+		eof  bool
+	}
+	lines := make(chan readMsg, 1)
+	go func() {
+		scanner := bufio.NewScanner(r)
+		scanner.Buffer(make([]byte, 64*1024), 4*1024*1024)
+		for scanner.Scan() {
+			select {
+			case lines <- readMsg{line: scanner.Text()}:
+			case <-ctx.Done():
+				return
+			}
+		}
+		select {
+		case lines <- readMsg{err: scanner.Err(), eof: true}:
+		case <-ctx.Done():
+		}
+	}()
+
+	w := bufio.NewWriter(out)
+	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		default:
-		}
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" {
-			continue
-		}
-		resp, hasResp := s.HandleJSONRPC([]byte(line))
-		if hasResp {
-			_, _ = w.Write(resp)
-			_ = w.WriteByte('\n')
-			_ = w.Flush()
+		case msg := <-lines:
+			if msg.eof {
+				return msg.err
+			}
+			line := strings.TrimSpace(msg.line)
+			if line == "" {
+				continue
+			}
+			resp, hasResp := s.HandleJSONRPC([]byte(line))
+			if hasResp {
+				if _, err := w.Write(resp); err != nil {
+					return nil
+				}
+				if err := w.WriteByte('\n'); err != nil {
+					return nil
+				}
+				if err := w.Flush(); err != nil {
+					return nil
+				}
+			}
 		}
 	}
-	return scanner.Err()
 }
 
 func asString(v any) string {

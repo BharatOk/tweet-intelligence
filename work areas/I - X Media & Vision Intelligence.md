@@ -1,6 +1,6 @@
 # Work Area I — X Media & Vision Intelligence
 
-> **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–45, 2026-12-15). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
+> **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–50, 2026-12-16). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
@@ -40,13 +40,11 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (Waves 39–45, 2026-12-15)
-- **Media Inventory (Live SQLite)**: **`tweet_media=1,010 / 999 downloaded`**, **`A30 unregistered=4`** (down from 544 in Wave 39 via 6-worker concurrent `sync-media` pool).
-- **Queue & Error Health**: **`counters.pending=85–86`** (accurate watchlist+trim+`>=15m` `llmQueueCounts`, Wave 41 `38fd379`), **`actionable_unresolved=0`**.
-- **Vision LLM Pipeline (D-114)**: 3-worker Vision LLM pool + 2-tier Vision LLM failover active (zero OCR fallback anywhere); `tweet_media_fts` FTS5 fast path active in `mediaManifestHits` (Wave 40 `957883b`); `GET /v1/media/x/{filename}` serves with `ETag` + `304 Not Modified`.
-- **MCP & Runtime Footprint**: **32 MCP tools** on `bin/ti-mcp.exe` (**14.62–16.88 MiB Peak WS**), `sync-media` 6-worker pool (**16.86 MiB Peak WS**, 0 failed), `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0` `net/http`, `0` `crypto/*`, `.data < 1 MiB`.
-- **Cross-Surface Retrieval Parity (Waves 43–45)**: `WhatsNew` reserves up to 6 YouTube + 4 Article slots (`7620b99`) and unmarshals canonical `{"boxes":[...]}` `topic_boxes` JSON (Wave 45), ensuring visual X posts, articles, and boxed YouTube videos coexist without crowding.
+### Current Live State (Waves 39–50, 2026-12-16)
+- **Media Inventory (Live SQLite, Wave 45 `83f3cb4` + Audit #25)**: **`A30 unregistered_media_tweets = 0`** (drained from 544 → 0 via 6-worker `sync-media`); **`tweet_media`: 1,019 total / 1,003 downloaded / 90 vision / 913 pending**.
+- **Vision LLM Pipeline (D-114, Mega-Wave 46–48 `e58c60e`)**: 3-worker Vision LLM pool + 2-tier failover (zero OCR fallback) upgraded with **streaming `io.Copy` Vision LLM drain + 429 error-ledger hygiene**; `xApiCollector.ts` now captures `extended_entities?.media`; `tweet_media_fts` FTS5 fast path active in `mediaManifestHits`; `GET /v1/media/x/{filename}` serves `ETag` + `304 Not Modified`.
+- **MCP & Runtime Footprint**: **32 MCP tools** on `bin/ti-mcp.exe` (**14.93 MiB Peak WS**), `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0` `net/http`, `0` `crypto/*`, `.data < 1 MiB`.
 - **Scheduled Task**: `\TweetIntelMediaSync` registered (hourly, hidden, `StartWhenAvailable=True`, `0.0 MiB / 0.0%` idle).
 
 ### Open Loops
-- Drain the remaining `A30 unregistered=4` media tweets and pending Vision LLM backlog autonomously via hourly `\TweetIntelMediaSync` (2-tier Vision LLM failover, zero OCR).
+- Drain the remaining **913 pending** Vision LLM media items autonomously via hourly `\TweetIntelMediaSync` (streaming `io.Copy` + 2-tier Vision LLM failover + 429 error-ledger hygiene, zero OCR per D-114). (`A30 unregistered_media_tweets = 0` — CLOSED in Wave 45.)

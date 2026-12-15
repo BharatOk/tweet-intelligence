@@ -561,8 +561,14 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	for aid := range touchedAuthors {
 		_, _ = e.DB.ExecArgs("UPDATE authors SET last_seen_at=? WHERE author_id=?", nowISO, aid)
 	}
-	_, _ = e.DB.ExecArgs("COMMIT")
+	if _, cerr := e.DB.ExecArgs("COMMIT"); cerr != nil {
+		syncLogf(started, "COMMIT failed: %v", cerr)
+		return nil, fmt.Errorf("sync-cloud commit failed: %w", cerr)
+	}
 	committed = true
+	if embedCalls > 0 {
+		e.ReleaseEmbedder()
+	}
 	syncLogf(started, "committed saved=%d updated=%d skipped=%d articlesSaved=%d mediaUpserted=%d", saved, updated, skipped, articlesSaved, mediaUpserted)
 	return map[string]any{
 		"fetched":               fetchedCount,

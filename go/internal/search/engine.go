@@ -176,6 +176,9 @@ func (e *Engine) EmbedderReady() bool {
 // Input is capped at 2048 runes because MiniLM truncates at 256 WordPiece tokens
 // (~1200-1800 chars); capping prevents burning CPU tokenizing 20k-char article tails.
 func (e *Engine) EmbedText(text string) ([]float32, bool) {
+	if strings.TrimSpace(text) == "" {
+		return nil, false
+	}
 	e.embedMu.Lock()
 	defer e.embedMu.Unlock()
 	m := e.embedderLocked()
@@ -185,7 +188,11 @@ func (e *Engine) EmbedText(text string) ([]float32, bool) {
 	if len(text) > 2048 {
 		text = clipRunes(text, 2048)
 	}
-	return m.Embed(text), true
+	vec := m.Embed(text)
+	if len(vec) != embed.Dim {
+		return nil, false
+	}
+	return vec, true
 }
 
 // EmbedCached is EmbedText with the SQLite query cache (see embed.MiniLM8.EmbedCached).

@@ -86,6 +86,10 @@ if (-not (Test-Path $WorkerFile)) {
 }
 Write-Host "[PASS] Service worker present: $($Manifest.background.service_worker)" -ForegroundColor Green
 
+if (-not (Test-Path -LiteralPath $NativeHostManifest)) {
+    Write-Host "[FAIL] Native host manifest not found at: $NativeHostManifest" -ForegroundColor Red
+    exit 1
+}
 $NativeManifest = Get-Content -LiteralPath $NativeHostManifest -Raw | ConvertFrom-Json
 if (-not (Test-TweetIntelligenceNativeManifest $NativeManifest $Contract)) {
     Write-Host "[FAIL] Native host manifest is not restricted to the installed Tweet Intelligence extension origin." -ForegroundColor Red

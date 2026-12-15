@@ -174,7 +174,10 @@ The second source: tracked YouTube channels transcribed into the same archive so
 
 ## 3. Current state
 
-- **2026-11-21 (transcript window): G2 YouTube fix DONE** - `rss.py` classifies RSS entries `regular` when grid classification is empty, plus a watch-page `published_at` fallback; verified 15/15 feed videos get kind + date; lands on Core restart. Full: `work areas\2026-11-21 - gap sweep & current state (notes).md`.
+- **2026-12-16 — Native Go YouTube Sync (Waves 45–48, SHIPPED):**
+  - **Wave 45 (`83f3cb4`, Audit #25):** 4-worker concurrent `sync-youtube` measured live at **4.65s** (**7.5× faster** than 34.7s, **17/17 channels**, `errors: null`, **14.15 MiB Peak WS**).
+  - **Mega-Wave 46–48 (`e58c60e`):** 3-worker concurrent YouTube transcript fetching + X↔YouTube creator unification (`CuratedYTForX`/`CuratedXForYT`).
+- **2026-11-21 (historical baseline): G2 YouTube fix DONE** - `rss.py` classifies RSS entries `regular` when grid classification is empty, plus a watch-page `published_at` fallback; verified 15/15 feed videos get kind + date; lands on Core restart. Full: `work areas\2026-11-21 - gap sweep & current state (notes).md`.
 - **PASS - acquisition, archive and recovery implemented**; full parents/cues/chunks/vectors audited (`docs/ARCHIVE-PARENT-VECTOR-AUDIT-OCT18.json`).
 - **PASS - segment retrieval mechanism**: a timestamped moment costs ~218 tokens vs ~7,302 for the whole video (`tools/segment_retrieval_check.py`, PASS).
 - **PASS - semantic chunking** (topic-change splits, ~150-word cap, graceful fallback to the old chunker if the embedder is unavailable).

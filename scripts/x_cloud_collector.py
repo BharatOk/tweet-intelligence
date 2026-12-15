@@ -16,8 +16,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import random
 import re
 import sys
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -32,29 +36,73 @@ MAX_RECORDS = 2000
 MAX_AGE_DAYS = 14
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
+_RATE_LIMIT_LOCK = threading.Lock()
+_RATE_LIMIT_UNTIL = 0.0
+_MAX_RETRY_DELAY_S = 15.0
+
+
+def _parse_retry_after(raw: str | None) -> float | None:
+    if not raw:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    try:
+        return max(0.0, float(s))
+    except ValueError:
+        pass
+    try:
+        dt = parsedate_to_datetime(s)
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return max(0.0, (dt - datetime.now(timezone.utc)).total_seconds())
+    except Exception:
+        pass
+    return None
+
+
+def _wait_rate_limit() -> None:
+    with _RATE_LIMIT_LOCK:
+        wait = _RATE_LIMIT_UNTIL - time.monotonic()
+    if wait > 0:
+        time.sleep(min(wait, _MAX_RETRY_DELAY_S))
+
+
+def _record_rate_limit(delay: float) -> None:
+    global _RATE_LIMIT_UNTIL
+    clamped = min(_MAX_RETRY_DELAY_S, max(0.5, delay))
+    target = time.monotonic() + clamped
+    with _RATE_LIMIT_LOCK:
+        if target > _RATE_LIMIT_UNTIL:
+            _RATE_LIMIT_UNTIL = target
 
 
 def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xml,application/json"})
     last_exc = None
     for attempt in range(3):
+        _wait_rate_limit()
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read().decode("utf-8", errors="ignore")
         except urllib.error.HTTPError as exc:
             last_exc = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
-                ra = exc.headers.get("Retry-After") if exc.headers else None
+                ra = _parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
                 delay = 0.6 * (2 ** attempt)
-                if ra and str(ra).strip().isdigit():
-                    delay = min(5.0, max(delay, float(str(ra).strip())))
+                if ra is not None:
+                    delay = min(_MAX_RETRY_DELAY_S, max(delay, ra))
+                delay = min(_MAX_RETRY_DELAY_S, delay + random.uniform(0.0, 0.3))
+                if exc.code == 429:
+                    _record_rate_limit(delay)
                 time.sleep(delay)
                 continue
             raise
         except Exception as exc:
             last_exc = exc
             if attempt < 2:
-                time.sleep(0.4 * (attempt + 1))
+                time.sleep(0.4 * (attempt + 1) + random.uniform(0.0, 0.2))
                 continue
             raise
     raise last_exc
@@ -340,6 +388,8 @@ def _dedupe_records(records):
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
             max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=5, now=None) -> dict:
     handles = load_watchlist(watchlist_path)
+    if not handles:
+        raise ValueError(f"Watchlist {watchlist_path} contains no valid handles.")
     existing = load_existing(output_path)
     now = now or datetime.now(timezone.utc)
     errors = []
@@ -380,7 +430,8 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                 return t_id, json.loads(fetch(f"https://api.fxtwitter.com/{h}/status/{t_id}")), None
             except Exception as exc:
                 return t_id, None, str(exc)[:200]
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        prefetch_workers = min(4, max(1, workers))
+        with ThreadPoolExecutor(max_workers=prefetch_workers) as pool:
             for t_id, pl, err_s in pool.map(_fetch_one, [(t, discovered[t]) for t in to_enrich]):
                 if err_s:
                     prefetch_errs[t_id] = err_s
@@ -395,7 +446,10 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
             errors.append({"handle": handle, "tweet_id": tid, "error": prefetch_errs[tid]})
             continue
         try:
-            payload = prefetched.get(tid) or json.loads(fetch(f"https://api.fxtwitter.com/{handle}/status/{tid}"))
+            if tid in prefetched:
+                payload = prefetched.pop(tid)
+            else:
+                payload = json.loads(fetch(f"https://api.fxtwitter.com/{handle}/status/{tid}"))
             record = map_status(handle, payload)
             if record["tweet_id"]:
                 records[record["tweet_id"]] = record
@@ -481,9 +535,28 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
     out_path.parent.mkdir(parents=True, exist_ok=True)
     feed = {"generated_at": now.isoformat(), "handles_polled": len(handles),
             "handle_stats": handle_stats, "errors": errors, "records": kept}
-    tmp = out_path.with_suffix(out_path.suffix + ".tmp")
-    tmp.write_text(json.dumps(feed, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(out_path)
+    tmp_name = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=str(out_path.parent),
+            prefix=f".{out_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_name = f.name
+            json.dump(feed, f, ensure_ascii=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, out_path)
+    except Exception:
+        if tmp_name:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+        raise
 
     return {
         "handles_polled": len(handles),

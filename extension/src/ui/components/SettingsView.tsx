@@ -4,7 +4,7 @@
  * and storage info. Implements atomic save with rollback on failure.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Save, Database, Shield, Clock, Check, AlertCircle, Tv } from 'lucide-react';
 import { ApiClient, LlmSettings, SettingsDoc } from '../../api';
 import { OnboardingWizard } from './OnboardingWizard';
@@ -73,6 +73,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
   const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const scheduleTimesValid = settings !== null &&
     isValidScheduleTime(settings.schedule.x_time) &&
     isValidScheduleTime(settings.schedule.youtube_time);
@@ -113,7 +118,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!settings) return;
+    if (!settings || isSaving) return;
     if (!e.currentTarget.checkValidity()) { e.currentTarget.reportValidity(); return; }
     if (!isValidScheduleTime(settings.schedule.x_time) || !isValidScheduleTime(settings.schedule.youtube_time)) {
       setSaveStatus({
@@ -147,6 +152,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         },
       };
       const res = await api.putSettings(payload as any);
+      if (!mountedRef.current) return;
       if (res.ok && res.data) {
         const norm = normalizeSettings(res.data);
         setSettings(norm);
@@ -167,6 +173,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         });
       }
     } catch (err: any) {
+      if (!mountedRef.current) return;
       if (originalSettings) {
         setSettings(JSON.parse(JSON.stringify(originalSettings)));
         setLanguagesDraft(originalSettings.channels.preferred_languages.join(', '));
@@ -176,15 +183,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
         message: err?.message || 'Network exception. Reverted settings to previous state.',
       });
     } finally {
-      setIsSaving(false);
+      if (mountedRef.current) setIsSaving(false);
     }
   };
 
   const handleBackupNow = async () => {
+    if (isBackingUp) return;
     setIsBackingUp(true);
     setBackupMsg(null);
     try {
       const res = await api.createBackup();
+      if (!mountedRef.current) return;
       if (res.ok) {
         setBackupMsg(`Backup created successfully at ${res.data?.backup_file || 'data/backups'}`);
       } else {
@@ -193,9 +202,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ api, coreConnected =
           : `Backup failed: ${res.error?.message}`);
       }
     } catch (err: any) {
+      if (!mountedRef.current) return;
       setBackupMsg(`Could not confirm backup completion: ${err?.message}. Check Diagnostics for the latest verified backup before retrying.`);
     } finally {
-      setIsBackingUp(false);
+      if (mountedRef.current) setIsBackingUp(false);
     }
   };
 

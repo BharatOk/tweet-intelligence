@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -62,6 +63,19 @@ Commands:
 }
 
 func main() {
+	os.Exit(run(os.Args[1:]))
+}
+
+func portReachable(addr string) bool {
+	c, err := net.DialTimeout("tcp", addr, 150*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	_ = c.Close()
+	return true
+}
+
+func run(argv []string) int {
 	// Strict memory budget discipline: < 50 MiB peak RSS on 94k-chunk archive.
 	debug.SetMemoryLimit(24 << 20)
 	debug.SetGCPercent(15)
@@ -71,12 +85,12 @@ func main() {
 		}
 	}
 
-	if len(os.Args) < 2 {
+	if len(argv) < 1 {
 		usage()
-		os.Exit(2)
+		return 2
 	}
-	cmd := os.Args[1]
-	args := os.Args[2:]
+	cmd := argv[0]
+	args := argv[1:]
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -89,14 +103,15 @@ func main() {
 		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 		srv := mcp.NewServer(eng, nil)
 		if err := srv.ServeStdio(ctx); err != nil {
 			fmt.Fprintf(os.Stderr, "mcp stdio error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
+		return 0
 
 	case "serve":
 		fs := flag.NewFlagSet("serve", flag.ExitOnError)
@@ -106,20 +121,39 @@ func main() {
 		idleTimeout := fs.Duration("idle-timeout", 60*time.Second, "Exit automatically after idle duration (0 = never)")
 		_ = fs.Parse(args)
 
-		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
+		ddir := resolveDataDir(*dataDir)
+		addr := fmt.Sprintf("%s:%d", *host, *port)
+		// Acquire single-instance OS lock BEFORE OpenEngine so duplicate auto-wake
+		// invocations exit immediately without loading SQLite/IVF into RAM.
+		lock, acquired, lerr := acquireServeLock(ddir, *port)
+		if lerr != nil {
+			fmt.Fprintf(os.Stderr, "serve lock error: %v\n", lerr)
+			return 1
+		}
+		if !acquired {
+			fmt.Fprintf(os.Stderr, "ti-core serve already active for %s (port %d); exiting duplicate\n", ddir, *port)
+			return 0
+		}
+		defer lock.Release()
+
+		eng, err := search.OpenEngine(ddir)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 
 		srv := httpapi.New(eng, *idleTimeout)
-		addr := fmt.Sprintf("%s:%d", *host, *port)
 		fmt.Fprintf(os.Stderr, "ti-core listening on http://%s (idle-timeout=%s, chunks=%d)\n", addr, *idleTimeout, eng.IVF.NVec)
 		if err := srv.ListenAndServe(ctx, addr); err != nil {
+			if portReachable(addr) {
+				fmt.Fprintf(os.Stderr, "ti-core serve port %s already in use; exiting\n", addr)
+				return 0
+			}
 			fmt.Fprintf(os.Stderr, "serve error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
+		return 0
 
 	case "sync-cloud":
 		fs := flag.NewFlagSet("sync-cloud", flag.ExitOnError)
@@ -131,17 +165,18 @@ func main() {
 		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 
 		stats, err := eng.SyncCloud(*feedURL, *feedPath)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-cloud error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "enrich-incomplete":
 		fs := flag.NewFlagSet("enrich-incomplete", flag.ExitOnError)
@@ -153,10 +188,11 @@ func main() {
 		stats, err := search.EnrichIncomplete(resolveDataDir(*dataDir), *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "enrich-incomplete error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "sync-youtube":
 		fs := flag.NewFlagSet("sync-youtube", flag.ExitOnError)
@@ -167,17 +203,18 @@ func main() {
 		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 
 		stats, err := youtube.SyncYouTube(eng, nil, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-youtube error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "backfill-published":
 		fs := flag.NewFlagSet("backfill-published", flag.ExitOnError)
@@ -188,17 +225,18 @@ func main() {
 		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 
 		stats, err := youtube.BackfillPublished(eng, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "backfill-published error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "drain-llm":
 		fs := flag.NewFlagSet("drain-llm", flag.ExitOnError)
@@ -210,22 +248,23 @@ func main() {
 		eng, err := search.OpenEngine(ddir)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 
 		cfg, err := llmpkg.LoadConfig(ddir)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "load llm config failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		stats, err := llmpkg.Drain(eng, cfg, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "drain-llm error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "sync-media":
 		fs := flag.NewFlagSet("sync-media", flag.ExitOnError)
@@ -236,10 +275,11 @@ func main() {
 		stats, err := search.SyncMedia(resolveDataDir(*dataDir), *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-media error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "drain-media":
 		fs := flag.NewFlagSet("drain-media", flag.ExitOnError)
@@ -251,22 +291,23 @@ func main() {
 		eng, err := search.OpenEngine(ddir)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		defer eng.Close()
 
 		cfg, err := llmpkg.LoadConfig(ddir)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "load llm config failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		stats, err := llmpkg.DrainMedia(eng, cfg, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "drain-media error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "backfill-dates":
 		fs := flag.NewFlagSet("backfill-dates", flag.ExitOnError)
@@ -276,10 +317,11 @@ func main() {
 		stats, err := search.BackfillPostedDates(resolveDataDir(*dataDir))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "backfill-dates error: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	case "backup":
 		fs := flag.NewFlagSet("backup", flag.ExitOnError)
@@ -292,13 +334,13 @@ func main() {
 		db, err := sqlite.Open(filepath.Join(ddir, "ti.sqlite"), false)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "backup open db failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
+		defer db.Close()
 		res, err := httpapi.RunVerifiedBackup(db, ddir)
-		db.Close()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "backup failed: %v\n", err)
-			os.Exit(1)
+			return 1
 		}
 		if !*noTask {
 			if terr := httpapi.EnsureDailyBackupTask("", ddir); terr != nil {
@@ -307,9 +349,10 @@ func main() {
 		}
 		b, _ := json.MarshalIndent(res, "", "  ")
 		fmt.Println(string(b))
+		return 0
 
 	default:
 		usage()
-		os.Exit(2)
+		return 2
 	}
 }

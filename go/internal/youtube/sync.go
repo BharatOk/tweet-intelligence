@@ -505,6 +505,9 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		for res := range resCh {
 			commitOneTranscript(eng, res, stats)
 		}
+		if eng.EmbedderLoaded() {
+			eng.ReleaseEmbedder()
+		}
 	}
 
 	stats["errors"] = errs
@@ -752,10 +755,42 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		return
 	}
 	fetchedTs := time.Now().Unix()
+	// Embed spans BEFORE opening the SQLite write transaction (bounded to 8s /
+	// 40 spans per video so long podcasts never hold DB locks or stall sync).
+	type spanVec struct {
+		source  string
+		startS  int64
+		encoded []byte
+	}
+	var embeddedSpans []spanVec
+	if vecsOK(eng) {
+		const maxInlineSpans = 40
+		embedDeadline := time.Now().Add(8 * time.Second)
+		for _, sp := range res.spans {
+			if len(embeddedSpans) >= maxInlineSpans || time.Now().After(embedDeadline) {
+				break
+			}
+			if vec, ok := eng.EmbedText(sp.Text); ok {
+				embeddedSpans = append(embeddedSpans, spanVec{
+					source:  fmt.Sprintf("youtube:%s:%s:%v#%d", res.videoID, res.language, res.isGen, sp.ChunkIndex),
+					startS:  int64(sp.StartMs / 1000),
+					encoded: embed.EncodeVec(vec),
+				})
+			}
+		}
+	}
+	var modelName any
+	if len(embeddedSpans) > 0 {
+		modelName = "all-MiniLM-L6-v2"
+	}
+	inTx := false
+	if _, berr := eng.DB.ExecArgs("BEGIN IMMEDIATE"); berr == nil {
+		inTx = true
+	}
 	_, _ = eng.DB.ExecArgs(
 		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
-		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', 'all-MiniLM-L6-v2')`,
-		res.videoID, res.language, boolInt(res.isGen), res.sha, "", res.text, res.cuesZ, res.spansJSON, now, fetchedTs)
+		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', ?)`,
+		res.videoID, res.language, boolInt(res.isGen), res.sha, "", res.text, res.cuesZ, res.spansJSON, now, fetchedTs, modelName)
 	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, now, now, res.videoID)
 	// FTS (one row per transcript, mirroring exporter shape)
 	var ftsExists int64
@@ -765,13 +800,13 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, res.videoID)
 		_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", res.videoID, title, res.handle, res.text)
 	}
-	// Embed spans into extra_vecs (per-chunk sources; searched brute-force like cloud tweets).
-	if vecsOK(eng) {
-		for _, sp := range res.spans {
-			if vec, ok := eng.EmbedText(sp.Text); ok {
-				_, _ = eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
-					fmt.Sprintf("youtube:%s:%s:%v#%d", res.videoID, res.language, res.isGen, sp.ChunkIndex), "youtube", res.channelID, int64(sp.StartMs/1000), embed.EncodeVec(vec))
-			}
+	for _, sv := range embeddedSpans {
+		_, _ = eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
+			sv.source, "youtube", res.channelID, sv.startS, sv.encoded)
+	}
+	if inTx {
+		if _, cerr := eng.DB.ExecArgs("COMMIT"); cerr != nil {
+			_, _ = eng.DB.ExecArgs("ROLLBACK")
 		}
 	}
 	stats["transcripts_completed"] = stats["transcripts_completed"].(int) + 1

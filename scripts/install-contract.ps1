@@ -12,7 +12,8 @@ function Get-TweetIntelligenceInstallContract {
         $DataDir=$Installation.data_dir
         if(-not [IO.Path]::IsPathRooted($DataDir)){$DataDir=Join-Path $Root $DataDir}
         $DataDir=[IO.Path]::GetFullPath($DataDir)
-        if(-not (Test-Path -LiteralPath (Join-Path $DataDir 'tweet_intelligence.duckdb') -PathType Leaf)){
+        if(-not (Test-Path -LiteralPath (Join-Path $DataDir 'ti.sqlite') -PathType Leaf) -and
+           -not (Test-Path -LiteralPath (Join-Path $DataDir 'tweet_intelligence.duckdb') -PathType Leaf)){
             throw 'Configured archive is unavailable; no default archive was selected.'
         }
     }

@@ -204,12 +204,22 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     void fetchStatus();
     void fetchChannels();
 
-    const refreshOnReturn = () => { if (!document.hidden) void fetchStatus(); };
+    const refreshOnReturn = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      setNow(Date.now());
+      void fetchStatus();
+    };
     document.addEventListener('visibilitychange', refreshOnReturn);
     window.addEventListener('focus', refreshOnReturn);
 
-    const statusInterval = setInterval(() => { if (!statusReading.current) void fetchStatus(); }, 5000);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
+    const statusInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!statusReading.current) void fetchStatus();
+    }, 5000);
+    const clock = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      setNow(Date.now());
+    }, 1000);
 
     return () => {
       document.removeEventListener('visibilitychange', refreshOnReturn);
@@ -221,8 +231,20 @@ export function useShellController(options: ShellOptions = {}): ShellController 
 
   useEffect(() => {
     if (!channelPollMs) return;
-    const interval = setInterval(() => { if (!channelsReading.current) void fetchChannels(); }, channelPollMs);
-    return () => clearInterval(interval);
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && !document.hidden && !channelsReading.current) {
+        void fetchChannels();
+      }
+    };
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!channelsReading.current) void fetchChannels();
+    }, channelPollMs);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [channelPollMs, fetchChannels]);
 
   const connectionState = computeConnectionState(isOffline, lastSnapshotTime, now);

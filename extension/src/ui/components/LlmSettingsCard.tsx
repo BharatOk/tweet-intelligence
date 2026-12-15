@@ -66,15 +66,23 @@ export const LlmSettingsCard: React.FC<LlmSettingsCardProps> = ({ api, coreConne
   const [requeueing, setRequeueing] = useState(false);
   const [requeueResult, setRequeueResult] = useState<string | null>(null);
   const mounted = useRef(true);
-  useEffect(() => () => { mounted.current = false; }, []);
+  const statusSeqRef = useRef(0);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      statusSeqRef.current++;
+    };
+  }, []);
   useEffect(() => { setLlm(llmDoc); }, [llmDoc]);
 
   const loadStatus = useCallback(async () => {
+    const seq = ++statusSeqRef.current;
     const [statusRes, errorsRes] = await Promise.all([
       api.getLlmStatus(),
       api.getLlmErrors(10),
     ]);
-    if (!mounted.current) return;
+    if (!mounted.current || seq !== statusSeqRef.current) return;
     if (statusRes.ok && statusRes.data) {
       setStatus(statusRes.data);
     } else {

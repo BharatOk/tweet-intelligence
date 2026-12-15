@@ -25,16 +25,23 @@ jobs:
       - name: Check out code branch (watchlist + collector)
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Fetch existing feed from orphan branch (if any)
         run: |
-          if git fetch origin cloud-x-feed; then
-            git show FETCH_HEAD:feed.json > feed.json || true
+          set -euo pipefail
+          PREV_RECORDS=0
+          if git ls-remote --exit-code --heads origin cloud-x-feed >/dev/null 2>&1; then
+            git fetch --depth=1 origin cloud-x-feed
+            git show FETCH_HEAD:feed.json > feed.json
+            PREV_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); print(len(d.get("records") or []))')
           fi
+          echo "PREV_RECORDS=$PREV_RECORDS" >> "$GITHUB_ENV"
 
       - name: Run cloud collector
         run: |
+          set -euo pipefail
+          python3 -c 'import json, sys; d=json.load(open("config/x_watchlist.json", encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0, "empty watchlist"'
           python3 scripts/x_cloud_collector.py \
             --watchlist config/x_watchlist.json \
             --output feed.json \
@@ -42,12 +49,19 @@ jobs:
 
       - name: Publish feed.json to orphan branch cloud-x-feed
         run: |
+          set -euo pipefail
+          NEW_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); recs=d.get("records"); assert isinstance(recs, list), "records must be a list"; print(len(recs))')
+          if [ "${PREV_RECORDS:-0}" -gt 0 ] && [ "$NEW_RECORDS" -eq 0 ]; then
+            echo "::error::Refusing to wipe cloud-x-feed ($PREV_RECORDS existing records -> 0 new records)."
+            exit 1
+          fi
           cp feed.json "$RUNNER_TEMP/feed.json"
           git checkout --orphan cloud-x-feed
           git rm -rf . --quiet || true
+          git clean -fdq
           cp "$RUNNER_TEMP/feed.json" feed.json
           git add feed.json
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "cloud x feed $(date -u +%FT%TZ)"
-          git push -f origin cloud-x-feed
+          git push -f origin cloud-x-feed || (sleep 3 && git push -f origin cloud-x-feed)

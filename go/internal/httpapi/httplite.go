@@ -198,8 +198,6 @@ func readHTTPRequest(ctx context.Context, conn net.Conn) (*Request, error) {
 			chunked = true
 		}
 	}
-	_ = conn.SetReadDeadline(time.Time{})
-
 	var body []byte
 	const maxBody = 16 * 1024 * 1024
 	if chunked {
@@ -236,6 +234,9 @@ func readHTTPRequest(ctx context.Context, conn net.Conn) (*Request, error) {
 			return nil, err
 		}
 	}
+	// Clear read deadline only after headers + body finish so stalled clients
+	// cannot hold a goroutine forever, while SSE streams remain unbounded.
+	_ = conn.SetReadDeadline(time.Time{})
 
 	remote := ""
 	if conn.RemoteAddr() != nil {

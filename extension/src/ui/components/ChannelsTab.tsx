@@ -7,6 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, AlertCircle, RefreshCw } from 'lucide-react';
 import {
+  ApiClient,
   ChannelItem,
   ChannelResolveResponse,
   ChannelVideoItem,
@@ -56,6 +57,7 @@ function summarizeVideos(info: ChannelVideoInfo | undefined) {
 }
 
 interface ChannelsTabProps {
+  api?: ApiClient;
   channels: ChannelItem[];
   isLoading: boolean;
   loadError?: string | null;
@@ -68,6 +70,7 @@ interface ChannelsTabProps {
 }
 
 export const ChannelsTab: React.FC<ChannelsTabProps> = ({
+  api = defaultApiClient,
   channels,
   isLoading,
   loadError = null,
@@ -120,16 +123,29 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const [youtubeErrorHasMore, setYoutubeErrorHasMore] = useState(false);
   const [errorsLoading, setErrorsLoading] = useState(false);
   const [errorsError, setErrorsError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const videoSeqRef = useRef<Record<string, number>>({});
+  const errorsSeqRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      errorsSeqRef.current++;
+    };
+  }, []);
 
   const loadVideos = async (channelId: string) => {
+    const seq = (videoSeqRef.current[channelId] = (videoSeqRef.current[channelId] || 0) + 1);
     try {
-      const res = await defaultApiClient.getChannelVideos(channelId, 100);
+      const res = await api.getChannelVideos(channelId, 100);
+      if (!mountedRef.current || videoSeqRef.current[channelId] !== seq) return;
       if (res.ok && res.data) {
         setVideoInfo(prev => ({ ...prev, [channelId]: { items: res.data!.items || [], total: res.data!.total } }));
       } else {
         setVideoInfo(prev => ({ ...prev, [channelId]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
       }
     } catch (error: any) {
+      if (!mountedRef.current || videoSeqRef.current[channelId] !== seq) return;
       setVideoInfo(prev => ({ ...prev, [channelId]: { items: [], total: 0, error: error?.message || 'Video status unavailable.' } }));
     }
   };
@@ -143,16 +159,19 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
       for (let i = 0; i < ids.length; i += 2) {
         if (cancelled) return;
         await Promise.all(ids.slice(i, i + 2).map(async id => {
+          const seq = (videoSeqRef.current[id] = (videoSeqRef.current[id] || 0) + 1);
           try {
-            const res = await defaultApiClient.getChannelVideos(id, 100);
-            if (cancelled) return;
+            const res = await api.getChannelVideos(id, 100);
+            if (cancelled || !mountedRef.current || videoSeqRef.current[id] !== seq) return;
             if (res.ok && res.data) {
               setVideoInfo(prev => ({ ...prev, [id]: { items: res.data!.items || [], total: res.data!.total } }));
             } else {
               setVideoInfo(prev => ({ ...prev, [id]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
             }
           } catch {
-            if (!cancelled) setVideoInfo(prev => ({ ...prev, [id]: { items: [], total: 0, error: 'Video status unavailable.' } }));
+            if (!cancelled && mountedRef.current && videoSeqRef.current[id] === seq) {
+              setVideoInfo(prev => ({ ...prev, [id]: { items: [], total: 0, error: 'Video status unavailable.' } }));
+            }
           }
         }));
       }
@@ -160,12 +179,14 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
     void load();
     return () => { cancelled = true; };
     // Keyed on channel identity only: the 5s poll must not re-fetch every list.
-  }, [channelKey]);
+  }, [api, channelKey]);
 
   const loadErrors = async () => {
+    const seq = ++errorsSeqRef.current;
     setErrorsLoading(true);
     try {
-      const res = await defaultApiClient.getYoutubeErrors(100);
+      const res = await api.getYoutubeErrors(100);
+      if (!mountedRef.current || seq !== errorsSeqRef.current) return;
       if (res.ok && res.data) {
         setYoutubeErrors(res.data.items || []);
         setYoutubeErrorTotal(res.data.total);
@@ -178,13 +199,14 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
         setErrorsError(res.error?.message || 'Could not read YouTube errors.');
       }
     } catch (error: any) {
+      if (!mountedRef.current || seq !== errorsSeqRef.current) return;
       setErrorsError(error?.message || 'Could not read YouTube errors.');
     } finally {
-      setErrorsLoading(false);
+      if (mountedRef.current && seq === errorsSeqRef.current) setErrorsLoading(false);
     }
   };
 
-  useEffect(() => { void loadErrors(); }, []);
+  useEffect(() => { void loadErrors(); }, [api]);
 
   const removalRef = useDialogFocus(!!channelToRemove, isRemoving, () => setChannelToRemove(null));
   const handleToggle = async (channel: ChannelItem) => {

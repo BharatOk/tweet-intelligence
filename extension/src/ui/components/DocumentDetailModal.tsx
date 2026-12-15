@@ -41,6 +41,10 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   const [boxes, setBoxes] = useState<VideoTopicBoxesData | null>(null);
   const [boxesState, setBoxesState] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [copiedText, setCopiedText] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
   const [localPinned, setLocalPinned] = useState(false);
   const [pinBusy, setPinBusy] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
@@ -101,7 +105,8 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
     const ok = await clipboardWrite(fullText);
     if (ok) {
       setCopiedText(true);
-      setTimeout(() => setCopiedText(false), 1500);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedText(false), 1500);
     }
   };
   useEffect(() => {
@@ -114,7 +119,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
       else { setBoxes(null); setBoxesState('ready'); } // offline/old Core: show nothing rather than an error
     }).catch(() => { if (mounted) { setBoxes(null); setBoxesState('ready'); } });
     return () => { mounted = false; };
-  }, [api, item.id]);
+  }, [api, item.id, item.kind]);
   useEffect(() => { setCuePage(0); }, [item.id, item.transcript_language, item.transcript_is_generated, item.cues]);
   useEffect(() => { if (cueListRef.current) cueListRef.current.scrollTop = 0; }, [cuePage]);
 
@@ -200,22 +205,24 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
               </span>
             </div>
 
-            <a
-              href={item.source_url}
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                color: 'var(--accent-light)',
-                textDecoration: 'none',
-                fontWeight: 500,
-              }}
-            >
-              <span>Original source</span>
-              <ExternalLink size={12} />
-            </a>
+            {item.source_url && (
+              <a
+                href={item.source_url}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  color: 'var(--accent-light)',
+                  textDecoration: 'none',
+                  fontWeight: 500,
+                }}
+              >
+                <span>Original source</span>
+                <ExternalLink size={12} />
+              </a>
+            )}
           </div>
 
           {item.kind === 'thread' && (

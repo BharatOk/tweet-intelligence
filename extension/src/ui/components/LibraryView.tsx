@@ -103,6 +103,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const [degraded, setDegraded] = useState(false);
   const latestRequestId = useRef(0);
   const latestDetailRequestId = useRef(0);
+  useEffect(() => () => {
+    latestRequestId.current++;
+    latestDetailRequestId.current++;
+  }, []);
 
   const togglePin = async (e: React.MouseEvent, item: StoredItem) => {
     e.stopPropagation();
@@ -245,34 +249,38 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
       }
       return;
     }
-    const response = await api.getThread(item.id);
-    if (detailRequestId !== latestDetailRequestId.current) return;
-    if (!response.ok || !response.data) {
-      setErrorCode(response.error?.code || 'THREAD_DETAIL_FAILED');
-      return;
+    try {
+      const response = await api.getThread(item.id);
+      if (detailRequestId !== latestDetailRequestId.current) return;
+      if (!response.ok || !response.data) {
+        setErrorCode(response.error?.code || 'THREAD_DETAIL_FAILED');
+        return;
+      }
+      const detail = response.data as any;
+      let members = detail.members;
+      if (typeof members === 'string') {
+        try { members = JSON.parse(members); } catch { members = []; }
+      }
+      const detailNodes = Array.isArray(members) ? members.map((member: any, index: number) => ({
+        id: String(member.tweet_id || member.id || `${item.id}:${index}`),
+        ordinal: Number.isInteger(member.ordinal) ? member.ordinal : index,
+        parent_id: member.parent_tweet_id || member.parent_id,
+        author_handle: String(member.author_handle || item.author_handle || 'unknown').replace(/^@/, ''),
+        text: member.raw_text || member.text || member.clean_text || '',
+      })).filter((node: any) => node.text) : [];
+      const nodes = detailNodes.length > 0 ? detailNodes : item.thread_nodes || [];
+      const coverageState = detail.coverage_state || item.thread_coverage_state || 'unknown';
+      setSelectedItem({
+        ...item,
+        id: detail.thread_id || item.id,
+        kind: 'thread',
+        thread_nodes: nodes,
+        thread_coverage_state: coverageState,
+        content_state: coverageState === 'complete' ? 'complete' : 'partial',
+      });
+    } catch {
+      if (detailRequestId === latestDetailRequestId.current) setErrorCode('THREAD_DETAIL_FAILED');
     }
-    const detail = response.data as any;
-    let members = detail.members;
-    if (typeof members === 'string') {
-      try { members = JSON.parse(members); } catch { members = []; }
-    }
-    const detailNodes = Array.isArray(members) ? members.map((member: any, index: number) => ({
-      id: String(member.tweet_id || member.id || `${item.id}:${index}`),
-      ordinal: Number.isInteger(member.ordinal) ? member.ordinal : index,
-      parent_id: member.parent_tweet_id || member.parent_id,
-      author_handle: String(member.author_handle || item.author_handle || 'unknown').replace(/^@/, ''),
-      text: member.raw_text || member.text || member.clean_text || '',
-    })).filter((node: any) => node.text) : [];
-    const nodes = detailNodes.length > 0 ? detailNodes : item.thread_nodes || [];
-    const coverageState = detail.coverage_state || item.thread_coverage_state || 'unknown';
-    setSelectedItem({
-      ...item,
-      id: detail.thread_id || item.id,
-      kind: 'thread',
-      thread_nodes: nodes,
-      thread_coverage_state: coverageState,
-      content_state: coverageState === 'complete' ? 'complete' : 'partial',
-    });
   };
 
   const fetchResults = async (offset = pageOffset) => {
@@ -376,7 +384,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
 
   useEffect(() => {
     void fetchResults();
-  }, [selectedKind, coreConnected, pageOffset, appliedFilters, pinnedOnly]);
+  }, [api, selectedKind, coreConnected, pageOffset, appliedFilters, pinnedOnly]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -656,11 +664,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                     {item.media.slice(0, 3).map((m, idx) => {
                       const src = m.serve_url ? `${api.baseUrl || 'http://127.0.0.1:3010'}${m.serve_url}` : (m.media_url || m.remote_url || '');
                       return src ? (
-                        <img
+                        <button
                           key={m.media_index ?? idx}
-                          src={src}
-                          alt={m.vision_summary ? 'Vision-analyzed attachment' : ''}
-                          loading="lazy"
+                          type="button"
+                          aria-label={m.vision_summary ? 'Inspect vision-analyzed attachment' : `Inspect attachment ${idx + 1}`}
                           title="Click to inspect full image & Vision LLM analysis"
                           onClick={(e) => {
                             e.stopPropagation();
@@ -672,8 +679,15 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                               item,
                             });
                           }}
-                          style={{ height: '64px', maxWidth: '96px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-subtle)', cursor: 'zoom-in' }}
-                        />
+                          style={{ padding: 0, border: 'none', background: 'none', cursor: 'zoom-in', borderRadius: '6px', lineHeight: 0 }}
+                        >
+                          <img
+                            src={src}
+                            alt={m.vision_summary ? 'Vision-analyzed attachment' : ''}
+                            loading="lazy"
+                            style={{ height: '64px', maxWidth: '96px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-subtle)', display: 'block' }}
+                          />
+                        </button>
                       ) : null;
                     })}
                   </div>

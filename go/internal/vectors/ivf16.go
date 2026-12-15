@@ -233,11 +233,17 @@ func OpenIVF16(ivfPath, metaPath string) (*IVF16, error) {
 }
 
 func (iv *IVF16) Close() error {
-	if iv == nil || iv.f == nil {
+	if iv == nil {
+		return nil
+	}
+	iv.mu.Lock()
+	defer iv.mu.Unlock()
+	if iv.f == nil {
 		return nil
 	}
 	err := iv.f.Close()
 	iv.f = nil
+	iv.buf = nil
 	return err
 }
 
@@ -298,8 +304,18 @@ func (iv *IVF16) Search(q []float32, flt Filter, want int, withVecs bool) (hits 
 
 	iv.mu.Lock()
 	defer iv.mu.Unlock()
+	if iv.f == nil {
+		return nil, 0, false, nil
+	}
 
 	recs := iv.Meta.Records
+	pruneLimit := 0
+	if want > 0 {
+		pruneLimit = want * 4
+		if pruneLimit < 256 {
+			pruneLimit = 256
+		}
+	}
 	for p := 0; p < nprobe; p++ {
 		cl := sims[p].c
 		start := int64(iv.Offsets[cl])
@@ -340,8 +356,17 @@ func (iv *IVF16) Search(q []float32, flt Filter, want int, withVecs bool) (hits 
 			if cos < flt.MinFloor {
 				continue
 			}
-			// Maintain bounded heap/slice during scan when want > 0 to avoid retaining large arrays.
+			// Maintain bounded slice during scan when want > 0 to avoid retaining large arrays.
 			hits = append(hits, ScoredHit{GID: gid, Score: cos})
+			if pruneLimit > 0 && len(hits) >= pruneLimit {
+				sort.Slice(hits, func(a, b int) bool {
+					if hits[a].Score != hits[b].Score {
+						return hits[a].Score > hits[b].Score
+					}
+					return hits[a].GID < hits[b].GID
+				})
+				hits = hits[:want]
+			}
 		}
 	}
 	sort.Slice(hits, func(a, b int) bool {

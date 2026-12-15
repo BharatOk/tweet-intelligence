@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.6 - 2026-12-15, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE**: native Go cutover + Wave 11 restorations + Wave 13 fixes + Wave 18-20 closeout incl. Wave 20A UI/cloud parity + Wave 22-24 cleanup/backfill proof + Wave 25 stewardship commits `4500524` (soak) / `eeba16b` (master collector), Wave 9A-9C + 11 + 13 + 18-20 + 22-25)
+> **Status**: Living Architecture Plan (v2.7 - 2026-12-16, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Wave 45 (`83f3cb4`) + Mega-Wave 46–48 (`e58c60e`); Mega-Wave 49–50 deploying next**)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -123,14 +123,19 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 | **RAM envelope (`ti-core`)** | Peak **38.5 WS / 41.1 Priv MiB** (active, < 50 MiB target met); idle **0.0 MiB / 0.0% CPU** (60 s self-exit) |
 | **Stewardship commits (Wave 25)** | Soak Wave 23+24 code/tests `4500524` (21 named files, D-012); `master` Tier-1 collector deploy `eeba16b` via temp worktree (quoted X Article capture + `t.co` expansion; `config/x_watchlist.json` 112=112 clean vs `origin/master`, `sync_watchlist_cloud.ps1` dry-run PASS — no publish needed) |
 
-### Wave 27–28 additions (2026-12-15)
-- **Binary invariants verified after Media & Vision (`tweet_media`, `sync-media`, `drain-media`, `read_media`)**: `bin/ti-core.exe` `.data` **700.3 KiB** (`717,088` B), `bin/ti-mcp.exe` `.data` **688.3 KiB** (`704,768` B), `0` `net/http`, `0` `crypto/*`, `go test ./...` 7/7 PASS.
-- **Zero-cost local OCR fallback**: `drain-media` uses Windows 11 native WinRT `Windows.Media.Ocr.OcrEngine` when Vision LLM is unavailable — zero API cost and zero idle RAM.
-- **FTS5 full-scan delete fix (`sync-cloud` `< 15s`)**: Replacing full-scan `DELETE FROM fts WHERE kind=? AND ext_id=?` with indexed `fts MATCH` subquery (`rowid IN (SELECT rowid FROM fts WHERE ext_id MATCH ? ...)`) to eliminate multi-minute CPU spin on bulk cloud sync.
+### Waves 45–50 RAM, Concurrency & Durability Hardening (2026-12-16)
+- **Wave 45 (`83f3cb4`, Audit #25 `P0 × 0 | P1 × 0 | P2 × 1`) — PROVEN LIVE:** 4-worker `sync-youtube` **4.65s** (7.5× faster than 34.7s, 17/17 channels, `errors: null`, **14.15 MiB Peak WS**); `ti-mcp.exe` **14.93 MiB Peak WS**; `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**; 0 `net/http`, 0 `crypto/*`, `.data < 1 MiB`.
+- **Mega-Wave 46–48 (`e58c60e`) — SHIPPED:** Single-pass `BriefBundle(hours)`, 3-worker YouTube transcripts, idle-safe `GET /v1/stats/daily?days=30` probe (never resets 60s idle timer), and streaming `io.Copy` Vision LLM drain (bounded memory, zero OCR per D-114).
+- **Mega-Wave 49–50 (Deploying Next):**
+  - **Orphan-free `ti-mcp.exe`:** 5s parent-PID watchdog + 30m idle self-exit + ctx-cancel/broken-pipe stdio (eliminates multi-session orphan `ti-mcp.exe` RAM accumulation).
+  - **Bounded SQLite WAL & `ti-core.exe` ownership:** `wal_autocheckpoint=1000` + `journal_size_limit=8MiB` + `busy_timeout=15000ms` + `Close()` WAL truncate + C API order fix; exclusive `serve` lockfile + graceful 5s drain.
+  - **MiniLM8 & IVF16:** ~6× lower GC churn + panic-free `EmbedSafe()` + `IVF16.Search` bounded pruning + `ReleaseEmbedder()`.
+  - **Hidden-tab timer guard:** `shell.ts` `document.hidden` timer guards prevent background Brave tabs from polling unnecessarily.
 
 ## 7. Open Engineering Questions & Iterations
 - [x] ~~GitHub Actions `schedule` cron~~ — **SOLVED (Wave 20)**: Cloudflare Worker `ti-x-cloud-cron` (`infra/cloudflare-cron/`) triggers `workflow_dispatch` every 15 min (`8/8+` consecutive green autonomous runs with laptop off).
 - [x] ~~Extension popup-open auto-wake~~ — **SOLVED (Wave 11)**: One-shot `START_BACKEND` on UI mount (`extension/src/ui/shell.ts`, 15s cooldown; live proof Connected in 2.3s).
-- [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` (prototype numbers predate cutover).
+- [x] ~~Brave extension background-tab polling (`shell.ts`)~~ — **SOLVED (Mega-Wave 49–50, deploying next)**: `shell.ts` `document.hidden` timer guards + remaining UI view race guards.
+- [x] ~~Orphan `ti-mcp.exe` accumulation across agent sessions~~ — **SOLVED (Mega-Wave 49–50, deploying next)**: 5s parent-PID watchdog + 30m idle self-exit + ctx-cancel/broken-pipe stdio.
+- [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` after Mega-Wave 49–50 `IVF16.Search` bounded pruning lands.
 - [ ] Legacy Python rollback (`-LegacyPython`) retirement date: keep until one full unattended week on the Go core, then archive `backend/` DuckDB path.
-- [ ] Brave extension still polls `/v1/status` every 5 s **while a popup/page is open** (`shell.ts:192`) — harmless (wakes/keeps core warm while viewed) but worth an idle-page guard if zero-idle becomes strict even with UI open.
