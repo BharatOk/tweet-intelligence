@@ -1,0 +1,244 @@
+# Verbatim User Prompts — Tweet Intelligence Autonomous Run
+
+Logged to prevent context drift and preserve exact authority, constraints, and instructions across long multi-wave execution.
+
+---
+
+## Prompt 1 (Original Kickoff — Full Authority & Role Split)
+
+```text
+https://github.com/BharatOk/tweet-intelligence
+
+All right. All right. I'm giving you full end-to-end responsibility. 
+
+You have full end-to-end responsibility and a goal and full thought authority to completely understand and fully, without any gaps, fully complete this project for me and verify and prove everything empirically, not just based on code. Using whatever tools you have at your disposal, you will act as an upper-level planner and orchestrator, not an executor. For execution purposes, you have to primarily use the thread named "TI Glm" inside T3 code.
+
+ use Gemini Hydrogen in T3 code at high effort as the primary executor and you as an orchestrator and planner. 
+
+Do whatever you need to do. You have full authority to explore the tools at your disposal. You have full authority to do any whatever tools needs to be done, used, and explored in order to perfectly complete this project according to my requirements. 
+
+As a first step, you read the context documents, the work area documents, the project session, and the project notes so you can understand the project and only then start executing with T3 code. Be ambitious. 
+
+And yeah, another important thing, I am going to sleep. This is why I am giving you full authority, full permissions, and full responsibility, so you cannot stop in between to ask for permission on anything because I'm going to sleep and I'm not going to be available. So you do not stop until you build a product that will blow my head off. Thank you. 
+
+You also have the full responsibility to manage all the project-related context documents. So you must keep all the project-related and work area-related context documents constantly updated. That is your job, not the executor's job. So make sure of that too. You're not going to be able to directly update those documents, that's why you'll have to invoke a separate T3 threads with smaller opencode models to update the context documents and push the changes to the online repository. I don't think, here's the thing, I don't think you can directly access the online repository, but you still have full access to do whatever you want through the brave control tools you have and the T3 tools you have. You have the access to do anything you want with my computer and my internet through the T3 Code tools that you have. You have full access information to my computer and internet to do whatever is need to do using the t3 tools. So do not create any fake blockers for yourself.
+```
+
+---
+
+## Prompt 2 (Side Tasks Model Clarification)
+
+```text
+just a quick clarification, please use opencode's "Ember 1.1 Free" for all side tasks. it's quicker and better than Hy4 flash or any other opencode models on my t3 code. continue where you left off please. thanks
+```
+
+---
+
+## Prompt 3 (Hydrogen Quota Fallback, Mandatory Open-Loop Audit Protocol, Brain Folder & Prompts Log)
+
+```text
+Thank you. Just couple more clarifications before I go to sleep.
+
+Number one: In the five‑hour rolling window, my hydrogen usage is only at about 70% now. I'm going to go to the next one. So once hydrogen usage inside my T3 code runs out, instead of stopping the project, continue. Continue with Amber 1.1 free at maximum effort as the main executor until the five‑hour rolling window resets. As soon as it resets, you'll switch back to hydrogen for primary execution tasks.
+
+Clarification number two: In my original prompt for this project, I should have added one more instruction, which is that—even for you as an orchestrator—every time, no matter how many times, every time you think the project is complete, instead of stopping your turn and declaring completion or victory, you must, as a protocol, communicate with the context steward for it to read and reveal all the loops that are still open according to you and according to the context documents. And work on them and loop back. And if you think the project is complete again, do this protocol and loop back. So work mandatorily in this loop of revealing any gaps in empirical verification every time you, without stopping your turn.
+
+Create a dedicated folder for this project inside your own machine. Use this folder with full creative liberty—your scratch pad and brain for the project. Never lose any context or ideas. Be creative, think outside the box, and always be ambitious. Do not forget to write something down; nothing you write is set in stone.
+
+Additionally, create a separate `prompts.md` file where you log the last three prompts I gave you verbatim, including this one. This will allow you to look back at them and remember them even long after you are ready for the project, ensuring you have exact context and avoiding context drift or rot.
+..
+
+Now, Neon, listen- after you do this please continue right where you left off. Do not stop. Go hard. And when I mean go hard I mean go hard. You have full creative liberty. Full. If you'll ever need to do whatever the fuck you want, use whatever tool you want, as many threads as needed, like, you know, T3 code, as many sub-agents needed. Be ambitious, be not afraid. 
+
+Now please keep all of this in mind and continue right where you left off for me. Thank you.
+```
+
+---
+
+## Prompt 4 (Creative X Capture Architecture Exploration + RAM Optimization Wave)
+
+```text
+Before I go to sleep, I just had one more idea. Do not stop the project. Do not stop, scrap your current plan. Just while the executor is working, explore and think Think very creatively, out of the box, and explore many, many multiple options and think throughout them. Be very creative about this idea and explore the best options for me before you decide on the best architecture and the best architectural decisions for X Capture in our plan without stopping your work or scrapping your tasks or plan.
+
+So I'm thinking that currently there are several problems with the current X ingestion thing. First, the biggest problem is that it only happens when I'm logged into my computer. And if I log into my computer and I immediately want to use that, and if the ingestion is working, I do not get the latest data. I want you to think hard while the executor is working. I want you to think hard. What would be the best thing? Explore, do web searches. What would be the best completely free and reliable tool? We're using my logged-in session cookies, either through these people's individual profiles or through the individual profile only for people that I have turned on post notifications for, not all the people that or just somehow through my notifications timeline for the people that I've turned on posting notifications for. How can I make this happen in the cloud? There's got to be something that is completely free and reliable, less flaky, and less prone to constantly getting stuck with UI and DOM work.
+
+Number two: this is another problem which is that DOM UI navigation is currently flaky. Just a couple of days ago the X ingestion stopped happening because the extension could not automatically click on my post notifications after navigating to my /notifications page for some reason. It has to be durable and smart.
+
+Third thing: it is slow, dependent on browser rendering, and takes RAM. If this can happen in the cloud with my signed-in cookies, because I don't know if my signed-in cookies are required or not, I'm just saying it. I could be wrong, but as far as I know without signing cookies, X neither shows my specific timeline nor the many posts for individual people. Anyway, the third problem is that if that can happen in the cloud that would be great. But in case not, then at least we have to, as a fallback, explore the fallback after you've thoroughly explored the first two issues that I'm telling you. There has to be the best option, and through your web search, just make sure they're completely free. And just, you know, using another T3 code thread whatever you decide on, you can sign me up for providers. You have the full liberty to do whatever you want using my T3 code threads because they have full access to the internet on my computer, and you have full authority to do that on behalf of me, so you also have the ability to check my email. Anyway, as a fallback, if it in case if cloud does not make sense, then at least what should happen is that it should happen headlessly, still in a way where X does not stop the extension from rendering the deep scroll tweets just because it's not in view. That has to be solved for. And with some kind of X background APIs so that it's not as slow, the ingestion is not slow, and it's just way better on RAM. And another thing aside from that, can you add another wave before the actual product verification wave and your loop is that currently the RAM
+```
+
+---
+
+## Prompt 5 (Workspace Load)
+
+```text
+question. Can you load the workspace directory and read the documents before you continue? Thank you. Don't stop the work. Just try to access that directory and then continue.
+```
+
+---
+
+## Prompt 6 (Reorientation — Stop Whack-a-Mole, Read All Strategic Context Docs)
+
+```text
+Okay, here's what I want you to do. Do not stop the project, but I'm reorienting you. Stop playing whack-a-mole with the observed failures. Those are like low points. You need to go through the stored documents, read all context documents—the ones that you don't even know the name of, those are like Project and Session Intelligence.md, ProjectNotes.md, Work Area Documents. Read all those through the stores. Get a higher-level picture of the project and what needs to be done in order for the completion of my goals in the project, and then continue, please. Also read the verbatim prompts, that MD file that you have in your machine.
+```
+
+---
+
+## Prompt 7 (No Bare Minimum, Mandatory Brain + Audit Loop, Extreme RAM/CPU Mandate: 0 MB / 0% Idle & < 50 MB Active)
+
+```text
+I'm sorry, I'm pretty sure the product is still far from perfect and according to my goals. Do another audit. Please do not stop without audits. And, yeah, just because these current search tools past my bar doesn't mean there are still not a lot of gaps with the product and you know a lot of empirical verification this has to be done and you have to make the product for me like much, much better in all aspects, not just to the bare minimum. And for those, you have to just think fucking hard, you know. Think hard. As I said, please read the files that you have, the brain files, verbatim prompts. Please read all that. It should be mandatory for you before declaring victory that not only do you do an audit, you also read the exact brain, verbatim prompts, and other files that are in your directory so you can compare my goals and plans with what currently is to reveal gaps and think harder about more, you know, better solutions and better plans. So yeah, please add this, add what I'm saying in verbatim prompts.MD read all that I'm saying, run another audit and then continue. 
+..
+Additionally, this is separate. There's another big concern I have. Even at idle, the Python process for this takes like 340 MB of RAM on my computer. Here's how it should work: at idle, when nothing about the product is being used—whether this is ingestion, embedding, or anything else—the idle RAM on my computer must be zero, and the CPU must be zero too because currently it's somehow also using CPU. So idly the CPU and RAM must be zero. And additionally, when it comes to the working—even while any ingestion is happening, any embedding, or even when the database or any product is being used—the RAM usage on my computer should be as minimum fucking possible. You need to think hard about this one, the RAM optimization, because my laptop only has eight gigs of RAM and 80% of it is constantly occupied. This is why there has to be extreme optimization. Aim, when it comes to the non-idle RAM usage, aim for something that is eight to ten times less than the current RAM. Should be under 50 megabytes, and you cannot stop until even while you cannot stop until the idle RAM and CPU are absolute zero and while working the CPU is just minimal possible and memory is under 50 megabytes. Remember, any of this has to be done without you, you know, slowing down any part of the product. So this is why you have to be creative and, yeah, so additionally aside from the stuff that I told you, think very hard and create a comprehensive RAM and CPU optimization initial plan document and treat it as initial that you will constantly work on through new ideas and thinking. Name the document RAM and CPU optimization initial plan.md. After you do everything, please continue the project.
+
+And I'm going to sleep so you aren't allowed to stop at anything until... until at every single facet of the product you've empirically proven that I... my expectations pretty sure would be exceeded and I would be impressed.  
+
+Every time you think of ending your turn, again, do the audit loop and read all the documents that are both in my machine and in your own brain folder.
+
+Aim high, be very creative, be not afraid. You have full authority, full liberty to use any tools that you want. You have full authority to use my computer using T3 code and you have full access to the internet for any kind of research. You also have access to your own remote browser. Remember all of those capabilities you have and add those capabilities in your also in your brain files so you don't forget about them.
+
+continue
+```
+
+
+---
+
+## Prompt 8 (Primary Executor Switch to Ember 1.1 Max + Comprehensive `task.md`)
+
+```text
+All right, just a clarification.  
+
+Please remember this and continue the project.  
+
+Clarification is that from now just change the primary project executor from hydrogen high to ember 1.1 max because my weekly hydrogen quota is almost finished.  
+
+Thank you.  
+
+Now continue right where you left off And please keep your tasks.md file always comprehensive and updated.
+```
+
+
+---
+
+## Prompt 9 (No Premature Victory, Zero Open Failures, Real-World Empirical Proof Only, True Cloud Autonomy & Live DB Freshness)
+
+```text
+Are you kidding me? How can you stop when… A few things. First, how can you stop when the observed failures file even exists? I mean, do you understand what I'm saying? Again, if you read your prompts, I have given you the complete responsibility to complete this. And how can you just stop when a file named observed failures.md even exists? It should not even exist with the finished product, honestly.
+
+Thing number two: I don't give a fuck about any code-level tests. They tell me nothing. Every facet of the product working to exceed my expectation is all I care about. Code tests tell me nothing.
+
+Thank you. If you look at the prompts, RAM optimization was just one of the directives. You have to complete the project. I told you whenever you think about completing your turn, you have to go in loops where you not only do the audit, but you read all the documents you have in your brain folder and then you work to complete the project for me. And if you read all of those, I'm pretty sure the project is still far from over. So please remember what I'm saying, add that into the verbatim prompts and then just continue because you understand. Thank you. And remember to avoid a back-and-forth with observed failures. Also, Ember 1.1 told you that there are still remaining gaps.  
+So again, do not lose momentum.  
+
+And remember my previous words about you have been going into the rereading, doing the adversarial audit, and rereading all the brain documents and going in loops before stopping. Remember that. Also gaps are still remain including but not limited to.  
+
+These are only the ones that I can observe that there could be many more that I cannot observe.  
+
+But it's again completely your job to complete the project not mine.  
+
+It's that first that the GitHub Cloud cron job just remains unproven.  
+
+The current database, I don't think it's even updated as far as I know.  
+
+I mean, you cannot claim victory even when the cloud job has not captured the posts.  
+
+Until the last exposed capture and all that stuff.
+```
+
+
+---
+
+## Prompt 10 (Full Authority for Best 24/7 Cloud Cron Solution, Zero X-Capture Gaps incl. Untruncated Posts/Threads/Articles, Excellence-Bar Steward Audit & Continuous Loops)
+
+```text
+Look, whatever the cron job thing is—whether it's GitHub, a cron job, or a cloud worker—it's all your responsibility. As I told you, here's what I want you to do: decide the best of those three, and you have full access and full authority to do this for me. You can do it through the Brave integration and have full authority to sign me up for anything, using my email—which you have access to—to verify anything if account creation is needed. Full authority for that.
+
+So as a first step, think hard and decide which would be the best cloud solution here. If a sign-up is needed, please sign me up yourself without disturbing me.
+
+Third, I still believe there are gaps remaining in the project. After you actually integrate the true 24‑7 x-capture architecture, and after you fully integrate that(Verify truly that using the cloud job, X posts, any all untruncated X posts, threads, articles, everything without any possible miss until the last captures, whatever it was, has been truly done so no xcapture gaps remains in database.), then, before you complete your term, I want you to use Context Steward to read all project context documents—including work areas, the current dashboard, code, any failures, and everything necessary. Read all that in full and do an adversarial audit of gaps according to the excellence bar. While that is happening, read your Brain folder to read all the files and follow your Brain folder, then continue working in loops. I'm pretty sure it's not complete, so please do everything. Don't stop. You have full authority; you do not need my permission for anything. You have every tool at your disposal: Google search, remote browsers, full access to my computer using t3 tools, full access to my network. You have authority. I'm giving you authority for everything, responsibility for everything. Go wild and do not stop to bother me. Everything is your responsibility, and you have every tool at your disposal.
+```
+
+
+---
+
+## Prompt 11 (Backfill Dangling Quotes, Exhaustive Live Dashboard + All-Docs Audit, X-Capture Durability for `device_follow` Only, Direct Context-Doc Ownership via VM + GitHub PAT, Mega Brainstorm & Ambitious Loops)
+
+```text
+Yeah, please do the backfill. 
+
+And I actually believe there still could be gaps in there. Okay, start another using T3 start. Another adversarial audit will tell the agent to read all the context documents, even the ones that you haven't named for this project. Also have it explore the actual web dashboard and tell it to explore every single option and facet of the dashboard. Leave no corner of the dashboard and buttons unclicked or untouched to reveal any gaps. And yeah, have it compare all the context documents, tell it to compare all of the context documents in the dashboard and what currently exists, and it can use the database to see if there are any remaining gaps or open loops. 
+While it's doing that, you yourself read all the documents in your brain folder and then compile all that T3 agent data and your own brain data, and from your won reads of the current context docs from the githu- to the current product to see if there are any gaps. Then start the loop again because I'm pretty sure you will still find a lot of critical gaps.
+
+Thing number two: think and verify hard whether whatever the current thing is, is it truly the most reliable architecture and plan, whatever mechanism to truly, without any miss, capture all untruncated X items from the people that show up on my timeline. So, people that I follow and have turned on X notifications for, not the people that I haven't turned on notifications for, because you have to understand that I follow a lot of people, but don't care about the capture of the posts from people who I have not turned the notifications for. So, yeah, are you sure the current thing is still reliable to not accidentally miss any kind of exception? Okay. Thank you.
+
+Versus any X items could be missed or if any fidelity could be mixed. Think if this is the best architecture or plan or not. If not, just improve it to make it permanently durable, something that we don't have to keep patching.
+
+Then, also, since this repository is public, here's what I also want you to do. Before you start the loop and while the T3 agent is actually working, aside from you reading the files in your brain folder, since the repository is public, I actually want you to read the project intelligence document, the project and session notes.md document, and all the full documents in the work area folder of the GitHub repository. I want you to read all those documents in full by fetching them. I want you to figure out a way to read them fully so you can understand all my intents that are written there perfectly, so you can get an idea of what would, like, what impressive looks like to me. I have to deeply understand my intent and optimize things, include brainstorming, take creative liberty to introduce new features, improve features, and optimize literally many different things, improve multiple different things that can be improved about the project, fix multiple different things, according to understanding my intent. After you understand my intent, brainstorm all that, brainstorm every single thing that can be, whether that's big or small, that can be substantially improved to blow my mind according to my intentions, even though I did not say it outright. Any feature, any improvement, whatever. Every fix that would—yeah, any kind of every single fix and all that stuff. Brainstorm all that stuff after seeing the context documents and seeing the audit. And then create and add all of that stuff, append all of that comprehensive stuff into your brain.md file so it's saved there so you can take reference from it and don't forget it after you take turns. And be like super fucking insanely mega comprehensive in your thinking and the braid.md doc there. When it comes to the brainstorming and features improvements, new feature introductions, fixes, and all that stuff for me, you have full creative liberty, full responsibility, and full authority to do whatever the fuck you want. And then start fucking working. Get to work. And start looping. (I also just realized this would be a better idea if you would directly manage all the context documents. The context documents mean the two root-level project intelligence document, the project and session notes document, and all the work area documents. It would be better if you directly manage them yourself so that you always understand my intent and goals. You would be the owner of directly reading them and editing them whenever required, using and pushing edits in your own GitHub, on your own virtual machine, and pushing the changes to the repo.
+
+To do that, use the Brave integration to go to my GitHub account and create a full access token for yourself. So you can do this and you have my full authority to do that on my behalf. I think that doing this would be the best for us because I want you to deeply understand all my goals, and I want you to have those documents so you can always compare the context documents to the current thing. That way you can always compare the intent from the product and avoid premature declaration of victory.)
+
+Do not stop. Be super ambitious all throughout.
+```
+
+
+---
+
+## Prompt 12 (Sole Context & Codebase Ownership via GitHub MCP, X Image Download/DB/Agent Processing Feature, 30–40× Better Experience, Fix Today's Dashboard Errors, Seamless 1-File-Per-Work-Area Merge, Wave 27+)
+
+```text
+@mandatory-agents-protocol 
+
+All right, do the wave 27, but here are some important things:
+1. Please reread my previous prompts from the prompt.md. I think it was a demand for a very comprehensive thing, including thinking hard about any improvements, features, and all that stuff, giving you full creative liberty and responsibility. Please reread that again, because I did not hear a word from you about any improvements, new features, or feature optimizations and whatever. You were supposed to do all that, based on reading all the context documents and the audit from Ember. Did you do it or not? If not, please read the prompt again, and please do that deeply, because I don't know if you did or not.
+2. How can you just stop when my dashboard shows tens of differences in error still from this day? This is very bad on your part.
+3. We need to introduce a feature: wherever there's an image attached with any X item, you need to figure out a way where our system makes sure to download that image and attach that reference to that in the database. Every time any of my desktop agents or you pull that, it also processes the image. Sometimes, not all times, but sometimes the images contain a lot of good data for me. That has to be fully figured out, implemented, and tested by you.
+4. I don't know if you thought about making my experience 30 to 40 times better for me, as I told you. I don't know if you thought about that or not, or if you did, I don't know if you logged that into the brain file or not. If you did, I don't know if you implemented those things or not. Please make sure all that happens perfectly if not yet done fully.
+5. Because of those overlooks, I'm not sure whether you have fully honored my prompt perfectly or not. Based on you rereading them, I want you to read the context documents again. I want you to also read the exact 37-page audit that Ember made for you. I don't know if you read that or not, because if not, that would be a mistake on your part. Please do all that because, since you stopped so early, I'm still sure there are a lot of things remaining for me.
+6. Now I've decided that it's better for you to not only be the sole manager and owner of the context docs, but also be the primary manager of the code and the system. This is why I've now hooked up a GitHub MCP for you. From now on, when it comes to any code file additions, deletions, edits, and all that stuff for the codebase (not only planning and orchestrating all that architectural and higher-level stuff, but all the middle-level stuff for that), you can do it directly through GitHub. I want you to own that too because you now have the ability, and since you are the smarter model than Ember. For any code files, since there's a quirk that the GitHub MCP directly does not give you access to edit files, make sure to just do all the codebase management in your virtual machine. Keep committing, and keep holding all the codebase in your virtual machine, and push to the live GitHub yourself since you have the ability because of the new Git MCP tool.
+7. Also, always still use T3 code threads and Ember for all the things that you still need my computer for access to my computer.
+8. Make sure you're the sole manager of the context documents and the work area documents. Because of some dumber model, the work area documents have been unnecessarily split into two work area documents per area. Please just seamlessly merge them because you just need one context, probably just one context document per work area. Remember, the purpose of all these context documents is not only that you constantly keep them updated, but so that you remember exactly what my intentions are, no matter how little, how nuanced, so you can always compare and audit before stopping.
+9. Again, please reread all the stuff comprehensively, all documents that are needed, and just go ahead. You have full authority. 
+
+Again, do not stop to ask my permission for anything. You have full responsibility and full authority, full creative liberty to complete and not stop until it can be. Every single little thing can be empirically proven that I would be impressed by, according to my intentions. That you understand. 
+(I've also hard-coded you as a context manager now with the skill file that I've tagged here. )
+```
+
+
+---
+
+## Prompt 13 (Updated Protocol & Unified Context System Transformation)
+
+```text
+@mandatory-agents-protocol 
+
+while the subagent is working on T3 code and while you're waiting for it, you'll notice that I have updated the context system in my protocol to make it more open-ended and just better. You can choose what's best for my goals according to your smartness, according to reading this again.
+
+Can you please optimize and improve the whole context system and bring your plan files, brain files, verbatim user prompt files, all that into the same place, deleting any files if needed, reducing any files if needed, improving or editing any files if needed? Transform the whole context system to make it even better according to my goals without losing any detail that can be useful in the future.
+
+Thank you, and then continue the project. 
+```
+
+
+---
+
+## Prompt 14 (CRITICAL P0 — Non-Notification / Stranger Posts Leaking Into Archive & Wasting LLM Credits)
+
+```text
+a concern i saw:, I'm seeing the posts contain a lot of tuff, even from the people I might follow but I haven't turned on notifications for. It looks like, and even for people that I don't even know or follow, I do not know what is happening.
+
+Can you dispatch another agent to find this out and fix it, because this is just going to unnecessarily waste the LLM credits on rejected posts.
+
+Remember, my intention, as the first local browser version, was that the X items get captured from my browser X timeline. On my X notifications timeline, there were only the people that I have both followed and turned post notifications for. Those are the only people that should be captured, nothing else.
+
+Please make sure of that, and please continue the project.
+```
+
+
+---
+
+## Prompt 15 (High-Gear Parallel Multi-Agent Execution — Don't Wait on One Thread)
+
+```text
+@mandatory-agents-protocol  Okay, I think the project's going too slow because you're just running one agent that is waiting on just one T3 code thread. I think there are lots and lots of things that still need to be done according to all that I've communicated. You should be managing multiple subagents at a time and even doing work yourself instead of waiting. Please continue. 
+```

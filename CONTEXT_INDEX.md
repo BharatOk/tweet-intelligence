@@ -1,58 +1,42 @@
 # Tweet Intelligence — Context Index
 
-Read this first in any new session. It maps the whole architecture; detail lives in the owning files (one home per fact, D-004/D-049/D-093).
+Cold-start orientation map for the entire living context system. Read this first (takes ~60 seconds), then jump to the active layer or work area you need.
 
-## Start here (root)
+## 1. Root Entry Points (Always Read First)
+- [`project intelligence.md`](project%20intelligence.md) — Durable intent compass, product definition (`D-059`), 8 GB hardware & Go binary invariants, Fixed-ID Imperative Directive Register, tacit context, and work-area Done/Standards map (`<= 35,000` chars).
+- [`project&session notes.md`](project%26session%20notes.md) — Current live empirical snapshot, Goals Register, Active Wave & Multi-Agent Tracker, and per-work-area live status & open loops (`<= 15,000` chars).
+- [`INSTRUCTIONS.md`](INSTRUCTIONS.md) — Repo operating contract and setup/build/verification commands.
+- [`AGENTS.md`](AGENTS.md) — Project-level agent rules (SQLite sole-owner rules, Go binary invariants, `ObservedFailures.md` edit-in-place discipline).
 
-| File | Owns |
-|---|---|
-| `project intelligence.md` | Durable intent: D-001…D-109 directive register, product definition & done standard, priority order, decision log |
-| `project&session notes.md` | Live snapshot, goals-driven tasks, work-area index (update in place, ≤25,000 chars) |
-| `ObservedFailures.md` | Active failure ledger (edit-in-place protocol in `AGENTS.md`) |
-| `ObservedFailures_CLOSED.md` | Archived verified closures (171 stubs + archived detail) |
-| `AGENTS.md` | Project rules: DuckDB sole-owner, ledger protocol, notes protocol, D-108/D-109 |
-| `INSTRUCTIONS.md` | Technical traps: startup, SSE MCP, extension click/navigation contracts, anti-patterns |
-| `considerations.md` | Bharat's concern tracker (the only place concerns grow) |
-| `GAPS_ANALYSIS_AND_HANDOFF.md` | Newest live reconciliation at top; gap list G1–G8 below |
+## 2. Living Plans, Brainstorms & Verbatim User Voice (`context/`)
+Unified single home for all strategic plans, brainstorms, architecture disqualifications, and verbatim user prompts (consolidated from legacy VM brain/planner files into the repo so every fresh session, subagent, and T3 thread shares identical context):
+- [`context/USER_PROMPTS_VERBATIM.md`](context/USER_PROMPTS_VERBATIM.md) — 100% verbatim archive of every user prompt (Prompts 1–13) so zero nuance or exact wording is ever lost.
+- [`context/LIVING_PLAN_AND_BRAINSTORM.md`](context/LIVING_PLAN_AND_BRAINSTORM.md) — Supersede-in-place Intent Compass, Active Multi-Agent Execution Tracker, 30–40× Feature & Optimization Brainstorm, Architecture Decisions & Do-Not-Revisit Disqualification Register, and Verified Tool/Environment Limits.
+- [`context/RAM_AND_CPU_PLAN.md`](context/RAM_AND_CPU_PLAN.md) — Living RAM & CPU optimization architecture plan (v2.6: `0.0 MiB / 0.0%` idle, `< 50 MiB` active, Go binary `.data < 1 MiB` proofs).
 
-## Work areas (`work areas/`, each = `(intelligence)` durable + `(notes)` live state)
+## 3. Work Areas (`work areas/`, 1 Unified Authoritative File per Area)
+Every work area has **one unified authoritative document** (merged from the legacy `(intelligence)` + `(notes)` splits; zero duplication):
+- **Area A — X Capture**: [`work areas/A - X capture.md`](work%20areas/A%20-%20X%20capture.md)
+  - Deep-dive appendices: `A - X capture - completeness audit.md`, `A - X capture - reliability & errors detail.md`, `A - X capture - soak & live proof detail.md`, `X Script Robustness and Reliability.md`
+- **Area B — Run Lifecycle**: [`work areas/B - run lifecycle.md`](work%20areas/B%20-%20run%20lifecycle.md)
+- **Area C — Core (Go Binary, HTTP API, SQLite)**: [`work areas/C - core.md`](work%20areas/C%20-%20core.md)
+- **Area D — YouTube**: [`work areas/D - youtube.md`](work%20areas/D%20-%20youtube.md)
+  - Deep-dive appendix: `D - youtube - gate & status detail.md`
+- **Area E — Retrieval, MCP & LLM (The Product)**: [`work areas/E - retrieval-mcp.md`](work%20areas/E%20-%20retrieval-mcp.md)
+  - Deep-dive appendices: `E - retrieval - LLM queue & model routing detail.md`, `E - retrieval - evidence archive.md`, `LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`
+- **Area F — Operations (Backups, Scheduling, Health)**: [`work areas/F - operations.md`](work%20areas/F%20-%20operations.md)
+- **Area G — Protocol & Error Ledger**: [`work areas/G - protocol.md`](work%20areas/G%20-%20protocol.md) (includes full verbatim D-001–D-109 archive)
+  - Deep-dive appendices: `G - protocol - D-104 error ledger detail.md`, `D-081 ObservedFailures shrink.md`, `D-104 counsel substitute (adversarial self-review).md`
+- **Area H — YouTube Error Surfacing & Channels UI**: [`work areas/H - YouTube error surfacing & Channels UI.md`](work%20areas/H%20-%20YouTube%20error%20surfacing%20%26%20Channels%20UI.md)
+- **Area I — X Media & Vision Intelligence**: [`work areas/I - X Media & Vision Intelligence.md`](work%20areas/I%20-%20X%20Media%20%26%20Vision%20Intelligence.md)
 
-| Area | Question it answers | Owning files |
-|---|---|---|
-| A | X capture fidelity — everything followed arrives whole | `A - X capture (intelligence).md`, `(notes).md`, + reliability/soak/completeness detail |
-| B | Run lifecycle — unattended truth, pause/resume, retry | `B - run lifecycle (intelligence).md`, `(notes).md` |
-| C | Core service — sole DuckDB owner, startup invisibility | `C - core (intelligence).md`, `(notes).md` |
-| D | YouTube — isolated worker, transcripts, topic boxes | `D - youtube (intelligence).md`, `(notes).md`, + gate/status detail |
-| E | Retrieval/MCP/LLM — **the product** (agents' intelligence layer) | `E - retrieval-mcp (intelligence).md`, `(notes).md`, + evidence archive, + LLM-queue detail |
-| F | Operations — backups, disk/RAM, packaging | `F - operations (intelligence).md`, `(notes).md` |
-| G | Protocol/evidence — ledger, browser discipline, counsel | `G - protocol (intelligence).md`, `(notes).md`, + D-104 ledger detail |
-| H | YouTube error UI (DONE) | `H - YouTube error surfacing & Channels UI.md` |
-| — | X script durability standard (D-097/101/102/103) | `X Script Robustness and Reliability.md` |
-| — | LLM routing/fallback/opencode spec (D-092) | `LLM architecture … (SPEC).md` |
+## 4. Failure Ledgers & Reference Specs
+- [`ObservedFailures.md`](ObservedFailures.md) & [`ObservedFailures_CLOSED.md`](ObservedFailures_CLOSED.md) — Active failure ledger & closed archive.
+- [`considerations.md`](considerations.md) — Durable design considerations & resolutions.
+- `docs/PRODUCT-INTENT-MCP.md`, `docs/BHARAT-ASKS-PACKET.md`, `docs/WORKING-PROTOCOL.md`, `docs/EXIT-EVIDENCE-STATUS.md` — Core product specs and exit evidence.
 
-## Strategic docs (`docs/`)
-
-| File | Owns |
-|---|---|
-| `docs/PRODUCT-INTENT-MCP.md` | Why the MCP layer exists; the 0.6%-reply-rate worked example; `search/pull/narrow/research` contract |
-| `docs/EXIT-EVIDENCE-STATUS.md` | Live 1–8 exit-condition map (Littlebird asked LAST) |
-| `docs/TRANSFORMATION-EXIT-PLAN.md` | Exit standard + §6 D-063 gate-closure ruling (governing record) |
-| `docs/LEDGER-VERIFICATION-EVIDENCE.md` | Batch-by-batch live non-repro proof (Batches 1–25) |
-| `docs/LEDGER-DENOMINATOR-FROZEN.json` | Immutable 157-row denominator (never edit) |
-| `docs/BHARAT-ASKS-PACKET.md` | The seven Bharat-only asks, surfaced once |
-| `docs/gtm-agent-playbook.md` | Agent-facing workflow (how agents should use the tools) |
-| `docs/WORKING-PROTOCOL.md` | Working/evidence protocol mechanics |
-
-## Live state & code anchors
-
-- Core (Wave 9+ default): native Go `bin/ti-core.exe` on `http://127.0.0.1:3010` (peak 37.10 MiB WS, 60s idle auto-exit → 0.0 MB/0.0%); `bin/ti-mcp.exe` stdio MCP (21 tools); `bin/ti-bridge.exe` on 3011 = wake proxy. Sole store owner is the Go core over `data/ti.sqlite` — never open the live store directly while it runs; legacy Python/DuckDB only via `-LegacyPython` rollback. Plan: `RAM and CPU optimization initial plan.md`.
-- Cloud Tier 1: Cloudflare Worker `ti-x-cloud-cron` (`infra/cloudflare-cron/`, cron `4,19,34,49 * * * *`) triggers the `x-cloud-collector` workflow on **`master`** - **proven autonomous 2026-12-14T03:04:12Z, run 49202714638, success** (native GH `schedule` still 0 fires; Worker dispatch is the autonomous carrier) -> `cloud-x-feed` `feed.json` -> Core `POST /v1/x/sync-cloud` (upsert: threads/quotes/articles/media). Collector upgraded Wave 20A (threads, quoted parents, X Articles, media, `handle_stats`) deployed to master `e2a6698`.
-- Wave 20A parity (2026-12-14): Go endpoints `/v1/channels/resolve`, `/v1/llm/test`, `/v1/topic-boxes/rebuild`, `/v1/rejected-posts/{id}/restore` implemented (`go/internal/httpapi/wave20_endpoints.go`, soak commit `b2ecc5e`); no 404-dead dashboard buttons remain from the Wave 20 audit list.
-- Cloud/local Tier 2: `scripts/x_cloud_collector.py` (zero-cookie FxEmbed), `extension/src/xApiCollector.ts` (zero-DOM `device_follow`), watchlist `config/x_watchlist.json` (112 handles).
-- Transformation map & rebuild verdicts: `docs/TRANSFORMATION-MAP.md`. Release gates: `docs/RELEASE-GATES.md` + `ACCEPTANCE_REPORT.md` (historical).
-
-## How to use
-
-1. Read `project&session notes.md` snapshot + `docs/EXIT-EVIDENCE-STATUS.md` for where things stand.
-2. Open the owning work-area pair for the area you're touching; failures go to `ObservedFailures.md`, never into area prose (D-049).
-3. Verify live against the installed build (Core HTTP / MCP / Brave) — green tests alone never close a row (D-008/D-039).
+## 5. Live System Anchors
+- **Local Go Binaries**: `bin/ti-core.exe` (HTTP API, sync, enrich, media, drain, backup), `bin/ti-mcp.exe` (stdio MCP server, 22 tools incl. `read_media`), `bin/ti-bridge.exe` (Tailscale wake proxy on `:3011`).
+- **Primary Store**: `data/ti.sqlite` (SQLite WAL + FTS5 + `extra_vecs` + `tweet_media`), `data/vectors.ivf16`, `data/models/minilm_l6_int8.bin`, and `data/media/x/` local image cache.
+- **24/7 Cloud Pipeline**: Cloudflare Worker `ti-x-cloud-cron` → GitHub Actions (`master` `scripts/x_cloud_collector.py`) → `cloud-x-feed` orphan branch `feed.json`.
+- **Windows Scheduled Tasks**: `\TweetIntelCloudSync` (30m), `\TweetIntelLLMDrain` (30m), `\TweetIntelYouTubeSync` (2h), `\TweetIntelMediaSync` (1h), `\TweetIntelDailyBackup` (03:30 daily) — all hidden, zero idle footprint.

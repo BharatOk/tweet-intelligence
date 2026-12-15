@@ -1,43 +1,28 @@
-# Tweet Intelligence project guidance
+# Tweet Intelligence — Project Agent Guidance
 
-These project-level rules supplement the global `AGENTS.md` instructions.
+These project-level rules supplement the global `AGENTS.md` and `mandatory-agents-protocol` instructions.
 
-## Production DuckDB ownership
+## Cold-Start Reading Order
+1. Read [`CONTEXT_INDEX.md`](CONTEXT_INDEX.md) for the full map of the living context system.
+2. Read [`project intelligence.md`](project%20intelligence.md) (durable intent, product definition `D-059`, directives) and [`project&session notes.md`](project%26session%20notes.md) (live state, active tasks, open loops).
+3. Read [`context/LIVING_PLAN_AND_BRAINSTORM.md`](context/LIVING_PLAN_AND_BRAINSTORM.md) (active multi-agent plan, 30–40× brainstorms, Do-Not-Revisit disqualifications) and [`context/USER_PROMPTS_VERBATIM.md`](context/USER_PROMPTS_VERBATIM.md) (exact user words).
+4. Read the relevant unified work area doc in `work areas/` (`A`–`I`, 1 file per area).
 
-- Treat `data/tweet_intelligence.duckdb` as owned by one running Tweet Intelligence core. If `http://127.0.0.1:3010/v1/status` reports `core_available: true`, do not start a second core or open the production database file directly. Use the core HTTP API and its maintenance endpoints.
-- Tests must use temporary databases; never point a test at the production database file.
-- Do not run `scripts/backfill_embeddings.py --direct` against the production database while the core is active. Use the live HTTP maintenance path instead.
-- Before running `scripts/stop.ps1`, verify that the process listening on port 3010 belongs to Tweet Intelligence. The script stops any listener it finds on that port.
+## Production SQLite & Go Binary Ownership
+- **Primary Store (`data/ti.sqlite`)**: Owned by `bin/ti-core.exe` (SQLite WAL + FTS5 + `extra_vecs` + `tweet_media`). Use `http://127.0.0.1:3010` or `bin/ti-core.exe` CLI subcommands (`sync-cloud`, `sync-youtube`, `sync-media`, `drain-media`, `drain-llm`, `enrich-incomplete`, `backup`). Tests MUST use temporary databases — never point a test at `data/ti.sqlite`.
+- **Hard 8 GB RAM & Binary Invariants**:
+  - `ti-core.exe`: **0.0 MiB RAM / 0.0% CPU** at idle (60s auto-exit; passive probes exempt); **< 50 MiB** WorkingSet & PrivateMemory active.
+  - **Zero `net/http` and zero `crypto/*` deps** across `ti-core.exe`, `ti-mcp.exe`, and `ti-bridge.exe` (`go list -deps`); PE `.data < 1 MiB` (avoids Go 1.24+ 32.96 MiB FIPS DRBG BSS).
+  - **FTS5 Deletes**: Never run full-scan `DELETE FROM fts WHERE kind=? AND ext_id=?`; always use indexed `fts MATCH` subquery (`rowid IN (SELECT rowid FROM fts WHERE ext_id MATCH ? ...)`).
+- **Legacy Rollback (`data/tweet_intelligence.duckdb`)**: Retired as runtime store; retained only behind `-LegacyPython` rollback. Before stopping port 3010 (`scripts/stop.ps1`), verify the listener belongs to Tweet Intelligence.
 
-## Database lock diagnosis
+## Context Document Maintenance
+- **Sole Owner**: Gemini maintains all context docs (`CONTEXT_INDEX.md`, `project intelligence.md`, `project&session notes.md`, `context/*`, `work areas/A..I`).
+- **Caps & Discipline**: `project intelligence.md <= 35,000` chars, `project&session notes.md <= 15,000` chars. Supersede in place; one home per fact; never duplicate a work area across multiple files; always preserve verbatim user prompts in `context/USER_PROMPTS_VERBATIM.md`.
+- **Git Hygiene (`D-012`)**: Named-file commits only. Never `git add -A`. Never commit `data/`, `bin/`, `dist/`, or `scratch/`.
 
-- Do not treat `DatabaseLockError` alone as proof that another process holds the database. `db_owner.py` wraps every `duckdb.IOException` as `DatabaseLockError`, including I/O failures that may have another cause. Establish the actual holder, process context, and filesystem access failure from evidence before assigning a cause. Do not conclude that permissions are or are not the cause without evidence.
-
-## Observed app failures — mandatory persistent ledger
-
-Purpose, kept in the file header: this ledger exists so failure observations survive context compaction. No app-related failure, however small, should ever need to be re-diagnosed from scratch.
-
-- Capture trigger: the moment you observe any app-related failure, however small, record it in this file before moving to anything else. This is mandatory.
-- The file is EDIT-IN-PLACE. A new observation about an existing failure updates that failure's fields directly. Never append dated update subsections. Never create a second entry for a known failure.
-- New failure = new entry with the next stable sequential ID (OF-0NN) and an Index row. Nothing else ever appends to the bottom of the file.
-- Entry contract. Every entry always shows, each in its named field: (1) Status; (2) Hypothesis / established cause; (3) Evidence; (4) what has been tried, with results; (5) what has not yet been tried, if anything; (6) Dependencies; (7) the single smallest Next action. When a new observation changes none of these, it does not belong in this file.
-- Hypothesis discipline: always state the current best hypothesis the evidence supports, never stronger. Revise it in place the moment new evidence arrives. Never promote a hypothesis to a confirmed cause without evidence. When a hypothesis is superseded, replace it with the new one and mention the superseded one in a single line (the full prior text is in git history).
-- Preserve NOTRUN and BLOCKED wherever live evidence is absent. A passing code or fixture test never establishes live behavior.
-- Every observation is classified exactly once: product failure, user-reported, or tool/sandbox-only verification blocker. State it in the right field; do not re-disclaim it elsewhere.
-- Link related observations rather than multiplying root causes. One underlying failure keeps one entry; use the Related field and stable IDs to connect them.
-- Include enough source paths, run IDs, and identifiers for a future session to resume without reconstructing prior diagnosis.
-- Record results, not intentions. No "pre-retry" or "about to try" entries; update the entry after the result exists.
-- Git history is the audit trail. Never preserve narration inside this file to prove what was done; commit messages do that.
-- Keep the existing git commit discipline: update and commit the relevant entry as part of the same change as the code it describes.
-
-
-## Project notes — permanent maintenance protocol
-
-- This file is EDIT-IN-PLACE with fixed sections. Never add dated sections, session logs, or narrative blocks. Git history is the audit trail.
-- Respect the responsibility split above. If content is about a failure, it never comes here. If it is about one gate/control, it goes to the evidence matrix, not here.
-- "Current state" and "Current next steps" must always reflect now. When something historical is still relevant, it becomes a one-line entry under "Settled decisions" with its date and reasoning - otherwise it leaves the file.
-- Update cadence: update state and next steps at natural milestones (a decision is made, a run terminalizes, a phase completes) - not per observation.
-- Size guardrail: this file stays under 10KB. If an addition would exceed it, the detail belongs in the file that owns that topic.
-- considerations.md is the only place concern-tracking grows. When a concern is addressed, mark it there with the chosen approach, one line of reasoning, and applicable evidence.
-
-Respect PROJECT_NOTES.md responsibility split: failures only in ObservedFailures.md; gate/control evidence in docs/LIVE-INTERACTION-CHECKS.md and handoffs; considerations only in considerations.md. Read PROJECT_NOTES.md at session start and after compaction.
+## Observed App Failures — Mandatory Persistent Ledger (`ObservedFailures.md`)
+- **Capture Trigger**: The moment you observe any app-related failure, record it in `ObservedFailures.md` before moving on.
+- **Edit-in-Place**: Update existing failure entries directly; never append dated update subsections or create duplicate entries. New failure = next sequential ID (`OF-NNN`) + Index row.
+- **Entry Contract**: Every entry carries: (1) Status; (2) Hypothesis / established cause; (3) Evidence; (4) What has been tried, with results; (5) What has not yet been tried; (6) Dependencies; (7) Single smallest Next action.
+- **Empirical Honesty**: Preserve `NOTRUN` and `BLOCKED` wherever live evidence is absent. A passing unit test never establishes live behavior. Classify each observation once (product failure, user-reported, or verification blocker). Git history is the audit trail.

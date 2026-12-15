@@ -1,6 +1,175 @@
-# Work Area F - Operations, backups, resources (RAM/disk) & packaging (Project & Session Notes)
+# Work Area F - operations
 
-Owning file for Area F's live state and next actions. Definition: `work areas/F - operations (intelligence).md`.
+> **Unified Authoritative Work Area Document** (merged from `F - operations (intelligence).md` + `F - operations (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
+
+## Part 1 — Architecture, Standards & What Done Looks Like
+
+Owning file for Area F's durable record. Root: `project intelligence.md`. Sibling: `work areas/F - operations.md`.
+Evidence: `docs/BLAS-RESOURCE-LIVE-OCT12.json`, `RELEASE-GATES.md`, `docs/LIVE-INTERACTION-CHECKS.md`.
+
+## 1. Standing directives & user standards (area-scoped)
+
+- **D-042 [disk] (F).** When disk space is needed, first clear only verified reclaimable caches with no data loss (tool runtimes, pip/npm caches, browser Cache/Code Cache, temp dirs) instead of asking; then proceed without stopping.
+- **D-003 [project] (global, lands here).** RAM comes LAST. Never trade retrieval quality, capture fidelity or concurrency to hit a RAM number.
+- **D-012 [git] (global).** Commit/push each intended change, named files only; the working tree carries pre-existing dirty work plus pure CRLF noise, so never mass-stage.
+- **D-028 [database] (C, touches F).** A backup never opens a second owner; it goes through Core's own backup path.
+
+## 2. Area overview (his terms)
+
+He never worries about it. Backups exist and actually restore; his disk is never near-full; the app does not quietly eat his machine.
+
+This area's success is measured by what never reaches him - no "disk full" dialog, no lost archive, no fan spinning up during a call.
+
+## 3. What "Done" looks like to him & how things are supposed to work
+
+He never worries about it. That is the whole standard, and it is measured by what never reaches him.
+
+- A backup taken at archive scale restores to an identical archive - row counts, vectors and all - and he can prove that because verification records the counts rather than asserting success.
+- Backups run on demand and on schedule without disturbing a running collection, without replacing the live connection and without waiting on YouTube work.
+- His disk never approaches critical. When space is needed, only verified reclaimable caches are cleared, and nothing he collected is lost to make room.
+- Memory stays in a sane envelope while the app is doing real work on a machine he also uses for his business.
+- If memory is the last thing that is still wrong, that is acceptable for a while. Trading retrieval quality, capture fidelity or concurrency to hit a RAM number is not.
+- His machine is his office. Nothing here may hog it, heat it up or surprise him while he is on a call.
+- What he would call a failure: a backup that exists but has never been restored, a disk that got to critical without warning, an app that eats his laptop to look efficient.
+
+## 4. All user standards
+
+- Backups are independent snapshots: they must not replace the live connection or wait on YouTube work.
+- A backup is not real until it has been restored and verified; verification writes `last_verified_backup.json` with row counts.
+- Preserved thresholds: stop at 512 MiB free, resume at 1 GiB, warn at 5 GiB.
+- When disk is needed, clear only verified reclaimable caches with no data loss (D-042).
+- RAM work comes LAST and never changes retrieval or concurrency to hit a number (D-003).
+- His laptop is production. Nothing may be scheduled, packed or checkpointed in a way that degrades it for him.
+- Packaging keeps the app installable and self-starting after a reboot without a terminal, a console window or a manual step.
+
+## 5. Requirements & constraints
+
+**Hard requirements**
+- Backup verification writes row counts; an unverified backup is never reported as good.
+- The live connection is never replaced by a backup operation, and a backup never waits on YouTube ingest.
+- Disk thresholds 512 MiB stop / 1 GiB resume / 5 GiB warn are preserved.
+- Only verified reclaimable caches are ever cleared.
+
+**Functional**
+- On-demand backup, restore-to-identical proof, and a schedule that can run without his involvement.
+- Backup must not invalidate in-flight readers (the reason automatic scheduling is not yet enabled).
+- Packaging: installable, self-starting after reboot, no terminal, no console window.
+
+**Non-functional**
+- No CPU/heat surprise during his working day; no window, prompt or dialog.
+- Memory inside the machine's envelope; DuckDB ceiling 512 MB standing.
+- Disk headroom maintained without him noticing.
+
+**Non-negotiables**
+- Never delete collected data to make room.
+- Never present an unverified backup as a restore point.
+- Never trade retrieval quality or capture fidelity for a RAM number.
+
+**Soft preferences**
+- Prefer a measured, verified cleanup over asking him about disk.
+- Prefer deferring RAM/packaging polish over touching product behavior.
+
+## 6. Problem landscape
+
+**Resolved**
+- Archive-scale backups proven and verified by row counts rather than assertion - the standing restore proof.
+- Disk pressure handled by verified cache cleanup only, with the app continuing afterwards (D-042), no data loss and no question to him.
+- Memory ceiling work landed in Area C (512 MB + streaming backstop + eviction) so the app no longer OOMs under a real archive.
+
+**Unresolved**
+- **Automatic daily backup** (resolved 2026-11-18, proven unattended 2026-11-19). It was believed unsafe to schedule because `DatabaseOwner.backup` closed and reopened the live connection. That is no longer the mechanism: the copy runs on a cursor with its own read transaction, and the scheduler's backup thread has been calling `backup_if_due` every 15 minutes all along. What was actually missing was proof. **The natural boundary was observed 2026-11-19:** the unattended run fired at **00:02:51** (the first 15-minute tick after local midnight, one snapshot per local day), wrote `backup_20261119_050155_271207.duckdb`, and finished at **00:07:24** during the LLM drain with the receipt byte-exact (`receipt_size=600322048 file_size=600322048`). **5** backups on disk under `max_backups=7`, nothing pruned early, and the snapshot opens read-only with sane content: 1,315 tweets, 31 articles, 840 transcripts, 915 videos, 145 threads, 125 boxed tracks, 572.5 MiB.
+- **Retention was a count, not a disk budget** (fixed `d2df986`). Keeping seven copies of an archive that keeps growing is several gigabytes on a laptop with ~5 GB free; the preflight also reserved only 10 MB, so a backup could take the archive below its own resume floor. Retention now stops at three times the archive size (2 GiB floor) and the preflight reserves the 1 GiB resume floor.
+- **The backup window was measured at 219.5 s** for a 593 MB snapshot during an active drain (2026-11-18), replacing the earlier 414 s figure; `tools/queue_load_backup_window_check.py` remains available for a scripted re-measurement.
+- **Packaging is NOTRUN** - installer, self-start after reboot, no console window; explicitly outside the A-F rebuild map.
+- **The whole-family RAM target is deferred by design** (last in the D-003 order) and must never be reached by degrading retrieval or concurrency.
+
+## 7. Solutions archive
+
+- **[TESTED - PASS] Verified backup with row counts.** `last_verified_backup.json` records counts; a backup that has never been restored is a rumour.
+- **[TESTED - PASS] Verified-cache-only disk cleanup.** Tool runtimes, pip/npm caches, browser Cache/Code Cache and temp dirs only; no collected data touched; work continued immediately after.
+- **[TESTED - PASS] Backup on a copy for rehearsal.** Rehearsals (drain dry run, index measurements) run against a backup copy because the live archive is locked by Core - which also proves the backup is usable for real work.
+- **[ACTIVE] Thresholds 512 MiB / 1 GiB / 5 GiB.** Preserved constants; they are the app's own guardrail, not a suggestion.
+- **[TESTED - PASS] Automatic daily backup** (`backup_if_due`, scheduler backup thread): one verified snapshot per local day, failures stay eligible, proven during an active drain (219.5 s, 593 MB, exact receipt).
+- **[TESTED - PASS] Retention bounded by count and size** (`d2df986`): at most `max_backups` and at most three times the archive size, never pruning the newest verified copy.
+- **[TESTED - PASS] A backup reserves the archive's operating headroom:** the preflight requires the copy plus the 1 GiB resume floor, so a snapshot can never leave the live archive unable to write.
+- **[DEFERRED] RAM tuning and packaging.** Last by his explicit order.
+
+## 8. Decision log (area)
+
+- **A backup is not real until restored and verified.**
+  - Reasoning: an unverified snapshot is exactly the comfortable lie he hates; row counts make it falsifiable.
+  - Alternatives: trust the file size (rejected - proves nothing about content); trust the exit code (rejected - a partial copy exits 0).
+  - Status: firm.
+- **Disk cleanup is cache-only and autonomous.**
+  - Reasoning: his directive is to clear verified reclaimable caches and keep going, not to stop and ask. Collected data is never a candidate.
+  - Alternatives: ask him (rejected - he explicitly said not to); delete old backups (originally rejected - data loss). **AMENDED 2026-11-23 (user-verbatim):** "Any old backup ... if you think that they can't be possibly needed in the future for anything at all, then please delete them." So deletion of backups that cannot possibly be needed is now allowed; collected live data and evidence-referenced backups are still never candidates. Applied same day: deleted the interrupted `.tmp_backup_20261123_050235_646312` + 3 unreferenced old backups (Nov 19 003428 / Nov 21 081429 / Nov 22 051247) = ~2.38 GB; KEPT the newest verified backup (Nov 23 051237, receipt resolves) + 2 evidence-cited backups (Nov 18 233004, Nov 19 050155). Detail: `work areas\F - operations.md`.
+  - Status: firm (D-042), amended 2026-11-23.
+- **RAM last, and never at the cost of the product.**
+  - Reasoning: his own ordering; a leaner process that retrieves worse is a net loss.
+  - Alternatives: aggressive model unloading / prepacking / checkpoint shortcuts (rejected - closed paths).
+  - Status: firm (D-003).
+- **Retention is bounded by count and by size.**
+  - Reasoning: the archive grows, so "keep seven" is not a disk policy - it is a promise to fill the laptop. Three times the archive (2 GiB floor) keeps a real recovery window and stays proportional to what is being protected. The newest verified copy is never a candidate.
+  - Alternatives: count only (rejected - unbounded growth); a fixed byte cap (rejected - wrong on both a small and a large archive); one copy (rejected - a single corrupt copy is no window at all).
+  - Status: firm.
+- **A backup reserves the archive's operating headroom.**
+  - Reasoning: the preflight's job is not "will this copy fit" but "will the archive still be able to write afterwards". Reserving only 10 MB let a backup leave the archive below its own 1 GiB resume floor.
+  - Alternatives: 10 MB margin (rejected - the defect); no preflight (rejected - a half-written copy on a full disk); a percentage (rejected - the floor is a documented constant, not a ratio).
+  - Status: firm.
+
+- **Backups must not replace the live connection.**
+  - Reasoning: it invalidates in-flight readers, which is why the automatic schedule is still off. The mechanism gets fixed before the schedule is enabled.
+  - Status: firm; the fix is open.
+
+## 9. Do not revisit
+
+- Deleting collected data or old archives to free space. Hard no.
+- Unsafe DB limits, prepacking, checkpoint or model-unload shortcuts to look lean. Hard no.
+- Presenting an unverified backup as a restore point. Hard no.
+- Reordering RAM ahead of product work. Hard no (D-003).
+- Stopping to ask him about routine disk cleanup. Hard no (D-042/D-062).
+
+## 10. What was understood but not said
+
+- "Never worries about it" means the absence of an event, not the presence of a dashboard. A backup UI would be a symptom.
+- He values restorability over backup frequency: one provable restore beats nightly unverified copies.
+- Disk warnings are his least tolerable interruption because they arrive while he is working on something else.
+- He would rather the app run a little heavier than answer worse; RAM is genuinely last, not a polite deferral.
+- Packaging matters to him only as "it still starts after a reboot without me".
+
+## 11. Open loops / tasks / jobs
+
+- **Prove the scheduled backup unattended after the next restart** (`d2df986` is tested, not yet live): one daily snapshot taken by the scheduler itself, pruned by size, receipt matching the file. **DONE 2026-11-19** - fired 00:02:51, finished 00:07:24, byte-exact receipt, 5 backups retained, snapshot readable.
+- **Live re-measurement of the backup window under queue load** (`tools/queue_load_backup_window_check.py`); 219.5 s measured once during a drain.
+- **Packaging:** installer, self-start after reboot, no console window - NOTRUN.
+- **Keep the restore proof current** after every schema change.
+- **Disk headroom watch:** currently 5.24 GB free (above the 1 GiB resume floor, near the 5 GiB warn line) - verified caches only when it drops.
+
+## 12. Shared language (area)
+
+- **Verified backup** - a snapshot that has been restored and compared by row counts; recorded in `last_verified_backup.json`.
+- **Backup window** - the wall-clock span a backup holds resources; measured, not assumed.
+- **Reclaimable cache** - a store that can be rebuilt with no data loss (tool runtime, pip/npm cache, browser cache, temp dir).
+- **Thresholds** - 512 MiB stop / 1 GiB resume / 5 GiB warn.
+- **Packaging** - installable, self-starting, console-free deployment.
+
+## 13. Quality fingerprint (observed)
+
+- Backup claims were only accepted with counts and a restore, never with an exit code.
+- Depth: DuckDB connection lifecycle, cursor invalidation, Windows scheduled tasks, disk accounting.
+- What worked: measure the window (414 s), then decide; clean verified caches and keep working.
+- What he pushed back on: unverified backups, "disk is fine" without numbers, and RAM work before the product.
+
+## 14. Conversation tone & relationship map (area)
+
+- He raises operations only when something reaches him (a dialog, a slow machine, a lost file). The assistant keeps it from reaching him.
+- Feedback is a consequence ("this is my office machine"), not a spec.
+- He accepts a deferred RAM target stated plainly; he does not accept silence about a risk.
+- Register: practical, numbers-first, zero ceremony.
+
+## Part 2 — Live State, Empirical Proof & Open Loops
+
+Owning file for Area F's live state and next actions. Definition: `work areas/F - operations.md`.
 Root: `project&session notes.md`. Evidence: `docs/BLAS-RESOURCE-LIVE-OCT12.json`, `RELEASE-GATES.md`.
 
 ## 1. Project identity (area)
@@ -25,7 +194,7 @@ The part that must never be noticed: verified restorable backups, disk that neve
 - **OBSERVED one-off / still WATCH - backup artifact size vs old receipt (re-verified read-only 2026-11-23).** `data\backups\backup_20261118_233004_708613.duckdb` still exists at **811,085,824 bytes** (dir listing 11-23), LastWriteTime 11/18/2026 6:37:15 PM. The "receipt says 590,622,720" figure is recorded **only in this notes line / F intelligence** - no per-backup receipt file survives; the sole receipt artifact on disk is `data\backups\last_verified_backup.json`, now pointing to the 11-23 backup (`backup_20261123_051237_549851.duckdb`, 640,954,368 B, `last_verified_at 2026-11-23T05:22:19Z`). Re-opened **read-only today** with DuckDB: all 8 tables present, counts articles 31 / authors 207 / runs 518 / threads 145 / transcripts 840 / tweets 1315 / videos 915 / youtube_channels 19 - identical to the historical record, so it is a valid restore point and the ~220 MB gap is bloat from heavy UPDATE traffic, not corruption. It was **kept deliberately** in the 11-23 cleanup as an evidence-cited backup (F intelligence line 101), and is superseded by the verified 11-23 snapshot. No standing defect, no action beyond the existing WATCH; the historical post-receipt mtime mechanism remains unknown (a controlled backup reproduced an exact match).
 - **PASS - disk reclaimed without touching data:** 2.05 GB of my own drain-rehearsal copies in `%TEMP%` (`ti_live_probe`, `ti_live_probe2`, `ti_baseline`) removed per D-042; free space 3.62 -> 5.67 GB, 5.13 GB after the new backup. Backups currently total 3.7 GB across 6 files.
 - **STILL OPEN - packaging (NOTRUN end-to-end; toolchain + artifacts present, partly live-proven).** Read-only 11-23: full toolchain exists - `scripts/package.ps1` (Vite/npm build + strict manifest-key/permission/native-host validation), `scripts/install.ps1` (doctor preflight; refuses to touch a healthy/foreign/active Core; builds, init-db, merges Claude config, registers startup, selects archive last), `scripts/install-startup.ps1` (per-user AtLogOn task + fixed native-host registry key), `scripts/install-contract.ps1` (shared identity), plus `verify.ps1`/`uninstall.ps1`/`build-native-host.ps1`. `dist\` is populated (manifest.json, worker.js, content_x.js, assets, `TweetIntelligenceNativeHost.exe` 12,800 B, native-host JSON), the native-host registry key resolves to `dist\com.sharkoutbound.tweet_intelligence.json`, and the live logon task/action/native host are verified (Area C). **Why it cannot be closed here:** no end-to-end proof of "clean `install.ps1` -> reboot -> Core self-starts -> native-host roundtrip -> zero console windows on his desktop." `install.ps1` itself prints `[PENDING] Verify the native host roundtrip ... by clicking Start backend`, and the live task was registered/updated in place, not observed from a clean install followed by a reboot. Reboots and browser clicks are out of this subagent's scope. **Read-only contract surface was separately CLOSED 2026-11-23 (§11 loop 3): contract resolves, startup task/native manifest/extension identity/registry/exe all match - this is inspection, not an install/reboot proof.** Next action (owner: main, maintenance window): run `install.ps1`, reboot, verify task `Running` + `/health ready` + no terminal window + native-host roundtrip, then close.
-- **STILL OPEN - whole-family RAM target deferred (D-003); ceiling step-down precondition met but experiment gated.** No whole-family RAM target was set or worked on - RAM stays last by his standing order. DuckDB half is measured, not done: clean backup+build precondition met (11-23 verified backup, zero OOM in `core.stderr.log`) and disk healthy (14.37 GB free), but `/v1/diagnostics` (20:24Z) shows the pool at **484.7-484.8 / 488.2 MiB** with **active run `run_20261123_202318_0c8d57`** in progress, so no config was changed. Full numbers, mechanism (`db_owner.py:207`) and the one-level-at-a-time plan live in `work areas\C - core (notes).md` §3 / §7 item 3 / §11 loop 4 (shared with Area E §7 item 4). Next action (owner: main): after the active soak/run reaches terminal, rehearse on a backup copy, step 512->384->256 with cold build + live search + backup at each level, keep the smallest stable ceiling, report numbers.
+- **STILL OPEN - whole-family RAM target deferred (D-003); ceiling step-down precondition met but experiment gated.** No whole-family RAM target was set or worked on - RAM stays last by his standing order. DuckDB half is measured, not done: clean backup+build precondition met (11-23 verified backup, zero OOM in `core.stderr.log`) and disk healthy (14.37 GB free), but `/v1/diagnostics` (20:24Z) shows the pool at **484.7-484.8 / 488.2 MiB** with **active run `run_20261123_202318_0c8d57`** in progress, so no config was changed. Full numbers, mechanism (`db_owner.py:207`) and the one-level-at-a-time plan live in `work areas\C - core.md` §3 / §7 item 3 / §11 loop 4 (shared with Area E §7 item 4). Next action (owner: main): after the active soak/run reaches terminal, rehearse on a backup copy, step 512->384->256 with cold build + live search + backup at each level, keep the smallest stable ceiling, report numbers.
 
 ## 4. Requirements, standards & constraints
 
@@ -66,7 +235,7 @@ The part that must never be noticed: verified restorable backups, disk that neve
 3. **Packaging** - toolchain + `dist\` + live task/registry are present and verified (see §3, and read-only contract closure in §11 loop 3); the clean-install -> reboot -> self-start -> no-console -> native-host-roundtrip proof is still NOTRUN (reboot/browser out of scope here). Owner: main, maintenance window.
 4. **Keep the restore proof current** after every schema change.
 5. **Disk watch / BLOCKED BACKUP - RESOLVED, no Bharat decision needed (live 11-23).** The 11-20 guard failure was historical (root cause: free space below `source_size + RESUME_FLOOR_BYTES`, `db_owner.py:502`). Live `/v1/diagnostics` (re-read 2026-11-23 20:24Z): `disk_space.free_bytes = 15,425,339,392` (14.37 GB), `status=ok`; verified receipt matches its file (`_051237_549851`, 640,954,368 B). 11-23 cleanup freed 2.39 GB. Keep the threshold watch only - re-escalate below the 5 GiB warn / 1 GiB floor. Supersedes the 11-20 "Bharat's disk decision only" line.
-6. **Ceiling step-down 512 -> 384 -> 256** - clean-cycle precondition now met (11-23 verified backup, zero OOM warnings, 14.37 GB free) RESOLVED Wave 3: keep 512MB (256MB OOMs YouTube search, 384MB OOMs concurrent commits; float16 cut PrivateMemory 1,749->737 MiB). Full plan/numbers in `work areas\C - core (notes).md` §3 / §7 item 3 / §11 loop 4 (shared with Area E §7 item 4). Owner: main, after soak terminal.
+6. **Ceiling step-down 512 -> 384 -> 256** - clean-cycle precondition now met (11-23 verified backup, zero OOM warnings, 14.37 GB free) RESOLVED Wave 3: keep 512MB (256MB OOMs YouTube search, 384MB OOMs concurrent commits; float16 cut PrivateMemory 1,749->737 MiB). Full plan/numbers in `work areas\C - core.md` §3 / §7 item 3 / §11 loop 4 (shared with Area E §7 item 4). Owner: main, after soak terminal.
 
 ## 8. User context & working style (area)
 
@@ -87,7 +256,7 @@ He never worries about it, and it is measured by what never reaches him. A backu
 
 ## 11. 2026-11-23 subagent verification pass - operations/packaging loops (F/C)
 
-Read-only only: no reboot, no install, no browser, no backup creation, no config change. (C loops 1/2/4 in `work areas\C - core (notes).md` §11.)
+Read-only only: no reboot, no install, no browser, no backup creation, no config change. (C loops 1/2/4 in `work areas\C - core.md` §11.)
 
 | Loop | Verdict | Evidence | Next action / owner |
 |---|---|---|---|
@@ -96,4 +265,3 @@ Read-only only: no reboot, no install, no browser, no backup creation, no config
 | 4. RAM step-down (shared) | **RESOLVED Wave 3: keep-512MB** - see C notes §11 loop 4 | `db_owner.py:207` unchanged at `memory_limit='512MB'`; live ceiling 488.2 MiB, pool 484.7-484.8/488.2 MiB, active run in progress, 0 OOM hits, disk 14.37 GB. No config changed. | After soak terminal, rehearse + step one level at a time. Owner: **main**. |
 
 Supersedes the older 14.09 GB / `484.7 / 488.2 MiB` live values in §3/§7. No verification in this pass was inferred from a file alone where a live observation was required, and no test was reported PASS without running it.
-

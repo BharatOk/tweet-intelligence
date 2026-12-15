@@ -1,0 +1,99 @@
+# Tweet Intelligence — Living Plan, Brainstorm & Architecture Memory
+
+> **Supersede-in-Place Living Document**: Replaces the legacy chronological VM `brain.md`, `x_capture_architecture_options.md`, and `artifacts/planner/task.md`. Lives directly inside the repo (`context/`) so every fresh session, subagent, T3 Code thread, and post-compaction turn inherits 100% of Bharat's intent, active execution state, 30–40× brainstorms, and Do-Not-Revisit disqualifications.
+> **Companion Files**: [`USER_PROMPTS_VERBATIM.md`](USER_PROMPTS_VERBATIM.md) (exact user words, Prompts 1–13) · [`RAM_AND_CPU_PLAN.md`](RAM_AND_CPU_PLAN.md) (8 GB RAM/CPU architecture & proofs) · [`../project intelligence.md`](../project%20intelligence.md) · [`../project&session notes.md`](../project%26session%20notes.md).
+
+---
+
+## 1. Intent Compass — What "30–40× Better / Impressive" Means to Bharat
+
+- **True North (`D-059`)**: The local MCP server (`bin/ti-mcp.exe`) is Bharat's desktop agents' GTM intelligence layer for Shark Outreach and daily work. The ultimate bar is **"Does this replace me opening X?"**
+- **How Bharat's Agents Actually Use It**: Manifest-first, budget-aware research (`search` / `research` → `pull` / `narrow` → `read_source` / `related_content` → `read_media`), zero context pollution, 100% traceability to real stored tweets, full threads, full X Articles, attached X images (OCR + vision + native image blocks), and timestamped YouTube Topic Boxes.
+- **Tacit Needs Beneath the Asks**:
+  - **Zero Maintenance**: Never require Bharat to remember to open X, click "Run now", clean up errors, or patch fragile DOM scrapers. Capture must happen 24/7 even when his laptop is closed.
+  - **Signal Purity (`device_follow` ONLY)**: Bharat follows many accounts on X, but ONLY wants posts from people he explicitly turned **X notifications ON for (`device_follow`)** — untruncated (`note_tweet`, full self-reply threads, full quoted parents, full X Articles, attached images, expanded URLs), with zero noise from non-notification follows and zero drift when he toggles notifications ON/OFF.
+  - **Zero Machine Drag (8 GB Laptop, ~80% Constantly Occupied)**: Absolute **`0.0 MiB RAM / 0.0% CPU`** at idle on `ti-core.exe`, **`< 50 MiB`** WorkingSet & PrivateMemory active across every operation, zero Brave tab leaks (`popup_tabs_after=0`, `x.com/home` untouched), zero slowdown.
+  - **Empirical Honesty Over Code Tests (`Prompt 9`)**: Unit tests prove nothing to Bharat on their own. Every feature and fix must be proven live against `data/ti.sqlite`, live HTTP `:3010`, live `bin/ti-mcp.exe`, live Brave Profile 5 dashboard, and the live 24/7 Cloudflare → GitHub Actions pipeline.
+- **Behavioral & Ownership Directives**:
+  - Gemini is **sole manager of all context documents** and **primary manager of the codebase** (edits/commits in VM + GitHub MCP push), using T3 Code (`opencode/muse-ember-1.1-free` `variant: "max"`, NEVER Hydrogen/Antigravity quota) for Windows 11 builds and empirical live verification.
+  - Never stop to ask permission; never stop while gaps or today's dashboard errors remain; always run the Mandatory Adversarial Open-Loop Audit before claiming completion.
+
+---
+
+## 2. Active Master Execution Plan & Multi-Agent Tracker
+
+### T3 Code Thread Registry & Model Routing
+- **Primary Windows Executor (`TI Glm`)**: `7b5aa934-f97c-4a37-b5b0-1246413d0ea8` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/7b5aa934-f97c-4a37-b5b0-1246413d0ea8`) — **`opencode/muse-ember-1.1-free` (`variant: "max"`)** ONLY (permanently switched off Hydrogen per Prompt 8 to preserve weekly Hydrogen quota).
+- **Read-Only Empirical Auditor (`Ember Verifier`)**: `mcp:32f4371e-93f7-46aa-8cd0-517886ccff06` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/mcp%3A32f4371e-93f7-46aa-8cd0-517886ccff06`) — **`opencode/muse-ember-1.1-free` (`variant: "max"`)**.
+- **Repo/Docs Steward (`Steward`)**: `mcp:f5c0669f-4fd0-4a7d-bfc5-c529718d9653` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/mcp%3Af5c0669f-4fd0-4a7d-bfc5-c529718d9653`) — **`opencode/muse-ember-1.1-free` (`variant: "max"`)**.
+
+### Per-Item Execution Tracker (Supersede in Place)
+| Item / Wave | Status | Verification Provenance | Notes / Stop-Reason |
+| :--- | :--- | :--- | :--- |
+| **Waves 1–26** (Go cutover, 0.0 MiB idle, 24/7 CF→GH Actions, Area F backups, 653/653 Vitest, Audit #11 `P0 × 0`) | `verified` | Live Windows 11 + Brave + SQLite + CF/GH Actions (`49392356611`, 8/8 green) | Baseline production state (`b3f6fad` soak / `eeba16b` master). |
+| **Wave 27 + 28 Code & Windows Build** (Media & Vision + P1 fixes) | `verified` | `go test ./...` 7/7 PASS; `ti-core.exe` `.data` 700.3 KiB, `ti-mcp.exe` 688.3 KiB, 0 `net/http`, 0 `crypto/*` | Pushed (`b6dd9b8` + `619bbac`), patched locally on Windows 11. |
+| **Wave 27 DB Cleanup** (`#149` resolved, orphan `art_1` deleted, `extra_vecs` mismatch fixed) | `verified` | Live `data/ti.sqlite` queries (`actionable_unresolved=0`, `art_1=0`, `mismatches=0`) | Completed in `TI Glm` Step 3. |
+| **Wave 27/28 Steps 4A–4I** (`sync-cloud` **2.73s**, `sync-media` 40/40, `drain-media` 10/10 WinRT OCR, live `ti-mcp.exe` native `image/jpeg` blocks, `\TweetIntelMediaSync`, `0.0 MiB` idle) | `verified` | Live Windows 11 (`161dbde` pushed to `soak/detail-tab-load-budget-180s`), `go test ./...` 7/7 PASS, `.data` 700.3/688.2 KiB, 0 `net/http`/`crypto/*` | `sync-cloud` slashed >4 min → **2.73s**; 40 real X images downloaded (8.07 MB), 9/10 OCR text indexed, MCP `pull`/`read_media` return 2 native `image/jpeg` blocks at 14.3 MiB Peak WS. |
+| **Wave 29A — `origin/master` 30-Handle Ground-Truth `device_follow` Fix** | `verified` | Live `@OverTimeBharat` `friends/list.json` (463 followed → **30** `notifications: true`) + 22 pages `device_follow.json` (22/22 subset); pushed `d183cd8` to `origin/master` | Removed **92 polluted handles** (81 unfollowed incl. `garyvee`, `minheo93698092`, `foxnews` + 11 notifications-OFF) and restored **10 missing true handles**. |
+| **Wave 29B — Local DB Purge + `drain-llm` Watchlist Guard + `agy` Vision Fix** | `verified` | Live Windows 11 (`55bd220` soak / `d1e9764` master); `go test ./...` PASS; `xApiCollector.test.ts` 17/17 PASS; Brave extension reloaded (`0` extra tabs) | Removed `xApiCollector.ts` fallback to all `globalObjects.tweets` keys; purged **3,213** polluted stranger tweets (kept 306 A30 quote-parents with `ai_class=NULL`, `0` polluted in `#/rejected`); gated `drain.go` to `watchlist` (`non-A30 classified = 0`); fixed `agy` vision space-in-path bug (**`vision_llm=1` live proof**); resolved 3 ambient errors (`actionable_unresolved = 0`); `0.0 MiB` idle. |
+| **Wave 30 — `SyncCloud` Watchlist Gate + `cloud-x-feed` Prune** | `verified` | Live Windows 11 (`6908675` soak / `a191252` `cloud-x-feed`); `go test ./...` 7/7 PASS; `.data` 700.3/688.2 KiB | Pruned `cloud-x-feed/feed.json` **2,000 → 154 records** (`3.77 MB → 324 KB`, 1,846 strangers dropped); gated `SyncCloud` to `watchlist` + referenced quote-parents; live `sync-cloud` **2.87s**, **0 strangers ingested**, DB clean (`2,689` tweets, `0` polluted). |
+| **Wave 31 — Dashboard Media Gallery + MCP `weekly_pulse` + `test_tw_123` Cleanup** | `verified` | Live Windows 11 (`b748b53` soak); 10/10 modal Vitest; `ti-mcp.exe` 23 tools (`weekly_pulse` 4,868 chars, 14.0 MiB Peak WS) | Rendered attached X images + Vision/OCR in `DocumentDetailModal.tsx`; added `weekly_pulse` MCP tool; removed `test_tw_123`. |
+| **Media Acceleration + Audit #12** | `verified` | `Steward` (`ordinal:42`: `sync-media` 60/60, 14.76 MiB Peak WS) + `Ember Verifier` (`ordinal:44`: Audit #12) | Diagnosed 31 starved long-form A30 tweets; caught P0 watchlist 30→22 shrink + 5 P1 UI/telemetry gaps + feed duplicates. |
+| **Wave 32 — Shrink Guard + All 5 Audit #12 P1 Fixes + 4 P2 Wins + `master` Dedup** | `verified` | Live Windows 11 (`47a08a9` soak / `8c4470f` master); `go test ./...` 100%; Vitest **660/660**; pytest **10/10**; `drain-media` **10/10 vision_llm**; `unclassified A30 = 0`; `0.0 MiB` idle | Watchlist shrink guard (>4 / >20%) + 30/30 restored; Overview real timestamps + Media tile; `api.ts` cold-open retry; Errors default actionable (`0`); ≥20 long-form drain reserve; Settings counter fixed; HTML entity decode; `pull` Bad-ref early return; `@handle` normalization. |
+| **Unified Context System Transformation** (`context/` + 1-file-per-area `A`–`I` + retire 21 obsolete files) | `verified` | Pushed to `soak/detail-tab-load-budget-180s` (`project intelligence.md <= 35K`, `project&session notes.md <= 15K`, Prompts 1–15 verbatim) | Zero-loss merge of all 7 split work areas + new Area I + consolidated living plan/brainstorm/prompts/RAM plan. |
+| **Final Confirmation Audit #13** | `in_progress` | Running read-only on `Ember Verifier` | Confirming all Wave 32 fixes live in Brave Profile 5 + SQLite + MCP (`weekly_pulse` + multimodal) + `0.0 MiB` idle. |
+
+---
+
+## 3. Living 30–40× Experience Brainstorm & Feature Incubator
+
+Ideas proactively generated from deep reads of Bharat's context docs, `PRODUCT-INTENT-MCP.md`, `BHARAT-ASKS-PACKET.md`, and `considerations.md` — tracked in place as they evolve, ship, or get deferred:
+
+| # | Feature / Upgrade | Status | Why It Multiplies Bharat's Experience |
+| :--- | :--- | :--- | :--- |
+| **1** | **X Media & Vision Intelligence (Work Area I)** | `in_progress` (Wave 28) | Downloads every attached X image to `data/media/x/`, runs Vision LLM + zero-cost Windows 11 WinRT OCR fallback, indexes extracted text into FTS5 + `extra_vecs`, serves `/v1/media/x/{filename}`, and automatically attaches native MCP `type: "image"` blocks + OCR/vision text on `pull`, `read_source`, `get_tweet`, and `read_media`. Screenshots, charts, cold-email tear-downs, and frameworks embedded in images become searchable and visible to every desktop agent. |
+| **2** | **Self-Healing `device_follow`-Only 24/7 X Capture** | `verified` (Waves 20–25) | Unpolluted `timelineIds`-only watchlist + `scripts/sync_watchlist_cloud.ps1` → `origin/master` + Cloudflare Worker `ti-x-cloud-cron` (`*/15` off-peak) + quoted X Articles + `t.co` URL expansion + Go `enrich-incomplete` pass. Permanently durable without touching DOM scrapers or risking personal cookies in the cloud. |
+| **3** | **Native Go Zero-Idle (`0.0 MiB`) / `< 50 MiB` Active Engine** | `verified` (Waves 9–24) | Replaced ~354 MiB WS / 1,350 MiB Private Python/DuckDB daemon with zero-CGo Go + official `sqlite3.dll` + IVF16 + pure-Go INT8 MiniLM + pure-TCP `httplite.go` (eliminating 32.96 MiB FIPS `.data` BSS). `ti-core.exe` auto-exits to `0.0 MiB / 0.0%` after 60s idle. |
+| **4** | **Author+Query Hybrid Search & Cross-Platform Author Unification (`OF-185`)** | `verified` (Waves 24–27) | Fixed `extra_vecs.author_id` sync + `search_tweets` combined `author+query` + `youtube:<cid>` alias resolution so querying a creator returns both their X posts and YouTube transcripts seamlessly. |
+| **5** | **One-Click & Daily Verified `VACUUM INTO` Backups (Area F)** | `verified` (Wave 24) | Atomic `VACUUM INTO` + `PRAGMA integrity_check=ok` + `last_verified_backup.json` + keep-7 pruning + disk guardrail + `\TweetIntelDailyBackup` (03:30 daily). |
+| **6** | **Structured Executive GTM Daily Brief (`/v1/brief` + MCP `daily_brief`)** | `verified` (v1) / `queued` (v2) | v1 shipped real structured `counts` + `sections`. v2 opportunity: group last 24h/72h/7d by GTM signal category (Cold Email / Outbound, Frameworks, AI & Tools, X Articles, New YouTube Videos with Topic Box counts) + media highlights for a 30-second morning briefing. |
+| **7** | **MCP `author_activity` / `trending_topics` Weekly Pulse** | `queued` | Let desktop agents ask "what are my curated experts talking about this week?" in one zero-pollution tool call instead of running 5 exploratory searches. |
+| **8** | **Dashboard Overview Zero-Placeholder Telemetry & Media Gallery** | `in_progress` (Wave 27–28) | Populated real `last_complete_at`, `last_attempt_at`, `next_due_time`, and `media` stats in `/v1/status`; ordered `/v1/errors` newest actionable first; next UI polish: surface attached image thumbnails directly inside Library tweet cards via `/v1/media/x/{filename}`. |
+| **9** | **FTS5 Indexed Deletes & Single-Transaction Bulk Ingest** | `in_progress` (Wave 27) | Eliminates 12.5-min `sync-cloud` CPU spin by replacing full-scan `DELETE FROM fts WHERE kind=? AND ext_id=?` with `rowid IN (SELECT rowid FROM fts WHERE ext_id MATCH ? ...)`. |
+
+---
+
+## 4. Architecture Decisions & Do-Not-Revisit Disqualification Register
+
+Every rejected path is logged here with firmness and empirical proof so no future session wastes time re-investigating it:
+
+1. **PERMANENT DISQUALIFICATION — Cloud X Scraping with `@OverTimeBharat` Session Cookies**:
+   - *Why rejected*: X aggressively blocks datacenter ASNs (GitHub Actions, AWS, GCP, Cloudflare, Oracle) and locks/challenges accounts whose `auth_token`/`ct0` cookies jump from residential IP to datacenter IP. Never risk Bharat's personal account.
+   - *Chosen architecture*: 3-Tier — (1) Cookie-less 24/7 Cloudflare Worker → GitHub Actions → FxEmbed (`fxtwitter.com` / `api.fxtwitter.com`) → orphan `cloud-x-feed` branch CDN; (2) Local residential-IP zero-DOM `device_follow.json` API collector in Brave extension; (3) Legacy Dual-DOM collector as fallback only.
+2. **PERMANENT DISQUALIFICATION — Public Nitter / XCancel / RSS.app**:
+   - *Why rejected*: Empirically dead in late 2026 (`nitter.net` 410 Gone, `xcancel.com` 451 legal suspension, `RSS.app` dropped X Nov 2026).
+3. **PERMANENT DISQUALIFICATION — Tuning Python/DuckDB Alone for `< 50 MiB` Active RAM**:
+   - *Why rejected*: Empirically proven impossible on 8 GB laptop — DuckDB buffer pool OOMs at 256 MB (YouTube search) and 384 MB (concurrent commits), requiring a 512 MB floor; Python + ORT INT8 hits 83.3 WS / 94.6 Priv MiB; `modernc.org/sqlite` has a 56.98 MiB Private floor; CPython `sqlite3.dll` from Go crashes (`0xc0000005`); `rembed` hits 195/227 MiB FP32.
+   - *Chosen architecture*: Zero-CGo Go + official `sqlite.org` x64 `sqlite3.dll` + disk-backed `vectors.ivf16` + pure-Go pre-quantized INT8 MiniLM (`0.99958–0.99972` cosine parity).
+4. **PERMANENT DISQUALIFICATION — Go `net/http` or `crypto/*` Imports in `ti-core.exe` / `ti-mcp.exe` / `ti-bridge.exe`**:
+   - *Why rejected*: Go 1.24+ `crypto/internal/fips140` DRBG reserves a **32.96 MiB `.data` BSS segment**, pushing PrivateMemory over the 50 MiB ceiling.
+   - *Chosen architecture*: Pure-TCP `httplite.go` + hand-rolled RFC 6234 SHA-256 / RFC 3174 SHA-1 (`hash.go`) + `curl.exe` for outbound HTTPS. Invariant: `0` `net/http`, `0` `crypto/*`, `.data < 1 MiB`.
+5. **PERMANENT DISQUALIFICATION — GitHub Actions Native `schedule:` Cron**:
+   - *Why rejected*: Empirically had `0` fires across days even on off-peak `4,19,34,49 * * * *` on `master`.
+   - *Chosen architecture*: Cloudflare Worker `ti-x-cloud-cron` (`infra/cloudflare-cron/`) triggering `workflow_dispatch` every 15 minutes (proven 8/8+ consecutive green runs even with laptop off).
+6. **PERMANENT DISQUALIFICATION — Full-Scan FTS5 Deletes (`DELETE FROM fts WHERE kind=? AND ext_id=?`)**:
+   - *Why rejected*: FTS5 virtual tables do not have B-tree indexes on `WHERE` equality filters; every `DELETE` linearly scans the entire FTS index (~4,000+ docs), turning a 1,991-row `sync-cloud` into a multi-minute CPU spin.
+   - *Chosen architecture*: Indexed FTS5 phrase match `DELETE FROM fts WHERE rowid IN (SELECT rowid FROM fts WHERE ext_id MATCH ? AND kind=? AND ext_id=?)`.
+7. **PERMANENT DISQUALIFICATION — Fallback Scraping for Captions-Less YouTube Videos (`D-086`)**:
+   - *Why rejected*: Explicit durable user directive — terminal statuses (`no_captions`, `captions_disabled`, `no_matching_language`, `unavailable`, `blocked`) are never retried or audio-transcribed.
+
+---
+
+## 5. Verified Tool & Environment Limits / Workarounds
+
+- **Windows 11 Checkout**: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (active dev branch `soak/detail-tab-load-budget-180s`, cloud workflow branch `master`, rolling feed orphan branch `cloud-x-feed`).
+- **T3 Code Relay**: Occasionally returns `HTTP 530` when Bharat's laptop sleeps or loses network. Always check `t3_thread_read` on reconnect before resending instructions so we don't duplicate work.
+- **GitHub MCP**: Primary path for direct repo pushes from Gemini VM when connected; note it can momentarily drop across relay blips and requires re-expansion or fallback push via `TI Glm` on Windows 11.
+- **Zero-Cost Windows 11 OCR**: `go/internal/llm/media_vision.go` falls back to native Windows 11 WinRT `Windows.Media.Ocr.OcrEngine` via PowerShell when Vision LLM is unavailable or rate-limited — zero API cost, zero extra RAM at idle.
+- **Brave Profile 5**: `@OverTimeBharat`, unpacked extension `extension/dist/` (`abcckjflghfoiodbijgppbkfbojalidk`), `popup_tabs_after=0`, `x.com/home` untouched.
+- **Whole-Desktop RAM Honesty**: `0.0 MiB / 0.0%` idle applies strictly to `ti-core.exe` (60s auto-exit). `ti-bridge.exe` (port 3011 Tailscale wake proxy) holds ~1.6 MiB WS / ~13 MiB Private, and each active desktop agent session spawns its own `ti-mcp.exe` (~17–35 MiB Private, auto-trims after 30s idle).
