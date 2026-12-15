@@ -42,7 +42,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	_ = e.DB.Query(
 		`SELECT LTRIM(COALESCE(author_handle,''), '@'), COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
 		 FROM tweets
-		 WHERE LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?
+		 WHERE COALESCE(ai_class,'keep') != 'ad' AND (LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?)
 		 GROUP BY LOWER(LTRIM(COALESCE(author_handle,''), '@'))
 		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) THEN 0 ELSE 1 END), COUNT(*) DESC
 		 LIMIT 1`,
@@ -88,7 +88,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		        (SELECT COUNT(*) FROM videos v WHERE v.channel_id=y.channel_id),
 		        (SELECT COUNT(*) FROM transcripts tr JOIN videos v2 ON v2.video_id=tr.video_id WHERE v2.channel_id=y.channel_id AND tr.box_valid=1)
 		 FROM youtube_channels y
-		 WHERE LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?
+		 WHERE COALESCE(y.enabled,1)=1 AND (LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?)
 		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? THEN 0 ELSE 1 END), (SELECT COUNT(*) FROM videos v3 WHERE v3.channel_id=y.channel_id) DESC
 		 LIMIT 1`,
 		func(st *sqlite.Stmt) error {

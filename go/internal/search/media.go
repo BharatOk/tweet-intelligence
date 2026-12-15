@@ -427,9 +427,9 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 			total++
 			sb.WriteString(fmt.Sprintf("\n- #%d [%s] %dx%d", it.MediaIndex+1, it.MediaType, it.Width, it.Height))
 			if it.LocalPath != "" {
-				sb.WriteString(fmt.Sprintf(" | local: %s (%d bytes, %s)", it.LocalPath, it.Bytes, it.MimeType))
+				sb.WriteString(fmt.Sprintf(" | downloaded=true (%d bytes, %s)", it.Bytes, it.MimeType))
 			} else {
-				sb.WriteString(" | local: (not yet downloaded) | remote: " + it.RemoteURL)
+				sb.WriteString(" | downloaded=false | remote: " + it.RemoteURL)
 			}
 			if it.AltText != "" {
 				sb.WriteString("\n  alt_text: " + it.AltText)

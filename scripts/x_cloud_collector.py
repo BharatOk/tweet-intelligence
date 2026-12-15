@@ -365,24 +365,50 @@ def load_existing(output_path) -> dict:
         return {}
 
 
-def _dedupe_records(records):
-    """Drop exact duplicate records (same kind + tweet_id), keeping the first.
+def _record_richness(rec: dict) -> int:
+    text = str(rec.get("clean_text") or rec.get("raw_text") or rec.get("text") or "")
+    score = min(len(text), 10000)
+    score += 500 * len(rec.get("blocks") or [])
+    score += 200 * len(rec.get("media") or [])
+    for field in ("links", "hashtags", "thread_id", "quote_tweet_id",
+                  "reply_to_tweet_id", "cover_url", "title", "url"):
+        if rec.get(field):
+            score += 50
+    return score
+
+
+def _dedupe_records(records) -> list:
+    """Kind-aware ranked dedupe preserving both Wave 32 (tweet+article pairs)
+    and origin/master 8c4470f (non-quote-parent > richest > latest posted_at).
 
     Tweet+article pairs share a tweet_id by design (the article's announcing
-    tweet) and are both kept — dedupe is kind-aware so article bodies are
-    never lost (Wave 32).
+    tweet) and are both kept because the dedupe key is (kind, tweet_id).
+    Within the same (kind, tweet_id), non-quote-parent beats is_quote_parent,
+    then richest record beats stub, then latest posted_at wins.
+    Records without a tweet_id are kept as-is.
     """
-    seen = set()
-    out = []
+    best = {}
+    order = []
     for rec in records:
         tid = str(rec.get("tweet_id") or "")
-        if tid:
-            key = (rec.get("kind"), tid)
-            if key in seen:
-                continue
-            seen.add(key)
-        out.append(rec)
-    return out
+        if not tid:
+            order.append(rec)
+            continue
+        key = (rec.get("kind"), tid)
+        rank = (
+            0 if rec.get("is_quote_parent") else 1,
+            _record_richness(rec),
+            str(rec.get("posted_at") or ""),
+        )
+        if key not in best or rank > best[key][0]:
+            if key not in best:
+                order.append(key)
+            best[key] = (rank, rec)
+    return [best[k][1] if isinstance(k, tuple) and k in best else k for k in order]
+
+
+# Backward-compatible alias for origin/master 8c4470f callers.
+dedupe_records = _dedupe_records
 
 
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,

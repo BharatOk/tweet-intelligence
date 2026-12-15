@@ -90,9 +90,9 @@ func (e *Engine) DescribeAuthorCandidates(candidates []string) string {
 			continue
 		}
 		var xN, yN int64
-		_ = e.DB.Query("SELECT count(*) FROM tweets WHERE lower(ltrim(COALESCE(author_handle,''),'@')) = ?",
+		_ = e.DB.Query("SELECT count(*) FROM tweets WHERE lower(ltrim(COALESCE(author_handle,''),'@')) = ? AND COALESCE(ai_class,'keep') != 'ad'",
 			func(st *sqlite.Stmt) error { xN = st.ColumnInt64(0); return nil }, h)
-		_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON v.channel_id=y.channel_id WHERE lower(ltrim(COALESCE(y.handle,''),'@')) = ? AND v.transcript_status='complete'",
+		_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON v.channel_id=y.channel_id WHERE lower(ltrim(COALESCE(y.handle,''),'@')) = ? AND v.transcript_status='complete' AND COALESCE(y.enabled,1)=1",
 			func(st *sqlite.Stmt) error { yN = st.ColumnInt64(0); return nil }, h)
 		shown := "@" + strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(raw), "@"))
 		var part string

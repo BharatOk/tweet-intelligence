@@ -57,15 +57,16 @@ func (s *Server) ToolDefs() []ToolDef {
 	return []ToolDef{
 		{
 			Name:        "search",
-			Description: "Manifest-first search returning labeled manifests (no passage text). Follow with pull(refs=[...]).",
+			Description: "Manifest-first search returning labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
 			InputSchema: objSchema(map[string]any{
 				"queries":        map[string]any{"anyOf": []any{strSchema(), strArrSchema()}},
 				"rows_per_query": intSchema(8),
+				"limit":          intSchema(8),
 				"kind":           strSchema(),
 				"author":         strSchema(),
 				"days":           intSchema(0),
 				"prefer_recent":  boolSchema(true),
-			}, "queries"),
+			}),
 		},
 		{
 			Name:        "pull",
@@ -78,7 +79,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "read_media",
-			Description: "Read attached X images (local paths, vision analysis, extracted text, and native MCP image blocks) for a tweet, thread, or article ref.",
+			Description: "Read attached X images (vision analysis, extracted text, download status, and native MCP image blocks) for a tweet, thread, or article ref.",
 			InputSchema: objSchema(map[string]any{
 				"ref":            strSchema(),
 				"include_images": boolSchema(true),
@@ -291,7 +292,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "search_all",
-			Description: "Unified hybrid search across tweets, articles, and YouTube transcripts.",
+			Description: "Unified hybrid search across tweets, articles, and YouTube transcripts (kind: tweet, article, youtube; empty query browses newest).",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "kind": strSchema(), "author": strSchema(),
 				"days": intSchema(0), "limit": intSchema(30), "offset": intSchema(0),
@@ -439,14 +440,21 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 	case "search":
 		qs := asStringSlice(args["queries"])
 		if len(qs) == 0 {
-			if q := asString(args["query"]); q != "" {
+			if q := strings.TrimSpace(asString(args["query"])); q != "" {
 				qs = []string{q}
 			}
+		}
+		rpq := asInt(args["rows_per_query"], 0)
+		if rpq <= 0 {
+			rpq = asInt(args["limit"], 8)
+		}
+		if len(qs) == 0 {
+			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq)
 		}
 		aw := s.eng.LoadAuthorWeights()
 		out, err := s.eng.ManifestSearch(search.ManifestParams{
 			Queries:       qs,
-			RowsPerQuery:  asInt(args["rows_per_query"], 8),
+			RowsPerQuery:  rpq,
 			Kind:          asString(args["kind"]),
 			Author:        asString(args["author"]),
 			Days:          asInt(args["days"], 0),
@@ -473,10 +481,20 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return out, false
 
 	case "list_boxes":
-		return s.eng.ListBoxes(asString(args["video_id"])), false
+		vid := strings.TrimSpace(asString(args["video_id"]))
+		if vid == "" {
+			return "Provide a YouTube video_id to list Topic Boxes.", true
+		}
+		return s.eng.ListBoxes(vid), false
 
 	case "research":
 		qs := asStringSlice(args["questions"])
+		if len(qs) == 0 {
+			qs = asStringSlice(args["queries"])
+		}
+		if len(qs) == 0 {
+			qs = asStringSlice(args["question"])
+		}
 		aw := s.eng.LoadAuthorWeights()
 		res, err := s.eng.Research(search.ResearchParams{
 			Queries:       qs,
@@ -506,7 +524,10 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return out, false
 
 	case "related_content":
-		ref := asString(args["ref"])
+		ref := strings.TrimSpace(asString(args["ref"]))
+		if ref == "" {
+			return "Provide a ref (e.g. tweet:<id>, article:<id>, or youtube:<id>) to find related content.", true
+		}
 		src := strings.SplitN(strings.SplitN(ref, "#", 2)[0], "@", 2)[0]
 		res, err := s.eng.Research(search.ResearchParams{
 			MaxTokens:     asInt(args["max_tokens"], 4000),
@@ -607,13 +628,25 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			asBool(args["historical"], false), asInt(args["limit"], 30), asInt(args["offset"], 0), "search_all")
 
 	case "get_thread":
-		return s.eng.GetThreadText(asString(args["thread_id"])), false
+		tid := strings.TrimSpace(asString(args["thread_id"]))
+		if tid == "" {
+			return "Provide a thread_id or root tweet_id.", true
+		}
+		return s.eng.GetThreadText(tid), false
 
 	case "get_article":
-		return s.eng.GetArticleText(asString(args["article_id"])), false
+		aid := strings.TrimSpace(asString(args["article_id"]))
+		if aid == "" {
+			return "Provide an article_id or article URL.", true
+		}
+		return s.eng.GetArticleText(aid), false
 
 	case "get_tweet":
-		out, err := s.eng.ReadSource("tweet:"+asString(args["tweet_id"]), 3000, nil)
+		tid := strings.TrimSpace(asString(args["tweet_id"]))
+		if tid == "" {
+			return "Provide a tweet_id.", true
+		}
+		out, err := s.eng.ReadSource("tweet:"+tid, 3000, nil)
 		if err != nil {
 			return err.Error(), true
 		}
@@ -623,21 +656,104 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return s.eng.GetRecentTweetsText(asInt(args["limit"], 20), asInt(args["hours"], 0)), false
 
 	case "get_tweets_by_author":
-		return s.legacySearch("", "tweet", asString(args["author"]), 0, false, asInt(args["limit"], 25), 0, "get_tweets_by_author")
+		auth := strings.TrimSpace(asString(args["author"]))
+		if auth == "" {
+			return "Provide an X author handle or author_id. Call list_experts to see available authors.", true
+		}
+		return s.legacySearch("", "tweet", auth, 0, false, asInt(args["limit"], 25), 0, "get_tweets_by_author")
 
 	case "get_video_transcript", "get_transcript":
-		out, err := s.eng.ReadSource("youtube:"+asString(args["video_id"]), asInt(args["max_tokens"], 3000), nil)
+		vid := strings.TrimSpace(asString(args["video_id"]))
+		if vid == "" {
+			return "Provide a YouTube video_id.", true
+		}
+		out, err := s.eng.ReadSource("youtube:"+vid, asInt(args["max_tokens"], 3000), nil)
 		if err != nil {
 			return err.Error(), true
 		}
 		return out, false
 
 	case "get_channel_videos":
-		return s.eng.GetChannelVideosText(asString(args["channel_id"]), asInt(args["limit"], 20)), false
+		cid := strings.TrimSpace(asString(args["channel_id"]))
+		if cid == "" {
+			return "Provide a YouTube channel_id. Call list_experts to see tracked channels.", true
+		}
+		return s.eng.GetChannelVideosText(cid, asInt(args["limit"], 20)), false
 
 	default:
 		return fmt.Sprintf("Unknown tool: %s", name), true
 	}
+}
+
+func (s *Server) browseManifest(kind, author string, days, limit int) (string, bool) {
+	if limit <= 0 {
+		limit = 8
+	}
+	if limit > 25 {
+		limit = 25
+	}
+	if days < 0 {
+		days = 0
+	}
+	res, err := s.eng.SearchContent(search.SearchParams{
+		Query:         "",
+		Kind:          kind,
+		Author:        author,
+		Days:          days,
+		Limit:         limit,
+		WatchlistOnly: true,
+		AuthorWeights: s.eng.LoadAuthorWeights(),
+	})
+	if err != nil {
+		return err.Error(), true
+	}
+	if res.Ambiguous {
+		return fmt.Sprintf("AMBIGUOUS_AUTHOR: candidates %s. Re-run with a specific handle.",
+			s.eng.DescribeAuthorCandidates(res.Candidates)), false
+	}
+	if len(res.Items) == 0 {
+		return fmt.Sprintf("BROWSE MANIFEST (0 of %d) | no items matched filters (kind=%q, author=%q, days=%d).", res.Total, kind, author, days), false
+	}
+	out := []string{fmt.Sprintf("BROWSE MANIFEST (newest first | showing %d of %d) | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(res.Items), res.Total)}
+	for _, it := range res.Items {
+		k, _ := it["kind"].(string)
+		cid := fmt.Sprint(it["canonical_id"])
+		auth := strings.TrimPrefix(fmt.Sprint(it["author"]), "@")
+		dt := fmt.Sprint(it["date"])
+		if len(dt) > 10 {
+			dt = dt[:10]
+		}
+		label := "X post"
+		ref := "tweet:" + cid
+		summary := ""
+		if sVal, ok := it["ai_summary"].(string); ok && strings.TrimSpace(sVal) != "" {
+			summary = strings.TrimSpace(sVal)
+		}
+		switch k {
+		case "article":
+			label = "X article"
+			ref = "article:" + cid
+			if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
+				summary = strings.TrimSpace(ttl)
+			}
+		case "youtube", "transcript":
+			label = "YouTube"
+			ref = "youtube:" + cid
+			if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
+				summary = strings.TrimSpace(ttl)
+			}
+		}
+		if summary == "" {
+			if ct, _ := it["clean_text"].(string); strings.TrimSpace(ct) != "" {
+				summary = strings.Join(strings.Fields(ct), " ")
+				if len(summary) > 160 {
+					summary = summary[:157] + "..."
+				}
+			}
+		}
+		out = append(out, fmt.Sprintf("- [%s] @%s | %s | %s | ref: %s", label, auth, dt, summary, ref))
+	}
+	return strings.Join(out, "\n"), false
 }
 
 func (s *Server) legacySearch(query, kind, author string, days int, hist bool, limit, offset int, label string) (string, bool) {

@@ -306,7 +306,7 @@ func (e *Engine) ListExperts(limit int) string {
 	xCnt := 0
 	// Group by normalized handle so '@alice' and 'alice' rows (both present in
 	// the archive from different ingest paths) don't fragment one author.
-	_ = e.DB.Query("SELECT '@' || lower(ltrim(author_handle,'@')), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
+	_ = e.DB.Query("SELECT '@' || lower(ltrim(author_handle,'@')), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' AND COALESCE(ai_class,'keep') != 'ad'"+e.watchlistSQL("")+" GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			xCnt++
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
@@ -319,7 +319,7 @@ func (e *Engine) ListExperts(limit int) string {
 	out = append(out, "YOUTUBE CHANNELS (name | handle | transcripts complete/discovered | latest | tracking)")
 	ytCnt := 0
 	_ = e.DB.Query("SELECT y.name, COALESCE(y.handle,''), SUM(CASE WHEN v.transcript_status='complete' THEN 1 ELSE 0 END) AS comp, COUNT(v.video_id), COALESCE(MAX(v.published_at),''), y.enabled "+
-		"FROM youtube_channels y LEFT JOIN videos v ON v.channel_id=y.channel_id GROUP BY y.channel_id, y.name, y.handle, y.enabled ORDER BY comp DESC LIMIT ?",
+		"FROM youtube_channels y LEFT JOIN videos v ON v.channel_id=y.channel_id WHERE COALESCE(y.enabled,1)=1 GROUP BY y.channel_id, y.name, y.handle, y.enabled ORDER BY comp DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			ytCnt++
 			trk := "off"
@@ -333,7 +333,7 @@ func (e *Engine) ListExperts(limit int) string {
 	if ytCnt == 0 {
 		out = append(out, "  (none)")
 	}
-	out = append(out, "Use these names/handles in the author= filter of research().")
+	out = append(out, "Use these names/handles in the author= filter of search(), research(), or expert_dossier().")
 	return strings.Join(out, "\n")
 }
 
@@ -1692,7 +1692,7 @@ func (e *Engine) GetChannelVideosText(channelID string, limit int) string {
 	limit = max(1, min(limit, 100))
 	out := []string{fmt.Sprintf("=== Channel Videos: %s ===", channelID), ""}
 	cnt := 0
-	_ = e.DB.Query("SELECT video_id, COALESCE(title,''), COALESCE(url,''), COALESCE(published_at,''), COALESCE(transcript_status,'pending') FROM videos WHERE channel_id=? ORDER BY published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(v.published_at,''), COALESCE(v.transcript_status,'pending') FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE v.channel_id=? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			cnt++
 			out = append(out, fmt.Sprintf("- %s | %s | [%s] | %s | %s",

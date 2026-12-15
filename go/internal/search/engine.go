@@ -541,6 +541,7 @@ type SearchParams struct {
 	Offset        int
 	CaptureStatus string
 	HasMedia      bool
+	WatchlistOnly bool
 	AuthorWeights map[string]float64
 }
 
@@ -602,6 +603,9 @@ func FTS5Query(q string, useOr bool) string {
 
 // SearchContent executes hybrid IVF16 semantic + SQLite FTS5 BM25 search with RRF fusion.
 func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
+	if e == nil || e.DB == nil {
+		return &SearchResult{Items: []map[string]any{}, Limit: p.Limit, Offset: p.Offset, Query: p.Query}, nil
+	}
 	if p.Limit <= 0 {
 		p.Limit = 50
 	}
@@ -1200,6 +1204,12 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 	if wantedKind == "" || wantedKind == "tweet" {
 		where := "FROM tweets WHERE 1=1"
 		var wargs []any
+		if p.WatchlistOnly {
+			where += " AND COALESCE(ai_class,'keep') != 'ad'"
+			if authorID == "" {
+				where += e.watchlistSQL("")
+			}
+		}
 		if authorID != "" {
 			where += " AND author_id=?"
 			wargs = append(wargs, authorID)
@@ -1258,6 +1268,9 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 	if !p.HasMedia && (wantedKind == "" || wantedKind == "article") {
 		where := "FROM articles WHERE 1=1"
 		var wargs []any
+		if p.WatchlistOnly && authorID == "" {
+			where += e.watchlistSQL("")
+		}
 		if authorID != "" {
 			where += " AND author_id=?"
 			wargs = append(wargs, authorID)

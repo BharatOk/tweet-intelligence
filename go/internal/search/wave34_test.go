@@ -123,7 +123,7 @@ func TestExpertDossierCrossPlatform(t *testing.T) {
 		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_handle TEXT, author_name TEXT, clean_text TEXT, raw_text TEXT, ai_summary TEXT, posted_ts INTEGER, likes INTEGER, ai_class TEXT)`,
 		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, author_handle TEXT, title TEXT, text TEXT, raw_text TEXT, ai_summary TEXT, published_ts INTEGER)`,
 		`CREATE TABLE tweet_media (tweet_id TEXT NOT NULL, media_index INTEGER NOT NULL, vision_summary TEXT, ocr_text TEXT, PRIMARY KEY (tweet_id, media_index))`,
-		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, name TEXT, handle TEXT)`,
+		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, name TEXT, handle TEXT, enabled INTEGER DEFAULT 1)`,
 		`CREATE TABLE videos (video_id TEXT PRIMARY KEY, channel_id TEXT, title TEXT, duration_ms INTEGER, published_ts INTEGER)`,
 		`CREATE TABLE transcripts (video_id TEXT NOT NULL, language TEXT NOT NULL, is_generated INTEGER NOT NULL, box_valid INTEGER DEFAULT 0, PRIMARY KEY (video_id, language, is_generated))`,
 		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY, last_seen_at TEXT)`,
@@ -138,7 +138,7 @@ func TestExpertDossierCrossPlatform(t *testing.T) {
 	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('t2','NickSaraev','Nick Saraev','Buy my merch','Buy my merch','',?,5,'ad')`, now-1800)
 	_, _ = db.ExecArgs(`INSERT INTO articles VALUES ('a1','NickSaraev','Cold Email OS','Full guide','Full guide','Complete agency outbound OS',?)`, now-7200)
 	_, _ = db.ExecArgs(`INSERT INTO tweet_media VALUES ('t1',0,'Flowchart of 4-step Clay enrichment waterfall','TOTAL CONTACTS -> VERIFY -> SEND')`)
-	_, _ = db.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_nick','Nick Saraev','@nicksaraev')`)
+	_, _ = db.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_nick','Nick Saraev','@nicksaraev',1)`)
 	_, _ = db.ExecArgs(`INSERT INTO videos VALUES ('v_nick1','ch_nick','Make.com + Clay Full Build',1800000,?)`, now-86400)
 	_, _ = db.ExecArgs(`INSERT INTO transcripts VALUES ('v_nick1','en',0,1)`)
 
