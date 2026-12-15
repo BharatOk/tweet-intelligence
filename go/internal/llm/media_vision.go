@@ -22,9 +22,10 @@ import (
 )
 
 const mediaVisionPrompt = `Analyze this image attached to an X (Twitter) post for a B2B/GTM research archive.
+You must accurately interpret complex graphs, multi-series charts, dashboards, DM/chat screenshots (who said what), tables, workflows, pricing, and diagrams.
 Extract:
-1. "vision_summary": 1-3 concrete sentences describing charts, screenshots, frameworks, numbers, pricing, tools, or key visual data shown. Be specific, never generic.
-2. "ocr_text": verbatim readable text visible in the image (tables, headlines, numbers, quotes, code, labels). Empty string if no readable text.
+1. "vision_summary": 2-4 concrete, high-signal sentences interpreting what the visual actually shows (chart axes/trends/comparisons, dashboard KPIs, chat conversation takeaways, framework steps, tools, or pricing). Be specific, never generic.
+2. "ocr_text": exact verbatim readable text, numbers, labels, or chat lines visible in the image. Empty string if no readable text.
 Return ONLY valid JSON: {"vision_summary":"...","ocr_text":"..."}`
 
 // DrainMedia processes up to `limit` downloaded X images in tweet_media where processed_at IS NULL,
@@ -59,7 +60,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		return nil
 	}, limit)
 
-	processed, visionOK, ocrFallback, failed := 0, 0, 0, 0
+	processed, visionOK, failed := 0, 0, 0
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	touchedTweets := make(map[string]bool)
 
@@ -88,25 +89,21 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 			verr = fmt.Errorf("no vision provider configured")
 		}
 
-		if verr == nil && (strings.TrimSpace(visSummary) != "" || strings.TrimSpace(ocrText) != "") {
-			visionOK++
-		} else {
-			// Tier 2: Zero-cost Windows 11 built-in WinRT OCR fallback
-			ocrText = runWindowsOCR(absPath)
-			if strings.TrimSpace(ocrText) != "" || strings.TrimSpace(job.altText) != "" {
-				if strings.TrimSpace(job.altText) != "" {
-					visSummary = "Alt text: " + strings.TrimSpace(job.altText)
-				} else {
-					visSummary = "Extracted on-image text (local OCR)."
-				}
-				ocrFallback++
-			} else if verr != nil {
-				// Record alt_text or clean non-text marker if image is purely decorative
-				visSummary = "Image downloaded locally (no readable text extracted)."
-				ocrFallback++
+		if verr != nil || (strings.TrimSpace(visSummary) == "" && strings.TrimSpace(ocrText) == "") {
+			errMsg := "vision LLM returned empty analysis"
+			if verr != nil {
+				errMsg = verr.Error()
 			}
+			if len(errMsg) > 240 {
+				errMsg = errMsg[:240]
+			}
+			// Vision-LLM-only policy: never degrade to OCR; leave processed_at NULL so next run retries.
+			_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?",
+				errMsg, job.tweetID, job.mediaIndex)
+			failed++
+			continue
 		}
-
+		visionOK++
 		_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET vision_summary=?, ocr_text=?, processed_at=?, error=NULL WHERE tweet_id=? AND media_index=?",
 			strings.TrimSpace(visSummary), strings.TrimSpace(ocrText), nowISO, job.tweetID, job.mediaIndex)
 		processed++
@@ -130,7 +127,6 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		"attempted":         len(jobs),
 		"processed":         processed,
 		"vision_llm":        visionOK,
-		"ocr_fallback":      ocrFallback,
 		"failed":            failed,
 		"tweets_reindexed":  reindexed,
 		"remaining_pending": remaining,
@@ -256,36 +252,6 @@ func parseVisionJSON(txt string) (string, string, error) {
 	return strings.TrimSpace(vs), strings.TrimSpace(ocr), nil
 }
 
-// runWindowsOCR uses Windows 11's built-in WinRT Windows.Media.Ocr.OcrEngine (zero external deps, offline, free).
-func runWindowsOCR(absImagePath string) string {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	ps := `$ErrorActionPreference='Stop'
-Add-Type -AssemblyName System.Runtime.WindowsRuntime
-$null = [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
-$null = [Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime]
-$null = [Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]
-function Await($op,$res){
-  $m=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation` + "`" + `1'})[0].MakeGenericMethod($res)
-  $t=$m.Invoke($null,@($op)); $t.Wait(); return $t.Result
-}
-$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($env:TI_OCR_PATH)) ([Windows.Storage.StorageFile])
-$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
-$dec = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
-$bmp = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-$eng = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
-$res = Await ($eng.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
-$res.Text`
-	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps)
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
-	cmd.Env = append(os.Environ(), "TI_OCR_PATH="+absImagePath)
-	out, err := cmd.Output()
-	if err != nil {
-		return ""
-	}
-	return strings.TrimSpace(string(out))
-}
-
 func reindexTweetWithMedia(eng *search.Engine, tweetID string) bool {
 	var handle, aid, cleanText string
 	var postedTs int64
@@ -316,7 +282,14 @@ func reindexTweetWithMedia(eng *search.Engine, tweetID string) bool {
 		return false
 	}
 	combined := strings.TrimSpace(cleanText + "\n\n[Image Content] " + strings.Join(extra, " | "))
-	_, _ = eng.DB.ExecArgs("DELETE FROM fts WHERE kind='tweet' AND ext_id=?", tweetID)
+	var ftsRids []int64
+	_ = eng.DB.Query("SELECT rowid FROM fts WHERE ext_id=? AND kind='tweet'", func(st *sqlite.Stmt) error {
+		ftsRids = append(ftsRids, st.ColumnInt64(0))
+		return nil
+	}, tweetID)
+	for _, rid := range ftsRids {
+		_, _ = eng.DB.ExecArgs("DELETE FROM fts WHERE rowid=?", rid)
+	}
 	_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tweetID, handle, combined)
 	if vec, ok := eng.EmbedText(combined); ok {
 		var pts any

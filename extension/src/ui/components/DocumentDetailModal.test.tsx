@@ -65,10 +65,10 @@ it('wave31: renders attached-images gallery with vision/OCR and suppresses the u
     has_unread_media:true,
     media:[{media_index:0, media_url:'https://pbs.twimg.com/media/x.jpg', serve_url:'/v1/media/x/1_0.jpg', vision_summary:'Revenue chart growing 40% QoQ', ocr_text:'Revenue $10M'}],
   } as any);
-  expect(container.textContent).toContain('ATTACHED IMAGES & VISION/OCR');
+  expect(container.textContent).toContain('ATTACHED IMAGES & VISION ANALYSIS');
   expect(container.textContent).toContain('Vision:');
   expect(container.textContent).toContain('Revenue chart growing 40% QoQ');
-  expect(container.textContent).toContain('OCR:');
+  expect(container.textContent).toContain('Extracted text:');
   expect(container.textContent).toContain('Revenue $10M');
   expect(container.textContent).not.toContain('Unread media notice');
   const img = container.querySelector('img');
@@ -85,7 +85,7 @@ it('wave31: unread-media banner still shows when attached media has no vision/OC
     has_unread_media:true,
     media:[{media_index:0, media_url:'https://pbs.twimg.com/media/y.jpg'}],
   } as any);
-  expect(container.textContent).toContain('ATTACHED IMAGES & VISION/OCR');
+  expect(container.textContent).toContain('ATTACHED IMAGES & VISION ANALYSIS');
   expect(container.textContent).toContain('Unread media notice: Item contains attached media/video without searchable transcript text.');
 });
 

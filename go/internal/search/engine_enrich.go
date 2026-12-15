@@ -407,7 +407,14 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 			growth := int64(len(text)) - curLen
 			spansJSON, _ := json.Marshal([]map[string]any{{"text": text}})
 			_, _ = db.ExecArgs("UPDATE tweets SET raw_text=?, clean_text=?, chunk_spans=? WHERE tweet_id=?", text, text, string(spansJSON), tweetID)
-			_, _ = db.ExecArgs("DELETE FROM fts WHERE kind='tweet' AND ext_id=?", tweetID)
+			var ftsRids []int64
+			_ = db.Query("SELECT rowid FROM fts WHERE ext_id=? AND kind='tweet'", func(st *sqlite.Stmt) error {
+				ftsRids = append(ftsRids, st.ColumnInt64(0))
+				return nil
+			}, tweetID)
+			for _, rid := range ftsRids {
+				_, _ = db.ExecArgs("DELETE FROM fts WHERE rowid=?", rid)
+			}
 			var authorHandle string
 			_ = db.Query("SELECT coalesce(author_handle,'') FROM tweets WHERE tweet_id=?", func(st *sqlite.Stmt) error {
 				authorHandle = st.ColumnText(0)

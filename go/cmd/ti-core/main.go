@@ -56,7 +56,8 @@ Commands:
   backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
   drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)
   sync-media  Download attached X images locally to data/media/x/ (curl.exe, < 20 MiB)
-  drain-media Extract OCR + Vision summaries from downloaded X images into SQLite + FTS5
+  drain-media Run Vision LLM analysis from downloaded X images into SQLite + FTS5
+  backfill-dates Fill NULL tweet posted_at/posted_ts from 64-bit Snowflake IDs (zero API)
   backup      Verified SQLite backup (VACUUM INTO + integrity check, keep newest 7)`)
 }
 
@@ -243,7 +244,7 @@ func main() {
 	case "drain-media":
 		fs := flag.NewFlagSet("drain-media", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
-		limit := fs.Int("limit", 20, "Max images to process with Vision/OCR this run")
+		limit := fs.Int("limit", 20, "Max images to analyze with Vision LLM this run")
 		_ = fs.Parse(args)
 
 		ddir := resolveDataDir(*dataDir)
@@ -262,6 +263,19 @@ func main() {
 		stats, err := llmpkg.DrainMedia(eng, cfg, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "drain-media error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "backfill-dates":
+		fs := flag.NewFlagSet("backfill-dates", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		_ = fs.Parse(args)
+
+		stats, err := search.BackfillPostedDates(resolveDataDir(*dataDir))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "backfill-dates error: %v\n", err)
 			os.Exit(1)
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")

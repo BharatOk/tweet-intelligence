@@ -972,6 +972,24 @@ export class ApiClient {
       method: 'POST',
     }, null);
   }
+
+  async getPins(tag?: string, limit: number = 50): Promise<ApiResponse<{ pins: Array<{ ref: string; kind: string; title: string; author: string; note: string; tag: string; pinned_at: string; pinned_ts: number }>; count: number }>> {
+    const qs = new URLSearchParams({ limit: String(limit) });
+    if (tag) qs.set('tag', tag);
+    return this.request(`/v1/pins?${qs.toString()}`);
+  }
+
+  async pinItem(ref: string, note: string = '', tag: string = 'playbook'): Promise<ApiResponse<{ pin: { ref: string; kind: string; title: string; author: string; note: string; tag: string; pinned_at: string; pinned_ts: number } }>> {
+    return this.request('/v1/pins', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref, note, tag }),
+    });
+  }
+
+  async unpinItem(ref: string): Promise<ApiResponse<{ ref: string; removed: boolean }>> {
+    return this.request(`/v1/pins?ref=${encodeURIComponent(ref)}`, { method: 'DELETE' });
+  }
 }
 
 export const defaultApiClient = new ApiClient();

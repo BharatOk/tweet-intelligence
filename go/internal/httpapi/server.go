@@ -223,6 +223,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleRejectedPosts(w, r)
 	case strings.HasPrefix(p, "/v1/rejected-posts/") && strings.HasSuffix(p, "/restore"):
 		s.handleRejectedRestore(w, r)
+	case p == "/v1/pins":
+		s.handlePins(w, r)
 	case p == "/v1/backups":
 		s.handleBackups(w, r)
 	case p == "/v1/maintenance/backfill-embeddings":
@@ -561,6 +563,21 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 				backupInfo["last_verified_at"] = v
 			}
 			backupInfo["path"] = bm["path"]
+			if bt, ok := bm["tables"].(map[string]any); ok {
+				backupInfo["tables"] = bt
+				if btw, ok := bt["tweets"].(float64); ok && btw > 0 {
+					liveTw := float64(tables["tweets"])
+					diff := liveTw - btw
+					if diff < 0 {
+						diff = -diff
+					}
+					if diff > 500 || (diff/btw) > 0.25 {
+						backupInfo["lineage_drift"] = true
+						backupInfo["backup_tweets"] = int64(btw)
+						backupInfo["live_tweets"] = tables["tweets"]
+					}
+				}
+			}
 		}
 	}
 

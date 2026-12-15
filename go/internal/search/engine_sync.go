@@ -443,8 +443,15 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			cstate = "complete"
 		}
 		var pts any
-		if rec.PostedAt != "" {
-			if tm, perr := time.Parse(time.RFC3339, rec.PostedAt); perr == nil {
+		postedAt := rec.PostedAt
+		if postedAt != "" {
+			if tm, perr := time.Parse(time.RFC3339, postedAt); perr == nil {
+				pts = tm.Unix()
+			}
+		}
+		if pts == nil {
+			if tm, ok := SnowflakeTime(tid); ok {
+				postedAt = tm.Format(time.RFC3339)
 				pts = tm.Unix()
 			}
 		}
@@ -530,7 +537,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		}
 		_, err := e.DB.ExecArgs(
 			"INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,unread_media) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-			tid, rec.URL, aid, authorHandle, rec.AuthorName, rawTxt, txt, rec.PostedAt, pts, nowISO,
+			tid, rec.URL, aid, authorHandle, rec.AuthorName, rawTxt, txt, postedAt, pts, nowISO,
 			rec.Likes, rec.Replies, rec.Reposts, nullableStr(rec.ThreadID), rec.IsThreadRoot, nullableStr(replyTo), nullableStr(rec.QuoteTweetID), cstate, string(spansJSON), mediaCount,
 		)
 		if err != nil {

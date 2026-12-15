@@ -784,7 +784,7 @@ func FormatPack(res *ResearchResult) string {
 		out = append(out, "    "+strings.ReplaceAll(strings.TrimSpace(p.Text), "\n", "\n    "))
 	}
 	out = append(out, fmt.Sprintf("-- %d more relevant passages not shown. Expand a passage with read_source(ref); narrow with author=/kind=/days=; find similar with related_content(ref).", res.NotShown))
-	out = append(out, "-- Archived != endorsed: these are what experts said, not verified facts. Media in posts is not read.")
+	out = append(out, "-- Archived != endorsed: these are what experts said, not verified facts. Visual media in X posts is analyzed by Vision LLM when downloaded; call read_media(ref) or pull(refs=[...]) to inspect images.")
 	return weak + strings.Join(out, "\n")
 }
 
@@ -1308,6 +1308,36 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			items = append(items, it)
 		}
 
+		if wantedKind == "" || wantedKind == "tweet" {
+			mediaItems := e.mediaManifestHits(sq.q, authorID, p.Days, min(rpq, 8))
+			if len(mediaItems) > 0 {
+				existing := make(map[string]int, len(items))
+				for idx, it := range items {
+					existing[it.Ref] = idx
+				}
+				for _, mi := range mediaItems {
+					if idx, ok := existing[mi.Ref]; ok {
+						if mi.Rel > items[idx].Rel {
+							items[idx].Rel = mi.Rel
+						}
+						if !strings.Contains(items[idx].Desc, "[vision]") && mi.Desc != "" {
+							items[idx].Desc = mi.Desc
+							items[idx].Prov = "vision"
+						}
+					} else {
+						existing[mi.Ref] = len(items)
+						items = append(items, mi)
+					}
+				}
+				sort.SliceStable(items, func(i, j int) bool {
+					if items[i].Rel != items[j].Rel {
+						return items[i].Rel > items[j].Rel
+					}
+					return items[i].Raw > items[j].Raw
+				})
+			}
+		}
+
 		items = selectBalancedManifest(items, rpq)
 
 		// Deterministic presentation clustering (threshold 0.82)
@@ -1415,43 +1445,215 @@ func selectBalancedManifest(items []*manifestRow, k int) []*manifestRow {
 	if len(items) <= k {
 		return items
 	}
-	byFam := make(map[string][]*manifestRow)
+	var xItems, ytItems []*manifestRow
 	for _, it := range items {
-		byFam[it.Family] = append(byFam[it.Family], it)
+		if it.Family == "youtube" || it.Kind == "box" || it.Kind == "segment" {
+			ytItems = append(ytItems, it)
+		} else {
+			xItems = append(xItems, it)
+		}
 	}
-	if len(byFam) < 2 {
-		return items[:k]
-	}
-	floor := max(1, k/len(byFam))
-	chosen := make([]*manifestRow, 0, k)
-	taken := make(map[*manifestRow]bool)
-	for _, rows := range byFam {
-		for i := 0; i < len(rows) && i < floor; i++ {
-			if rows[i].Rel < WeakFamilyRel {
+	// When both X (tweets/threads/articles) and YouTube hits exist, cap YouTube at
+	// ceil(k/2) so long YouTube transcripts never drown out X posts on mixed queries.
+	if len(xItems) > 0 && len(ytItems) > 0 {
+		xTarget := min(len(xItems), k/2)
+		if xTarget < 1 {
+			xTarget = 1
+		}
+		ytCap := (k + 1) / 2
+		if len(xItems) < k/2 {
+			ytCap = k - len(xItems)
+		}
+		chosen := make([]*manifestRow, 0, k)
+		taken := make(map[*manifestRow]bool, k)
+		for i := 0; i < xTarget; i++ {
+			chosen = append(chosen, xItems[i])
+			taken[xItems[i]] = true
+		}
+		ytCount := 0
+		for _, it := range items {
+			if len(chosen) >= k {
+				break
+			}
+			if taken[it] {
 				continue
 			}
-			chosen = append(chosen, rows[i])
-			taken[rows[i]] = true
-		}
-	}
-	for _, it := range items {
-		if len(chosen) >= k {
-			break
-		}
-		if !taken[it] {
+			isYT := it.Family == "youtube" || it.Kind == "box" || it.Kind == "segment"
+			if isYT && ytCount >= ytCap {
+				continue
+			}
+			if isYT {
+				ytCount++
+			}
 			chosen = append(chosen, it)
 			taken[it] = true
 		}
+		for _, it := range items {
+			if len(chosen) >= k {
+				break
+			}
+			if !taken[it] {
+				chosen = append(chosen, it)
+				taken[it] = true
+			}
+		}
+		idxOf := make(map[*manifestRow]int, len(items))
+		for i, it := range items {
+			idxOf[it] = i
+		}
+		sort.Slice(chosen, func(i, j int) bool { return idxOf[chosen[i]] < idxOf[chosen[j]] })
+		if len(chosen) > k {
+			chosen = chosen[:k]
+		}
+		return chosen
 	}
-	idxOf := make(map[*manifestRow]int, len(items))
-	for i, it := range items {
-		idxOf[it] = i
+	return items[:k]
+}
+
+// mediaManifestHits searches tweet_media (vision_summary, ocr_text, alt_text)
+// directly so screenshot/image-only text is first-class in ManifestSearch.
+func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit int) []*manifestRow {
+	if e == nil || e.DB == nil || limit <= 0 {
+		return nil
 	}
-	sort.Slice(chosen, func(i, j int) bool { return idxOf[chosen[i]] < idxOf[chosen[j]] })
-	if len(chosen) > k {
-		chosen = chosen[:k]
+	words := strings.Fields(strings.ToLower(q))
+	var tokens []string
+	seenTok := make(map[string]bool)
+	for _, w := range words {
+		w = strings.Trim(w, `"'.,;:!?()[]{}<>/-`)
+		if len(w) < 2 || stopWords[w] || seenTok[w] {
+			continue
+		}
+		seenTok[w] = true
+		tokens = append(tokens, w)
+		if len(tokens) >= 6 {
+			break
+		}
 	}
-	return chosen
+	if len(tokens) == 0 {
+		return nil
+	}
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlSQL := ""
+	if wlCount > 0 {
+		wlSQL = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+	var args []any
+	var orConds []string
+	for _, tok := range tokens {
+		pat := "%" + tok + "%"
+		orConds = append(orConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
+		args = append(args, pat, pat, pat)
+	}
+	where := "WHERE (" + strings.Join(orConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
+	if authorID != "" {
+		where += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
+		args = append(args, authorID, strings.TrimPrefix(authorID, "x:"))
+	}
+	if days > 0 {
+		cutoff := time.Now().Unix() - int64(days)*86400
+		where += " AND COALESCE(t.posted_ts,0) >= ?"
+		args = append(args, cutoff)
+	}
+	args = append(args, limit*4)
+
+	type hit struct {
+		tweetID string
+		handle  string
+		posted  int64
+		text    string
+		vis     string
+		ocr     string
+		alt     string
+		score   float64
+	}
+	bestByTweet := make(map[string]*hit)
+	qSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
+	                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
+	         FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id ` + where + ` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`
+	_ = e.DB.Query(qSQL, func(st *sqlite.Stmt) error {
+		tid := st.ColumnText(0)
+		vis := strings.TrimSpace(st.ColumnText(4))
+		ocr := strings.TrimSpace(st.ColumnText(5))
+		alt := strings.TrimSpace(st.ColumnText(6))
+		blob := strings.ToLower(vis + " " + ocr + " " + alt)
+		matched := 0
+		for _, tok := range tokens {
+			if strings.Contains(blob, tok) {
+				matched++
+			}
+		}
+		if matched == 0 {
+			return nil
+		}
+		// Require at least 2 token matches for multi-word queries so generic single words don't flood manifests.
+		if len(tokens) >= 2 && matched < 2 {
+			return nil
+		}
+		sc := float64(matched) / float64(len(tokens))
+		if strings.Contains(blob, strings.ToLower(strings.TrimSpace(q))) {
+			sc += 0.25
+		}
+		if prev, ok := bestByTweet[tid]; !ok || sc > prev.score {
+			bestByTweet[tid] = &hit{
+				tweetID: tid, handle: st.ColumnText(1), posted: st.ColumnInt64(2),
+				text: st.ColumnText(3), vis: vis, ocr: ocr, alt: alt, score: sc,
+			}
+		}
+		return nil
+	}, args...)
+
+	if len(bestByTweet) == 0 {
+		return nil
+	}
+	list := make([]*hit, 0, len(bestByTweet))
+	for _, h := range bestByTweet {
+		list = append(list, h)
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].score != list[j].score {
+			return list[i].score > list[j].score
+		}
+		return list[i].posted > list[j].posted
+	})
+	if len(list) > limit {
+		list = list[:limit]
+	}
+	var out []*manifestRow
+	for _, h := range list {
+		who := strings.TrimSpace(h.handle)
+		if who != "" && !strings.HasPrefix(who, "@") {
+			who = "@" + who
+		}
+		snip := h.vis
+		if h.ocr != "" {
+			if snip != "" {
+				snip += " | Text: " + truncateOneLine(h.ocr, 160)
+			} else {
+				snip = "Text: " + truncateOneLine(h.ocr, 240)
+			}
+		}
+		if snip == "" {
+			snip = h.alt
+		}
+		desc := truncateOneLine("[vision] "+snip, DescMax)
+		rel := math.Min(1.0, math.Round(h.score*100)/100)
+		toks := max(40, int(float64(len(h.text)+len(h.vis)+len(h.ocr))/CharsPerToken))
+		out = append(out, &manifestRow{
+			Ref:    "tweet:" + h.tweetID,
+			Kind:   "tweet",
+			Family: "tweet",
+			Author: who,
+			Date:   formatDay(h.posted),
+			Desc:   desc,
+			Prov:   "vision",
+			Tokens: toks,
+			Rel:    rel,
+			Raw:    rel,
+		})
+	}
+	return out
 }
 
 type tweetSide struct {

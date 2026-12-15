@@ -592,15 +592,48 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       {/* GTM Pulse executive hero card (Wave 33) */}
       {pulse && (
         <section className="ti-card" aria-label="GTM Pulse" style={{ marginTop: '14px' }}>
-          <button
-            type="button"
-            onClick={() => setPulseOpen((v) => !v)}
-            aria-expanded={pulseOpen}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600, padding: 0 }}
-          >
-            <span>GTM Pulse (7d)</span>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{pulseOpen ? 'Hide' : 'Show'}</span>
-          </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setPulseOpen((v) => !v)}
+              aria-expanded={pulseOpen}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flex: 1, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600, padding: 0 }}
+            >
+              <span>GTM Pulse (7d)</span>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{pulseOpen ? 'Hide' : 'Show'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ minHeight: '26px', padding: '2px 10px', fontSize: '11px' }}
+              onClick={() => {
+                const lines: string[] = [`# GTM Pulse (Last ${pulse.days} Days)`, ''];
+                lines.push('## Top Active Watched Experts');
+                if (pulse.experts.length === 0) lines.push('- (none)');
+                for (const ex of pulse.experts) lines.push(`- ${ex.handle} — ${ex.posts} posts: ${ex.snippet}`);
+                lines.push('', '## Latest X Articles');
+                if (pulse.articles.length === 0) lines.push('- (none)');
+                for (const a of pulse.articles) lines.push(`- ${a.title} (${a.handle}) \`${a.ref}\``);
+                lines.push('', '## Visual & Screenshot Highlights');
+                if (pulse.visuals.length === 0) lines.push('- (none)');
+                for (const v of pulse.visuals) lines.push(`- ${v.handle} \`${v.ref}\` — ${v.summary}`);
+                lines.push('', '## New YouTube Videos & Topic Boxes');
+                if (pulse.videos.length === 0) lines.push('- (none)');
+                for (const vd of pulse.videos) lines.push(`- ${vd.channel}: "${vd.title}" (${vd.duration}, ${vd.boxes} topic boxes) \`${vd.ref}\``);
+                const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/markdown;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `gtm-pulse-${new Date().toISOString().slice(0, 10)}.md`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Export Brief (.md)
+            </button>
+          </div>
           {pulseOpen && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px', fontSize: '12px' }}>
               <div>
@@ -737,7 +770,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <ImageIcon size={15} style={{ color: PURPLE }} />
           <span className="status-item-label">X Media &amp; Vision</span>
           <strong>{status?.media ? `${status.media.downloaded.toLocaleString()} downloaded` : 'Unavailable'}</strong>
-          <small>{status?.media ? `${status.media.processed.toLocaleString()} vision/OCR indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending` : 'No media data'}</small>
+          <small>{status?.media ? `${status.media.processed.toLocaleString()} vision indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending` : 'No media data'}</small>
         </div>
         <div className="status-item">
           <CircleAlert size={15} style={{ color: attention > 0 ? PINK : GREEN }} />

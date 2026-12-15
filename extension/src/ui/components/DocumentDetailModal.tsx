@@ -360,7 +360,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
           {item.media && item.media.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
               <h3 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
-                ATTACHED IMAGES &amp; VISION/OCR
+                ATTACHED IMAGES &amp; VISION ANALYSIS
               </h3>
               {item.media.map((m, idx) => {
                 const src = m.serve_url
@@ -393,7 +393,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
                     )}
                     {m.ocr_text && (
                       <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                        <strong>OCR:</strong>{' '}
+                        <strong>Extracted text:</strong>{' '}
                         <span style={{ whiteSpace: 'pre-wrap' }}>{m.ocr_text}</span>
                       </div>
                     )}

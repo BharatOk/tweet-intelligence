@@ -719,9 +719,17 @@ func (e *Engine) DailyBrief(hours int) string {
 
 	var articles, posts, quick, threads, videos []briefItem
 	var gaps []string
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlFilter := ""
+	wlFilterTw := ""
+	if wlCount > 0 {
+		wlFilter = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		wlFilterTw = " AND lower(ltrim(COALESCE(tw.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
 
 	_ = e.DB.Query("SELECT article_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
-		"FROM articles WHERE published_ts >= ? ORDER BY published_ts DESC LIMIT 40",
+		"FROM articles WHERE published_ts >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			ts := st.ColumnInt64(3)
 			body := st.ColumnText(5)
@@ -737,7 +745,7 @@ func (e *Engine) DailyBrief(hours int) string {
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
-		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')='' ORDER BY posted_ts DESC LIMIT 40",
+		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')=''"+wlFilter+" ORDER BY posted_ts DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			if st.ColumnText(6) != "keep" {
 				return nil
@@ -763,7 +771,7 @@ func (e *Engine) DailyBrief(hours int) string {
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT th.thread_id, COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.ai_summary,''), COALESCE(th.members,'[]') "+
-		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ? ORDER BY 3 DESC LIMIT 40",
+		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlFilterTw+" ORDER BY 3 DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			ts := st.ColumnInt64(2)
 			var mems []struct {

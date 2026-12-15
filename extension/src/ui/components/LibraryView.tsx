@@ -35,6 +35,45 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const [authorCandidates, setAuthorCandidates] = useState<string[]>([]);
   const [selectedKind, setSelectedKind] = useState<'all' | 'tweet' | 'thread' | 'article' | 'video'>('all');
   const [hasMedia, setHasMedia] = useState(false);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [pinnedRefs, setPinnedRefs] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (typeof api.getPins !== 'function') return;
+    let active = true;
+    api.getPins(undefined, 200).then((res) => {
+      if (!active || !res.ok || !res.data?.pins) return;
+      setPinnedRefs(new Set(res.data.pins.map((p) => p.ref)));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const togglePin = async (e: React.MouseEvent, item: StoredItem) => {
+    e.stopPropagation();
+    const ref = `${item.kind === 'video' ? 'youtube' : item.kind}:${item.id}`;
+    const wasPinned = pinnedRefs.has(ref);
+    setPinnedRefs((prev) => {
+      const next = new Set(prev);
+      if (wasPinned) next.delete(ref);
+      else next.add(ref);
+      return next;
+    });
+    try {
+      if (wasPinned && typeof api.unpinItem === 'function') {
+        await api.unpinItem(ref);
+      } else if (!wasPinned && typeof api.pinItem === 'function') {
+        await api.pinItem(ref, '', 'playbook');
+      }
+    } catch {
+      // Revert optimistic toggle on error
+      setPinnedRefs((prev) => {
+        const next = new Set(prev);
+        if (wasPinned) next.add(ref);
+        else next.delete(ref);
+        return next;
+      });
+    }
+  };
   const [results, setResults] = useState<StoredItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
@@ -321,6 +360,17 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
           Has Media
         </button>
 
+        <button
+          type="button"
+          disabled={isLoading}
+          aria-pressed={pinnedOnly}
+          className={`btn ${pinnedOnly ? 'btn-primary' : 'btn-secondary'}`}
+          style={{ minHeight: '30px', padding: '4px 12px', fontSize: '12px' }}
+          onClick={() => setPinnedOnly((v) => !v)}
+        >
+          ★ Pinned{pinnedRefs.size > 0 ? ` (${pinnedRefs.size})` : ''}
+        </button>
+
         <span style={{ marginLeft: 'auto', fontSize: '12px', color: 'var(--text-muted)' }}>
           {totalCount} items
         </span>
@@ -350,7 +400,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
             No matching documents found.
           </div>
         ) : (
-          results.map((item) => (
+          (pinnedOnly ? results.filter((it) => pinnedRefs.has(`${it.kind === 'video' ? 'youtube' : it.kind}:${it.id}`)) : results).map((item) => (
             <div
               key={`${item.kind}:${item.id}`}
               className="ti-card"
@@ -372,9 +422,21 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                   </span>
                 </div>
 
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  {formatFriendlyDate(item.published_at || item.collected_at)}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-label={pinnedRefs.has(`${item.kind === 'video' ? 'youtube' : item.kind}:${item.id}`) ? 'Unpin playbook' : 'Pin playbook'}
+                    aria-pressed={pinnedRefs.has(`${item.kind === 'video' ? 'youtube' : item.kind}:${item.id}`)}
+                    style={{ minHeight: '22px', padding: '1px 7px', fontSize: '11px' }}
+                    onClick={(e) => { void togglePin(e, item); }}
+                  >
+                    {pinnedRefs.has(`${item.kind === 'video' ? 'youtube' : item.kind}:${item.id}`) ? '★ Pinned' : '☆ Pin'}
+                  </button>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    {formatFriendlyDate(item.published_at || item.collected_at)}
+                  </span>
+                </div>
               </div>
 
               {/* 150-char Snippet */}
@@ -413,7 +475,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                   <span style={{ color: '#FCD34D' }}>Vision</span>
                 )}
                 {(item.media || []).some((m) => m.ocr_text) && (
-                  <span style={{ color: '#FCD34D' }}>OCR</span>
+                  <span style={{ color: '#FCD34D' }}>Text</span>
                 )}
 
                 <CopyRefButton item={item} style={{ marginLeft: 'auto' }} />

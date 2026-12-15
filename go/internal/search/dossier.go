@@ -1,0 +1,267 @@
+package search
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"tweet-intelligence/internal/sqlite"
+)
+
+// ExpertDossier produces a single-call cross-platform GTM intelligence dossier
+// for one creator (X posts + X articles + visual/image frameworks + YouTube
+// videos/topic boxes + pinned playbooks).
+func (e *Engine) ExpertDossier(author string, days int, limit int) string {
+	raw := strings.TrimSpace(author)
+	if raw == "" {
+		return "Provide an author handle or creator name (e.g. 'NickSaraev', '@ericnowoslawski', or 'Alex Berman'). Call list_experts to see all creators."
+	}
+	if limit <= 0 {
+		limit = 8
+	}
+	if limit > 25 {
+		limit = 25
+	}
+	var cutoff int64
+	if days > 0 {
+		cutoff = time.Now().Unix() - int64(days)*86400
+	}
+
+	clean := strings.ToLower(strings.TrimPrefix(raw, "@"))
+	like := "%" + clean + "%"
+
+	// Resolve canonical X handle if present in tweets or watchlist.
+	var xHandle, xName string
+	var totalTweets, totalArticles, totalMedia, totalVision int64
+	var latestTS int64
+	_ = e.DB.Query(
+		`SELECT author_handle, COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
+		 FROM tweets
+		 WHERE LOWER(COALESCE(author_handle,''))=? OR LOWER(COALESCE(author_handle,'')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?
+		 GROUP BY LOWER(author_handle)
+		 ORDER BY (CASE WHEN LOWER(COALESCE(author_handle,''))=? THEN 0 ELSE 1 END), COUNT(*) DESC
+		 LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			xHandle = strings.TrimPrefix(strings.TrimSpace(st.ColumnText(0)), "@")
+			xName = strings.TrimSpace(st.ColumnText(1))
+			totalTweets = st.ColumnInt64(2)
+			latestTS = st.ColumnInt64(3)
+			return nil
+		}, clean, like, like, clean,
+	)
+
+	// Check watchlist membership.
+	inWatchlist := false
+	checkHandle := strings.ToLower(xHandle)
+	if checkHandle == "" {
+		checkHandle = clean
+	}
+	_ = e.DB.Query(
+		`SELECT 1 FROM watchlist WHERE LOWER(LTRIM(handle,'@'))=? LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			inWatchlist = true
+			return nil
+		}, checkHandle,
+	)
+
+	// Resolve matching YouTube channel (by name, handle, or X handle match).
+	var ytChannelID, ytName string
+	var ytVideos, ytBoxes int64
+	ytMatch := like
+	if xName != "" {
+		ytMatch = "%" + strings.ToLower(xName) + "%"
+	}
+	_ = e.DB.Query(
+		`SELECT y.channel_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), y.channel_id),
+		        (SELECT COUNT(*) FROM videos v WHERE v.channel_id=y.channel_id),
+		        (SELECT COUNT(*) FROM transcripts tr JOIN videos v2 ON v2.video_id=tr.video_id WHERE v2.channel_id=y.channel_id AND tr.box_valid=1)
+		 FROM youtube_channels y
+		 WHERE LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?
+		 ORDER BY (SELECT COUNT(*) FROM videos v3 WHERE v3.channel_id=y.channel_id) DESC
+		 LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			ytChannelID = st.ColumnText(0)
+			ytName = st.ColumnText(1)
+			ytVideos = st.ColumnInt64(2)
+			ytBoxes = st.ColumnInt64(3)
+			return nil
+		}, like, like, ytMatch,
+	)
+
+	if xHandle == "" && ytChannelID == "" {
+		return fmt.Sprintf("No creator matching %q found in the archive. Call list_experts to see available X authors and YouTube channels.", raw)
+	}
+
+	if xHandle != "" {
+		_ = e.DB.Query(
+			`SELECT COUNT(*) FROM articles WHERE LOWER(LTRIM(COALESCE(author_handle,''),'@'))=?`,
+			func(st *sqlite.Stmt) error { totalArticles = st.ColumnInt64(0); return nil },
+			strings.ToLower(xHandle),
+		)
+		_ = e.DB.Query(
+			`SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='' THEN 1 ELSE 0 END), 0)
+			 FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
+			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=?`,
+			func(st *sqlite.Stmt) error {
+				totalMedia = st.ColumnInt64(0)
+				totalVision = st.ColumnInt64(1)
+				return nil
+			}, strings.ToLower(xHandle),
+		)
+	}
+
+	var b strings.Builder
+	title := xName
+	if title == "" {
+		title = ytName
+	}
+	if xHandle != "" {
+		if title != "" && !strings.EqualFold(title, xHandle) {
+			title = fmt.Sprintf("%s (@%s)", title, xHandle)
+		} else {
+			title = "@" + xHandle
+		}
+	}
+	watchTag := "archive-only"
+	if inWatchlist {
+		watchTag = "WATCHED [A30]"
+	}
+	winNote := "all time"
+	if days > 0 {
+		winNote = fmt.Sprintf("last %d days", days)
+	}
+	b.WriteString(fmt.Sprintf("EXPERT DOSSIER: %s | %s | window: %s\n", title, watchTag, winNote))
+	b.WriteString(fmt.Sprintf("Coverage: %d X posts | %d X articles | %d media (%d vision-analyzed) | %d YouTube videos (%d topic boxes)",
+		totalTweets, totalArticles, totalMedia, totalVision, ytVideos, ytBoxes))
+	if latestTS > 0 {
+		b.WriteString(" | latest X: " + formatDay(latestTS))
+	}
+	b.WriteString("\n")
+
+	// 1. Pinned playbooks by this expert
+	EnsurePinsSchema(e.DB)
+	var pinLines []string
+	if checkHandle != "" {
+		_ = e.DB.Query(
+			`SELECT ref, tag, title, note FROM pins WHERE LOWER(LTRIM(author,'@'))=? OR LOWER(author) LIKE ? ORDER BY pinned_ts DESC LIMIT 5`,
+			func(st *sqlite.Stmt) error {
+				ln := fmt.Sprintf("- [%s] %s — %s", st.ColumnText(1), st.ColumnText(0), st.ColumnText(2))
+				if n := strings.TrimSpace(st.ColumnText(3)); n != "" {
+					ln += " | note: " + n
+				}
+				pinLines = append(pinLines, ln)
+				return nil
+			}, checkHandle, like,
+		)
+	}
+	if len(pinLines) > 0 {
+		b.WriteString("\n== Pinned Playbooks ==\n")
+		for _, ln := range pinLines {
+			b.WriteString(ln + "\n")
+		}
+	}
+
+	// 2. X Articles
+	if xHandle != "" && totalArticles > 0 {
+		b.WriteString("\n== X Articles ==\n")
+		artCount := 0
+		_ = e.DB.Query(
+			`SELECT article_id, COALESCE(title,''), COALESCE(published_ts,0), COALESCE(NULLIF(ai_summary,''), NULLIF(text,''), raw_text, '')
+			 FROM articles
+			 WHERE LOWER(LTRIM(COALESCE(author_handle,''),'@'))=? AND (?=0 OR COALESCE(published_ts,0) >= ?)
+			 ORDER BY COALESCE(published_ts,0) DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				b.WriteString(fmt.Sprintf("- [%s] %q — %s | ref: article:%s\n",
+					formatDay(st.ColumnInt64(2)), st.ColumnText(1), truncateOneLine(st.ColumnText(3), 180), st.ColumnText(0)))
+				artCount++
+				return nil
+			}, strings.ToLower(xHandle), cutoff, cutoff, min(limit, 6),
+		)
+		if artCount == 0 {
+			b.WriteString("- (none in window)\n")
+		}
+	}
+
+	// 3. Top & Recent X Posts (excluding ads/stories)
+	if xHandle != "" {
+		b.WriteString("\n== Top & Recent X Posts ==\n")
+		twCount := 0
+		_ = e.DB.Query(
+			`SELECT t.tweet_id, COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
+			        COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, ''),
+			        (SELECT COUNT(*) FROM tweet_media m WHERE m.tweet_id=t.tweet_id),
+			        (SELECT COUNT(*) FROM tweet_media m WHERE m.tweet_id=t.tweet_id AND (COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!=''))
+			 FROM tweets t
+			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=?
+			   AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')
+			   AND (?=0 OR COALESCE(t.posted_ts,0) >= ?)
+			 ORDER BY COALESCE(t.posted_ts,0) DESC, COALESCE(t.likes,0) DESC
+			 LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				imgBadge := ""
+				if mc := st.ColumnInt64(4); mc > 0 {
+					if vc := st.ColumnInt64(5); vc > 0 {
+						imgBadge = fmt.Sprintf(" [img:%d vision]", mc)
+					} else {
+						imgBadge = fmt.Sprintf(" [img:%d]", mc)
+					}
+				}
+				b.WriteString(fmt.Sprintf("- [%s | %d likes]%s %s | ref: tweet:%s\n",
+					formatDay(st.ColumnInt64(1)), st.ColumnInt64(2), imgBadge, truncateOneLine(st.ColumnText(3), 200), st.ColumnText(0)))
+				twCount++
+				return nil
+			}, strings.ToLower(xHandle), cutoff, cutoff, limit,
+		)
+		if twCount == 0 {
+			b.WriteString("- (no keep posts in window)\n")
+		}
+	}
+
+	// 4. Visual / Image Frameworks (OCR + Vision highlights)
+	if xHandle != "" && totalVision > 0 {
+		b.WriteString("\n== Visual & Screenshot Frameworks ==\n")
+		visCount := 0
+		_ = e.DB.Query(
+			`SELECT m.tweet_id, COALESCE(t.posted_ts,0), COALESCE(NULLIF(m.vision_summary,''), m.ocr_text, '')
+			 FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
+			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=?
+			   AND (COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='')
+			   AND (?=0 OR COALESCE(t.posted_ts,0) >= ?)
+			 ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				b.WriteString(fmt.Sprintf("- [%s] %s | ref: tweet:%s\n",
+					formatDay(st.ColumnInt64(1)), truncateOneLine(st.ColumnText(2), 200), st.ColumnText(0)))
+				visCount++
+				return nil
+			}, strings.ToLower(xHandle), cutoff, cutoff, min(limit, 6),
+		)
+		if visCount == 0 {
+			b.WriteString("- (none in window)\n")
+		}
+	}
+
+	// 5. YouTube Videos & Topic Boxes
+	if ytChannelID != "" && ytVideos > 0 {
+		b.WriteString(fmt.Sprintf("\n== YouTube (%s) ==\n", ytName))
+		vCount := 0
+		_ = e.DB.Query(
+			`SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.published_ts,0), COALESCE(v.duration_ms,0),
+			        (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1)
+			 FROM videos v
+			 WHERE v.channel_id=? AND (?=0 OR COALESCE(v.published_ts,0) >= ?)
+			 ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				b.WriteString(fmt.Sprintf("- [%s] %q (%s, %d topic boxes) | ref: youtube:%s\n",
+					formatDay(st.ColumnInt64(2)), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), st.ColumnInt64(4), st.ColumnText(0)))
+				vCount++
+				return nil
+			}, ytChannelID, cutoff, cutoff, min(limit, 6),
+		)
+		if vCount == 0 {
+			b.WriteString("- (none in window)\n")
+		}
+	}
+
+	b.WriteString("\nNext: pull(refs=[...]) for verbatim content, read_media(ref=...) to inspect attached screenshots, or pin_item(ref, note) to save a playbook.")
+	return strings.TrimSpace(b.String())
+}

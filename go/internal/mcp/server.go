@@ -63,7 +63,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "pull",
-			Description: "Fetch verbatim content (plus attached X image OCR/vision data and native image blocks) for selected refs within one total token budget.",
+			Description: "Fetch verbatim content (plus attached X image vision analysis and native image blocks) for selected refs within one total token budget.",
 			InputSchema: objSchema(map[string]any{
 				"refs":           strArrSchema(),
 				"budget":         intSchema(8000),
@@ -72,7 +72,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "read_media",
-			Description: "Read attached X images (local paths, OCR text, vision summaries, and native MCP image blocks) for a tweet, thread, or article ref.",
+			Description: "Read attached X images (local paths, vision analysis, extracted text, and native MCP image blocks) for a tweet, thread, or article ref.",
 			InputSchema: objSchema(map[string]any{
 				"ref":            strSchema(),
 				"include_images": boolSchema(true),
@@ -142,6 +142,39 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "weekly_pulse",
 			Description: "Executive GTM digest: most active curated experts, new X articles, visual/image highlights, and new YouTube videos with topic boxes.",
 			InputSchema: objSchema(map[string]any{"days": intSchema(7), "limit": intSchema(10)}),
+		},
+		{
+			Name:        "expert_dossier",
+			Description: "Single-call cross-platform creator dossier: X posts, X articles, visual frameworks, YouTube videos/topic boxes, and pinned playbooks for one expert.",
+			InputSchema: objSchema(map[string]any{
+				"author": strSchema(),
+				"days":   intSchema(0),
+				"limit":  intSchema(8),
+			}, "author"),
+		},
+		{
+			Name:        "pinned_playbooks",
+			Description: "List Bharat's saved/pinned GTM playbooks (optionally filtered by tag).",
+			InputSchema: objSchema(map[string]any{
+				"tag":   strSchema(),
+				"limit": intSchema(50),
+			}),
+		},
+		{
+			Name:        "pin_item",
+			Description: "Save/pin a high-signal tweet, article, thread, or video ref as a reusable GTM playbook with an optional note and tag.",
+			InputSchema: objSchema(map[string]any{
+				"ref":  strSchema(),
+				"note": strSchema(),
+				"tag":  strSchema(),
+			}, "ref"),
+		},
+		{
+			Name:        "unpin_item",
+			Description: "Remove a ref from Bharat's pinned GTM playbooks.",
+			InputSchema: objSchema(map[string]any{
+				"ref": strSchema(),
+			}, "ref"),
 		},
 		{
 			Name:        "archive_status",
@@ -446,6 +479,29 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 
 	case "weekly_pulse":
 		return s.eng.WeeklyPulse(asInt(args["days"], 7), asInt(args["limit"], 10)), false
+
+	case "expert_dossier":
+		return s.eng.ExpertDossier(asString(args["author"]), asInt(args["days"], 0), asInt(args["limit"], 8)), false
+
+	case "pinned_playbooks":
+		return s.eng.FormatPinnedPlaybooks(asString(args["tag"]), asInt(args["limit"], 50)), false
+
+	case "pin_item":
+		rec, err := s.eng.PinItem(asString(args["ref"]), asString(args["note"]), asString(args["tag"]))
+		if err != nil {
+			return err.Error(), true
+		}
+		return fmt.Sprintf("Pinned %s [%s] (%s) — %s", rec.Ref, rec.Tag, rec.Author, rec.Title), false
+
+	case "unpin_item":
+		removed, err := s.eng.UnpinItem(asString(args["ref"]))
+		if err != nil {
+			return err.Error(), true
+		}
+		if !removed {
+			return fmt.Sprintf("%s was not pinned.", asString(args["ref"])), false
+		}
+		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
 
 	case "archive_status", "get_status":
 		return s.eng.ArchiveStatus(), false

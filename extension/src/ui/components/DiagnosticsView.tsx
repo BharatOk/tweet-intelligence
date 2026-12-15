@@ -426,12 +426,12 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
 
         {/* Database Status */}
         <div className="ti-card">
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>DuckDB Storage</span>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>SQLite Storage</span>
           <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px', textTransform: 'capitalize' }}>
             {isCoreOnline ? status?.db?.status || 'Unknown' : 'Unavailable'}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
-            {status?.db?.path || 'data/tweet_intelligence.duckdb'}
+            {status?.db?.path || 'data/ti.sqlite'}
           </span>
         </div>
 
@@ -464,6 +464,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
           <div style={{ fontSize: '14px', fontWeight: 500, marginTop: '4px' }}>
             {isCoreOnline ? diagnosticReport?.backup?.last_verified_at ? formatFriendlyDate(diagnosticReport.backup.last_verified_at) : 'No verification recorded' : 'Unavailable'}
           </div>
+          {isCoreOnline && (diagnosticReport?.backup as any)?.lineage_drift && (
+            <div role="status" style={{ fontSize: '11px', color: 'var(--status-warning, #d97706)', marginTop: '4px' }}>
+              Backup predates recent archive changes — run Backup in Settings.
+            </div>
+          )}
         </div>
       </div>
 

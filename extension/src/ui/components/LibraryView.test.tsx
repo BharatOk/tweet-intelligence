@@ -101,7 +101,8 @@ it('wave33: renders inline media thumbnails with Vision/OCR badges and Has Media
   expect(img?.getAttribute('src')).toBe('http://127.0.0.1:3010/v1/media/x/t9_0.jpg');
   expect(img?.getAttribute('loading')).toBe('lazy');
   expect(container.textContent).toContain('Vision');
-  expect(container.textContent).toContain('OCR');
+  // Wave 34 (Gemini): OCR badge renamed to 'Text' as media is vision-LLM-only.
+  expect(container.textContent).toContain('Text');
   // HTML entities decoded on cards (Wave 32 P2-9)
   expect(container.textContent).toContain("chart & numbers 'growth'");
   expect(container.textContent).not.toContain('&amp;');
