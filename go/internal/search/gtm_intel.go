@@ -852,11 +852,13 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 		}
 	}
 
-	// Latest enabled YouTube releases with {"boxes":[...]} topic boxes in window
+	// Latest enabled YouTube releases with {"boxes":[...]} topic boxes in window (preferring boxed releases first)
 	var ytLines []string
 	boxSel := "''"
+	ytOrder := "COALESCE(v.published_ts,0) DESC"
 	if e.hasTranscriptTopicBoxesCol() {
 		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
+		ytOrder = "MAX(COALESCE(tr.box_valid,0)) DESC, COALESCE(v.published_ts,0) DESC"
 	}
 	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
 	                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`
@@ -864,7 +866,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
                 LEFT JOIN transcripts tr ON tr.video_id=v.video_id
                 WHERE COALESCE(y.enabled,1)=1 AND COALESCE(v.published_ts,0) >= ?
-                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 5`,
+                GROUP BY v.video_id ORDER BY `+ytOrder+` LIMIT 5`,
 		func(st *sqlite.Stmt) error {
 			_, topDesc := extractTopicBoxStats(st.ColumnText(4))
 			suffix := ""

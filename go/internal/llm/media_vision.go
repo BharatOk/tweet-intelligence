@@ -84,6 +84,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	results := make([]mediaResult, len(jobs))
 	var rateLimited atomic.Bool
 	var rateLimitReason atomic.Value
+	var consecTransient atomic.Int32
 	const maxWorkers = 3
 	workerCount := maxWorkers
 	if len(jobs) < workerCount {
@@ -120,7 +121,12 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 				// Load image bytes lazily only when calling Gemini HTTP so Peak WS stays < 50 MiB.
 				if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
 					visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
+					if verr != nil && isTransientVisionErr(verr.Error()) {
+						time.Sleep(1500 * time.Millisecond)
+						visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
+					}
 					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
+						time.Sleep(1200 * time.Millisecond)
 						fbCfg := *cfg
 						fbCfg.APIKey = cfg.FallbackAPIKey
 						visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
@@ -133,6 +139,12 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 					if verr != nil && cfg.APIKey != "" {
 						visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
 					}
+					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
+						time.Sleep(1200 * time.Millisecond)
+						fbCfg := *cfg
+						fbCfg.APIKey = cfg.FallbackAPIKey
+						visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
+					}
 				} else {
 					verr = fmt.Errorf("no vision provider configured")
 				}
@@ -143,6 +155,12 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 						errMsg = verr.Error()
 					}
 					isRL := isRateLimitErr(errMsg)
+					if !isRL && isTransientVisionErr(errMsg) {
+						if consecTransient.Add(1) >= 4 {
+							isRL = true
+							errMsg = "upstream vision 503 backoff: " + errMsg
+						}
+					}
 					if isRL {
 						rateLimited.Store(true)
 						rateLimitReason.Store(errMsg)
@@ -153,6 +171,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 					results[i] = mediaResult{job: j, errMsg: errMsg, rateLimited: isRL}
 					continue
 				}
+				consecTransient.Store(0)
 				results[i] = mediaResult{job: j, visSummary: strings.TrimSpace(visSummary), ocrText: strings.TrimSpace(ocrText)}
 			}
 		}()
@@ -426,4 +445,17 @@ func reindexTweetWithMedia(eng *search.Engine, tweetID string) bool {
 			"tweet:"+tweetID, "tweet", aid, pts, embed.EncodeVec(vec))
 	}
 	return true
+}
+
+// isTransientVisionErr detects temporary upstream capacity/availability errors (502/503/504)
+// so DrainMedia can apply bounded backoff and trip a shared circuit breaker during outages.
+func isTransientVisionErr(msg string) bool {
+	low := strings.ToLower(msg)
+	return strings.Contains(low, "503") ||
+		strings.Contains(low, "502") ||
+		strings.Contains(low, "504") ||
+		strings.Contains(low, "service unavailable") ||
+		strings.Contains(low, "high demand") ||
+		strings.Contains(low, "overloaded") ||
+		strings.Contains(low, "temporarily unavailable")
 }

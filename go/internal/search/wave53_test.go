@@ -110,6 +110,7 @@ func TestWave53_TrendingTopicsDedupesVisualsAndIncludesYouTube(t *testing.T) {
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch1','LeadGen Jay','@leadgenjay',1)`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch2','Disabled Channel','@disabled',0)`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid1','ch1','https://youtu.be/vid1','2026 Cold Email Stack',?,'complete')`, now-7200)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_unboxed','ch1','https://youtu.be/vid_unboxed','Newer Unboxed Stream',?,'pending')`, now-1200)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid2','ch2','https://youtu.be/vid2','Should Be Hidden',?,'complete')`, now-3600)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid1','en',0,'2026 Cold Email Stack','cold email deliverability',?,'complete',?,1)`,
 		now-7200, `{"boxes":[{"id":"b1","description":"Inbox warmup and rotating domains"}]}`)
@@ -120,6 +121,9 @@ func TestWave53_TrendingTopicsDedupesVisualsAndIncludesYouTube(t *testing.T) {
 	}
 	if !strings.Contains(out, "== Recent YouTube Releases (Topic Boxes) ==") || !strings.Contains(out, "Inbox warmup and rotating domains") {
 		t.Fatalf("expected YouTube topic box section, got:\n%s", out)
+	}
+	if strings.Index(out, "youtube:vid1") > strings.Index(out, "youtube:vid_unboxed") {
+		t.Fatalf("expected boxed vid1 to sort ahead of newer unboxed vid_unboxed, got:\n%s", out)
 	}
 	if strings.Contains(out, "Should Be Hidden") {
 		t.Fatalf("disabled YouTube channel leaked into TrendingTopics:\n%s", out)

@@ -4,7 +4,7 @@ Forward brief. Read alongside [`project intelligence.md`](project%20intelligence
 
 **Rule (D-049):** Keep this root document lean (`<= 15,000` chars) and goal-focused. Per-area detail, empirical tables, and deep history live in `work areas/A..I`.
 
-## Current Snapshot (2026-12-16 — Waves 22–51)
+## Current Snapshot (2026-12-16 — Waves 22–54)
 
 - **Core Product (`D-059`):** Local Go MCP server (`bin/ti-mcp.exe`) + HTTP API/sync engine (`bin/ti-core.exe`) over SQLite WAL + FTS5 + `extra_vecs` + `tweet_media`, giving Bharat's desktop agents autonomous, sourced, multimodal GTM intelligence across X posts, threads, X Articles, attached X images, and YouTube transcripts.
 - **Hard 8 GB Laptop Invariant:** `ti-core.exe` = **`0.0 MiB RAM / 0.0% CPU`** at idle (auto-exit after 60s idle; ambient probes exempt); **`< 50 MiB` Peak WS** active. Zero `net/http`, zero `crypto/*` deps, `.data < 1 MiB`.
@@ -25,7 +25,7 @@ Forward brief. Read alongside [`project intelligence.md`](project%20intelligence
 
 ## Active Goals-Driven Tasks
 
-1. **Active Branch (`master`) & Wave 51 (`D-116`, `D-117`):** `soak/detail-tab-load-budget-180s` consolidated into `master` & retired per Bharat's branch simplification directive. Mega-Wave 49–50 (`0f88d59`) **VERIFIED LIVE** (Audit #27 `P0 × 0 | P1 × 0 | P2 × 1`, WAL `4.16 MiB → 0 B`, `ti-mcp.exe` `0.02s` EOF exit, IDLE `0.0 MiB / 0.0%`). Wave 51 ships `search` empty-query browse + `read_media` path hygiene + `8c4470f` ranked dedupe preserved.
+1. **Consolidated `master` & Waves 51–54 (`D-116`, `D-117`):** Single code branch `master` (`soak` retired locally + remotely). Wave 52 (`de2f901`, Audit #29 `P0 × 0 | P1 × 0 | P2 × 0`), Wave 53 (`74500d8`, Audit #30 `P0 × 0 | P1 × 0 | P2 × 1` — YouTube `{"boxes":[...]}` topic-box ranking across `CompareExperts`/`PlaybookSynthesis`/`TrendingTopics`/`CampaignDiagnose`, `HookBank` `ai_summary`+`[+visual]`+dedupe, `CommandPalette` 1s re-render fix + WAI-ARIA focus/keyboard), and Wave 54 (`TrendingTopics` `box_valid=1` ordering closing Audit #30 P2-1 + `DrainMedia` HTTP 503 bounded backoff/circuit-breaker + `FallbackAPIKey` symmetry). `ti-mcp.exe` Peak 18.25 MiB WS / 23.45 MiB Private, 0.004s EOF exit, 0 orphans; IDLE `ti-core.exe` = `0.0 MiB / 0.0%`.
 3. **Ongoing Background Backfills (Autonomous via Scheduled Tasks):**
    - `\TweetIntelCloudSync` (every 30m): fast `< 10s` cloud X feed ingest + `tweet_media` registration.
    - `\TweetIntelLLMDrain` (every 30m): 120-item multi-round classification/description + topic-box drain.
