@@ -770,7 +770,15 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <ImageIcon size={15} style={{ color: PURPLE }} />
           <span className="status-item-label">X Media &amp; Vision</span>
           <strong>{status?.media ? `${status.media.downloaded.toLocaleString()} downloaded` : 'Unavailable'}</strong>
-          <small>{status?.media ? `${status.media.processed.toLocaleString()} vision indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending` : 'No media data'}</small>
+          <small>
+            {status?.media
+              ? `${status.media.processed.toLocaleString()} vision indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending${
+                  (status.media as any).unregistered_media_tweets
+                    ? ` · ${Number((status.media as any).unregistered_media_tweets).toLocaleString()} historical queued`
+                    : ''
+                }`
+              : 'No media data'}
+          </small>
         </div>
         <div className="status-item">
           <CircleAlert size={15} style={{ color: attention > 0 ? PINK : GREEN }} />

@@ -36,6 +36,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
   const [selectedKind, setSelectedKind] = useState<'all' | 'tweet' | 'thread' | 'article' | 'video'>('all');
   const [hasMedia, setHasMedia] = useState(false);
   const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [lightbox, setLightbox] = useState<{ src: string; ref: string; author: string; vision?: string; ocr?: string } | null>(null);
   const [pinnedRefs, setPinnedRefs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -454,9 +455,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
                       <img
                         key={m.media_index ?? idx}
                         src={src}
-                        alt=""
+                        alt={m.vision_summary ? 'Vision-analyzed attachment' : ''}
                         loading="lazy"
-                        style={{ height: '64px', maxWidth: '96px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}
+                        title="Click to inspect full image & Vision LLM analysis"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLightbox({
+                            src,
+                            ref: `${item.kind === 'video' ? 'youtube' : item.kind}:${item.id}`,
+                            author: item.author_name || item.author_handle || (item as any).author || 'unknown',
+                            vision: m.vision_summary,
+                            ocr: m.ocr_text,
+                          });
+                        }}
+                        style={{ height: '64px', maxWidth: '96px', objectFit: 'cover', borderRadius: '6px', border: '1px solid var(--border-subtle)', cursor: 'zoom-in' }}
                       />
                     ) : null;
                   })}
@@ -491,6 +503,44 @@ export const LibraryView: React.FC<LibraryViewProps> = ({ api, coreConnected = t
         <span>{results.length ? `${pageOffset + 1}–${pageOffset + results.length} of ${totalCount}` : `0 of ${totalCount}`}</span>
         <button type="button" className="btn btn-secondary" aria-label="Next page" disabled={isLoading || !results.length || pageOffset + results.length >= totalCount} onClick={() => setPageOffset(pageOffset + 50)}>Next</button>
       </div>
+
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image and Vision LLM preview"
+          onClick={() => setLightbox(null)}
+          onKeyDown={(e) => { if (e.key === 'Escape') setLightbox(null); }}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(10,12,18,0.82)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '880px', width: '100%', maxHeight: '88vh', overflowY: 'auto',
+              background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)',
+              borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                {lightbox.author} · <code>{lightbox.ref}</code>
+              </span>
+              <button type="button" className="btn btn-secondary" onClick={() => setLightbox(null)}>Close</button>
+            </div>
+            <img src={lightbox.src} alt="" style={{ maxWidth: '100%', maxHeight: '56vh', objectFit: 'contain', borderRadius: '8px', background: '#0b0e14' }} />
+            {(lightbox.vision || lightbox.ocr) && (
+              <div style={{ fontSize: '12px', color: '#E5E7EB', lineHeight: 1.5, padding: '10px 12px', borderRadius: '8px', background: 'var(--bg-surface-elevated)' }}>
+                <div style={{ fontWeight: 600, color: '#FCD34D', marginBottom: '4px' }}>Vision LLM Analysis</div>
+                {lightbox.vision && <div style={{ marginBottom: lightbox.ocr ? '6px' : 0 }}>{lightbox.vision}</div>}
+                {lightbox.ocr && <div style={{ color: '#9CA3AF' }}>Extracted text: {lightbox.ocr}</div>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Detail Modal */}
       {selectedItem && (

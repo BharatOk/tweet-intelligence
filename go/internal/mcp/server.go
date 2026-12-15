@@ -177,6 +177,33 @@ func (s *Server) ToolDefs() []ToolDef {
 			}, "ref"),
 		},
 		{
+			Name:        "compare_experts",
+			Description: "Side-by-side comparison of what multiple watched experts say about one GTM topic across X posts, Vision LLM charts/screenshots, X articles, and YouTube videos.",
+			InputSchema: objSchema(map[string]any{
+				"topic":   strSchema(),
+				"authors": strSchema(),
+				"days":    intSchema(0),
+				"limit":   intSchema(6),
+			}, "topic"),
+		},
+		{
+			Name:        "playbook_synthesis",
+			Description: "Single-call token-budgeted GTM playbook pack for one topic: Core X tactics, Vision LLM visual/chart frameworks, X articles, and YouTube playbooks with exact refs.",
+			InputSchema: objSchema(map[string]any{
+				"topic":      strSchema(),
+				"days":       intSchema(0),
+				"max_tokens": intSchema(3500),
+			}, "topic"),
+		},
+		{
+			Name:        "trending_topics",
+			Description: "GTM Trending Radar over the last N days: hottest themes, most active watched experts, top-engaged posts, and newest Vision LLM visual frameworks.",
+			InputSchema: objSchema(map[string]any{
+				"days":  intSchema(7),
+				"limit": intSchema(8),
+			}),
+		},
+		{
 			Name:        "archive_status",
 			Description: "Coverage and data-quality report: counts, missing embeddings, date range, index size.",
 			InputSchema: objSchema(map[string]any{}),
@@ -502,6 +529,15 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			return fmt.Sprintf("%s was not pinned.", asString(args["ref"])), false
 		}
 		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
+
+	case "compare_experts":
+		return s.eng.CompareExperts(asString(args["topic"]), asString(args["authors"]), asInt(args["days"], 0), asInt(args["limit"], 6)), false
+
+	case "playbook_synthesis":
+		return s.eng.PlaybookSynthesis(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500)), false
+
+	case "trending_topics":
+		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
 
 	case "archive_status", "get_status":
 		return s.eng.ArchiveStatus(), false

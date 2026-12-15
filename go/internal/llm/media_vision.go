@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -29,8 +30,8 @@ Extract:
 Return ONLY valid JSON: {"vision_summary":"...","ocr_text":"..."}`
 
 // DrainMedia processes up to `limit` downloaded X images in tweet_media where processed_at IS NULL,
-// extracting vision_summary and ocr_text via Multimodal LLM (Gemini HTTP inlineData or AGY adapter --image)
-// with an automatic zero-cost Windows 11 WinRT OCR fallback, and indexes extracted text into FTS5 + extra_vecs.
+// extracting vision_summary and verbatim text via Multimodal Vision LLM ONLY (Gemini HTTP inlineData or AGY adapter --image;
+// OCR fallback permanently removed per D-113) using a bounded 3-worker pool for 3x throughput, and indexes into FTS5 + extra_vecs.
 func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	started := time.Now()
 	if limit <= 0 {
@@ -64,50 +65,72 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	touchedTweets := make(map[string]bool)
 
-	for _, job := range jobs {
-		absPath := job.localPath
-		if !filepath.IsAbs(absPath) {
-			absPath = filepath.Join(eng.DataDir, absPath)
-		}
-		rawBytes, err := os.ReadFile(absPath)
-		if err != nil || len(rawBytes) == 0 {
-			_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?",
-				"missing local file", job.tweetID, job.mediaIndex)
-			failed++
-			continue
-		}
+	type mediaResult struct {
+		job        mediaJob
+		visSummary string
+		ocrText    string
+		errMsg     string
+	}
+	results := make([]mediaResult, len(jobs))
+	sem := make(chan struct{}, 3)
+	var wg sync.WaitGroup
+	for idx, job := range jobs {
+		wg.Add(1)
+		go func(i int, j mediaJob) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
 
-		var visSummary, ocrText string
-		var verr error
-
-		// Tier 1: Multimodal Vision LLM (Gemini HTTP inlineData OR AGY adapter --image)
-		if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
-			visSummary, ocrText, verr = callGeminiVision(cfg, rawBytes, job.mimeType)
-		} else if cfg != nil && cfg.AgyBin != "" {
-			visSummary, ocrText, verr = callAgyVision(cfg, absPath)
-		} else {
-			verr = fmt.Errorf("no vision provider configured")
-		}
-
-		if verr != nil || (strings.TrimSpace(visSummary) == "" && strings.TrimSpace(ocrText) == "") {
-			errMsg := "vision LLM returned empty analysis"
-			if verr != nil {
-				errMsg = verr.Error()
+			absPath := j.localPath
+			if !filepath.IsAbs(absPath) {
+				absPath = filepath.Join(eng.DataDir, absPath)
 			}
-			if len(errMsg) > 240 {
-				errMsg = errMsg[:240]
+			rawBytes, err := os.ReadFile(absPath)
+			if err != nil || len(rawBytes) == 0 {
+				results[i] = mediaResult{job: j, errMsg: "missing local file"}
+				return
 			}
-			// Vision-LLM-only policy: never degrade to OCR; leave processed_at NULL so next run retries.
+
+			var visSummary, ocrText string
+			var verr error
+			// Multimodal Vision LLM ONLY (Gemini HTTP inlineData OR AGY adapter --image; no OCR fallback).
+			if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
+				visSummary, ocrText, verr = callGeminiVision(cfg, rawBytes, j.mimeType)
+			} else if cfg != nil && cfg.AgyBin != "" {
+				visSummary, ocrText, verr = callAgyVision(cfg, absPath)
+			} else {
+				verr = fmt.Errorf("no vision provider configured")
+			}
+
+			if verr != nil || (strings.TrimSpace(visSummary) == "" && strings.TrimSpace(ocrText) == "") {
+				errMsg := "vision LLM returned empty analysis"
+				if verr != nil {
+					errMsg = verr.Error()
+				}
+				if len(errMsg) > 240 {
+					errMsg = errMsg[:240]
+				}
+				results[i] = mediaResult{job: j, errMsg: errMsg}
+				return
+			}
+			results[i] = mediaResult{job: j, visSummary: strings.TrimSpace(visSummary), ocrText: strings.TrimSpace(ocrText)}
+		}(idx, job)
+	}
+	wg.Wait()
+
+	// Commit results sequentially on the main goroutine to keep SQLite WAL contention at zero.
+	for _, r := range results {
+		if r.errMsg != "" {
 			_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET error=? WHERE tweet_id=? AND media_index=?",
-				errMsg, job.tweetID, job.mediaIndex)
+				r.errMsg, r.job.tweetID, r.job.mediaIndex)
 			failed++
 			continue
 		}
 		visionOK++
 		_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET vision_summary=?, ocr_text=?, processed_at=?, error=NULL WHERE tweet_id=? AND media_index=?",
-			strings.TrimSpace(visSummary), strings.TrimSpace(ocrText), nowISO, job.tweetID, job.mediaIndex)
+			r.visSummary, r.ocrText, nowISO, r.job.tweetID, r.job.mediaIndex)
 		processed++
-		touchedTweets[job.tweetID] = true
+		touchedTweets[r.job.tweetID] = true
 	}
 
 	// Re-index FTS5 + extra_vecs for touched tweets so OCR/Vision text is immediately searchable.

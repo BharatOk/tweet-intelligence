@@ -1415,8 +1415,13 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		if dropped > 0 {
 			dropNote = fmt.Sprintf(" | %d duplicate rows hidden", dropped)
 		}
-		out = append(out, fmt.Sprintf("\nQUERY %d/%d: %q | %d rows%s%s%s", qn+1, len(qs), sq.q, len(items), qual, degNote, dropNote))
-		if sq.bestSim != nil && *sq.bestSim < WeakCovSim {
+		hasStrongVision := len(items) > 0 && items[0].Prov == "vision" && items[0].Rel >= 0.80
+		visNote := ""
+		if hasStrongVision {
+			visNote = " | [vision match]"
+		}
+		out = append(out, fmt.Sprintf("\nQUERY %d/%d: %q | %d rows%s%s%s%s", qn+1, len(qs), sq.q, len(items), qual, visNote, degNote, dropNote))
+		if sq.bestSim != nil && *sq.bestSim < WeakCovSim && !hasStrongVision {
 			out = append(out, fmt.Sprintf("  WEAK COVERAGE: best semantic similarity %.2f is below %.2f - rel is rank within this query, not match quality; reword before trusting these rows.",
 				*sq.bestSim, WeakCovSim))
 		}
@@ -1541,7 +1546,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		}
 		seenTok[w] = true
 		tokens = append(tokens, w)
-		if len(tokens) >= 6 {
+		if len(tokens) >= 10 {
 			break
 		}
 	}
@@ -1571,7 +1576,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		where += " AND COALESCE(t.posted_ts,0) >= ?"
 		args = append(args, cutoff)
 	}
-	args = append(args, limit*4)
+	args = append(args, max(250, limit*20))
 
 	type hit struct {
 		tweetID string
