@@ -302,7 +302,7 @@ func (e *Engine) ListExperts(limit int) string {
 		limit = 40
 	}
 	limit = max(1, min(limit, 200))
-	out := []string{"X AUTHORS (handle | name | posts saved | latest)"}
+	out := []string{"X AUTHORS (handle | name | non-ad posts saved | latest)"}
 	xCnt := 0
 	// Group by normalized handle so '@alice' and 'alice' rows (both present in
 	// the archive from different ingest paths) don't fragment one author.

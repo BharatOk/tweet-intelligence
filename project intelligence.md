@@ -190,6 +190,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 - **D-114 (2026-12-15 — Vision LLM Only, Ditch OCR Fallback):** Permanently removed OCR fallback (`runWindowsOCR`); image analysis uses Vision LLM ONLY for complex graphs, charts, dashboards, and chat screenshots.
 - **D-115 (2026-12-15 — Zero-Confirmation VM Git Sync):** Never run `git reset --hard`, `git clean -fd`, `git push --force`, or `rm -rf` in VM bash (triggers Allow popup); sync via `git stash push && git pull --ff-only`.
 - **D-116 (2026-12-15 — Mandatory Parallel Multi-Agent Orchestration, Zero Idle Waiting):** NEVER sit idly waiting on one subagent polling one T3 thread. Always run multiple parallel subagents AND author code/tests/UX/docs in VM simultaneously; never pause for wave permission until every facet is empirically proven 10x better.
+- **D-117 (2026-12-16 — Single Active `master` Branch):** `soak/detail-tab-load-budget-180s` consolidated into `master` & retired per Bharat's branch simplification directive; `master` is the sole active branch (Mega-Wave 49–50 `0f88d59` verified via Audit #27 `P0 × 0 | P1 × 0 | P2 × 1`; Wave 51 preserves `8c4470f` ranked dedupe; `cloud-x-feed` remains rolling feed orphan).
 
 ## Work Area Index
 

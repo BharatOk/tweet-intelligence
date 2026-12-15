@@ -36,7 +36,8 @@ Every work area has **one unified authoritative document** (merged from the lega
 - `docs/PRODUCT-INTENT-MCP.md`, `docs/BHARAT-ASKS-PACKET.md`, `docs/WORKING-PROTOCOL.md`, `docs/EXIT-EVIDENCE-STATUS.md` — Core product specs and exit evidence.
 
 ## 5. Live System Anchors
-- **Local Go Binaries**: `bin/ti-core.exe` (HTTP API, sync, enrich, media, drain, backup; exclusive `serve` lockfile + 5s drain in Wave 49–50), `bin/ti-mcp.exe` (stdio MCP server, **32 tools** incl. `read_media`; 5s parent-PID watchdog + 30m idle self-exit in Wave 49–50), `bin/ti-bridge.exe` (Tailscale wake proxy on `:3011`).
+- **Active Git Branch**: `master` (`soak/detail-tab-load-budget-180s` consolidated into `master` & retired per Bharat's branch simplification directive; `8c4470f` ranked dedupe preserved; `cloud-x-feed` remains rolling feed orphan).
+- **Local Go Binaries**: `bin/ti-core.exe` (HTTP API, sync, enrich, media, drain, backup; `0f88d59` exclusive `serve` lockfile + WAL `4.16 MiB → 0 B`), `bin/ti-mcp.exe` (stdio MCP server, **32 tools** incl. Wave 51 `search` empty-query browse & `read_media` path hygiene; `0f88d59` `0.02s` EOF exit), `bin/ti-bridge.exe` (Tailscale wake proxy on `:3011`).
 - **Primary Store**: `data/ti.sqlite` (SQLite WAL + FTS5 + `extra_vecs` + `tweet_media`), `data/vectors.ivf16`, `data/models/minilm_l6_int8.bin`, and `data/media/x/` local image cache.
 - **24/7 Cloud Pipeline**: Cloudflare Worker `ti-x-cloud-cron` → GitHub Actions (`master` `scripts/x_cloud_collector.py`) → `cloud-x-feed` orphan branch `feed.json`.
 - **Windows Scheduled Tasks**: `\TweetIntelCloudSync` (30m), `\TweetIntelLLMDrain` (30m), `\TweetIntelYouTubeSync` (2h), `\TweetIntelMediaSync` (1h), `\TweetIntelDailyBackup` (03:30 daily) — all hidden, zero idle footprint.
