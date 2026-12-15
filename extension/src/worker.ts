@@ -1470,7 +1470,11 @@ async function collectXRun(
     };
     if (resume && chrome.scripting?.executeScript) {
       try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
-      catch { throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).'); }
+      catch {
+        await new Promise((r) => setTimeout(r, 500));
+        try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
+        catch { throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).'); }
+      }
     }
     await waitForCollectorResume(collector);
     collector.sourceStarted = true;

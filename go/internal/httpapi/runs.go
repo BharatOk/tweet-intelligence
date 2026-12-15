@@ -458,6 +458,11 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 		writeError(w, 500, "FINISH_FAILED", err.Error(), nil)
 		return
 	}
+	if persisted == "success" {
+		if srcStr, _ := runObj["source"].(string); srcStr == "x" || srcStr == "all" {
+			_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='x' AND resolved=0 AND stale=0")
+		}
+	}
 	updated, _ := s.fetchRunByID(runID)
 	writeSuccess(w, updated)
 }
@@ -858,9 +863,17 @@ func (s *Server) llmQueueCounts() map[string]any {
 	bucket := func(pending, done, needs int64) map[string]any {
 		return map[string]any{"pending": pending, "waiting": int64(0), "needs_attention": needs, "done": done}
 	}
+	var wlCount int64
+	_ = s.eng.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlCond := ""
+	wlThreadsCond := ""
+	if wlCount > 0 {
+		wlCond = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		wlThreadsCond = " AND root_tweet_id IN (SELECT tweet_id FROM tweets WHERE lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist))"
+	}
 	var bP, bD, bN int64
 	_ = s.eng.DB.Query(`SELECT
-		COALESCE(SUM(CASE WHEN box_valid=0 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN box_valid=0 AND video_id IN (SELECT video_id FROM videos WHERE COALESCE(duration_ms,0) >= 900000) THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN box_valid=1 THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN box_valid=0 AND topic_boxes IS NOT NULL AND length(topic_boxes)>2 THEN 1 ELSE 0 END),0)
 		FROM transcripts`, func(st *sqlite.Stmt) error {
@@ -869,7 +882,7 @@ func (s *Server) llmQueueCounts() map[string]any {
 	})
 	var thP, thD, thN int64
 	_ = s.eng.DB.Query(`SELECT
-		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND coverage_state='complete' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND coverage_state='complete'`+wlThreadsCond+` THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND ai_summary IS NULL THEN 1 ELSE 0 END),0)
 		FROM threads`, func(st *sqlite.Stmt) error {
@@ -878,7 +891,7 @@ func (s *Server) llmQueueCounts() map[string]any {
 	})
 	var aP, aD, aN int64
 	_ = s.eng.DB.Query(`SELECT
-		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, '')) >= 200`+wlCond+` THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND ai_summary IS NULL THEN 1 ELSE 0 END),0)
 		FROM articles`, func(st *sqlite.Stmt) error {
@@ -890,13 +903,13 @@ func (s *Server) llmQueueCounts() map[string]any {
 		SELECT thread_id FROM threads WHERE coverage_state='complete' AND json_array_length(members)>=2
 	)
 	SELECT
-		COALESCE(SUM(CASE WHEN ai_class IS NULL AND length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(COALESCE(clean_text,'')) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_class IS NULL AND length(COALESCE(clean_text,'')) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND length(COALESCE(clean_text,'')) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(COALESCE(clean_text,'')) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(COALESCE(clean_text,''))>=40 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND length(trim(COALESCE(clean_text,''))) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads)`+wlCond+` THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND length(trim(COALESCE(clean_text,''))) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(trim(COALESCE(clean_text,''))) BETWEEN 1 AND 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads)`+wlCond+` THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND length(trim(COALESCE(clean_text,''))) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads)`+wlCond+` THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL AND length(trim(COALESCE(clean_text,''))) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads) THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL AND length(trim(COALESCE(clean_text,''))) > 380 AND (thread_id IS NULL OR thread_id='' OR thread_id NOT IN complete_threads)`+wlCond+` THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN ai_summary IS NULL AND length(trim(COALESCE(clean_text,'')))>=40`+wlCond+` THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_done_at IS NOT NULL THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN ai_class IS NULL AND ai_summary IS NOT NULL THEN 1 ELSE 0 END),0)
 		FROM tweets`, func(st *sqlite.Stmt) error {

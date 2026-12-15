@@ -10,6 +10,7 @@ import { X, ExternalLink, AlertCircle, FileText, Video, MessageSquare, Boxes } f
 import { StoredItem, ApiClient, VideoTopicBoxesData } from '../../api';
 import { AuthorAliasesEditor } from './AuthorAliasesEditor';
 import { CopyRefButton, clipboardWrite, refHandleForItem } from './CopyRefButton';
+import { useDialogFocus } from './useDialogFocus';
 import {
   buildTranscriptTimestampUrl,
   decodeHtmlEntities,
@@ -32,7 +33,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   isPinned,
   onTogglePin,
 }) => {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialogFocus(true, false, onClose);
   const cueListRef = useRef<HTMLDivElement>(null);
   const [cuePage, setCuePage] = useState(0);
   const cueStart = cuePage * 200;
@@ -116,30 +117,7 @@ export const DocumentDetailModal: React.FC<DocumentDetailModalProps> = ({
   }, [api, item.id]);
   useEffect(() => { setCuePage(0); }, [item.id, item.transcript_language, item.transcript_is_generated, item.cues]);
   useEffect(() => { if (cueListRef.current) cueListRef.current.scrollTop = 0; }, [cuePage]);
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault(); onClose(); return;
-      }
-      if (e.key !== 'Tab') return;
-      const controls = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]'
-      ) || []);
-      const first = controls[0], last = controls[controls.length - 1];
-      if (!first) { e.preventDefault(); return; }
-      const outside = !dialogRef.current?.contains(document.activeElement);
-      if (outside || (e.shiftKey ? document.activeElement === first : document.activeElement === last)) {
-        e.preventDefault(); (e.shiftKey ? last : first).focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (previousFocus?.isConnected) previousFocus.focus();
-    };
-  }, [onClose, item.id]);
+
 
   const getCaptureStateBadgeClass = (state: string) => {
     switch (state) {

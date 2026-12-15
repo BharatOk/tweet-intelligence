@@ -200,7 +200,7 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
               const occurrences = Math.max(1, Number(err.occurrences || 1));
               const first = err.first_seen_at || err.timestamp;
               const last = errorTimestamp(err);
-              const rowKey = `${err.run_id || 'run'}-${err.code || 'err'}-${err.item_id || err.item_url || idx}-${idx}`;
+              const rowKey = `${err.run_id || 'run'}-${err.code || 'err'}-${err.item_id || err.item_url || err.first_seen_at || idx}`;
               const canRetry = Boolean(!err.resolved && !err.stale && err.retryable && err.source && typeof api.retryError === 'function');
               const feedback = retryFeedback[rowKey];
               return (

@@ -23,6 +23,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"tweet-intelligence/internal/curlx"
@@ -447,7 +449,7 @@ func CallLLM(cfg *Config, layer string, vars map[string]string, promptOverride s
 	primaryKey := cfg.APIKey
 	bodyStr, code, err := attempt(primaryKey)
 	if err != nil && code == 429 && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != primaryKey {
-		cfg.APIKey = cfg.FallbackAPIKey
+		cfg.APIKey = cfg.FallbackAPIKey // session-sticky swap (SPEC-1): later calls use fallback directly
 		time.Sleep(1200 * time.Millisecond)
 		bodyStr, _, err = attempt(cfg.FallbackAPIKey)
 	}
@@ -999,53 +1001,86 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	if classifyLimit > 20 {
 		shortsCap = classifyLimit - 20
 	}
-	for round := 0; round < 3 && classified < shortsCap; round++ {
-		batchCap := min(40, shortsCap-classified)
-		var shorts []idText
+	if shortsCap > 0 {
+		var allShorts []idText
 		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
-				shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
+				allShorts = append(allShorts, idText{st.ColumnText(0), st.ColumnText(1)})
 				return nil
-			}, batchCap)
-		if len(shorts) == 0 {
-			break
-		}
-		var lines []string
-		var ids []string
-		for _, r := range shorts {
-			b, _ := json.Marshal(map[string]string{"id": r.id, "text": r.text})
-			lines = append(lines, string(b))
-			ids = append(ids, r.id)
-		}
-		out, err := CallLLM(cfg, "short_tweet", map[string]string{"posts": strings.Join(lines, "\n")}, "")
-		if err != nil {
-			stats["error"] = truncate(err.Error(), 300)
-			break
-		}
-		got, perr := parseShortBatch(out, ids)
-		if perr != nil {
-			stats["error"] = truncate(perr.Error(), 300)
-			break
-		}
-		roundDone := 0
-		for _, r := range shorts {
-			res, ok := got[r.id]
-			if !ok {
-				stats["skipped"] = stats["skipped"].(int) + 1
-				continue
+			}, shortsCap)
+		if len(allShorts) > 0 {
+			var chunks [][]idText
+			for i := 0; i < len(allShorts); i += 40 {
+				end := min(i+40, len(allShorts))
+				chunks = append(chunks, allShorts[i:end])
 			}
-			_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class=?, ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
-				res.Verdict, res.Description, nowISO, r.id)
-			classified++
-			roundDone++
-			if res.Verdict == "keep" {
-				stats["kept"] = stats["kept"].(int) + 1
-			} else {
-				stats["rejected"] = stats["rejected"].(int) + 1
+			type chunkRes struct {
+				shorts []idText
+				got    map[string]shortResult
+				errMsg string
 			}
-		}
-		if roundDone == 0 {
-			break
+			results := make([]chunkRes, len(chunks))
+			var rateLimited atomic.Bool
+			sem := make(chan struct{}, 3)
+			var wg sync.WaitGroup
+			for ci, ch := range chunks {
+				wg.Add(1)
+				go func(idx int, batch []idText) {
+					defer wg.Done()
+					if rateLimited.Load() {
+						return
+					}
+					sem <- struct{}{}
+					defer func() { <-sem }()
+					if rateLimited.Load() {
+						return
+					}
+					var lines []string
+					var ids []string
+					for _, r := range batch {
+						b, _ := json.Marshal(map[string]string{"id": r.id, "text": r.text})
+						lines = append(lines, string(b))
+						ids = append(ids, r.id)
+					}
+					out, err := CallLLM(cfg, "short_tweet", map[string]string{"posts": strings.Join(lines, "\n")}, "")
+					if err != nil {
+						msg := truncate(err.Error(), 300)
+						if strings.Contains(msg, "429") || strings.Contains(strings.ToLower(msg), "rate") {
+							rateLimited.Store(true)
+						}
+						results[idx] = chunkRes{shorts: batch, errMsg: msg}
+						return
+					}
+					got, perr := parseShortBatch(out, ids)
+					if perr != nil {
+						results[idx] = chunkRes{shorts: batch, errMsg: truncate(perr.Error(), 300)}
+						return
+					}
+					results[idx] = chunkRes{shorts: batch, got: got}
+				}(ci, ch)
+			}
+			wg.Wait()
+			for _, cr := range results {
+				if cr.errMsg != "" {
+					stats["error"] = cr.errMsg
+					continue
+				}
+				for _, r := range cr.shorts {
+					res, ok := cr.got[r.id]
+					if !ok {
+						stats["skipped"] = stats["skipped"].(int) + 1
+						continue
+					}
+					_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class=?, ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
+						res.Verdict, res.Description, nowISO, r.id)
+					classified++
+					if res.Verdict == "keep" {
+						stats["kept"] = stats["kept"].(int) + 1
+					} else {
+						stats["rejected"] = stats["rejected"].(int) + 1
+					}
+				}
+			}
 		}
 	}
 	stats["classified"] = classified

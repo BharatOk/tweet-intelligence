@@ -380,6 +380,8 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		entries, perr := ParseRSSEntries(body)
 		if perr != nil {
 			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(perr.Error(), 500), ch.id)
+			_, _ = eng.DB.ExecArgs("INSERT INTO errors(run_id, source, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,?,?,?,0,?,?,1,0)",
+				rid, "youtube", "RSS_SYNC_FAILED", truncate(perr.Error(), 1000), ch.id, now, now)
 			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(perr.Error(), 300), "item_id": ch.id})
 			continue
 		}
