@@ -297,6 +297,50 @@ def load_existing(output_path) -> dict:
         return {}
 
 
+def _record_key(rec: dict) -> str:
+    """Dedup identity for a feed record: the status id it describes.
+
+    Article records carry both article_id and the originating tweet_id, so an
+    article-announcement status can appear twice (kind=tweet stub + kind=article
+    body) under the same tweet_id. Keying by tweet_id collapses those pairs (and
+    quote-parent vs main-record duplicates) to one record per status.
+    """
+    return str(rec.get("tweet_id") or rec.get("id") or rec.get("article_id") or "")
+
+
+def _record_richness(rec: dict) -> int:
+    text = str(rec.get("clean_text") or rec.get("raw_text") or rec.get("text") or "")
+    score = min(len(text), 10000)
+    score += 500 * len(rec.get("blocks") or [])
+    score += 200 * len(rec.get("media") or [])
+    for field in ("links", "hashtags", "thread_id", "quote_tweet_id",
+                  "reply_to_tweet_id", "cover_url", "title", "url"):
+        if rec.get(field):
+            score += 50
+    return score
+
+
+def dedupe_records(records) -> list:
+    """One record per status id: non-quote-parent beats quote-parent, then the
+    richest record (article body over tweet stub), then the latest posted_at.
+    Records without any id are kept as-is."""
+    best = {}
+    order = []
+    for rec in records:
+        key = _record_key(rec)
+        if not key:
+            order.append(rec)
+            continue
+        rank = (0 if rec.get("is_quote_parent") else 1,
+                _record_richness(rec),
+                str(rec.get("posted_at") or ""))
+        if key not in best or rank > best[key][0]:
+            if key not in best:
+                order.append(key)
+            best[key] = (rank, rec)
+    return [best[k][1] if isinstance(k, str) and k in best else k for k in order]
+
+
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
             max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=5, now=None) -> dict:
     handles = load_watchlist(watchlist_path)
@@ -412,6 +456,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
         if dt is not None and dt < cutoff:
             continue
         kept.append(rec)
+    kept = dedupe_records(kept)
     kept.sort(key=lambda r: (r.get("posted_at") or "", str(r.get("tweet_id") or "")), reverse=True)
     kept = kept[:max_records]
 
