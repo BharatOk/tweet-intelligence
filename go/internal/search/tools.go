@@ -349,8 +349,9 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 	cutoff := time.Now().Unix() - int64(days)*86400
 
 	type entry struct {
-		ts   int64
-		line string
+		ts     int64
+		ready  bool
+		line   string
 	}
 	var items []entry
 	stateful := func(desc, state, title string) string {
@@ -372,8 +373,9 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(1)
-			items = append(items, entry{pts, fmt.Sprintf("X %s %s tweet:%s: %s",
-				st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(st.ColumnText(2), st.ColumnText(4), ""))})
+			desc := strings.TrimSpace(st.ColumnText(2))
+			items = append(items, entry{pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
+				st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
 			return nil
 		}, cutoff)
 
@@ -386,8 +388,9 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 				return nil
 			}
 			pts := st.ColumnInt64(2)
-			items = append(items, entry{pts, fmt.Sprintf("X thread %s %s thread:%s: %s",
-				st.ColumnText(1), formatDay(pts), st.ColumnText(0), stateful(st.ColumnText(3), "complete", ""))})
+			desc := strings.TrimSpace(st.ColumnText(3))
+			items = append(items, entry{pts, desc != "", fmt.Sprintf("X thread %s %s thread:%s: %s",
+				st.ColumnText(1), formatDay(pts), st.ColumnText(0), stateful(desc, "complete", ""))})
 			return nil
 		}, cutoff)
 
@@ -395,8 +398,9 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		"FROM articles WHERE published_ts >= ?"+wlTweets+" ORDER BY published_ts DESC",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(2)
-			items = append(items, entry{pts, fmt.Sprintf("Article %s %s article:%s: %s",
-				st.ColumnText(1), formatDay(pts), st.ColumnText(4), stateful(st.ColumnText(3), st.ColumnText(5), st.ColumnText(0)))})
+			desc := strings.TrimSpace(st.ColumnText(3))
+			items = append(items, entry{pts, desc != "" || strings.TrimSpace(st.ColumnText(0)) != "", fmt.Sprintf("Article %s %s article:%s: %s",
+				st.ColumnText(1), formatDay(pts), st.ColumnText(4), stateful(desc, st.ColumnText(5), st.ColumnText(0)))})
 			return nil
 		}, cutoff)
 
@@ -409,22 +413,43 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 			boxSummary := ""
 			if rawBoxes := strings.TrimSpace(st.ColumnText(7)); rawBoxes != "" {
 				var boxes []struct {
-					Title   string `json:"title"`
-					Summary string `json:"summary"`
+					Description  string `json:"description"`
+					Title        string `json:"title"`
+					Summary      string `json:"summary"`
+					Unclassified bool   `json:"unclassified"`
 				}
-				if json.Unmarshal([]byte(rawBoxes), &boxes) == nil && len(boxes) > 0 {
-					boxSummary = strings.TrimSpace(boxes[0].Title)
-					if boxes[0].Summary != "" {
-						boxSummary = strings.TrimSpace(boxes[0].Title + " — " + boxes[0].Summary)
+				if json.Unmarshal([]byte(rawBoxes), &boxes) == nil {
+					for _, bx := range boxes {
+						if bx.Unclassified {
+							continue
+						}
+						boxSummary = firstNonEmptyStr(bx.Description, bx.Summary, bx.Title)
+						if boxSummary != "" {
+							break
+						}
 					}
 				}
 			}
-			items = append(items, entry{pts, fmt.Sprintf("YouTube %s %s %s: %s",
-				st.ColumnText(1), formatDay(pts), ref, stateful(boxSummary, st.ColumnText(6), st.ColumnText(0)))})
+			vidTitle := strings.TrimSpace(st.ColumnText(0))
+			ytDesc := vidTitle
+			if boxSummary != "" {
+				if ytDesc != "" {
+					ytDesc += " — [Topic: " + boxSummary + "]"
+				} else {
+					ytDesc = "[Topic: " + boxSummary + "]"
+				}
+			}
+			items = append(items, entry{pts, boxSummary != "", fmt.Sprintf("YouTube %s %s %s: %s",
+				st.ColumnText(1), formatDay(pts), ref, stateful(ytDesc, st.ColumnText(6), vidTitle))})
 			return nil
 		}, cutoff)
 
-	sort.Slice(items, func(i, j int) bool { return items[i].ts > items[j].ts })
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].ready != items[j].ready {
+			return items[i].ready
+		}
+		return items[i].ts > items[j].ts
+	})
 	if len(items) == 0 {
 		return fmt.Sprintf("Nothing added in the last %d days.", days)
 	}
