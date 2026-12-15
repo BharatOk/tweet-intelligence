@@ -283,3 +283,6 @@ Okay. I don't understand why Ember is doing the code implementation and code edi
 > Now continue, please.
 > Continue where you left off.
 > Don't lose the momentum.
+
+### Prompt 20 (2026-12-15, Zero-Confirmation VM Sync Workflow)
+> Just a quick thing. I noticed that every time you sync the VM repo, it asks me—Gemini interface asks me to manually click on allow. Since I am handing all of those jobs in complete responsibility to you, I just want you to figure out a way where you can do everything perfectly while you and my desktop agents can work on the same code. Can you just figure out a way to do this, whether it's through some other commands or some other tools, or the GitHub MCP, or maybe just some way where Gemini interface would not flag it as unsafe and would not ask me to click on allow so you can smoothly continue the project, thanks
