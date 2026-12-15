@@ -1,9 +1,18 @@
 package llm
 
 import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"sync"
 	"testing"
+
+	"tweet-intelligence/internal/search"
+	"tweet-intelligence/internal/sqlite"
 )
 
 func TestLoadConfigLayersTolerateNumericFields(t *testing.T) {
@@ -113,6 +122,174 @@ func TestStripJSONTruncated(t *testing.T) {
 	}
 	if _, ok := m["results"]; !ok {
 		t.Fatalf("results missing in %v", m)
+	}
+}
+
+// Wave 29: drain-llm must never spend LLM credits on non-watchlist authors
+// (incl. quote-parent strangers); an empty watchlist disables the filter.
+func drainWatchlistTestDB(t *testing.T, dir string, watchlist []string, tweets [][4]string) *sqlite.DB {
+	t.Helper()
+	db, err := sqlite.Open(filepath.Join(dir, "test.sqlite"), false)
+	if err != nil {
+		t.Skipf("sqlite3.dll unavailable: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	for _, s := range []string{
+		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, url TEXT, author_id TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, clean_text TEXT, posted_at TEXT, posted_ts INTEGER, collected_at TEXT, likes INTEGER DEFAULT 0, replies INTEGER DEFAULT 0, reposts INTEGER DEFAULT 0, thread_id TEXT, is_thread_root INTEGER DEFAULT 0, reply_to_tweet_id TEXT, quote_tweet_id TEXT, content_state TEXT, chunk_spans TEXT, model_name TEXT, ai_class TEXT, ai_summary TEXT, ai_done_at TEXT, unread_media INTEGER DEFAULT 0)`,
+		`CREATE TABLE threads (thread_id TEXT PRIMARY KEY, root_tweet_id TEXT, tweet_ids TEXT, members TEXT, coverage_state TEXT, updated_at TEXT, updated_ts INTEGER, ai_summary TEXT, ai_done_at TEXT)`,
+		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, url TEXT, linked_tweet_id TEXT, author_id TEXT, title TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, text TEXT, published_at TEXT, published_ts INTEGER, collected_at TEXT, content_state TEXT, ai_summary TEXT, ai_done_at TEXT)`,
+		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY, last_seen_at TEXT)`,
+		`CREATE TABLE transcripts (video_id TEXT NOT NULL, language TEXT NOT NULL, is_generated INTEGER NOT NULL, text TEXT, chunk_spans TEXT, topic_boxes TEXT, box_sig TEXT, box_valid INTEGER DEFAULT 0, content_state TEXT, fetched_at TEXT, PRIMARY KEY (video_id, language, is_generated))`,
+		`CREATE TABLE videos (video_id TEXT PRIMARY KEY, channel_id TEXT, url TEXT, title TEXT, transcript_status TEXT)`,
+		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, name TEXT)`,
+	} {
+		if err := db.Exec(s); err != nil {
+			t.Fatalf("schema: %v", err)
+		}
+	}
+	for _, h := range watchlist {
+		_, _ = db.ExecArgs("INSERT INTO watchlist(handle,last_seen_at) VALUES (?,?)", h, "2026-12-15T00:00:00Z")
+	}
+	for _, tw := range tweets {
+		// [tweet_id, author_handle, clean_text, posted_at]
+		_, _ = db.ExecArgs("INSERT INTO tweets(tweet_id,author_handle,clean_text,raw_text,posted_at,posted_ts,content_state) VALUES (?,?,?,?,?,0,'complete')",
+			tw[0], tw[1], tw[2], tw[2], tw[3])
+	}
+	return db
+}
+
+var drainIDRe = regexp.MustCompile(`"id"\s*:\s*"([^"]+)"`)
+
+type drainFakeLLM struct {
+	mu     sync.Mutex
+	seenID []string
+}
+
+func (f *drainFakeLLM) handler(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	// Unescape the Gemini request body first (ids are quote-escaped in JSON).
+	var reqDoc struct {
+		Contents []struct {
+			Parts []struct {
+				Text string `json:"text"`
+			} `json:"parts"`
+		} `json:"contents"`
+	}
+	promptText := string(body)
+	if json.Unmarshal(body, &reqDoc) == nil {
+		for _, c := range reqDoc.Contents {
+			for _, p := range c.Parts {
+				promptText += "\n" + p.Text
+			}
+		}
+	}
+	ids := drainIDRe.FindAllStringSubmatch(promptText, -1)
+	results := make([]map[string]any, 0, len(ids))
+	f.mu.Lock()
+	for _, m := range ids {
+		f.seenID = append(f.seenID, m[1])
+		results = append(results, map[string]any{"id": m[1], "verdict": "keep", "description": "specific tactic description"})
+	}
+	f.mu.Unlock()
+	inner, _ := json.Marshal(map[string]any{"results": results})
+	outer, _ := json.Marshal(map[string]any{
+		"candidates": []any{map[string]any{
+			"content": map[string]any{"parts": []any{map[string]any{"text": string(inner)}}},
+		}},
+	})
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(outer)
+}
+
+func (f *drainFakeLLM) saw(id string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, s := range f.seenID {
+		if s == id {
+			return true
+		}
+	}
+	return false
+}
+
+func tweetClass(t *testing.T, db *sqlite.DB, id string) *string {
+	t.Helper()
+	var out *string
+	_ = db.Query("SELECT ai_class FROM tweets WHERE tweet_id=?", func(st *sqlite.Stmt) error {
+		if !st.ColumnIsNull(0) {
+			v := st.ColumnText(0)
+			out = &v
+		}
+		return nil
+	}, id)
+	return out
+}
+
+var drainSeedTweets = [][4]string{
+	{"tw_alice_short", "@alice", "cold email reply tactic with numbers", "2026-12-10T10:00:00Z"},
+	{"tw_stranger_short", "@garyvee", "buy my hype course now please", "2026-12-10T11:00:00Z"},
+	{"tw_quote_parent", "@someparentstranger", "parent post text quoted by alice", "2026-12-09T10:00:00Z"},
+	{"tw_alice_empty", "@alice", "", "2026-12-10T12:00:00Z"},
+	{"tw_stranger_empty", "@garyvee", "", "2026-12-10T13:00:00Z"},
+}
+
+func TestDrainSkipsNonWatchlistAuthors(t *testing.T) {
+	dir := t.TempDir()
+	db := drainWatchlistTestDB(t, dir, []string{"alice"}, drainSeedTweets)
+	fake := &drainFakeLLM{}
+	srv := httptest.NewServer(http.HandlerFunc(fake.handler))
+	defer srv.Close()
+	cfg := testCfg(srv.URL+"/{model}", "k1", "")
+	eng := &search.Engine{DB: db, DataDir: dir}
+	stats, err := Drain(eng, cfg, 5)
+	if err != nil {
+		t.Fatalf("Drain err=%v", err)
+	}
+	// Only alice rows may be classified: alice_empty (deterministic 'ad')
+	// + alice_short (LLM 'keep'). Strangers/quote-parent stay NULL and are
+	// never sent to the LLM.
+	if got := tweetClass(t, db, "tw_alice_short"); got == nil || *got != "keep" {
+		t.Fatalf("alice_short ai_class=%v want keep (stats=%v seen=%v)", got, stats, fake.seenID)
+	}
+	if got := tweetClass(t, db, "tw_alice_empty"); got == nil || *got != "ad" {
+		t.Fatalf("alice_empty ai_class=%v want ad (deterministic)", got)
+	}
+	for _, id := range []string{"tw_stranger_short", "tw_quote_parent", "tw_stranger_empty"} {
+		if got := tweetClass(t, db, id); got != nil {
+			t.Fatalf("%s ai_class=%q want NULL (non-watchlist must be skipped)", id, *got)
+		}
+		if fake.saw(id) {
+			t.Fatalf("%s was sent to the LLM (credit waste)", id)
+		}
+	}
+	if !fake.saw("tw_alice_short") {
+		t.Fatalf("alice_short was not sent to LLM; seen=%v", fake.seenID)
+	}
+	if stats["classified"] != 2 {
+		t.Fatalf("classified=%v want 2 (stats=%v)", stats["classified"], stats)
+	}
+}
+
+func TestDrainEmptyWatchlistAllowsAll(t *testing.T) {
+	dir := t.TempDir()
+	db := drainWatchlistTestDB(t, dir, nil, drainSeedTweets)
+	fake := &drainFakeLLM{}
+	srv := httptest.NewServer(http.HandlerFunc(fake.handler))
+	defer srv.Close()
+	cfg := testCfg(srv.URL+"/{model}", "k1", "")
+	eng := &search.Engine{DB: db, DataDir: dir}
+	if _, err := Drain(eng, cfg, 40); err != nil {
+		t.Fatalf("Drain err=%v", err)
+	}
+	// Empty watchlist disables the filter: everyone is a candidate.
+	for _, id := range []string{"tw_alice_short", "tw_stranger_short", "tw_quote_parent"} {
+		if got := tweetClass(t, db, id); got == nil || *got != "keep" {
+			gv := "<nil>"
+			if got != nil {
+				gv = *got
+			}
+			t.Fatalf("%s ai_class=%s want keep with empty watchlist", id, gv)
+		}
 	}
 }
 

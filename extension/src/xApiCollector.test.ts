@@ -127,6 +127,21 @@ describe('payload extraction', () => {
     expect(extractBottomCursor(pl)).toBe('tok-Bottom');
     void p;
   });
+
+  it('wave29: no timeline entries -> no ids (never falls back to all globalObjects tweets)', () => {
+    // Embedded quoted/mentioned stranger tweets live in globalObjects; the old
+    // fallback treated them as timeline entries and polluted the watchlist
+    // (131 handles synced instead of the 30 device_follow authors).
+    const pl: any = {
+      globalObjects: {
+        tweets: { '555': tweet('555', '9999'), '101': tweet('101', '9001') },
+        users: { ...USERS, '9999': { id_str: '9999', screen_name: 'SomeStranger', name: 'Stranger' } },
+      },
+    };
+    expect(extractTimelineTweetIds(pl)).toEqual([]);
+    const pl2: any = { globalObjects: pl.globalObjects, timeline: { instructions: [{ addEntries: { entries: [] } }] } };
+    expect(extractTimelineTweetIds(pl2)).toEqual([]);
+  });
 });
 
 describe('collectXViaDeviceFollow happy path', () => {

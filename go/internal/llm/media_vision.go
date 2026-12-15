@@ -192,9 +192,30 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 	if cfg.AgyBin == "" {
 		return "", "", errAgyBinUnavailable
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	// The adapter is a .cmd shim; Go's cmd.exe wrapping mangles arguments
+	// containing spaces (the repo path has one: "Tweet Intelligence"), which
+	// made every --image call fail fast in drain-media while manual adapter
+	// runs worked. Copy the image to a space-free temp path first.
+	tmpDir, terr := os.MkdirTemp("", "ti_vision_*")
+	if terr != nil {
+		return "", "", terr
+	}
+	defer os.RemoveAll(tmpDir)
+	tmpImg := filepath.Join(tmpDir, "image"+filepath.Ext(absImagePath))
+	if raw, rerr := os.ReadFile(absImagePath); rerr == nil {
+		if werr := os.WriteFile(tmpImg, raw, 0o644); werr != nil {
+			return "", "", werr
+		}
+	} else {
+		return "", "", rerr
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, cfg.AgyBin, "--image", absImagePath, "--input-format", "text", "--output-format", "json")
+	args := []string{"--image", tmpImg, "--input-format", "text", "--output-format", "json"}
+	if strings.TrimSpace(cfg.Model) != "" {
+		args = append(args, "--model", cfg.Model)
+	}
+	cmd := exec.CommandContext(ctx, cfg.AgyBin, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
 	cmd.Stdin = strings.NewReader(mediaVisionPrompt)
 	var stdout, stderr bytes.Buffer
@@ -214,7 +235,11 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 			return parseVisionJSON(resp)
 		}
 	}
-	return "", "", fmt.Errorf("agy vision returned no usable JSON")
+	errDetail := strings.TrimSpace(stderr.String())
+	if len(errDetail) > 200 {
+		errDetail = errDetail[len(errDetail)-200:]
+	}
+	return "", "", fmt.Errorf("agy vision returned no usable JSON (stderr: %s)", errDetail)
 }
 
 func parseVisionJSON(txt string) (string, string, error) {

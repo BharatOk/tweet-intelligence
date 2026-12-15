@@ -349,6 +349,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                     qauthor = qtweet.get("author") if isinstance(qtweet.get("author"), dict) else {}
                     qhandle = qauthor.get("screen_name") or handle
                     qrec = map_status(qhandle, {"tweet": qtweet})
+                    qrec["is_quote_parent"] = True
                     if qrec.get("tweet_id") and qrec["tweet_id"] not in records:
                         records[qrec["tweet_id"]] = qrec
                         qkey = str(qhandle).lower().lstrip("@")

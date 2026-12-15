@@ -95,7 +95,12 @@ function deviceFollowUrl(pageCount: number, cursor?: string | null): string {
   return cursor ? `${DEVICE_FOLLOW_URL}?${params}&cursor=${encodeURIComponent(cursor)}` : `${DEVICE_FOLLOW_URL}?${params}`;
 }
 
-/** Ordered timeline tweet ids from instructions entries (`tweet-<id>`); falls back to all tweet keys. */
+/** Ordered timeline tweet ids from instructions entries (`tweet-<id>`) ONLY.
+ * No fallback to all globalObjects tweet keys: embedded quoted/retweeted/
+ * mentioned tweets live in globalObjects too, and treating them as timeline
+ * entries pollutes both the watchlist and the archive with stranger rows
+ * (Wave 29: this fallback synced 131 handles instead of the 30 device_follow
+ * authors). Missing entries -> no timeline ids this page. */
 export function extractTimelineTweetIds(payload: any): string[] {
   const entries = payload?.timeline?.instructions?.[0]?.addEntries?.entries;
   const ids: string[] = [];
@@ -109,8 +114,7 @@ export function extractTimelineTweetIds(payload: any): string[] {
       }
     }
   }
-  if (ids.length) return ids;
-  return Object.keys(payload?.globalObjects?.tweets || {}).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+  return ids;
 }
 
 /** Bottom pagination cursor from timeline entries, or null. */
