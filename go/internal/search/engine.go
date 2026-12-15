@@ -173,12 +173,17 @@ func (e *Engine) EmbedderReady() bool {
 }
 
 // EmbedText embeds one text, lazy-loading weights on first use.
+// Input is capped at 2048 runes because MiniLM truncates at 256 WordPiece tokens
+// (~1200-1800 chars); capping prevents burning CPU tokenizing 20k-char article tails.
 func (e *Engine) EmbedText(text string) ([]float32, bool) {
 	e.embedMu.Lock()
 	defer e.embedMu.Unlock()
 	m := e.embedderLocked()
 	if m == nil {
 		return nil, false
+	}
+	if len(text) > 2048 {
+		text = clipRunes(text, 2048)
 	}
 	return m.Embed(text), true
 }

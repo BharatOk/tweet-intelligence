@@ -63,11 +63,20 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "pull",
-			Description: "Fetch verbatim content for selected refs within one total token budget.",
+			Description: "Fetch verbatim content (plus attached X image OCR/vision data and native image blocks) for selected refs within one total token budget.",
 			InputSchema: objSchema(map[string]any{
-				"refs":   strArrSchema(),
-				"budget": intSchema(8000),
+				"refs":           strArrSchema(),
+				"budget":         intSchema(8000),
+				"include_images": boolSchema(true),
 			}, "refs"),
+		},
+		{
+			Name:        "read_media",
+			Description: "Read attached X images (local paths, OCR text, vision summaries, and native MCP image blocks) for a tweet, thread, or article ref.",
+			InputSchema: objSchema(map[string]any{
+				"ref":            strSchema(),
+				"include_images": boolSchema(true),
+			}, "ref"),
 		},
 		{
 			Name:        "narrow",
@@ -97,11 +106,12 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "read_source",
-			Description: "Read full or windowed text around a ref with optional cursor pagination.",
+			Description: "Read full or windowed text (plus attached X images when present) around a ref with optional cursor pagination.",
 			InputSchema: objSchema(map[string]any{
-				"ref":        strSchema(),
-				"max_tokens": intSchema(3000),
-				"cursor":     intSchema(0),
+				"ref":            strSchema(),
+				"max_tokens":     intSchema(3000),
+				"cursor":         intSchema(0),
+				"include_images": boolSchema(true),
 			}, "ref"),
 		},
 		{
@@ -267,14 +277,62 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
 		if err := json.Unmarshal(req.Params, &call); err != nil {
 			return replyErr(-32602, "Invalid params: "+err.Error())
 		}
-		txt, isErr := s.callTool(call.Name, call.Arguments)
+		content, isErr := s.callToolContent(call.Name, call.Arguments)
 		return reply(map[string]any{
-			"content": []map[string]any{{"type": "text", "text": txt}},
+			"content": content,
 			"isError": isErr,
 		})
 	default:
 		return replyErr(-32601, "Method not found: "+req.Method)
 	}
+}
+
+func (s *Server) callToolContent(name string, args map[string]any) ([]map[string]any, bool) {
+	if args == nil {
+		args = map[string]any{}
+	}
+	if name == "read_media" {
+		txt, blocks, err := s.eng.ReadMedia(asString(args["ref"]), asBool(args["include_images"], true))
+		if err != nil {
+			return []map[string]any{{"type": "text", "text": err.Error()}}, true
+		}
+		content := []map[string]any{{"type": "text", "text": txt}}
+		for _, blk := range blocks {
+			content = append(content, map[string]any{
+				"type":     "image",
+				"data":     blk.Base64Data,
+				"mimeType": blk.MimeType,
+			})
+		}
+		return content, false
+	}
+	txt, isErr := s.callTool(name, args)
+	content := []map[string]any{{"type": "text", "text": txt}}
+	if !isErr && asBool(args["include_images"], true) {
+		var refs []string
+		switch name {
+		case "pull":
+			refs = asStringSlice(args["refs"])
+		case "read_source":
+			if r := asString(args["ref"]); r != "" {
+				refs = []string{r}
+			}
+		case "get_tweet":
+			if tid := asString(args["tweet_id"]); tid != "" {
+				refs = []string{"tweet:" + tid}
+			}
+		}
+		if len(refs) > 0 {
+			for _, blk := range s.eng.CollectMediaBlocks(refs, 4, 3500000) {
+				content = append(content, map[string]any{
+					"type":     "image",
+					"data":     blk.Base64Data,
+					"mimeType": blk.MimeType,
+				})
+			}
+		}
+	}
+	return content, isErr
 }
 
 func (s *Server) callTool(name string, args map[string]any) (string, bool) {

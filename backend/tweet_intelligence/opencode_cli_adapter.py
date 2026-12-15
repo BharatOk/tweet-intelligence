@@ -39,6 +39,7 @@ SPEC_LAYER_MODEL = {
     "topic_boxes": "opencode/big-pickle",
     "detailed_description": "opencode/big-pickle",
     "detailed_batch": "opencode/big-pickle",
+    "media_vision": "opencode/muse-ember-1.1-free",
 }
 
 
@@ -74,6 +75,7 @@ def detect_layer(prompt):
         ("short_tweet", ("You index X posts for a sales/GTM research archive", "POSTS (one JSON object per line):")),
         ("detailed_batch", ("Describe EACH item below for a sales/GTM research archive", "ITEMS (one JSON object per line):")),
         ("detailed_description", ("for a sales/GTM research archive so a researcher can decide whether to read it", "TITLE:", "CONTENT:")),
+        ("media_vision", ("vision_summary", "ocr_text")),
         ("test", ("Reply with the single word OK.",)),
     )
     for layer, markers in signatures:
@@ -115,6 +117,7 @@ def _parse_args(argv):
     model = GLOBAL_DEFAULT_MODEL
     explicit = False
     prompt = None
+    image_path = None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -126,6 +129,9 @@ def _parse_args(argv):
             model = a.split("=", 1)[1]
             explicit = True
             i += 1
+        elif a == "--image" and i + 1 < len(argv):
+            image_path = argv[i + 1]
+            i += 2
         elif a in ("--input-format", "--output-format", "--input"):
             if a == "--input-format" and i + 1 < len(argv):
                 i += 2
@@ -150,7 +156,7 @@ def _parse_args(argv):
             prompt = ""
     if not prompt or not prompt.strip():
         prompt = "Say ok."
-    return model, prompt, explicit
+    return model, prompt, explicit, image_path
 
 
 def _extract_text(stdout):
@@ -295,7 +301,7 @@ def main():
             stream.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
             pass
-    argv_model, prompt, explicit = _parse_args(sys.argv[1:])
+    argv_model, prompt, explicit, image_path = _parse_args(sys.argv[1:])
     # OF-198: resolve the per-layer model before spawning the CLI.
     route = _route(prompt, argv_model, explicit, _load_llm_settings())
     model = route["model"]
@@ -324,8 +330,12 @@ def main():
     # Never retry 429/FreeUsageLimitError/quota exhaustion.
     for attempt in range(2):
         try:
+            cmd = [opencode, "run", "--format", "json", "--model", model]
+            if image_path and os.path.isfile(image_path):
+                cmd.extend(["--file", image_path])
+            cmd.append(f"@{pf}")
             r = subprocess.run(
-                [opencode, "run", "--format", "json", "--model", model, f"@{pf}"],
+                cmd,
                 cwd=workdir, capture_output=True, text=True,
                 encoding="utf-8", errors="replace", timeout=450,
             )

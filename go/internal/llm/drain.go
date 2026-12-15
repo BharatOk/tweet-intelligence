@@ -955,7 +955,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	// NOTE: never early-return on provider: "agy" routes each call to the
 	// local adapter inside CallLLM; other providers take the HTTP path.
 	if limit <= 0 {
-		limit = 40
+		limit = 120
 	}
 	reserve := boxReserveFor(limit)
 	classifyLimit := limit - reserve
@@ -984,15 +984,19 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		}
 	}
 
-	// --- Short tweets (<=380 chars) in one batch call ---
+	// --- Short tweets (<=380 chars) in bounded 40-item rounds (Wave 27 P1-3) ---
 	type idText struct{ id, text string }
-	var shorts []idText
-	_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0 ORDER BY posted_at DESC LIMIT ?",
-		func(st *sqlite.Stmt) error {
-			shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
-			return nil
-		}, classifyLimit-classified)
-	if len(shorts) > 0 {
+	for round := 0; round < 3 && classified < classifyLimit; round++ {
+		batchCap := min(40, classifyLimit-classified)
+		var shorts []idText
+		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0 ORDER BY posted_at DESC LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				shorts = append(shorts, idText{st.ColumnText(0), st.ColumnText(1)})
+				return nil
+			}, batchCap)
+		if len(shorts) == 0 {
+			break
+		}
 		var lines []string
 		var ids []string
 		for _, r := range shorts {
@@ -1003,24 +1007,32 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		out, err := CallLLM(cfg, "short_tweet", map[string]string{"posts": strings.Join(lines, "\n")}, "")
 		if err != nil {
 			stats["error"] = truncate(err.Error(), 300)
-		} else if got, perr := parseShortBatch(out, ids); perr != nil {
+			break
+		}
+		got, perr := parseShortBatch(out, ids)
+		if perr != nil {
 			stats["error"] = truncate(perr.Error(), 300)
-		} else {
-			for _, r := range shorts {
-				res, ok := got[r.id]
-				if !ok {
-					stats["skipped"] = stats["skipped"].(int) + 1
-					continue
-				}
-				_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class=?, ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
-					res.Verdict, res.Description, nowISO, r.id)
-				classified++
-				if res.Verdict == "keep" {
-					stats["kept"] = stats["kept"].(int) + 1
-				} else {
-					stats["rejected"] = stats["rejected"].(int) + 1
-				}
+			break
+		}
+		roundDone := 0
+		for _, r := range shorts {
+			res, ok := got[r.id]
+			if !ok {
+				stats["skipped"] = stats["skipped"].(int) + 1
+				continue
 			}
+			_, _ = eng.DB.ExecArgs("UPDATE tweets SET ai_class=?, ai_summary=?, ai_done_at=? WHERE tweet_id=? AND ai_class IS NULL",
+				res.Verdict, res.Description, nowISO, r.id)
+			classified++
+			roundDone++
+			if res.Verdict == "keep" {
+				stats["kept"] = stats["kept"].(int) + 1
+			} else {
+				stats["rejected"] = stats["rejected"].(int) + 1
+			}
+		}
+		if roundDone == 0 {
+			break
 		}
 	}
 	stats["classified"] = classified

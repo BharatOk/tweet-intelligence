@@ -2024,6 +2024,9 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		if !found {
 			return ref, "(not found)", false, 5, nil
 		}
+		// Attached X image OCR/vision section (mirrors ReadSource's tweet case;
+		// without it Pull text never carries the media evidence).
+		body += e.FormatTweetMediaSection(pr.parts[0])
 		return fmt.Sprintf("[%s] X post | %s | %s | %s | %s", ref, handle, formatDateStr(posted), state, url), body, false, estTokens(body), nil
 
 	case "thread":

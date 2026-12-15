@@ -67,8 +67,9 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 		if body == "" {
 			body = raw
 		}
-		txt := fmt.Sprintf("[Tweet] %s | %s | %s\n%s%s\n\n%s", who, formatDateStr(posted), state, url, extra.String(), body)
-		return clipRunes(txt, budgetChars+400), nil
+		mediaSec := e.FormatTweetMediaSection(pr.parts[0])
+		txt := fmt.Sprintf("[Tweet] %s | %s | %s\n%s%s\n\n%s%s", who, formatDateStr(posted), state, url, extra.String(), body, mediaSec)
+		return clipRunes(txt, budgetChars+600), nil
 
 	case "thread":
 		var tid, memRaw, cov string
@@ -924,6 +925,13 @@ func (e *Engine) GetTweetHTTP(tweetID string) (map[string]any, bool) {
 			}
 			return nil
 		}, tweetID)
+	if out != nil {
+		media := e.GetTweetMedia(tweetID)
+		if media == nil {
+			media = []TweetMedia{}
+		}
+		out["media"] = media
+	}
 	return out, out != nil
 }
 
@@ -1337,25 +1345,54 @@ func (e *Engine) GetTranscriptsHTTP(videoID, language string, hasGen bool, isGen
 	return tracks, false, true
 }
 
+func (e *Engine) ensureChannelAuthorRow(authorID string) bool {
+	cid := strings.TrimPrefix(strings.TrimSpace(authorID), "youtube:")
+	if cid == "" {
+		return false
+	}
+	var chID, chName, chHandle string
+	found := false
+	_ = e.DB.Query("SELECT channel_id, COALESCE(name,''), COALESCE(handle,'') FROM channels WHERE channel_id=? OR 'youtube:'||channel_id=? LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			found = true
+			chID, chName, chHandle = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2)
+			return nil
+		}, cid, authorID)
+	if !found {
+		return false
+	}
+	nowISO := time.Now().UTC().Format(time.RFC3339)
+	_, err := e.DB.ExecArgs("INSERT OR IGNORE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'youtube',?,?,'[]',?,?)",
+		authorID, chHandle, chName, nowISO, nowISO)
+	_ = chID
+	return err == nil
+}
+
 func (e *Engine) GetAuthorHTTP(authorID string) (map[string]any, bool) {
 	var out map[string]any
-	_ = e.DB.Query(
-		"SELECT author_id, COALESCE(platform,'x'), COALESCE(handle,''), COALESCE(name,''), COALESCE(aliases,'[]') FROM authors WHERE author_id=? LIMIT 1",
-		func(st *sqlite.Stmt) error {
-			var aliases []string
-			_ = json.Unmarshal([]byte(st.ColumnText(4)), &aliases)
-			if aliases == nil {
-				aliases = []string{}
-			}
-			out = map[string]any{
-				"author_id": st.ColumnText(0),
-				"platform":  st.ColumnText(1),
-				"handle":    nullableAny(st.ColumnText(2)),
-				"name":      nullableAny(st.ColumnText(3)),
-				"aliases":   aliases,
-			}
-			return nil
-		}, authorID)
+	load := func() {
+		_ = e.DB.Query(
+			"SELECT author_id, COALESCE(platform,'x'), COALESCE(handle,''), COALESCE(name,''), COALESCE(aliases,'[]') FROM authors WHERE author_id=? LIMIT 1",
+			func(st *sqlite.Stmt) error {
+				var aliases []string
+				_ = json.Unmarshal([]byte(st.ColumnText(4)), &aliases)
+				if aliases == nil {
+					aliases = []string{}
+				}
+				out = map[string]any{
+					"author_id": st.ColumnText(0),
+					"platform":  st.ColumnText(1),
+					"handle":    nullableAny(st.ColumnText(2)),
+					"name":      nullableAny(st.ColumnText(3)),
+					"aliases":   aliases,
+				}
+				return nil
+			}, authorID)
+	}
+	load()
+	if out == nil && e.ensureChannelAuthorRow(authorID) {
+		load()
+	}
 	return out, out != nil
 }
 
@@ -1366,7 +1403,9 @@ func (e *Engine) UpdateAuthorAliasesHTTP(authorID string, aliases []string) ([]s
 		return nil
 	}, authorID)
 	if !exists {
-		return nil, false
+		if !e.ensureChannelAuthorRow(authorID) {
+			return nil, false
+		}
 	}
 	if aliases == nil {
 		aliases = []string{}

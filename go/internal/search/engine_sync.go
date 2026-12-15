@@ -20,8 +20,17 @@ import (
 // Existing tweets are refreshed when the feed text is strictly longer, when thread/reply
 // linkage arrives, or when engagement/media metrics changed (Wave 20 P1-4/P1-5).
 // Article records (kind="article") upsert into articles + FTS + embeddings (P1-3).
+var syncProgress = os.Getenv("TI_SYNC_PROGRESS") == "1"
+
+func syncLogf(started time.Time, format string, args ...any) {
+	if syncProgress {
+		fmt.Fprintf(os.Stderr, "[sync-cloud +%5.1fs] "+format+"\n", append([]any{time.Since(started).Seconds()}, args...)...)
+	}
+}
+
 func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	started := time.Now()
+	syncLogf(started, "start feedURL=%q feedPath=%q", feedURL, feedPath)
 	if feedURL == "" {
 		feedURL = DefaultFeed
 	}
@@ -83,6 +92,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			ContentState     string          `json:"content_state"`
 		} `json:"records"`
 	}
+	syncLogf(started, "fetched %d bytes from %s", len(raw), srcLabel)
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return map[string]any{
 			"fetched": 0, "skipped_existing": 0, "saved": 0, "updated": 0,
@@ -98,6 +108,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		date_ts INTEGER,
 		vec BLOB NOT NULL
 	)`)
+	EnsureMediaSchema(e.DB)
 
 	type existingTweet struct {
 		cleanLen int
@@ -110,7 +121,10 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		authorID string
 	}
 	existing := make(map[string]existingTweet)
-	_ = e.DB.Query("SELECT tweet_id, length(coalesce(clean_text,'')), coalesce(thread_id,''), coalesce(reply_to_tweet_id,''), coalesce(likes,0), coalesce(replies,0), coalesce(reposts,0), coalesce(unread_media,0), coalesce(author_id,'') FROM tweets", func(st *sqlite.Stmt) error {
+	// Byte lengths (CAST AS BLOB): Go len() counts bytes, SQLite length() on
+	// TEXT counts characters — mixing them made every multibyte tweet look
+	// perpetually "longer" and re-trigger the FTS/embed update path each sync.
+	_ = e.DB.Query("SELECT tweet_id, length(CAST(coalesce(clean_text,'') AS BLOB)), coalesce(thread_id,''), coalesce(reply_to_tweet_id,''), coalesce(likes,0), coalesce(replies,0), coalesce(reposts,0), coalesce(unread_media,0), coalesce(author_id,'') FROM tweets", func(st *sqlite.Stmt) error {
 		existing[st.ColumnText(0)] = existingTweet{
 			cleanLen: int(st.ColumnInt64(1)), threadID: st.ColumnText(2), replyTo: st.ColumnText(3),
 			likes: st.ColumnInt64(4), replies: st.ColumnInt64(5), reposts: st.ColumnInt64(6), unread: st.ColumnInt64(7), authorID: st.ColumnText(8),
@@ -119,7 +133,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	})
 	existingArticles := make(map[string]int)
 	existingByTweet := make(map[string]string)
-	_ = e.DB.Query("SELECT article_id, length(coalesce(text,'')) FROM articles", func(st *sqlite.Stmt) error {
+	_ = e.DB.Query("SELECT article_id, length(CAST(coalesce(text,'') AS BLOB)) FROM articles", func(st *sqlite.Stmt) error {
 		existingArticles[st.ColumnText(0)] = int(st.ColumnInt64(1))
 		return nil
 	})
@@ -127,6 +141,24 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		existingByTweet[st.ColumnText(1)] = st.ColumnText(0)
 		return nil
 	})
+	// FTS rowid map: DELETE ... WHERE ext_id=? full-scans the FTS shadow
+	// tables (~40ms/row measured at 6.9k rows); DELETE by rowid is ~2.5ms.
+	// Preload (kind, ext_id) -> rowid once; rows inserted during this sync
+	// aren't in the map, so a same-run re-delete falls back to the ext_id scan.
+	ftsRowid := make(map[string]int64, 8192)
+	_ = e.DB.Query("SELECT rowid, kind, ext_id FROM fts", func(st *sqlite.Stmt) error {
+		ftsRowid[st.ColumnText(1)+"\x00"+st.ColumnText(2)] = st.ColumnInt64(0)
+		return nil
+	})
+	deleteFTS := func(kind, extID string) {
+		key := kind + "\x00" + extID
+		if rid, ok := ftsRowid[key]; ok {
+			_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE rowid=?", rid)
+			delete(ftsRowid, key)
+			return
+		}
+		_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE kind=? AND ext_id=?", kind, extID)
+	}
 	cloudMediaCount := func(raw json.RawMessage, declared int64) int64 {
 		if len(raw) > 0 {
 			var arr []any
@@ -152,10 +184,93 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		return 0
 	}
 
+	// Preload canonical author map once in memory (Wave 27 P1-1: eliminates
+	// hundreds of per-row SELECT/UPDATE authors autocommits during sync-cloud).
+	type cachedAuthor struct {
+		id   string
+		name string
+	}
+	authorCache := make(map[string]cachedAuthor, 1024)
+	_ = e.DB.Query("SELECT author_id, COALESCE(handle,''), COALESCE(name,'') FROM authors ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC",
+		func(st *sqlite.Stmt) error {
+			norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(st.ColumnText(1)), "@"))
+			if norm != "" {
+				if _, exists := authorCache[norm]; !exists {
+					authorCache[norm] = cachedAuthor{id: st.ColumnText(0), name: st.ColumnText(2)}
+				}
+			}
+			return nil
+		})
+	syncLogf(started, "preloads done: tweets=%d articles=%d authors_cached=%d", len(existing), len(existingArticles), len(authorCache))
+	touchedAuthors := make(map[string]bool)
+	resolveAuthor := func(aid, canonH, authorName, ts string) string {
+		norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(canonH), "@"))
+		if norm == "" {
+			return aid
+		}
+		if ca, ok := authorCache[norm]; ok {
+			if strings.TrimSpace(ca.name) == "" && strings.TrimSpace(authorName) != "" {
+				_, _ = e.DB.ExecArgs("UPDATE authors SET name=? WHERE author_id=?", authorName, ca.id)
+				ca.name = authorName
+				authorCache[norm] = ca
+			}
+			touchedAuthors[ca.id] = true
+			return ca.id
+		}
+		if aid == "" {
+			aid = "x:" + norm
+		}
+		_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO authors(author_id,platform,handle,name,aliases,first_seen_at,last_seen_at) VALUES (?,'x',?,?,'[]',?,?)",
+			aid, canonH, authorName, ts, ts)
+		authorCache[norm] = cachedAuthor{id: aid, name: authorName}
+		return aid
+	}
+
 	saved, skipped, updated := 0, 0, 0
 	articlesSaved, articlesUpdated, articlesSkipped := 0, 0, 0
+	mediaUpserted := 0
 	nowISO := time.Now().UTC().Format(time.RFC3339)
+
+	// Single write transaction cuts sync-cloud from ~12.5 min (autocommit fsyncs) to < 5s.
+	if _, berr := e.DB.ExecArgs("BEGIN IMMEDIATE"); berr != nil {
+		syncLogf(started, "BEGIN IMMEDIATE failed (continuing autocommit): %v", berr)
+	} else {
+		syncLogf(started, "BEGIN IMMEDIATE ok")
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_, _ = e.DB.ExecArgs("ROLLBACK")
+		}
+	}()
+	syncLogf(started, "loop start records=%d", len(doc.Records))
+	recIdx := 0
+	embedCalls := 0
+	embedsDeferred := 0
+	var embedSecs float64
+	// Embed budget: MiniLM embeds of long-form texts cost ~2s each in-process,
+	// so embedding every new/longer record inline made sync-cloud take
+	// minutes (measured 19 embeds = 41s). Embed inline only inside a small
+	// budget; the rest stay model_name=NULL and are filled by the bounded
+	// /v1/maintenance/backfill-embeddings batches. Keeps sync-cloud bounded
+	// (~seconds) regardless of feed size while preserving eventual embeddings.
+	const syncEmbedBudgetSecs = 4.0
+	embedTimed := func(text string) ([]float32, bool) {
+		if embedSecs >= syncEmbedBudgetSecs {
+			embedsDeferred++
+			return nil, false
+		}
+		t0 := time.Now()
+		v, ok := e.EmbedText(text)
+		embedSecs += time.Since(t0).Seconds()
+		embedCalls++
+		return v, ok
+	}
 	for _, rec := range doc.Records {
+		recIdx++
+		if syncProgress && recIdx%25 == 0 {
+			syncLogf(started, "rec %d/%d saved=%d updated=%d skipped=%d media=%d embeds=%d embed_secs=%.1f", recIdx, len(doc.Records), saved, updated, skipped, mediaUpserted, embedCalls, embedSecs)
+		}
 		if rec.Kind == "article" {
 			artID := strings.TrimSpace(rec.ArticleID)
 			if artID == "" {
@@ -222,10 +337,10 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			// (Wave 23: previously the vec was written with the unresolved,
 			// possibly synthetic aid and only then re-pointed at the authors row).
 			if canonH != "" {
-				aid = e.upsertCloudAuthor(aid, canonH, rec.AuthorName, nowISO)
+				aid = resolveAuthor(aid, canonH, rec.AuthorName, nowISO)
 			}
 			var modelName any
-			if vec, ok := e.EmbedText(body); ok && strings.TrimSpace(body) != "" {
+			if vec, ok := embedTimed(body); ok && strings.TrimSpace(body) != "" {
 				_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 					"article:"+targetArtID, "article", aid, pts, embed.EncodeVec(vec))
 				modelName = "all-MiniLM-L6-v2"
@@ -240,7 +355,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			)
 			if body != "" {
 				if _, existsArt := existingArticles[targetArtID]; existsArt {
-					_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE kind='article' AND ext_id=?", targetArtID)
+					deleteFTS("article", targetArtID)
 				}
 				_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", targetArtID, rec.Title, canonH, rec.Title+"\n"+body)
 			}
@@ -252,6 +367,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			existingArticles[targetArtID] = len(body)
 			if tweetKey != "" {
 				existingByTweet[tweetKey] = targetArtID
+				if strings.HasPrefix(strings.TrimSpace(rec.CoverURL), "http") {
+					mediaUpserted += UpsertTweetMedia(e.DB, tweetKey, []TweetMedia{{MediaIndex: 0, MediaType: "photo", RemoteURL: strings.TrimSpace(rec.CoverURL)}})
+				}
 			}
 			continue
 		}
@@ -297,6 +415,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			replyTo = rec.ReplyingToStatus
 		}
 		mediaCount := cloudMediaCount(rec.Media, rec.MediaCount)
+		if mediaItems := ExtractMediaFromJSON(rec.Media); len(mediaItems) > 0 {
+			mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
+		}
 		spansJSON, _ := json.Marshal([]map[string]any{{"text": txt}})
 		if ex, exists := existing[tid]; exists {
 			longer := len(txt) > ex.cleanLen
@@ -310,13 +431,13 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			// the vec row must carry the same author_id the tweet row ends up
 			// with, i.e. the authors-table id for this normalized handle.
 			if authorHandle != "" {
-				aid = e.upsertCloudAuthor(aid, authorHandle, rec.AuthorName, nowISO)
+				aid = resolveAuthor(aid, authorHandle, rec.AuthorName, nowISO)
 			}
 			if aid == "" {
 				aid = ex.authorID
 			}
 			_, _ = e.DB.ExecArgs(
-				"UPDATE tweets SET url=CASE WHEN COALESCE(url,'')='' THEN ? ELSE url END, author_id=?, author_handle=?, raw_text=CASE WHEN length(?)>length(coalesce(clean_text,'')) THEN ? ELSE raw_text END, clean_text=CASE WHEN length(?)>length(coalesce(clean_text,'')) THEN ? ELSE clean_text END, likes=?, replies=?, reposts=?, thread_id=COALESCE(NULLIF(?,'') ,thread_id), reply_to_tweet_id=COALESCE(NULLIF(?,'') ,reply_to_tweet_id), quote_tweet_id=COALESCE(NULLIF(?,'') ,quote_tweet_id), unread_media=? WHERE tweet_id=?",
+				"UPDATE tweets SET url=CASE WHEN COALESCE(url,'')='' THEN ? ELSE url END, author_id=?, author_handle=?, raw_text=CASE WHEN length(CAST(? AS BLOB))>length(CAST(coalesce(clean_text,'') AS BLOB)) THEN ? ELSE raw_text END, clean_text=CASE WHEN length(CAST(? AS BLOB))>length(CAST(coalesce(clean_text,'') AS BLOB)) THEN ? ELSE clean_text END, likes=?, replies=?, reposts=?, thread_id=COALESCE(NULLIF(?,'') ,thread_id), reply_to_tweet_id=COALESCE(NULLIF(?,'') ,reply_to_tweet_id), quote_tweet_id=COALESCE(NULLIF(?,'') ,quote_tweet_id), unread_media=? WHERE tweet_id=?",
 				rec.URL, aid, authorHandle, txt, rawTxt, txt, txt, rec.Likes, rec.Replies, rec.Reposts, rec.ThreadID, replyTo, rec.QuoteTweetID, mediaCount, tid,
 			)
 			// Substantially longer text invalidates the old classification:
@@ -327,12 +448,17 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			}
 			if longer {
 				_, _ = e.DB.ExecArgs("UPDATE tweets SET chunk_spans=? WHERE tweet_id=?", string(spansJSON), tid)
-				_, _ = e.DB.ExecArgs("DELETE FROM fts WHERE kind='tweet' AND ext_id=?", tid)
+				deleteFTS("tweet", tid)
 				if txt != "" {
 					_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tid, authorHandle, txt)
-					if vec, ok := e.EmbedText(txt); ok {
+					if vec, ok := embedTimed(txt); ok {
 						_, _ = e.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 							"tweet:"+tid, "tweet", aid, pts, embed.EncodeVec(vec))
+						_, _ = e.DB.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", tid)
+					} else {
+						// Deferred (embed budget spent or embedder unavailable):
+						// model_name=NULL so backfill-embeddings picks this up.
+						_, _ = e.DB.ExecArgs("UPDATE tweets SET model_name=NULL WHERE tweet_id=?", tid)
 					}
 				}
 			}
@@ -353,7 +479,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			continue
 		}
 		if authorHandle != "" {
-			aid = e.upsertCloudAuthor(aid, authorHandle, rec.AuthorName, nowISO)
+			aid = resolveAuthor(aid, authorHandle, rec.AuthorName, nowISO)
 		}
 		_, err := e.DB.ExecArgs(
 			"INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,thread_id,is_thread_root,reply_to_tweet_id,quote_tweet_id,content_state,chunk_spans,unread_media) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -365,16 +491,25 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		}
 		if txt != "" {
 			_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tid, authorHandle, txt)
-			if vec, ok := e.EmbedText(txt); ok {
+			if vec, ok := embedTimed(txt); ok {
 				_, _ = e.DB.ExecArgs(
 					"INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 					"tweet:"+tid, "tweet", aid, pts, embed.EncodeVec(vec),
 				)
+				_, _ = e.DB.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", tid)
 			}
+			// Embed deferred: model_name stays NULL (insert default) so the
+			// bounded backfill-embeddings maintenance fills it later.
 		}
 		existing[tid] = existingTweet{cleanLen: len(txt), threadID: rec.ThreadID, replyTo: replyTo, likes: rec.Likes, replies: rec.Replies, reposts: rec.Reposts, unread: mediaCount, authorID: aid}
 		saved++
 	}
+	for aid := range touchedAuthors {
+		_, _ = e.DB.ExecArgs("UPDATE authors SET last_seen_at=? WHERE author_id=?", nowISO, aid)
+	}
+	_, _ = e.DB.ExecArgs("COMMIT")
+	committed = true
+	syncLogf(started, "committed saved=%d updated=%d skipped=%d articlesSaved=%d mediaUpserted=%d", saved, updated, skipped, articlesSaved, mediaUpserted)
 	return map[string]any{
 		"fetched":          len(doc.Records),
 		"skipped_existing": skipped,
@@ -383,6 +518,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		"articles_saved":   articlesSaved,
 		"articles_updated": articlesUpdated,
 		"articles_skipped": articlesSkipped,
+		"media_upserted":   mediaUpserted,
+		"embeds_done":      embedCalls,
+		"embeds_deferred":  embedsDeferred,
 		"elapsed_ms":       float64(time.Since(started).Milliseconds()),
 		"source_url":       srcLabel,
 	}, nil

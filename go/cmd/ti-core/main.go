@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -54,6 +55,8 @@ Commands:
   sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
   backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
   drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)
+  sync-media  Download attached X images locally to data/media/x/ (curl.exe, < 20 MiB)
+  drain-media Extract OCR + Vision summaries from downloaded X images into SQLite + FTS5
   backup      Verified SQLite backup (VACUUM INTO + integrity check, keep newest 7)`)
 }
 
@@ -61,6 +64,11 @@ func main() {
 	// Strict memory budget discipline: < 50 MiB peak RSS on 94k-chunk archive.
 	debug.SetMemoryLimit(24 << 20)
 	debug.SetGCPercent(15)
+	if v := os.Getenv("TI_MEM_LIMIT_MB"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			debug.SetMemoryLimit(int64(n) << 20)
+		}
+	}
 
 	if len(os.Args) < 2 {
 		usage()
@@ -194,7 +202,7 @@ func main() {
 	case "drain-llm":
 		fs := flag.NewFlagSet("drain-llm", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
-		limit := fs.Int("limit", 40, "Max items to classify/describe this run")
+		limit := fs.Int("limit", 120, "Max items to classify/describe this run")
 		_ = fs.Parse(args)
 
 		ddir := resolveDataDir(*dataDir)
@@ -213,6 +221,47 @@ func main() {
 		stats, err := llmpkg.Drain(eng, cfg, *limit)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "drain-llm error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "sync-media":
+		fs := flag.NewFlagSet("sync-media", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		limit := fs.Int("limit", 40, "Max images to download this run")
+		_ = fs.Parse(args)
+
+		stats, err := search.SyncMedia(resolveDataDir(*dataDir), *limit)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sync-media error: %v\n", err)
+			os.Exit(1)
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+
+	case "drain-media":
+		fs := flag.NewFlagSet("drain-media", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		limit := fs.Int("limit", 20, "Max images to process with Vision/OCR this run")
+		_ = fs.Parse(args)
+
+		ddir := resolveDataDir(*dataDir)
+		eng, err := search.OpenEngine(ddir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
+			os.Exit(1)
+		}
+		defer eng.Close()
+
+		cfg, err := llmpkg.LoadConfig(ddir)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "load llm config failed: %v\n", err)
+			os.Exit(1)
+		}
+		stats, err := llmpkg.DrainMedia(eng, cfg, *limit)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "drain-media error: %v\n", err)
 			os.Exit(1)
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")

@@ -225,6 +225,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleBackups(w, r)
 	case p == "/v1/maintenance/backfill-embeddings":
 		s.handleBackfillEmbeddings(w, r)
+	case strings.HasPrefix(p, "/v1/media/x/"):
+		s.handleMediaX(w, r)
 	case p == "/sse":
 		if err := w.StartStream(200, "text/event-stream"); err != nil {
 			return
@@ -449,10 +451,25 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			"status": "connected",
 			"path":   filepath.Join(s.eng.DataDir, "ti.sqlite"),
 		},
-		"sources": map[string]any{
-			"x":       map[string]any{"status": "idle", "items_count": twCount, "errors": []any{}},
-			"youtube": map[string]any{"status": "idle", "items_count": ytCount, "errors": []any{}},
-		},
+		"sources": func() map[string]any {
+			var xLast, ytLast string
+			_ = s.eng.DB.Query("SELECT COALESCE(MAX(collected_at),'') FROM tweets", func(st *sqlite.Stmt) error { xLast = st.ColumnText(0); return nil })
+			_ = s.eng.DB.Query("SELECT COALESCE(MAX(fetched_at),'') FROM transcripts", func(st *sqlite.Stmt) error { ytLast = st.ColumnText(0); return nil })
+			var xAttempt, ytAttempt string
+			_ = s.eng.DB.Query("SELECT COALESCE(MAX(started_at),'') FROM runs WHERE source='x'", func(st *sqlite.Stmt) error { xAttempt = st.ColumnText(0); return nil })
+			_ = s.eng.DB.Query("SELECT COALESCE(MAX(started_at),'') FROM runs WHERE source='youtube'", func(st *sqlite.Stmt) error { ytAttempt = st.ColumnText(0); return nil })
+			if xAttempt == "" || xLast > xAttempt {
+				xAttempt = xLast
+			}
+			if ytAttempt == "" || ytLast > ytAttempt {
+				ytAttempt = ytLast
+			}
+			return map[string]any{
+				"x":       map[string]any{"status": "idle", "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "errors": []any{}},
+				"youtube": map[string]any{"status": "idle", "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "errors": []any{}},
+			}
+		}(),
+		"media": s.eng.MediaStats(),
 		"accounts": map[string]any{
 			"expected_x_handle": expectedHandle,
 			"detected_x_handle": expectedHandle,
@@ -479,8 +496,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			"ledger_total":          errTotal,
 		},
 		"schedule": map[string]any{
-			"next_due_time": nil,
-			"time_zone":     "America/New_York",
+			"next_due_time": time.Now().UTC().Truncate(30 * time.Minute).Add(30 * time.Minute).Format(time.RFC3339),
+			"time_zone":     "Asia/Kolkata",
 		},
 		"index_chunks": chunks,
 	})
@@ -912,24 +929,14 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		if dropped < 0 {
 			dropped = 0
 		}
-		if b, err := json.MarshalIndent(map[string]any{"handles": clean}, "", "  "); err == nil {
+		if b, err := json.MarshalIndent(map[string]any{
+			"generated_from": "ti-core handleWatchlist authoritative sync " + nowISO + " (device_follow timeline authors only)",
+			"handles":        clean,
+		}, "", "  "); err == nil {
 			_ = os.WriteFile(wlPath, b, 0o644)
 		}
-		// Repo config (Tier-1 reads config/x_watchlist.json): DataDir is
-		// <repo>/data, so the candidate is <repo>/config. Written only when
-		// that directory actually exists (never creates stray trees).
-		if absDir, err := filepath.Abs(s.eng.DataDir); err == nil {
-			cfgDir := filepath.Join(filepath.Dir(absDir), "config")
-			if st, serr := os.Stat(cfgDir); serr == nil && st.IsDir() {
-				doc := map[string]any{
-					"generated_from": "ti-core handleWatchlist authoritative sync " + nowISO + " (device_follow timeline authors only)",
-					"handles":        clean,
-				}
-				if b, err := json.MarshalIndent(doc, "", "  "); err == nil {
-					_ = os.WriteFile(filepath.Join(cfgDir, "x_watchlist.json"), b, 0o644)
-				}
-			}
-		}
+		// Wave 27 P1-2: Do NOT mutate tracked config/x_watchlist.json at runtime;
+		// scripts/sync_watchlist_cloud.ps1 promotes data/x_watchlist.json to master cleanly.
 		writeSuccess(w, map[string]any{"handles": handles, "total": len(handles), "dropped": dropped, "synced_at": nowISO})
 		return
 	}
@@ -1238,7 +1245,7 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 		return nil
 	})
 	var items []map[string]any
-	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors ORDER BY resolved ASC, id ASC LIMIT ? OFFSET ?",
+	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors ORDER BY resolved ASC, stale ASC, last_seen_at DESC, id DESC LIMIT ? OFFSET ?",
 		func(st *sqlite.Stmt) error {
 			items = append(items, map[string]any{
 				"run_id":        st.ColumnText(0),
@@ -1269,6 +1276,33 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 		"stale_total": staleTotal,
 		"has_more":    int64(off+len(items)) < total,
 	})
+}
+
+func (s *Server) handleMediaX(w *Response, r *Request) {
+	name := filepath.Base(strings.TrimPrefix(r.Path, "/v1/media/x/"))
+	if name == "" || name == "." || name == "/" || strings.Contains(name, "..") {
+		writeError(w, 400, "INVALID_MEDIA", "Invalid media filename", nil)
+		return
+	}
+	fullPath := filepath.Join(s.eng.DataDir, "media", "x", name)
+	raw, err := os.ReadFile(fullPath)
+	if err != nil {
+		writeError(w, 404, "NOT_FOUND", "Media file not found", nil)
+		return
+	}
+	ct := "image/jpeg"
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".png":
+		ct = "image/png"
+	case ".webp":
+		ct = "image/webp"
+	case ".gif":
+		ct = "image/gif"
+	}
+	w.SetHeader("Content-Type", ct)
+	w.SetHeader("Cache-Control", "public, max-age=86400")
+	w.WriteStatus(200)
+	_, _ = w.Write(raw)
 }
 
 func nullableStrHTTP(s string) any {

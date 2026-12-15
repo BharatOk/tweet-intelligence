@@ -18,6 +18,7 @@ import (
 	"unsafe"
 
 	"tweet-intelligence/internal/embed"
+	"tweet-intelligence/internal/search"
 	"tweet-intelligence/internal/sqlite"
 	"tweet-intelligence/internal/youtube"
 )
@@ -509,6 +510,7 @@ type batchRecord struct {
 	CoverageState string          `json:"coverage_state"`
 	Members       json.RawMessage `json:"members"`
 	TweetIDs      json.RawMessage `json:"tweet_ids"`
+	Media         json.RawMessage `json:"media"`
 }
 
 func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
@@ -554,6 +556,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 	}
 
 	_, _ = s.eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
+	search.EnsureMediaSchema(s.eng.DB)
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	saved, updated := 0, 0
 
@@ -618,6 +621,9 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				rec.Likes, rec.Replies, rec.Reposts, nullableStrHTTP(rec.ThreadID), rec.IsThreadRoot, nullableStrHTTP(rec.ReplyTo), nullableStrHTTP(rec.QuoteTo),
 				cstate, string(spansJSON), modelName,
 			)
+			if mediaItems := search.ExtractMediaFromJSON(rec.Media); len(mediaItems) > 0 {
+				search.UpsertTweetMedia(s.eng.DB, rec.TweetID, mediaItems)
+			}
 			if txt != "" && exists == 0 {
 				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", rec.TweetID, canonicalHandleHTTP(rec.AuthorHandle), txt)
 			}
