@@ -1306,13 +1306,21 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 			off = v
 		}
 	}
-	var total, staleTotal, historicalTotal int64
-	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN stale=1 THEN 1 ELSE 0 END), SUM(CASE WHEN resolved=1 OR stale=1 THEN 1 ELSE 0 END) FROM errors", func(st *sqlite.Stmt) error {
-		total, staleTotal, historicalTotal = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
+	incRaw := strings.ToLower(strings.TrimSpace(r.Query.Get("include_stale")))
+	includeStale := incRaw == "true" || incRaw == "1" || incRaw == "yes"
+	var totalAll, actionableTotal, staleTotal, historicalTotal int64
+	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN COALESCE(stale,0)=0 AND COALESCE(resolved,0)=0 THEN 1 ELSE 0 END), SUM(CASE WHEN COALESCE(stale,0)=1 THEN 1 ELSE 0 END), SUM(CASE WHEN COALESCE(resolved,0)=1 OR COALESCE(stale,0)=1 THEN 1 ELSE 0 END) FROM errors", func(st *sqlite.Stmt) error {
+		totalAll, actionableTotal, staleTotal, historicalTotal = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 		return nil
 	})
+	whereSQL := "WHERE COALESCE(stale,0)=0 AND COALESCE(resolved,0)=0"
+	filteredTotal := actionableTotal
+	if includeStale {
+		whereSQL = ""
+		filteredTotal = totalAll
+	}
 	var items []map[string]any
-	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors ORDER BY resolved ASC, stale ASC, last_seen_at DESC, id DESC LIMIT ? OFFSET ?",
+	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors "+whereSQL+" ORDER BY resolved ASC, stale ASC, last_seen_at DESC, id DESC LIMIT ? OFFSET ?",
 		func(st *sqlite.Stmt) error {
 			items = append(items, map[string]any{
 				"run_id":        st.ColumnText(0),
@@ -1339,11 +1347,13 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 		"items":            items,
 		"limit":            lim,
 		"offset":           off,
-		"total":            total,
+		"total":            filteredTotal,
+		"total_all":        totalAll,
+		"include_stale":    includeStale,
 		"stale_total":      staleTotal,
 		"total_stale":      staleTotal,
 		"total_historical": historicalTotal,
-		"has_more":         int64(off+len(items)) < total,
+		"has_more":         int64(off+len(items)) < filteredTotal,
 	})
 }
 

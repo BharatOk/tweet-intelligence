@@ -1340,12 +1340,19 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 
 		items = selectBalancedManifest(items, rpq)
 
-		// Deterministic presentation clustering (threshold 0.82)
-		clusterGIDs := make([]uint32, len(items))
+		// Deterministic presentation clustering (threshold 0.82).
+		// Preserve unclustered rows (e.g., direct Vision LLM mediaManifestHits whose BestGID==0
+		// or absent from chunkMap) so screenshot/chart matches are never dropped.
+		clusterGIDs := make([]uint32, 0, len(items))
 		clusterScores := make(map[uint32]float64, len(items))
 		buckets := make(map[uint32][]*manifestRow, len(items))
-		for i, it := range items {
-			clusterGIDs[i] = it.BestGID
+		var unclustered []*manifestRow
+		for _, it := range items {
+			if it.BestGID == 0 || chunkMap[it.BestGID] == nil {
+				unclustered = append(unclustered, it)
+				continue
+			}
+			clusterGIDs = append(clusterGIDs, it.BestGID)
 			clusterScores[it.BestGID] = it.Raw
 			buckets[it.BestGID] = append(buckets[it.BestGID], it)
 		}
@@ -1359,6 +1366,17 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 					mem.Cluster = cl.Label
 					orderedItems = append(orderedItems, mem)
 				}
+			}
+		}
+		if len(unclustered) > 0 {
+			vLabel := fmt.Sprintf("Topic: Visual & Screenshot Matches (×%d)", len(unclustered))
+			for _, u := range unclustered {
+				u.Cluster = vLabel
+			}
+			if len(orderedItems) == 0 || unclustered[0].Rel >= orderedItems[0].Rel {
+				orderedItems = append(unclustered, orderedItems...)
+			} else {
+				orderedItems = append(orderedItems, unclustered...)
 			}
 		}
 		if len(orderedItems) > 0 {
@@ -1456,14 +1474,11 @@ func selectBalancedManifest(items []*manifestRow, k int) []*manifestRow {
 	// When both X (tweets/threads/articles) and YouTube hits exist, cap YouTube at
 	// ceil(k/2) so long YouTube transcripts never drown out X posts on mixed queries.
 	if len(xItems) > 0 && len(ytItems) > 0 {
-		xTarget := min(len(xItems), k/2)
+		xTarget := min(len(xItems), (k+1)/2)
 		if xTarget < 1 {
 			xTarget = 1
 		}
-		ytCap := (k + 1) / 2
-		if len(xItems) < k/2 {
-			ytCap = k - len(xItems)
-		}
+		ytCap := k - xTarget
 		chosen := make([]*manifestRow, 0, k)
 		taken := make(map[*manifestRow]bool, k)
 		for i := 0; i < xTarget; i++ {

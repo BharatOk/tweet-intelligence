@@ -457,13 +457,27 @@ func (e *Engine) MediaStats() map[string]any {
 		pendingDL, pendingVis, failed = st.ColumnInt64(3), st.ColumnInt64(4), st.ColumnInt64(5)
 		return nil
 	})
+	var unregistered int64
+	var wlCount int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	wlCond := ""
+	if wlCount > 0 {
+		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+	_ = e.DB.Query(`SELECT COUNT(*) FROM tweets t
+		LEFT JOIN tweet_media tm ON tm.tweet_id = t.tweet_id
+		WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL`+wlCond, func(st *sqlite.Stmt) error {
+		unregistered = st.ColumnInt64(0)
+		return nil
+	})
 	return map[string]any{
-		"total":            total,
-		"downloaded":       downloaded,
-		"processed":        processed,
-		"pending_download": pendingDL,
-		"pending_vision":   pendingVis,
-		"failed":           failed,
+		"total":                     total,
+		"downloaded":                downloaded,
+		"processed":                 processed,
+		"pending_download":          pendingDL,
+		"pending_vision":            pendingVis,
+		"failed":                    failed,
+		"unregistered_media_tweets": unregistered,
 	}
 }
 

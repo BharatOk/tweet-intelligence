@@ -840,7 +840,7 @@ export class ApiClient {
     source?: string,
     cap: number = 100,
     maxPages: number = 20,
-    opts?: { facet?: string; unresolvedOnly?: boolean }
+    opts?: { facet?: string; unresolvedOnly?: boolean; includeStale?: boolean }
   ): Promise<ApiResponse<ErrorLogPage>> {
     const matched: ErrorLog[] = [];
     let offset = 0;
@@ -850,9 +850,10 @@ export class ApiClient {
     let totalHistorical: number | undefined;
     const facet = opts?.facet;
     const unresolvedOnly = opts?.unresolvedOnly === true;
+    const includeStaleQS = opts?.includeStale ? '&include_stale=true' : '';
     while (matched.length < cap && pages < maxPages) {
       const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean; total_stale?: number; total_historical?: number }>(
-        `/v1/errors?limit=100&offset=${offset}`, {}, 30000
+        `/v1/errors?limit=100&offset=${offset}${includeStaleQS}`, {}, 30000
       );
       if (!res.ok || !res.data) {
         return { ok: false, error: res.error };

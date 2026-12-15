@@ -85,19 +85,32 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 		return nil
 	})
 	discoveredFx := 0
+	probedFx := 0
 	if int(pendingBefore) < limit {
-		probeBudget := min(limit-int(pendingBefore), 15)
+		probeBudget := min(limit-int(pendingBefore), 60)
+		var wlCount int64
+		_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+		wlCond := ""
+		if wlCount > 0 {
+			wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		}
 		var probeIDs []string
 		_ = db.Query(`SELECT t.tweet_id FROM tweets t
 			LEFT JOIN tweet_media tm ON tm.tweet_id = t.tweet_id
-			WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL
-			ORDER BY t.posted_ts DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+			WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL`+wlCond+`
+			ORDER BY COALESCE(t.posted_ts,0) DESC, t.tweet_id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
 			probeIDs = append(probeIDs, st.ColumnText(0))
 			return nil
 		}, probeBudget)
 		for _, tid := range probeIDs {
+			probedFx++
 			items, ferr := fetchFxMedia(tid)
-			if ferr != nil || len(items) == 0 {
+			if ferr != nil {
+				continue
+			}
+			if len(items) == 0 {
+				// Valid FxEmbed response confirmed no downloadable photo/poster media.
+				_, _ = db.ExecArgs("UPDATE tweets SET unread_media=0 WHERE tweet_id=?", tid)
 				continue
 			}
 			discoveredFx += UpsertTweetMedia(db, tid, items)
@@ -190,6 +203,7 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	})
 	return map[string]any{
 		"backfilled_from_threads": backfilledThreads,
+		"probed_fxembed":          probedFx,
 		"discovered_fxembed":      discoveredFx,
 		"attempted":               len(tasks),
 		"downloaded":              downloaded,

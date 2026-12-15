@@ -35,11 +35,11 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	var totalTweets, totalArticles, totalMedia, totalVision int64
 	var latestTS int64
 	_ = e.DB.Query(
-		`SELECT author_handle, COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
+		`SELECT LTRIM(COALESCE(author_handle,''), '@'), COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
 		 FROM tweets
-		 WHERE LOWER(COALESCE(author_handle,''))=? OR LOWER(COALESCE(author_handle,'')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?
-		 GROUP BY LOWER(author_handle)
-		 ORDER BY (CASE WHEN LOWER(COALESCE(author_handle,''))=? THEN 0 ELSE 1 END), COUNT(*) DESC
+		 WHERE LOWER(LTRIM(COALESCE(author_handle,''), '@'))=? OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?
+		 GROUP BY LOWER(LTRIM(COALESCE(author_handle,''), '@'))
+		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(author_handle,''), '@'))=? THEN 0 ELSE 1 END), COUNT(*) DESC
 		 LIMIT 1`,
 		func(st *sqlite.Stmt) error {
 			xHandle = strings.TrimPrefix(strings.TrimSpace(st.ColumnText(0)), "@")
@@ -217,7 +217,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		}
 	}
 
-	// 4. Visual / Image Frameworks (OCR + Vision highlights)
+	// 4. Visual / Image Frameworks (Vision LLM highlights)
 	if xHandle != "" && totalVision > 0 {
 		b.WriteString("\n== Visual & Screenshot Frameworks ==\n")
 		visCount := 0

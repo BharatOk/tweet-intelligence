@@ -38,7 +38,7 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
     setLoadError(null);
     try {
       // Load broadly so facet/source options stay stable; filter client-side for display.
-      const res = await api.getErrorLog(undefined, 200, 30, { unresolvedOnly: false });
+      const res = await api.getErrorLog(undefined, 200, 30, { unresolvedOnly: false, includeStale: showHistorical });
       if (!res.ok || !res.data) {
         setAllErrors([]);
         setHasMore(false);
@@ -55,7 +55,7 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
     } finally {
       setLoading(false);
     }
-  }, [api]);
+  }, [api, showHistorical]);
 
   useEffect(() => { void load(); }, [load]);
 

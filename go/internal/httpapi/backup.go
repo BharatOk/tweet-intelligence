@@ -102,10 +102,14 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 	if st, err := os.Stat(dst); err == nil {
 		sizeBytes = st.Size()
 	}
+	absDst := dst
+	if a, aerr := filepath.Abs(dst); aerr == nil && a != "" {
+		absDst = a
+	}
 	nowISO := now.Format(time.RFC3339)
 	record := map[string]any{
-		"path":              dst,
-		"backup_file":       dst,
+		"path":              absDst,
+		"backup_file":       absDst,
 		"created_at":        nowISO,
 		"verified_at":       nowISO,
 		"last_verified_at":  nowISO,
