@@ -100,6 +100,53 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			"source_url": srcLabel, "error": err.Error(),
 		}, nil
 	}
+	fetchedCount := len(doc.Records)
+
+	// Wave 30 watchlist gate: a stale/polluted cloud feed must never
+	// re-ingest stranger rows. When the watchlist table is non-empty, keep
+	// only (a) records authored by watched handles and (b) records whose
+	// tweet_id is quoted by a kept record (quote-parent context). An empty
+	// watchlist disables the gate.
+	skippedNonWatchlist := 0
+	{
+		watched := make(map[string]bool)
+		_, _ = e.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS watchlist (handle TEXT PRIMARY KEY, last_seen_at TEXT)`)
+		_ = e.DB.Query("SELECT handle FROM watchlist", func(st *sqlite.Stmt) error {
+			h := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(st.ColumnText(0)), "@")))
+			if h != "" {
+				watched[h] = true
+			}
+			return nil
+		})
+		if len(watched) > 0 {
+			isWatched := func(author string) bool {
+				h := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(author), "@")))
+				return h != "" && watched[h]
+			}
+			referencedQuotes := make(map[string]bool)
+			for _, rec := range doc.Records {
+				if isWatched(rec.AuthorHandle) {
+					if q := strings.TrimSpace(rec.QuoteTweetID); q != "" {
+						referencedQuotes[q] = true
+					}
+				}
+			}
+			kept := doc.Records[:0]
+			for _, rec := range doc.Records {
+				tid := strings.TrimSpace(rec.TweetID)
+				if tid == "" {
+					tid = strings.TrimSpace(rec.ID)
+				}
+				if isWatched(rec.AuthorHandle) || (tid != "" && referencedQuotes[tid]) {
+					kept = append(kept, rec)
+				} else {
+					skippedNonWatchlist++
+				}
+			}
+			syncLogf(started, "watchlist gate: kept %d/%d records (skipped_non_watchlist=%d, referenced_quotes=%d)", len(kept), len(doc.Records), skippedNonWatchlist, len(referencedQuotes))
+			doc.Records = kept
+		}
+	}
 
 	_, _ = e.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (
 		source TEXT PRIMARY KEY,
@@ -511,18 +558,19 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	committed = true
 	syncLogf(started, "committed saved=%d updated=%d skipped=%d articlesSaved=%d mediaUpserted=%d", saved, updated, skipped, articlesSaved, mediaUpserted)
 	return map[string]any{
-		"fetched":          len(doc.Records),
-		"skipped_existing": skipped,
-		"saved":            saved,
-		"updated":          updated,
-		"articles_saved":   articlesSaved,
-		"articles_updated": articlesUpdated,
-		"articles_skipped": articlesSkipped,
-		"media_upserted":   mediaUpserted,
-		"embeds_done":      embedCalls,
-		"embeds_deferred":  embedsDeferred,
-		"elapsed_ms":       float64(time.Since(started).Milliseconds()),
-		"source_url":       srcLabel,
+		"fetched":               fetchedCount,
+		"skipped_existing":      skipped,
+		"skipped_non_watchlist": skippedNonWatchlist,
+		"saved":                 saved,
+		"updated":               updated,
+		"articles_saved":        articlesSaved,
+		"articles_updated":      articlesUpdated,
+		"articles_skipped":      articlesSkipped,
+		"media_upserted":        mediaUpserted,
+		"embeds_done":           embedCalls,
+		"embeds_deferred":       embedsDeferred,
+		"elapsed_ms":            float64(time.Since(started).Milliseconds()),
+		"source_url":            srcLabel,
 	}, nil
 }
 
