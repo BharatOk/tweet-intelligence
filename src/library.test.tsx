@@ -31,7 +31,7 @@ describe('LibraryView search failures', () => {
       expect(api.search).toHaveBeenLastCalledWith({ query: '', kind: 'thread', limit: 50, offset: 0 });
       expect(rootElement.textContent).toContain('1 items');
       await act(async () => {
-        rootElement.querySelector('[role="button"].ti-card')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+        rootElement.querySelector('article.ti-card button')!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       });
       expect(api.getThread).toHaveBeenCalledWith('thread-1');
       expect(rootElement.textContent).toContain('Thread coverage: partial');

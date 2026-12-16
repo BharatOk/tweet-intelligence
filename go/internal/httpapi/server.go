@@ -619,7 +619,11 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 	freeB := diskFreeBytes(s.eng.DataDir)
 
 	var errLines []string
-	if b, err := os.ReadFile(filepath.Join(s.eng.DataDir, "logs", "errors.log")); err == nil {
+	errLogPath := filepath.Join(s.eng.DataDir, "logs", "errors.log")
+	if _, statErr := os.Stat(errLogPath); statErr != nil {
+		errLogPath = filepath.Join(s.eng.DataDir, "errors.log")
+	}
+	if b, err := os.ReadFile(errLogPath); err == nil {
 		rawLines := strings.Split(strings.TrimRight(string(b), "\r\n"), "\n")
 		if len(rawLines) > 50 {
 			rawLines = rawLines[len(rawLines)-50:]

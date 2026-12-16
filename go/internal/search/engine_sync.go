@@ -580,10 +580,19 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	if saved > 0 || updated > 0 || articlesSaved > 0 || articlesUpdated > 0 {
 		runID := fmt.Sprintf("run_%s_cloud", time.Now().UTC().Format("20060102_150405"))
 		finISO := time.Now().UTC().Format(time.RFC3339)
-		_, _ = e.DB.ExecArgs(
-			`INSERT OR IGNORE INTO runs(run_id, source, mode, started_at, finished_at, status, items_saved) VALUES (?, 'x', 'cloud_sync', ?, ?, 'success', ?)`,
-			runID, nowISO, finISO, saved+articlesSaved,
-		)
+		countsJSON, _ := json.Marshal(map[string]int{
+			"saved":            saved,
+			"updated":          updated,
+			"articles_saved":   articlesSaved,
+			"articles_updated": articlesUpdated,
+			"skipped":          skipped,
+		})
+		if _, rerr := e.DB.ExecArgs(
+			`INSERT OR IGNORE INTO runs(run_id, source, trigger, status, started_at, finished_at, counts) VALUES (?, 'x', 'cloud_sync', 'success', ?, ?, ?)`,
+			runID, nowISO, finISO, string(countsJSON),
+		); rerr != nil {
+			syncLogf(started, "runs insert warning: %v", rerr)
+		}
 	}
 	if embedCalls > 0 {
 		e.ReleaseEmbedder()

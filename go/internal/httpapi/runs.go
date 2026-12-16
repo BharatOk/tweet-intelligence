@@ -1073,7 +1073,7 @@ func (s *Server) handleBackups(w *Response, r *Request) {
 			continue
 		}
 		n := e.Name()
-		if strings.HasSuffix(n, "-wal") || strings.HasSuffix(n, "-shm") || strings.HasSuffix(n, "-journal") || strings.HasSuffix(n, ".tmp") {
+		if !strings.HasSuffix(n, ".sqlite") {
 			continue
 		}
 		if info, err := e.Info(); err == nil {

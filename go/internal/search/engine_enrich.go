@@ -411,6 +411,7 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 				newState = "partial"
 			}
 			_, _ = db.ExecArgs("UPDATE tweets SET raw_text=?, clean_text=?, chunk_spans=?, content_state=?, model_name=NULL WHERE tweet_id=?", text, text, string(spansJSON), newState, tweetID)
+			_, _ = db.ExecArgs("DELETE FROM extra_vecs WHERE kind='tweet' AND source=?", "tweet:"+tweetID)
 			var ftsRids []int64
 			_ = db.Query("SELECT rowid FROM fts WHERE ext_id=? AND kind='tweet'", func(st *sqlite.Stmt) error {
 				ftsRids = append(ftsRids, st.ColumnInt64(0))

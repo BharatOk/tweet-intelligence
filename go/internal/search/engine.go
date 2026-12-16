@@ -506,6 +506,42 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 	if len(matches) == 1 {
 		return AuthorResolution{AuthorID: matches[0].id}
 	}
+	// Wave 64: if all matches belong to the same (platform, canonical handle) — e.g.
+	// legacy author_<handle> + numeric X author_id — resolve to the row with the most items
+	// instead of returning a false AMBIGUOUS_AUTHOR.
+	sameIdentity := true
+	firstPlat := strings.ToLower(strings.TrimSpace(matches[0].platform))
+	firstHandle := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(matches[0].handle), "@"))
+	if firstHandle == "" {
+		sameIdentity = false
+	} else {
+		for _, c := range matches[1:] {
+			if strings.ToLower(strings.TrimSpace(c.platform)) != firstPlat ||
+				strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.handle), "@")) != firstHandle {
+				sameIdentity = false
+				break
+			}
+		}
+	}
+	if sameIdentity {
+		bestID := matches[0].id
+		var bestCnt int64 = -1
+		for _, c := range matches {
+			var cnt int64
+			if c.platform == "youtube" {
+				_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=? AND COALESCE(y.enabled,1)=1",
+					func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
+			} else {
+				_ = e.DB.Query("SELECT count(*) FROM tweets WHERE author_id=?",
+					func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
+			}
+			if cnt > bestCnt || (cnt == bestCnt && !strings.HasPrefix(c.id, "author_") && strings.HasPrefix(bestID, "author_")) {
+				bestCnt = cnt
+				bestID = c.id
+			}
+		}
+		return AuthorResolution{AuthorID: bestID}
+	}
 	cands := make([]string, 0, len(matches))
 	details := make([]string, 0, len(matches))
 	for _, c := range matches {

@@ -66,6 +66,7 @@ function Escape-PsSingleQuote {
 function New-TiTaskSettings {
   param([TimeSpan]$ExecutionTimeLimit = (New-TimeSpan -Minutes 20))
   return New-ScheduledTaskSettingsSet `
+    -Hidden `
     -StartWhenAvailable `
     -MultipleInstances IgnoreNew `
     -AllowStartIfOnBatteries `
@@ -102,7 +103,7 @@ $taskSpecs = @(
   },
   @{
     Name      = 'TweetIntelCloudSync'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-cloud -data-dir '$escapedDataDir'`""
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-cloud -data-dir '$escapedDataDir'; `$rc = `$LASTEXITCODE; & '$escapedCoreExe' backfill-vectors -data-dir '$escapedDataDir' -limit 60; if (`$rc -ne 0) { exit `$rc }`""
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt
     TimeLimit = New-TimeSpan -Minutes 15
   },
@@ -126,7 +127,7 @@ $taskSpecs = @(
   },
   @{
     Name      = 'TweetIntelMediaSync'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-media -data-dir '$escapedDataDir' -limit 40; & '$escapedCoreExe' drain-media -data-dir '$escapedDataDir' -limit 20`""
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-media -data-dir '$escapedDataDir' -limit 40; `$rc1 = `$LASTEXITCODE; & '$escapedCoreExe' drain-media -data-dir '$escapedDataDir' -limit 20; `$rc2 = `$LASTEXITCODE; if (`$rc1 -ne 0) { exit `$rc1 }; exit `$rc2`""
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt
     TimeLimit = New-TimeSpan -Minutes 30
   },

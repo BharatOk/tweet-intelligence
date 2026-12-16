@@ -281,7 +281,7 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 			firstMS := cues[i].StartMS
 			var buf []string
 			for j < len(cues) && (!hasT1 || cues[j].StartMS < t1MS) && (len(buf) == 0 || cues[j].StartMS-firstMS < 25000) {
-				buf = append(buf, cues[j].Text)
+				buf = append(buf, unescapeHTMLEntitiesFully(cues[j].Text))
 				j++
 			}
 			line := fmt.Sprintf("%s %s", formatYouTubeTimestampLink(vidURL, firstMS, -1), strings.Join(buf, " "))

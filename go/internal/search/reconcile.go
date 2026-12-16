@@ -654,10 +654,12 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
 		committed = true
-		_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_transcripts_state_model ON transcripts(content_state, model_name)")
-		_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_tweets_state_model ON tweets(content_state, model_name)")
 	} else if dryRun {
 		ftsAuthorResynced = len(modifiedFTSAuthors)
+	}
+	if !dryRun {
+		_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_transcripts_state_model ON transcripts(content_state, model_name)")
+		_ = db.Exec("CREATE INDEX IF NOT EXISTS idx_tweets_state_model ON tweets(content_state, model_name)")
 	}
 
 	return map[string]any{

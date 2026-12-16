@@ -627,24 +627,51 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			seedExcluded[g] = true
 			return nil
 		}, p.SeedSource, p.SeedSource+":%")
+		var seedVecs [][]float32
 		for i := 0; i < len(seedGIDs) && i < 6; i++ {
-			sv := e.IVF.ReadVector(seedGIDs[i])
-			if sv == nil {
-				continue
+			if sv := e.IVF.ReadVector(seedGIDs[i]); sv != nil {
+				seedVecs = append(seedVecs, sv)
 			}
+		}
+		// Wave 64: fallback to extra_vecs when SeedSource is only indexed in extra_vecs
+		if len(seedVecs) == 0 {
+			_ = e.DB.Query("SELECT vec FROM extra_vecs WHERE lower(source)=lower(?) OR lower(source) LIKE lower(?) LIMIT 6", func(st *sqlite.Stmt) error {
+				sv := make([]float32, embed.Dim)
+				if embed.DecodeVecInto(st.ColumnBlobCopy(0), sv) {
+					seedVecs = append(seedVecs, sv)
+				}
+				return nil
+			}, p.SeedSource, p.SeedSource+"#%")
+		}
+		for _, sv := range seedVecs {
 			sflt := flt
 			sflt.MinFloor = math.Max(SemanticFloor, 0.35)
-			hits, _, _, _ := e.IVF.Search(sv, sflt, 120, false)
-			ids := make([]uint32, 0, 100)
-			for _, h := range hits {
-				if !seedExcluded[h.GID] {
-					ids = append(ids, h.GID)
-					if len(ids) >= 100 {
-						break
+			var merged []vectors.ScoredHit
+			if e.IVF != nil && nChunks > 0 {
+				hits, _, _, _ := e.IVF.Search(sv, sflt, 120, false)
+				for _, h := range hits {
+					if !seedExcluded[h.GID] {
+						merged = append(merged, h)
 					}
 				}
 			}
-			ranked = append(ranked, ids)
+			e.scoreExtraVecs(sv, sflt, func(src string, sim float64) {
+				if src == p.SeedSource || strings.HasPrefix(src, p.SeedSource+":") || strings.HasPrefix(src, p.SeedSource+"#") {
+					return
+				}
+				merged = append(merged, vectors.ScoredHit{GID: getSynthGID(src), Score: sim})
+			})
+			sort.Slice(merged, func(i, j int) bool { return merged[i].Score > merged[j].Score })
+			ids := make([]uint32, 0, min(100, len(merged)))
+			for _, h := range merged {
+				ids = append(ids, h.GID)
+				if len(ids) >= 100 {
+					break
+				}
+			}
+			if len(ids) > 0 {
+				ranked = append(ranked, ids)
+			}
 		}
 	}
 
@@ -1207,8 +1234,24 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		deg     bool
 		bestSim *float64
 	}
+	const synthGIDBase uint32 = 0x80000000
+	synthGIDBySrc := make(map[string]uint32)
+	synthSrcByGID := make(map[uint32]string)
+	nextSynthGID := synthGIDBase
+	getSynthGID := func(src string) uint32 {
+		if g, exists := synthGIDBySrc[src]; exists {
+			return g
+		}
+		g := nextSynthGID
+		nextSynthGID++
+		synthGIDBySrc[src] = g
+		synthSrcByGID[g] = src
+		return g
+	}
+
 	var allScored []scoredQuery
 	neededGIDs := make(map[uint32]bool)
+	synthRowsAll := make(map[uint32]*ChunkRow)
 	nowSec := float64(time.Now().Unix())
 	recs := e.IVF.Meta.Records
 	authorsTbl := e.IVF.Meta.Authors
@@ -1230,8 +1273,39 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				b := best
 				bestSim = &b
 			}
-			ids := make([]uint32, len(hits))
-			for i, h := range hits {
+			merged := make([]vectors.ScoredHit, 0, len(hits)+64)
+			merged = append(merged, hits...)
+			var extraHits []vectors.ScoredHit
+			e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
+				if bestSim == nil || sim > *bestSim {
+					b := sim
+					bestSim = &b
+				}
+				extraHits = append(extraHits, vectors.ScoredHit{GID: getSynthGID(src), Score: sim})
+			})
+			if len(extraHits) > 100 {
+				sort.Slice(extraHits, func(i, j int) bool {
+					if extraHits[i].Score != extraHits[j].Score {
+						return extraHits[i].Score > extraHits[j].Score
+					}
+					return extraHits[i].GID < extraHits[j].GID
+				})
+				extraHits = extraHits[:100]
+			}
+			if len(extraHits) > 0 {
+				merged = append(merged, extraHits...)
+				sort.Slice(merged, func(i, j int) bool {
+					if merged[i].Score != merged[j].Score {
+						return merged[i].Score > merged[j].Score
+					}
+					return merged[i].GID < merged[j].GID
+				})
+				if len(merged) > 200 {
+					merged = merged[:200]
+				}
+			}
+			ids := make([]uint32, len(merged))
+			for i, h := range merged {
 				ids[i] = h.GID
 			}
 			ranked = append(ranked, ids)
@@ -1245,30 +1319,61 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				fused[gid] += 1.0 / float64(60+rank+1)
 			}
 		}
+		var synthInQ []uint32
+		for gid := range fused {
+			if gid >= synthGIDBase {
+				if _, ok := synthRowsAll[gid]; !ok {
+					synthInQ = append(synthInQ, gid)
+				}
+			}
+		}
+		if len(synthInQ) > 0 {
+			for g, row := range e.hydrateSynthSources(synthInQ, synthSrcByGID) {
+				synthRowsAll[g] = row
+			}
+		}
+		for gid := range fused {
+			if gid >= synthGIDBase && synthRowsAll[gid] == nil {
+				delete(fused, gid)
+			}
+		}
 		qHalfLife, qBoostWeight, qStalePenalty, qStaleAgeDays := detectTemporalIntent([]string{q}, p.PreferRecent)
 		for gid := range fused {
 			var decay float64 = 0.3
 			ageDays := 9999.0
-			if int(gid) < len(recs) {
-				dts := recs[gid].DateTS
-				if dts != vectors.UnknownDate && dts > 0 {
-					ageDays = math.Max(0.0, (nowSec-float64(dts))/86400.0)
-					decay = math.Exp(-math.Log(2.0) * ageDays / qHalfLife)
+			dts := vectors.UnknownDate
+			if gid >= synthGIDBase {
+				if c := synthRowsAll[gid]; c != nil {
+					dts = c.DateTS
 				}
+			} else if int(gid) < len(recs) {
+				dts = recs[gid].DateTS
+			}
+			if dts != vectors.UnknownDate && dts > 0 {
+				ageDays = math.Max(0.0, (nowSec-float64(dts))/86400.0)
+				decay = math.Exp(-math.Log(2.0) * ageDays / qHalfLife)
 			}
 			fused[gid] *= 1.0 + qBoostWeight*decay
 			if p.Days == 0 && qStalePenalty < 1.0 && ageDays > qStaleAgeDays {
 				fused[gid] *= qStalePenalty
 			}
-			if len(p.AuthorWeights) > 0 && int(gid) < len(recs) {
-				aid := ""
-				aidx := recs[gid].AuthorIdx
-				if int(aidx) < len(authorsTbl) {
-					aid = authorsTbl[aidx]
-				}
-				aw := AuthorWeight(p.AuthorWeights, aid, "")
-				if aw != 1.0 {
-					fused[gid] *= aw
+			if len(p.AuthorWeights) > 0 {
+				if gid >= synthGIDBase {
+					if c := synthRowsAll[gid]; c != nil {
+						if aw := AuthorWeight(p.AuthorWeights, c.AuthorID, c.Author); aw != 1.0 {
+							fused[gid] *= aw
+						}
+					}
+				} else if int(gid) < len(recs) {
+					aid := ""
+					aidx := recs[gid].AuthorIdx
+					if int(aidx) < len(authorsTbl) {
+						aid = authorsTbl[aidx]
+					}
+					aw := AuthorWeight(p.AuthorWeights, aid, "")
+					if aw != 1.0 {
+						fused[gid] *= aw
+					}
 				}
 			}
 		}
@@ -1288,10 +1393,25 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		}
 		famCount := make(map[uint8]int, 3)
 		for _, g := range baseOrder {
-			if int(g) >= len(recs) {
+			var kc uint8
+			if g >= synthGIDBase {
+				c := synthRowsAll[g]
+				if c == nil {
+					continue
+				}
+				switch c.Kind {
+				case "youtube":
+					kc = 1
+				case "article":
+					kc = 2
+				default:
+					kc = 0
+				}
+			} else if int(g) < len(recs) {
+				kc = recs[g].KindCode
+			} else {
 				continue
 			}
-			kc := recs[g].KindCode
 			if famCount[kc] >= 25 {
 				continue
 			}
@@ -1306,9 +1426,18 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 
 	gidsList := make([]uint32, 0, len(neededGIDs))
 	for g := range neededGIDs {
-		gidsList = append(gidsList, g)
+		if g < synthGIDBase {
+			gidsList = append(gidsList, g)
+		}
 	}
 	chunkMap := e.fetchChunksByGIDs(gidsList, true)
+	for g := range neededGIDs {
+		if g >= synthGIDBase {
+			if row := synthRowsAll[g]; row != nil {
+				chunkMap[g] = row
+			}
+		}
+	}
 
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	seenGlob := make(map[string]string)
@@ -3096,6 +3225,38 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 			}, src)
 		}
 		if len(gids) == 0 {
+			src := sourceOfRef(r)
+			var evBest *float64
+			var evFound bool
+			var evBuf [embed.Dim]float32
+			_ = e.DB.Query("SELECT vec FROM extra_vecs WHERE lower(source)=lower(?) OR lower(source) LIKE lower(?) LIMIT 32", func(st *sqlite.Stmt) error {
+				evFound = true
+				if qVec != nil {
+					if embed.DecodeVecInto(st.ColumnBlobCopy(0), evBuf[:]) {
+						cos := vectors.Cosine(qVec, evBuf[:])
+						if evBest == nil || cos > *evBest {
+							cv := cos
+							evBest = &cv
+						}
+					}
+				}
+				return nil
+			}, src, src+"#%")
+			if evFound {
+				k := "tweet"
+				if strings.HasPrefix(src, "youtube:") {
+					k = "youtube"
+				} else if strings.HasPrefix(src, "article:") {
+					k = "article"
+				}
+				synthMap := e.hydrateSynthSources([]uint32{0x80000001}, map[uint32]string{0x80000001: src})
+				desc := "(indexed in extra_vecs)"
+				if sc := synthMap[0x80000001]; sc != nil && sc.Text != "" {
+					desc = truncateOneLine(sc.Text, 140)
+				}
+				rows = append(rows, nrow{ref: r, desc: desc, kind: k, best: r, sem: evBest, prov: "verbatim"})
+				continue
+			}
 			rows = append(rows, nrow{ref: r, desc: "(not in the index; pull it directly)", kind: "tweet", best: r, prov: "verbatim"})
 			continue
 		}

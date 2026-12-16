@@ -51,13 +51,22 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		limit = 200
 	}
 	dbPath := filepath.Join(dataDir, "ti.sqlite")
-	db, err := sqlite.Open(dbPath, false)
+	db, err := sqlite.Open(dbPath, dryRun)
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}
 	defer db.Close()
 
-	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
+	hasExtraVecs := false
+	if !dryRun {
+		_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
+		hasExtraVecs = true
+	} else {
+		_ = db.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='extra_vecs' LIMIT 1", func(st *sqlite.Stmt) error {
+			hasExtraVecs = true
+			return nil
+		})
+	}
 
 	// Check whether chunk_meta exists (some minimal test DBs may omit it).
 	hasChunkMeta := false
@@ -65,8 +74,17 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		hasChunkMeta = true
 		return nil
 	})
+	hasChunkUsable := false
+	if hasChunkMeta {
+		_ = db.Query("PRAGMA table_info(chunk_meta)", func(st *sqlite.Stmt) error {
+			if st.ColumnText(1) == "usable" {
+				hasChunkUsable = true
+			}
+			return nil
+		})
+	}
 
-	// 1. Find complete watchlist tweets missing from BOTH chunk_meta and extra_vecs.
+	// 1. Find complete watchlist tweets missing usable vectors from BOTH chunk_meta and extra_vecs.
 	var wlCount int64
 	_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error {
 		wlCount = st.ColumnInt64(0)
@@ -78,7 +96,15 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	}
 	chunkTweetGuard := ""
 	if hasChunkMeta {
-		chunkTweetGuard = " AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.kind='tweet' AND cm.source = 'tweet:' || t.tweet_id)"
+		if hasChunkUsable {
+			chunkTweetGuard = " AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.kind='tweet' AND cm.source = 'tweet:' || t.tweet_id AND COALESCE(cm.usable,1)=1)"
+		} else {
+			chunkTweetGuard = " AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.kind='tweet' AND cm.source = 'tweet:' || t.tweet_id)"
+		}
+	}
+	extraTweetGuard := ""
+	if hasExtraVecs {
+		extraTweetGuard = " AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.kind='tweet' AND ev.source = 'tweet:' || t.tweet_id)"
 	}
 	var missingTweets []missingTweetRow
 	_ = db.Query(`SELECT t.tweet_id, COALESCE(t.author_id,''), COALESCE(t.posted_ts,0),
@@ -86,8 +112,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		FROM tweets t
 		WHERE t.content_state='complete'
 		  AND COALESCE(t.ai_class,'') NOT IN ('ad','story')
-		  AND length(trim(COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''))) > 0`+wlCond+chunkTweetGuard+`
-		  AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.kind='tweet' AND ev.source = 'tweet:' || t.tweet_id)
+		  AND length(trim(COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''))) > 0`+wlCond+chunkTweetGuard+extraTweetGuard+`
 		ORDER BY COALESCE(t.posted_ts,0) DESC, t.tweet_id DESC`, func(st *sqlite.Stmt) error {
 		missingTweets = append(missingTweets, missingTweetRow{
 			tweetID:  st.ColumnText(0),
@@ -116,6 +141,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		})
 	}
 	extraYTSources := make(map[string]bool)
+	if hasExtraVecs {
 	_ = db.Query("SELECT source FROM extra_vecs WHERE kind='youtube'", func(st *sqlite.Stmt) error {
 		src := strings.ToLower(strings.TrimSpace(st.ColumnText(0)))
 		if src != "" {
@@ -123,6 +149,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		}
 		return nil
 	})
+	}
 
 	var missingYTVideos []missingYTVideo
 	totalMissingYTSpans := 0

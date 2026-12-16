@@ -547,9 +547,24 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
         except Exception as exc:
             errors.append({"handle": handle, "tweet_id": tid, "error": str(exc)[:200]})
 
+    watched_set = {str(h).lower().lstrip("@") for h in handles if str(h).strip()}
+    # Build set of tweet_ids quoted by or thread-rooted with watched tweets so context is preserved
+    watched_context_ids: set[str] = set()
+    for rec in records.values():
+        ah = str(rec.get("author_handle") or "").lower().lstrip("@")
+        if ah in watched_set:
+            if rec.get("quote_tweet_id"):
+                watched_context_ids.add(str(rec["quote_tweet_id"]))
+            if rec.get("thread_id"):
+                watched_context_ids.add(str(rec["thread_id"]))
+
     cutoff = now - timedelta(days=max_age_days)
     kept = []
     for rec in records.values():
+        ah = str(rec.get("author_handle") or "").lower().lstrip("@")
+        tid_s = str(rec.get("tweet_id") or rec.get("linked_tweet_id") or "")
+        if watched_set and ah not in watched_set and tid_s not in watched_context_ids:
+            continue
         posted = rec.get("posted_at") or ""
         try:
             dt = datetime.fromisoformat(posted.replace("Z", "+00:00")) if posted else None
