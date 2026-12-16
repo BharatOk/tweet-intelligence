@@ -320,3 +320,13 @@ Okay. I don't understand why Ember is doing the code implementation and code edi
 > You cannot stop until you can honestly explain deeply how the product is at least ten times better in every single facet of the product, without any fucking gaps. For every facet you have to explain that in long paragraphs so you don't make the mistake of conveniently missing any gaps next time.
 >
 > And you're also not allowed to stop until you go into that independent DeepSeek audit and self-audit loops at least ten times. Do you understand? Thank you. Now go ahead and do not stop."
+
+### 2026-12-16 — DeepSeek `max` Effort Directive for All Audits, Deep Reasoning & Best-Effort Tasks
+
+> "Interjection: for any audits, set deepseek at max effort, not just high, because we want maximum effort there. I have found that every time I tell you and deep seek to do audits, something critical is always revealed. Continue, please do not stop. Continue where you left off. (And in the model routing memory, just quickly add. Add to use DeepSeek on max effort, not high, For deep reasoning or best effort tasks.)"
+
+### 2026-12-17 — Mandatory Access & Full-Read Mandate of Absolute Latest Context Documents for All T3 Audit Threads (D-119)
+
+> "@mandatory-agents-protocol
+>
+> Just to be sure, when it comes to audit T3 audit threats, you are giving them directions and access to reading all of the latest context documents, right or wrong? Because they have to have all the intentions to compare with the current product. so if it was already running this way, please tell me. But if not, you need to steer those auditors according to my directions and make sure that the next auditors get all the latest, not older, the absolute latest access to the context documents and the mandate to read all of them fully. So they have the intentions to compare. So the audits can be vertically and horizontally deep, not just narrow."

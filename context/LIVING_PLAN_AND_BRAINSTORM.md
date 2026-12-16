@@ -22,10 +22,14 @@
 
 ## 2. Active Master Execution Plan & Multi-Agent Tracker
 
-### T3 Code Thread Registry & Model Routing
-- **Primary Windows Executor (`TI Glm`)**: `7b5aa934-f97c-4a37-b5b0-1246413d0ea8` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/7b5aa934-f97c-4a37-b5b0-1246413d0ea8`) — **`opencode/muse-ember-1.1-free` (`variant: "max"`)** ONLY (permanently switched off Hydrogen per Prompt 8 to preserve weekly Hydrogen quota).
-- **Read-Only Empirical Auditor (`Ember Verifier`)**: `mcp:32f4371e-93f7-46aa-8cd0-517886ccff06` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/mcp%3A32f4371e-93f7-46aa-8cd0-517886ccff06`) — **`opencode/muse-ember-1.1-free` (`variant: "max"`)**.
-- **Repo/Docs Steward (`Steward`)**: `mcp:f5c0669f-4fd0-4a7d-bfc5-c529718d9653` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/mcp%3Af5c0669f-4fd0-4a7d-bfc5-c529718d9653`) — **`opencode/muse-ember-1.1-free` (`variant: "max"`)**.
+### T3 Code Thread Registry & Model Routing (Updated 2026-12-17)
+- **Primary Windows Executor (`TI Glm`)**: `7b5aa934-f97c-4a37-b5b0-1246413d0ea8` (`https://app.t3.codes/threads/ad519225-474c-415f-93df-c130cfb9b364/7b5aa934-f97c-4a37-b5b0-1246413d0ea8`) — **`opencode/muse-ember-1.1-free` (`max`)** for fast builds/tests/deploys (fallback: DeepSeek 4.1 Flash `max`).
+- **Independent DeepSeek 4.1 Flash (`max` effort — NEVER `high`) Audit Threads (`D-118`, `D-119`)**:
+  - **Areas A / D / I**: `mcp:08c3f068-7074-4642-8c62-a46249faed4d`
+  - **Areas B / C / F / H**: `mcp:5e9cc145-1da4-4205-b36b-611042907bb0`
+  - **Area E (Retrieval & MCP)**: `mcp:c1919447-3f4f-4767-8500-9751ace52bd3`
+  - **Mandatory Context Mandate (`D-119`)**: Commit & sync the absolute latest context docs to `master` BEFORE every audit loop, and explicitly instruct every auditor to read ALL latest context docs in full (`project intelligence.md`, `project&session notes.md`, `context/USER_PROMPTS_VERBATIM.md`, `context/LIVING_PLAN_AND_BRAINSTORM.md`, `context/RAM_AND_CPU_PLAN.md`, `CONTEXT_INDEX.md`, and owning `work areas/A..I`) for vertically and horizontally deep audits.
+- **Read-Only Steward (`Steward`)**: `mcp:f5c0669f-4fd0-4a7d-bfc5-c529718d9653` — **`opencode/muse-ember-1.1-free` (`max`)**.
 
 ### Per-Item Execution Tracker (Supersede in Place)
 | Item / Wave | Status | Verification Provenance | Notes / Stop-Reason |

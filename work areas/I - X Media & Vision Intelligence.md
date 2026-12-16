@@ -48,3 +48,7 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ### Open Loops
 - Drain the remaining **`keep`/unclassified Vision media backlog (~383 `keep` + ~104 unclassified** after skipping 425 `ad`/`story` & pruning 73 orphans) autonomously via hourly `\TweetIntelMediaSync` (smart 6-tier priority + 2-tier Vision LLM failover, zero OCR per D-114). (`A30 unregistered_media_tweets = 0` — CLOSED in Wave 45.)
+
+## Live State Snapshot (2026-12-17 — Wave 64 @ `e53dd5b3` & Wave 65)
+- **Vision Queue (Vision LLM Only, D-114):** Burned down from 338 -> ~170 pending `keep`/unclassified images.
+- **Wave 65 Resilience:** Adds persistent `runs` table `retry_after` cooldown (`source='media_vision'`, `status='rate_limited'`, 120–900s bounded delay) so scheduled `drain-media` stops hammering Gemini 429/503 during rate-limit windows.
