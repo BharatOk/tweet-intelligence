@@ -84,7 +84,21 @@ func hasLegacyHTMLEntity(s string) bool {
 		strings.Contains(s, "&gt;") ||
 		strings.Contains(s, "&lt;") ||
 		strings.Contains(s, "&quot;") ||
-		strings.Contains(s, "&#39;")
+		strings.Contains(s, "&#39;") ||
+		strings.Contains(s, "&#x27;") ||
+		strings.Contains(s, "&#X27;")
+}
+
+func unescapeHTMLEntitiesFully(s string) string {
+	cur := s
+	for i := 0; i < 3 && hasLegacyHTMLEntity(cur); i++ {
+		next := html.UnescapeString(cur)
+		if next == cur {
+			break
+		}
+		cur = next
+	}
+	return cur
 }
 
 // ReconcileDB performs idempotent self-healing passes directly against
@@ -94,6 +108,11 @@ func hasLegacyHTMLEntity(s string) bool {
 //   - Normalizes bare safe X handles to '@handle' across tweets, articles, authors,
 //     chunk_meta, and re-syncs fts.author for modified rows.
 //   - Removes orphaned tweet_media rows whose tweet_id no longer exists in tweets.
+//   - Backfills missing main fts rows for complete tweets (fts_tweets_backfilled).
+//   - Re-syncs fts rows for tweets with vision_summary missing '[Image Content]' (fts_vision_resynced).
+//   - Normalizes bare YouTube fts ext_id keys to canonical youtube:<video_id>:<lang>:<True|False> (fts_youtube_keys_normalized).
+//   - Unescapes legacy HTML entities in transcripts.text and matching YouTube fts rows (transcript_entities_fixed).
+//   - Stamps pending ad/story tweet_media rows as skipped_policy_class (ad_story_media_skipped).
 //
 // When dryRun is true, no writes are performed and exact preview counts are returned.
 func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
@@ -107,6 +126,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 
 	// --- Pass A: Truncated stubs (complete -> partial) ---
 	var stubIDs []string
+	stubSet := make(map[string]bool)
 	if err := db.Query(`SELECT t.tweet_id, COALESCE(t.clean_text,''),
 			EXISTS(SELECT 1 FROM articles a WHERE a.linked_tweet_id = t.tweet_id)
 		FROM tweets t
@@ -118,10 +138,11 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			hasArt := st.ColumnInt64(2) != 0
 			checkTxt := txt
 			if hasLegacyHTMLEntity(txt) {
-				checkTxt = html.UnescapeString(txt)
+				checkTxt = unescapeHTMLEntitiesFully(txt)
 			}
 			if isStrictlyTruncatedStub(checkTxt, hasArt) {
 				stubIDs = append(stubIDs, tid)
+				stubSet[tid] = true
 			}
 			return nil
 		},
@@ -137,10 +158,11 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		authorHandle string
 	}
 	var entityUpdates []entityUpdate
+	entityUpdateSet := make(map[string]bool)
 	if err := db.Query(`SELECT tweet_id, COALESCE(clean_text,''), COALESCE(raw_text,''), COALESCE(author_handle,'')
 		FROM tweets
-		WHERE clean_text LIKE '%&amp;%' OR clean_text LIKE '%&gt;%' OR clean_text LIKE '%&lt;%' OR clean_text LIKE '%&quot;%' OR clean_text LIKE '%&#39;%'
-		   OR raw_text LIKE '%&amp;%' OR raw_text LIKE '%&gt;%' OR raw_text LIKE '%&lt;%' OR raw_text LIKE '%&quot;%' OR raw_text LIKE '%&#39;%'`,
+		WHERE clean_text LIKE '%&amp;%' OR clean_text LIKE '%&gt;%' OR clean_text LIKE '%&lt;%' OR clean_text LIKE '%&quot;%' OR clean_text LIKE '%&#39;%' OR clean_text LIKE '%&#x27;%' OR clean_text LIKE '%&#X27;%'
+		   OR raw_text LIKE '%&amp;%' OR raw_text LIKE '%&gt;%' OR raw_text LIKE '%&lt;%' OR raw_text LIKE '%&quot;%' OR raw_text LIKE '%&#39;%' OR raw_text LIKE '%&#x27;%' OR raw_text LIKE '%&#X27;%'`,
 		func(st *sqlite.Stmt) error {
 			tid := st.ColumnText(0)
 			clean := st.ColumnText(1)
@@ -148,11 +170,11 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			handle := st.ColumnText(3)
 			newClean := clean
 			if hasLegacyHTMLEntity(clean) {
-				newClean = html.UnescapeString(clean)
+				newClean = unescapeHTMLEntitiesFully(clean)
 			}
 			newRaw := raw
 			if hasLegacyHTMLEntity(raw) {
-				newRaw = html.UnescapeString(raw)
+				newRaw = unescapeHTMLEntitiesFully(raw)
 			}
 			if newClean != clean || newRaw != raw {
 				entityUpdates = append(entityUpdates, entityUpdate{
@@ -161,6 +183,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 					rawText:      newRaw,
 					authorHandle: handle,
 				})
+				entityUpdateSet[tid] = true
 			}
 			return nil
 		},
@@ -244,8 +267,135 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		},
 	)
 
+	// --- Pass E: Backfill missing main fts rows for complete tweets ---
+	type missingFTSTweet struct {
+		tweetID      string
+		text         string
+		authorHandle string
+	}
+	var missingFTSTweets []missingFTSTweet
+	_ = db.Query(`SELECT t.tweet_id, COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(t.author_handle,'')
+		FROM tweets t
+		WHERE t.content_state = 'complete'
+		  AND TRIM(COALESCE(NULLIF(t.clean_text,''), t.raw_text, '')) != ''
+		  AND NOT EXISTS (SELECT 1 FROM fts f WHERE f.kind = 'tweet' AND f.ext_id = t.tweet_id)`,
+		func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			if stubSet[tid] || entityUpdateSet[tid] {
+				return nil
+			}
+			missingFTSTweets = append(missingFTSTweets, missingFTSTweet{
+				tweetID:      tid,
+				text:         st.ColumnText(1),
+				authorHandle: st.ColumnText(2),
+			})
+			return nil
+		},
+	)
+
+	// --- Pass F: Re-sync fts rows for tweets with vision_summary missing '[Image Content]' ---
+	var visionResyncIDs []string
+	_ = db.Query(`SELECT DISTINCT m.tweet_id
+		FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		JOIN fts f ON f.kind = 'tweet' AND f.ext_id = m.tweet_id
+		WHERE TRIM(COALESCE(m.vision_summary, '')) != ''
+		  AND INSTR(COALESCE(f.body, ''), '[Image Content]') = 0`,
+		func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			if entityUpdateSet[tid] {
+				return nil
+			}
+			visionResyncIDs = append(visionResyncIDs, tid)
+			return nil
+		},
+	)
+
+	// --- Pass G: Normalize bare YouTube fts ext_id keys to canonical youtube:<vid>:<lang>:<True|False> ---
+	type bareYouTubeFTSRow struct {
+		rowid    int64
+		canonExt string
+		title    string
+		author   string
+		body     string
+	}
+	var bareYouTubeFTS []bareYouTubeFTSRow
+	seenBareYTRowID := make(map[int64]bool)
+	_ = db.Query(`SELECT f.rowid, f.ext_id, COALESCE(f.title,''), COALESCE(f.author,''), COALESCE(f.body,''),
+			tr.language, tr.is_generated
+		FROM fts f
+		JOIN transcripts tr ON tr.video_id = f.ext_id
+		WHERE f.kind = 'youtube'
+		  AND COALESCE(f.ext_id,'') != ''
+		  AND f.ext_id NOT LIKE 'youtube:%'
+		ORDER BY f.rowid ASC, tr.is_generated ASC, tr.language ASC`,
+		func(st *sqlite.Stmt) error {
+			rid := st.ColumnInt64(0)
+			if seenBareYTRowID[rid] {
+				return nil
+			}
+			seenBareYTRowID[rid] = true
+			vid := st.ColumnText(1)
+			lang := st.ColumnText(5)
+			isGen := st.ColumnInt64(6) != 0
+			bareYouTubeFTS = append(bareYouTubeFTS, bareYouTubeFTSRow{
+				rowid:    rid,
+				canonExt: fmt.Sprintf("youtube:%s:%s:%s", vid, lang, ensureBinary(isGen)),
+				title:    st.ColumnText(2),
+				author:   st.ColumnText(3),
+				body:     st.ColumnText(4),
+			})
+			return nil
+		},
+	)
+
+	// --- Pass H: Unescape HTML entities in transcripts.text ---
+	type transcriptEntityUpdate struct {
+		videoID  string
+		language string
+		isGen    int64
+		newText  string
+	}
+	var transcriptEntityUpdates []transcriptEntityUpdate
+	_ = db.Query(`SELECT video_id, language, is_generated, COALESCE(text,'')
+		FROM transcripts
+		WHERE text LIKE '%&amp;%' OR text LIKE '%&gt;%' OR text LIKE '%&lt;%'
+		   OR text LIKE '%&quot;%' OR text LIKE '%&#39;%' OR text LIKE '%&#x27;%' OR text LIKE '%&#X27;%'`,
+		func(st *sqlite.Stmt) error {
+			vid := st.ColumnText(0)
+			lang := st.ColumnText(1)
+			isGen := st.ColumnInt64(2)
+			txt := st.ColumnText(3)
+			newTxt := unescapeHTMLEntitiesFully(txt)
+			if newTxt != txt {
+				transcriptEntityUpdates = append(transcriptEntityUpdates, transcriptEntityUpdate{
+					videoID:  vid,
+					language: lang,
+					isGen:    isGen,
+					newText:  newTxt,
+				})
+			}
+			return nil
+		},
+	)
+
+	// --- Pass I: Mark excluded ad/story pending tweet_media rows cleanly ---
+	var adStoryMediaSkipped int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(t.ai_class,'') IN ('ad','story')
+		  AND COALESCE(m.processed_at,'') = ''
+		  AND COALESCE(m.error,'') = ''`,
+		func(st *sqlite.Stmt) error {
+			adStoryMediaSkipped = st.ColumnInt64(0)
+			return nil
+		},
+	)
+
 	handlesTotal := len(tweetHandles) + len(articleHandles) + len(authorHandles) + len(chunkMetaHandles)
-	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia)
+	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
+		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
+		len(transcriptEntityUpdates) + int(adStoryMediaSkipped)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -346,6 +496,94 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				WHERE NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = tweet_media_fts.tweet_id)`)
 		}
 
+		// Apply Pass E: backfill missing main fts rows for complete tweets.
+		for _, mt := range missingFTSTweets {
+			ftsAuthor := mt.authorHandle
+			if norm, ok := modifiedFTSAuthors[ftsAuthorKey{kind: "tweet", extID: mt.tweetID}]; ok {
+				ftsAuthor = norm
+			}
+			ftsBody := mt.text + TweetMediaFTSText(db, mt.tweetID)
+			if _, err := db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)`,
+				mt.tweetID, ftsAuthor, ftsBody); err != nil {
+				return nil, fmt.Errorf("reconcile-db backfill fts tweet %s: %w", mt.tweetID, err)
+			}
+		}
+
+		// Apply Pass F: re-sync fts rows for tweets with vision_summary missing '[Image Content]'.
+		for _, tid := range visionResyncIDs {
+			ReindexTweetFTSWithMedia(db, tid)
+		}
+
+		// Apply Pass G: normalize bare YouTube fts ext_id keys to canonical youtube:<vid>:<lang>:<True|False>.
+		for _, yt := range bareYouTubeFTS {
+			if _, err := db.ExecArgs(`DELETE FROM fts WHERE rowid = ?`, yt.rowid); err != nil {
+				return nil, fmt.Errorf("reconcile-db delete bare youtube fts %d: %w", yt.rowid, err)
+			}
+			var canonExists int64
+			_ = db.Query(`SELECT 1 FROM fts WHERE kind = 'youtube' AND ext_id = ? LIMIT 1`,
+				func(st *sqlite.Stmt) error {
+					canonExists = 1
+					return nil
+				}, yt.canonExt)
+			if canonExists == 0 {
+				body := unescapeHTMLEntitiesFully(yt.body)
+				if _, err := db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)`,
+					yt.canonExt, yt.title, yt.author, body); err != nil {
+					return nil, fmt.Errorf("reconcile-db insert canonical youtube fts %s: %w", yt.canonExt, err)
+				}
+			}
+		}
+
+		// Apply Pass H: unescape HTML entities in transcripts.text + matching YouTube fts rows.
+		for _, tu := range transcriptEntityUpdates {
+			if _, err := db.ExecArgs(`UPDATE transcripts SET text = ? WHERE video_id = ? AND language = ? AND is_generated = ?`,
+				tu.newText, tu.videoID, tu.language, tu.isGen); err != nil {
+				return nil, fmt.Errorf("reconcile-db unescape transcript %s: %w", tu.videoID, err)
+			}
+			canonKey := fmt.Sprintf("youtube:%s:%s:%s", tu.videoID, tu.language, ensureBinary(tu.isGen != 0))
+			type ytFTSRow struct {
+				rowid  int64
+				extID  string
+				title  string
+				author string
+				body   string
+			}
+			var ytRows []ytFTSRow
+			_ = db.Query(`SELECT rowid, ext_id, COALESCE(title,''), COALESCE(author,''), COALESCE(body,'')
+				FROM fts WHERE kind = 'youtube' AND (ext_id = ? OR ext_id = ?)`,
+				func(st *sqlite.Stmt) error {
+					ytRows = append(ytRows, ytFTSRow{
+						rowid:  st.ColumnInt64(0),
+						extID:  st.ColumnText(1),
+						title:  st.ColumnText(2),
+						author: st.ColumnText(3),
+						body:   st.ColumnText(4),
+					})
+					return nil
+				}, canonKey, tu.videoID)
+			for _, r := range ytRows {
+				newBody := unescapeHTMLEntitiesFully(r.body)
+				if newBody != r.body {
+					_, _ = db.ExecArgs(`DELETE FROM fts WHERE rowid = ?`, r.rowid)
+					_, _ = db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)`,
+						r.extID, r.title, r.author, newBody)
+				}
+			}
+		}
+
+		// Apply Pass I: mark excluded ad/story pending tweet_media rows cleanly.
+		if adStoryMediaSkipped > 0 {
+			nowISO := time.Now().UTC().Format(time.RFC3339)
+			if _, err := db.ExecArgs(`UPDATE tweet_media
+				SET processed_at = ?, error = 'skipped_policy_class'
+				WHERE COALESCE(processed_at,'') = ''
+				  AND COALESCE(error,'') = ''
+				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE COALESCE(ai_class,'') IN ('ad','story'))`,
+				nowISO); err != nil {
+				return nil, fmt.Errorf("reconcile-db mark ad/story media skipped: %w", err)
+			}
+		}
+
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -365,6 +603,11 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"handles_normalized_chunk_meta": len(chunkMetaHandles),
 		"fts_author_resynced":           ftsAuthorResynced,
 		"orphaned_media_removed":        orphanedMedia,
+		"fts_tweets_backfilled":         len(missingFTSTweets),
+		"fts_vision_resynced":           len(visionResyncIDs),
+		"fts_youtube_keys_normalized":   len(bareYouTubeFTS),
+		"transcript_entities_fixed":     len(transcriptEntityUpdates),
+		"ad_story_media_skipped":        adStoryMediaSkipped,
 		"total_changes":                 totalChanges,
 		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),
 	}, nil

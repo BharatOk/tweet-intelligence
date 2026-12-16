@@ -475,11 +475,12 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			replyTo = rec.ReplyingToStatus
 		}
 		mediaCount := cloudMediaCount(rec.Media, rec.MediaCount)
-		if mediaItems := ExtractMediaFromJSON(rec.Media); len(mediaItems) > 0 {
-			mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
-		}
+		mediaItems := ExtractMediaFromJSON(rec.Media)
 		spansJSON, _ := json.Marshal([]map[string]any{{"text": txt}})
 		if ex, exists := existing[tid]; exists {
+			if len(mediaItems) > 0 {
+				mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
+			}
 			longer := len(txt) > ex.cleanLen
 			needsThread := (ex.threadID == "" && rec.ThreadID != "") || (ex.replyTo == "" && replyTo != "")
 			metricsChanged := ex.likes != rec.Likes || ex.replies != rec.Replies || ex.reposts != rec.Reposts || ex.unread != mediaCount
@@ -549,6 +550,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		)
 		if err != nil {
 			continue
+		}
+		if len(mediaItems) > 0 {
+			mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
 		}
 		if txt != "" {
 			_, _ = e.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tid, authorHandle, txt)

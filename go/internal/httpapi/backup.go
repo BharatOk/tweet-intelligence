@@ -92,6 +92,14 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		return nil, fmt.Errorf("VACUUM INTO failed: %w", err)
 	}
 
+	// Scrub plaintext API keys/secrets from settings inside the temporary backup
+	// and VACUUM so no residual secret bytes remain on freed SQLite pages.
+	secretsScrubbed, err := scrubBackupSecretsFile(tmpDst)
+	if err != nil {
+		cleanupTmp()
+		return nil, fmt.Errorf("backup secret scrub failed: %w", err)
+	}
+
 	// Verify the temporary copy on its own read-only connection BEFORE atomic rename.
 	vdb, err := sqlite.Open(tmpDst, true)
 	if err != nil {
@@ -145,6 +153,7 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		"source_size_bytes": effectiveSize,
 		"integrity_check":   integrity,
 		"verified":          true,
+		"secrets_scrubbed":  secretsScrubbed,
 		"tables":            counts,
 	}
 	if b, err := json.MarshalIndent(record, "", "  "); err == nil {
@@ -269,4 +278,110 @@ func pruneBackups(backupDir string, keep int) []string {
 		pruned = []string{}
 	}
 	return pruned
+}
+
+
+func isSensitiveSettingKey(k string) bool {
+	l := strings.ToLower(strings.TrimSpace(k))
+	for _, tok := range []string{"api_key", "apikey", "secret", "token", "password"} {
+		if strings.Contains(l, tok) {
+			return true
+		}
+	}
+	return false
+}
+
+func scrubJSONValue(v any) (any, bool) {
+	switch x := v.(type) {
+	case map[string]any:
+		changed := false
+		for k, val := range x {
+			if isSensitiveSettingKey(k) {
+				if s, ok := val.(string); ok && strings.TrimSpace(s) != "" {
+					x[k] = ""
+					changed = true
+				}
+				continue
+			}
+			if nv, ch := scrubJSONValue(val); ch {
+				x[k] = nv
+				changed = true
+			}
+		}
+		return x, changed
+	case []any:
+		changed := false
+		for i, item := range x {
+			if nv, ch := scrubJSONValue(item); ch {
+				x[i] = nv
+				changed = true
+			}
+		}
+		return x, changed
+	default:
+		return v, false
+	}
+}
+
+func scrubBackupSecretsFile(path string) (int64, error) {
+	sdb, err := sqlite.Open(path, false)
+	if err != nil {
+		return 0, err
+	}
+	defer sdb.Close()
+
+	hasSettings := false
+	_ = sdb.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings' LIMIT 1", func(st *sqlite.Stmt) error {
+		hasSettings = true
+		return nil
+	})
+	if !hasSettings {
+		return 0, nil
+	}
+
+	type kv struct {
+		key string
+		val string
+	}
+	var rows []kv
+	if err := sdb.Query("SELECT key, COALESCE(value_json,'') FROM settings", func(st *sqlite.Stmt) error {
+		rows = append(rows, kv{key: st.ColumnText(0), val: st.ColumnText(1)})
+		return nil
+	}); err != nil {
+		return 0, err
+	}
+
+	var scrubbed int64
+	for _, r := range rows {
+		if isSensitiveSettingKey(r.key) {
+			if strings.TrimSpace(r.val) != "" {
+				if _, err := sdb.ExecArgs("UPDATE settings SET value_json='' WHERE key=?", r.key); err != nil {
+					return scrubbed, err
+				}
+				scrubbed++
+			}
+			continue
+		}
+		trimmed := strings.TrimSpace(r.val)
+		if len(trimmed) > 1 && (trimmed[0] == '{' || trimmed[0] == '[') {
+			var parsed any
+			if json.Unmarshal([]byte(trimmed), &parsed) == nil {
+				if cleaned, changed := scrubJSONValue(parsed); changed {
+					if b, merr := json.Marshal(cleaned); merr == nil {
+						if _, err := sdb.ExecArgs("UPDATE settings SET value_json=? WHERE key=?", string(b), r.key); err != nil {
+							return scrubbed, err
+						}
+						scrubbed++
+					}
+				}
+			}
+		}
+	}
+	if scrubbed > 0 {
+		// Reclaim and wipe freed B-tree pages so raw backup bytes contain zero secret residue.
+		if err := sdb.Exec("VACUUM"); err != nil {
+			return scrubbed, err
+		}
+	}
+	return scrubbed, nil
 }

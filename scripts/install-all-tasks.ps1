@@ -22,12 +22,23 @@
 #>
 [CmdletBinding()]
 param(
-  [string]$RepoRoot = (Split-Path -Parent $PSScriptRoot),
+  [string]$RepoRoot = '',
   [string]$DataDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
 
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+  $scriptDir = $PSScriptRoot
+  if ([string]::IsNullOrWhiteSpace($scriptDir) -and $MyInvocation.MyCommand.Path) {
+    $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+  }
+  if (-not [string]::IsNullOrWhiteSpace($scriptDir) -and (Split-Path -Leaf $scriptDir) -ieq 'scripts') {
+    $RepoRoot = Split-Path -Parent $scriptDir
+  } else {
+    $RepoRoot = (Get-Location).Path
+  }
+}
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 if ([string]::IsNullOrWhiteSpace($DataDir)) {
   $DataDir = Join-Path $RepoRoot 'data'
@@ -127,17 +138,23 @@ $taskSpecs = @(
   }
 )
 
+$failedTasks = @()
 foreach ($spec in $taskSpecs) {
   $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $spec.PsArgs -WorkingDirectory $RepoRoot
   $settings = New-TiTaskSettings -ExecutionTimeLimit $spec.TimeLimit
-  Register-ScheduledTask `
-    -TaskName $spec.Name `
-    -TaskPath '\' `
-    -Action $action `
-    -Trigger $spec.Trigger `
-    -Settings $settings `
-    -Principal $principal `
-    -Force | Out-Null
+  try {
+    Register-ScheduledTask `
+      -TaskName $spec.Name `
+      -TaskPath '\' `
+      -Action $action `
+      -Trigger $spec.Trigger `
+      -Settings $settings `
+      -Principal $principal `
+      -Force | Out-Null
+  } catch {
+    $failedTasks += $spec.Name
+    Write-Warning "Could not update task '$($spec.Name)' (if previously registered elevated, re-run from an Administrator shell): $($_.Exception.Message)"
+  }
 }
 
 # Verification summary table for all 7 tasks

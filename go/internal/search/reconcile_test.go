@@ -108,6 +108,8 @@ func setupReconcileTestDB(t *testing.T, dir string) *sqlite.DB {
 		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, url TEXT, linked_tweet_id TEXT, author_id TEXT, title TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, text TEXT, preview_text TEXT, published_at TEXT, published_ts INTEGER, collected_at TEXT, content_state TEXT, chunk_spans TEXT, model_name TEXT, ai_summary TEXT, ai_done_at TEXT, unread_media INTEGER DEFAULT 0)`,
 		`CREATE TABLE authors (author_id TEXT PRIMARY KEY, platform TEXT, handle TEXT, name TEXT, aliases TEXT, first_seen_at TEXT, last_seen_at TEXT)`,
 		`CREATE TABLE chunk_meta (gid INTEGER PRIMARY KEY, source TEXT NOT NULL, parent TEXT, box TEXT, idx INTEGER NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, author_id TEXT, author TEXT, title TEXT, url TEXT, date_ts INTEGER, state TEXT, thread_id TEXT, start_ms INTEGER, end_ms INTEGER, ai INTEGER NOT NULL DEFAULT 0, usable INTEGER NOT NULL DEFAULT 0, text TEXT)`,
+		`CREATE TABLE transcripts (video_id TEXT NOT NULL, language TEXT NOT NULL, is_generated INTEGER NOT NULL, content_sha256 TEXT, title TEXT, text TEXT, cues_z BLOB, chunk_spans TEXT, fetched_at TEXT, fetched_ts INTEGER, content_state TEXT, model_name TEXT, PRIMARY KEY (video_id, language, is_generated))`,
+		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY)`,
 		`CREATE VIRTUAL TABLE fts USING fts5(kind, ext_id, title, author, body, tokenize='unicode61')`,
 	} {
 		if err := db.Exec(ddl); err != nil {
@@ -234,6 +236,9 @@ func TestReconcileDBDryRunApplyAndIdempotency(t *testing.T) {
 	if dryStats["orphaned_media_removed"] != int64(1) {
 		t.Fatalf("dryRun orphaned_media_removed = %v, want 1", dryStats["orphaned_media_removed"])
 	}
+	if dryStats["fts_tweets_backfilled"] != 1 {
+		t.Fatalf("dryRun fts_tweets_backfilled = %v, want 1 (t5)", dryStats["fts_tweets_backfilled"])
+	}
 
 	// 2) Live run applies all changes atomically.
 	applyStats, err := ReconcileDB(dir, false)
@@ -243,7 +248,8 @@ func TestReconcileDBDryRunApplyAndIdempotency(t *testing.T) {
 	if applyStats["stubs_downgraded"] != 3 ||
 		applyStats["html_entities_fixed"] != 1 ||
 		applyStats["handles_normalized"] != 4 ||
-		applyStats["orphaned_media_removed"] != int64(1) {
+		applyStats["orphaned_media_removed"] != int64(1) ||
+		applyStats["fts_tweets_backfilled"] != 1 {
 		t.Fatalf("unexpected applyStats: %+v", applyStats)
 	}
 
@@ -323,7 +329,251 @@ func TestReconcileDBDryRunApplyAndIdempotency(t *testing.T) {
 		secondStats["stubs_downgraded"] != 0 ||
 		secondStats["html_entities_fixed"] != 0 ||
 		secondStats["handles_normalized"] != 0 ||
-		secondStats["orphaned_media_removed"] != int64(0) {
+		secondStats["orphaned_media_removed"] != int64(0) ||
+		secondStats["fts_tweets_backfilled"] != 0 {
 		t.Fatalf("expected 0 changes on second run, got: %+v", secondStats)
+	}
+}
+
+func TestWave62ReconcileDBAllPassesAndIdempotency(t *testing.T) {
+	dir := t.TempDir()
+	db := setupReconcileTestDB(t, dir)
+
+	stmts := []struct {
+		sql  string
+		args []any
+	}{
+		// 1) Complete tweet missing from main fts -> should be backfilled.
+		{
+			`INSERT INTO tweets(tweet_id, author_id, author_handle, raw_text, clean_text, content_state, ai_class) VALUES (?,?,?,?,?,?,?)`,
+			[]any{"tw_missing_fts", "a1", "@alice", "Cold email deliverability checklist", "Cold email deliverability checklist", "complete", "insight"},
+		},
+		// Partial tweet missing from main fts -> must NOT be backfilled.
+		{
+			`INSERT INTO tweets(tweet_id, author_id, author_handle, raw_text, clean_text, content_state, ai_class) VALUES (?,?,?,?,?,?,?)`,
+			[]any{"tw_partial_no_fts", "a1", "@alice", "Partial text", "Partial text", "partial", "insight"},
+		},
+		// 2) Tweet with vision_summary whose fts row lacks "[Image Content]" -> should be resynced.
+		{
+			`INSERT INTO tweets(tweet_id, author_id, author_handle, raw_text, clean_text, content_state, ai_class) VALUES (?,?,?,?,?,?,?)`,
+			[]any{"tw_vision_stale", "a1", "@alice", "Look at our reply rate jump", "Look at our reply rate jump", "complete", "insight"},
+		},
+		{
+			`INSERT INTO fts(kind, ext_id, title, author, body) VALUES (?,?,?,?,?)`,
+			[]any{"tweet", "tw_vision_stale", "", "@alice", "Look at our reply rate jump"},
+		},
+		{
+			`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, vision_summary, processed_at) VALUES (?,?,?,?,?,?)`,
+			[]any{"tw_vision_stale", 0, "photo", "https://pbs.twimg.com/media/v1.jpg", "Bar chart showing 4.2% positive reply rate", "2026-12-15T00:00:00Z"},
+		},
+		// 3) Bare YouTube fts row + transcript with HTML entities (including &#x27; and double-encoded &amp;#39;).
+		{
+			`INSERT INTO transcripts(video_id, language, is_generated, title, text, content_state) VALUES (?,?,?,?,?,?)`,
+			[]any{"vidBare1", "en", 1, "Cold Email Q&A", "It&#x27;s &amp; &lt;great&gt; &quot;stuff&quot; &#39;here&#39; &amp;#39;ok&amp;#39;", "complete"},
+		},
+		{
+			`INSERT INTO fts(kind, ext_id, title, author, body) VALUES (?,?,?,?,?)`,
+			[]any{"youtube", "vidBare1", "Cold Email Q&A", "@ytchannel", "It&#x27;s &amp; &lt;great&gt; &quot;stuff&quot; &#39;here&#39; &amp;#39;ok&amp;#39;"},
+		},
+		// Canonical YouTube fts row whose transcript also has entities -> transcript fixed, key untouched.
+		{
+			`INSERT INTO transcripts(video_id, language, is_generated, title, text, content_state) VALUES (?,?,?,?,?,?)`,
+			[]any{"vidCanon2", "en", 0, "Deliverability Deep Dive", "SPF &amp; DKIM &#39;setup&#39;", "complete"},
+		},
+		{
+			`INSERT INTO fts(kind, ext_id, title, author, body) VALUES (?,?,?,?,?)`,
+			[]any{"youtube", "youtube:vidCanon2:en:False", "Deliverability Deep Dive", "@ytchannel", "SPF &amp; DKIM &#39;setup&#39;"},
+		},
+		// 4) Pending tweet_media rows for ad and story tweets -> should be marked skipped_policy_class.
+		{
+			`INSERT INTO tweets(tweet_id, author_id, author_handle, raw_text, clean_text, content_state, ai_class) VALUES (?,?,?,?,?,?,?)`,
+			[]any{"tw_ad", "a2", "@promo", "Buy our course 50% off", "Buy our course 50% off", "complete", "ad"},
+		},
+		{
+			`INSERT INTO fts(kind, ext_id, title, author, body) VALUES (?,?,?,?,?)`,
+			[]any{"tweet", "tw_ad", "", "@promo", "Buy our course 50% off"},
+		},
+		{
+			`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, local_path) VALUES (?,?,?,?,?)`,
+			[]any{"tw_ad", 0, "photo", "https://pbs.twimg.com/media/ad.jpg", "media/x/ad.jpg"},
+		},
+		{
+			`INSERT INTO tweets(tweet_id, author_id, author_handle, raw_text, clean_text, content_state, ai_class) VALUES (?,?,?,?,?,?,?)`,
+			[]any{"tw_story", "a3", "@founder", "Personal weekend story", "Personal weekend story", "complete", "story"},
+		},
+		{
+			`INSERT INTO fts(kind, ext_id, title, author, body) VALUES (?,?,?,?,?)`,
+			[]any{"tweet", "tw_story", "", "@founder", "Personal weekend story"},
+		},
+		{
+			`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, local_path) VALUES (?,?,?,?,?)`,
+			[]any{"tw_story", 0, "photo", "https://pbs.twimg.com/media/story.jpg", "media/x/story.jpg"},
+		},
+		// Pending insight tweet_media -> must NOT be marked skipped_policy_class.
+		{
+			`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, local_path) VALUES (?,?,?,?,?)`,
+			[]any{"tw_missing_fts", 0, "photo", "https://pbs.twimg.com/media/ins.jpg", "media/x/ins.jpg"},
+		},
+	}
+	for _, s := range stmts {
+		if _, err := db.ExecArgs(s.sql, s.args...); err != nil {
+			db.Close()
+			t.Fatalf("seed error (%s): %v", s.sql, err)
+		}
+	}
+	db.Close()
+
+	// Dry run preview checks
+	dryStats, err := ReconcileDB(dir, true)
+	if err != nil {
+		t.Fatalf("ReconcileDB(dryRun=true) error: %v", err)
+	}
+	if dryStats["fts_tweets_backfilled"] != 1 {
+		t.Fatalf("dryRun fts_tweets_backfilled = %v, want 1", dryStats["fts_tweets_backfilled"])
+	}
+	if dryStats["fts_vision_resynced"] != 1 {
+		t.Fatalf("dryRun fts_vision_resynced = %v, want 1", dryStats["fts_vision_resynced"])
+	}
+	if dryStats["fts_youtube_keys_normalized"] != 1 {
+		t.Fatalf("dryRun fts_youtube_keys_normalized = %v, want 1", dryStats["fts_youtube_keys_normalized"])
+	}
+	if dryStats["transcript_entities_fixed"] != 2 {
+		t.Fatalf("dryRun transcript_entities_fixed = %v, want 2", dryStats["transcript_entities_fixed"])
+	}
+	if dryStats["ad_story_media_skipped"] != int64(2) {
+		t.Fatalf("dryRun ad_story_media_skipped = %v, want 2", dryStats["ad_story_media_skipped"])
+	}
+
+	// Live apply
+	applyStats, err := ReconcileDB(dir, false)
+	if err != nil {
+		t.Fatalf("ReconcileDB(dryRun=false) error: %v", err)
+	}
+	if applyStats["fts_tweets_backfilled"] != 1 ||
+		applyStats["fts_vision_resynced"] != 1 ||
+		applyStats["fts_youtube_keys_normalized"] != 1 ||
+		applyStats["transcript_entities_fixed"] != 2 ||
+		applyStats["ad_story_media_skipped"] != int64(2) {
+		t.Fatalf("unexpected applyStats: %+v", applyStats)
+	}
+
+	// Verify DB state directly
+	vdb, err := sqlite.Open(filepath.Join(dir, "ti.sqlite"), true)
+	if err != nil {
+		t.Fatalf("reopen verify db: %v", err)
+	}
+	getStr := func(q string, args ...any) string {
+		var out string
+		_ = vdb.Query(q, func(st *sqlite.Stmt) error {
+			out = st.ColumnText(0)
+			return nil
+		}, args...)
+		return out
+	}
+
+	if got := getStr("SELECT body FROM fts WHERE kind='tweet' AND ext_id=?", "tw_missing_fts"); got != "Cold email deliverability checklist" {
+		t.Errorf("tw_missing_fts fts body = %q, want backfilled text", got)
+	}
+	if got := getStr("SELECT body FROM fts WHERE kind='tweet' AND ext_id=?", "tw_partial_no_fts"); got != "" {
+		t.Errorf("tw_partial_no_fts should not be backfilled, got %q", got)
+	}
+	if got := getStr("SELECT body FROM fts WHERE kind='tweet' AND ext_id=?", "tw_vision_stale"); !strings.Contains(got, "[Image Content]") || !strings.Contains(got, "4.2% positive reply rate") {
+		t.Errorf("tw_vision_stale fts body missing [Image Content] vision summary: %q", got)
+	}
+	if got := getStr("SELECT ext_id FROM fts WHERE kind='youtube' AND ext_id=?", "vidBare1"); got != "" {
+		t.Errorf("bare youtube fts key vidBare1 should be removed, got %q", got)
+	}
+	wantYTText := `It's & <great> "stuff" 'here' 'ok'`
+	if got := getStr("SELECT body FROM fts WHERE kind='youtube' AND ext_id=?", "youtube:vidBare1:en:True"); got != wantYTText {
+		t.Errorf("canonical youtube fts body = %q, want %q", got, wantYTText)
+	}
+	if got := getStr("SELECT text FROM transcripts WHERE video_id=?", "vidBare1"); got != wantYTText {
+		t.Errorf("vidBare1 transcript text = %q, want %q", got, wantYTText)
+	}
+	if got := getStr("SELECT text FROM transcripts WHERE video_id=?", "vidCanon2"); got != `SPF & DKIM 'setup'` {
+		t.Errorf("vidCanon2 transcript text = %q, want unescaped", got)
+	}
+	if got := getStr("SELECT body FROM fts WHERE kind='youtube' AND ext_id=?", "youtube:vidCanon2:en:False"); got != `SPF & DKIM 'setup'` {
+		t.Errorf("vidCanon2 fts body = %q, want unescaped", got)
+	}
+	for _, tid := range []string{"tw_ad", "tw_story"} {
+		if got := getStr("SELECT COALESCE(error,'') FROM tweet_media WHERE tweet_id=?", tid); got != "skipped_policy_class" {
+			t.Errorf("%s media error = %q, want skipped_policy_class", tid, got)
+		}
+		if got := getStr("SELECT COALESCE(processed_at,'') FROM tweet_media WHERE tweet_id=?", tid); got == "" {
+			t.Errorf("%s media processed_at should be stamped", tid)
+		}
+	}
+	if got := getStr("SELECT COALESCE(error,'') FROM tweet_media WHERE tweet_id=?", "tw_missing_fts"); got != "" {
+		t.Errorf("insight media error = %q, want empty", got)
+	}
+	vdb.Close()
+
+	// Pass 2 MUST be strictly idempotent (total_changes == 0).
+	pass2, err := ReconcileDB(dir, false)
+	if err != nil {
+		t.Fatalf("pass 2 ReconcileDB error: %v", err)
+	}
+	if pass2["total_changes"] != 0 ||
+		pass2["fts_tweets_backfilled"] != 0 ||
+		pass2["fts_vision_resynced"] != 0 ||
+		pass2["fts_youtube_keys_normalized"] != 0 ||
+		pass2["transcript_entities_fixed"] != 0 ||
+		pass2["ad_story_media_skipped"] != int64(0) {
+		t.Fatalf("pass 2 must be strictly idempotent (total_changes==0), got: %+v", pass2)
+	}
+}
+
+func TestWave62UpsertTweetMediaRejectsOrphans(t *testing.T) {
+	dir := t.TempDir()
+	db := setupReconcileTestDB(t, dir)
+	defer db.Close()
+
+	_, err := db.ExecArgs(`INSERT INTO tweets(tweet_id, author_handle, clean_text, content_state) VALUES ('tw_real', '@alice', 'hello', 'complete')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	items := []TweetMedia{{MediaIndex: 0, MediaType: "photo", RemoteURL: "https://pbs.twimg.com/media/test.jpg"}}
+	if n := UpsertTweetMedia(db, "tw_nonexistent", items); n != 0 {
+		t.Fatalf("UpsertTweetMedia for orphan tweet_id = %d, want 0", n)
+	}
+	if n := UpsertTweetMedia(db, "tw_real", items); n != 1 {
+		t.Fatalf("UpsertTweetMedia for existing tweet_id = %d, want 1", n)
+	}
+
+	var cnt int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media`, func(st *sqlite.Stmt) error {
+		cnt = st.ColumnInt64(0)
+		return nil
+	})
+	if cnt != 1 {
+		t.Fatalf("tweet_media count = %d, want 1", cnt)
+	}
+}
+
+func TestWave62MediaStatsExcludesSkippedPolicyClass(t *testing.T) {
+	dir := t.TempDir()
+	db := setupReconcileTestDB(t, dir)
+	defer db.Close()
+
+	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, author_handle, clean_text, content_state, ai_class) VALUES
+		('t_ok', '@a', 'ok', 'complete', 'insight'),
+		('t_blank', '@a', 'blank', 'complete', 'insight'),
+		('t_ad', '@a', 'ad', 'complete', 'ad'),
+		('t_err', '@a', 'err', 'complete', 'insight')`)
+	_, _ = db.ExecArgs(`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, local_path, processed_at, error) VALUES
+		('t_ok', 0, 'photo', 'https://pbs.twimg.com/1.jpg', 'media/1.jpg', '2026-12-16T00:00:00Z', ''),
+		('t_blank', 0, 'photo', 'https://pbs.twimg.com/2.jpg', 'media/2.jpg', '2026-12-16T00:00:00Z', 'skipped_blank_frame'),
+		('t_ad', 0, 'photo', 'https://pbs.twimg.com/3.jpg', 'media/3.jpg', '2026-12-16T00:00:00Z', 'skipped_policy_class'),
+		('t_err', 0, 'photo', 'https://pbs.twimg.com/4.jpg', '', '', 'HTTP 404')`)
+
+	eng := &Engine{DB: db, DataDir: dir}
+	st := eng.MediaStats()
+	if st["failed"] != int64(1) {
+		t.Fatalf("MediaStats failed = %v, want 1 (excluding skipped_blank_frame and skipped_policy_class)", st["failed"])
+	}
+	if st["processed"] != int64(3) {
+		t.Fatalf("MediaStats processed = %v, want 3", st["processed"])
 	}
 }

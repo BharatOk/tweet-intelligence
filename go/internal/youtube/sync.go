@@ -223,7 +223,7 @@ func ParseTimedtextJSON3(body []byte) []cue {
 		for _, s := range ev.Segs {
 			parts = append(parts, s.Utf8)
 		}
-		text := strings.TrimSpace(strings.ReplaceAll(strings.Join(parts, ""), "\n", " "))
+		text := strings.TrimSpace(unescapeTranscriptText(strings.ReplaceAll(strings.Join(parts, ""), "\n", " ")))
 		if text == "" {
 			continue
 		}
@@ -237,6 +237,20 @@ func ParseTimedtextJSON3(body []byte) []cue {
 	return cues
 }
 
+// unescapeTranscriptText unescapes HTML entities (including double-encoded
+// entities like &amp;#39;) so raw HTML entities never enter transcripts or FTS.
+func unescapeTranscriptText(s string) string {
+	cur := s
+	for i := 0; i < 3; i++ {
+		next := html.UnescapeString(cur)
+		if next == cur {
+			break
+		}
+		cur = next
+	}
+	return cur
+}
+
 // ReconstructText joins cue texts like Python's reconstruct_text.
 func ReconstructText(cues []cue) string {
 	var texts []string
@@ -246,7 +260,7 @@ func ReconstructText(cues []cue) string {
 		}
 	}
 	joined := wsRun.ReplaceAllString(strings.Join(texts, " "), " ")
-	return strings.TrimSpace(joined)
+	return strings.TrimSpace(unescapeTranscriptText(joined))
 }
 
 // GroupSpans groups cues into semantic-ish spans (~30-45s / ~450 chars),
@@ -422,6 +436,9 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 	// Backfill NULL content_kind for already-stored videos so Area D metadata stays clean.
 	_, _ = eng.DB.ExecArgs("UPDATE videos SET content_kind = CASE WHEN url LIKE '%/shorts/%' OR (COALESCE(duration_ms,0) BETWEEN 1 AND 61000) THEN 'short' ELSE 'regular' END WHERE (content_kind IS NULL OR content_kind='') AND (url LIKE '%/shorts/%' OR COALESCE(duration_ms,0) > 0)")
 	globalIncludeShorts := loadIncludeShorts(eng)
+	if !globalIncludeShorts {
+		_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET include_shorts = 0 WHERE COALESCE(include_shorts, 1) != 0")
+	}
 	stats := map[string]any{
 		"channels_synced":       0,
 		"new_videos":            0,
@@ -702,7 +719,7 @@ func ParseSrvTranscript(body []byte) []cue {
 	}
 	var cues []cue
 	for _, t := range doc.Texts {
-		text := strings.TrimSpace(t.Text)
+		text := strings.TrimSpace(unescapeTranscriptText(t.Text))
 		if text == "" {
 			continue
 		}
@@ -949,23 +966,33 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 	if _, berr := eng.DB.ExecArgs("BEGIN IMMEDIATE"); berr == nil {
 		inTx = true
 	}
+	cleanText := unescapeTranscriptText(res.text)
 	_, _ = eng.DB.ExecArgs(
 		`INSERT OR REPLACE INTO transcripts(video_id, language, is_generated, content_sha256, title, text, cues_z, chunk_spans, fetched_at, fetched_ts, content_state, model_name)
 		 VALUES (?,?,?,?,?,?,?,?,?,?, 'complete', ?)`,
-		res.videoID, res.language, boolInt(res.isGen), res.sha, "", res.text, res.cuesZ, res.spansJSON, now, fetchedTs, modelName)
+		res.videoID, res.language, boolInt(res.isGen), res.sha, "", cleanText, res.cuesZ, res.spansJSON, now, fetchedTs, modelName)
 	kind := "regular"
 	if res.maxEndMs > 0 && res.maxEndMs <= 61000 {
 		kind = "short"
 	}
 	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, content_kind=COALESCE(NULLIF(content_kind,''), ?), transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, kind, now, now, res.videoID)
-	// FTS (one row per transcript, mirroring exporter shape)
-	var ftsExists int64
-	_ = eng.DB.Query("SELECT 1 FROM fts WHERE kind='youtube' AND ext_id=? LIMIT 1", func(st *sqlite.Stmt) error { ftsExists = 1; return nil }, res.videoID)
-	if ftsExists == 0 {
-		var title string
-		_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, res.videoID)
-		_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", res.videoID, title, res.handle, res.text)
+	// FTS (one row per transcript using canonical youtube:<video_id>:<lang>:<True|False> key)
+	isGenStr := "False"
+	if res.isGen {
+		isGenStr = "True"
 	}
+	ftsExtID := fmt.Sprintf("youtube:%s:%s:%s", res.videoID, res.language, isGenStr)
+	var oldRids []int64
+	_ = eng.DB.Query("SELECT rowid FROM fts WHERE kind='youtube' AND (ext_id=? OR ext_id=?)", func(st *sqlite.Stmt) error {
+		oldRids = append(oldRids, st.ColumnInt64(0))
+		return nil
+	}, ftsExtID, res.videoID)
+	for _, oldRid := range oldRids {
+		_, _ = eng.DB.ExecArgs("DELETE FROM fts WHERE rowid=?", oldRid)
+	}
+	var title string
+	_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, res.videoID)
+	_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", ftsExtID, title, res.handle, cleanText)
 	for _, sv := range embeddedSpans {
 		_, _ = eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
 			sv.source, "youtube", res.channelID, sv.startS, sv.encoded)

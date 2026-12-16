@@ -139,6 +139,43 @@ func TweetMediaFTSText(db *sqlite.DB, tweetID string) string {
 	return "\n[Image Content] " + strings.Join(parts, " | ")
 }
 
+// ReindexTweetFTSWithMedia re-syncs a tweet's main fts row with its current
+// clean_text/raw_text, author_handle, and appended "[Image Content]" media text.
+// Returns true if the tweet exists and had non-empty media text to index.
+func ReindexTweetFTSWithMedia(db *sqlite.DB, tweetID string) bool {
+	if db == nil || strings.TrimSpace(tweetID) == "" {
+		return false
+	}
+	mediaText := TweetMediaFTSText(db, tweetID)
+	if mediaText == "" {
+		return false
+	}
+	var found bool
+	var cleanText, authorHandle string
+	_ = db.Query(`SELECT COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(author_handle,'')
+		FROM tweets WHERE tweet_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+		found = true
+		cleanText = st.ColumnText(0)
+		authorHandle = st.ColumnText(1)
+		return nil
+	}, tweetID)
+	if !found {
+		return false
+	}
+	var rids []int64
+	_ = db.Query(`SELECT rowid FROM fts WHERE kind='tweet' AND ext_id=?`, func(st *sqlite.Stmt) error {
+		rids = append(rids, st.ColumnInt64(0))
+		return nil
+	}, tweetID)
+	for _, rid := range rids {
+		_, _ = db.ExecArgs(`DELETE FROM fts WHERE rowid=?`, rid)
+	}
+	ftsBody := strings.TrimSpace(cleanText + mediaText)
+	_, err := db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)`,
+		tweetID, authorHandle, ftsBody)
+	return err == nil
+}
+
 // ExtractMediaFromJSON parses FxEmbed or X GraphQL media JSON payloads into normalized TweetMedia items.
 // It extracts photos and video poster thumbnails (skipping raw .mp4 video streams).
 func ExtractMediaFromJSON(raw json.RawMessage) []TweetMedia {
@@ -268,6 +305,14 @@ func firstNonEmptyStr(vals ...string) string {
 // already-downloaded local_path, ocr_text, or vision_summary values.
 func UpsertTweetMedia(db *sqlite.DB, tweetID string, items []TweetMedia) int {
 	if db == nil || strings.TrimSpace(tweetID) == "" || len(items) == 0 {
+		return 0
+	}
+	// Wave 62: verify parent tweet exists so orphan tweet_media rows can never be created.
+	var tweetExists int64
+	if err := db.Query("SELECT 1 FROM tweets WHERE tweet_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+		tweetExists = 1
+		return nil
+	}, tweetID); err != nil || tweetExists == 0 {
 		return 0
 	}
 	n := 0
@@ -597,7 +642,7 @@ func (e *Engine) MediaStats() map[string]any {
 		COUNT(*),
 		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' THEN 1 ELSE 0 END), 0),
 		COALESCE(SUM(CASE WHEN COALESCE(processed_at,'')!='' THEN 1 ELSE 0 END), 0),
-		COALESCE(SUM(CASE WHEN COALESCE(error,'')!='' AND COALESCE(error,'')!='skipped_blank_frame' THEN 1 ELSE 0 END), 0)
+		COALESCE(SUM(CASE WHEN COALESCE(error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class') THEN 1 ELSE 0 END), 0)
 		FROM tweet_media`, func(st *sqlite.Stmt) error {
 		total, downloaded, processed, failed = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 		return nil
