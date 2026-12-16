@@ -4,7 +4,7 @@ Forward brief. Read alongside [`project intelligence.md`](project%20intelligence
 
 **Rule (D-049):** Keep this root document lean (`<= 15,000` chars) and goal-focused. Per-area detail, empirical tables, and deep history live in `work areas/A..I`.
 
-## Current Snapshot (2026-12-16 — Waves 22–66, `master` @ Wave 66)
+## Current Snapshot (2026-12-16 — Waves 22–67, `master` @ Wave 67)
 
 - **Core Product (`D-059`):** Local Go MCP server (`bin/ti-mcp.exe`) + HTTP API/sync engine (`bin/ti-core.exe`) over SQLite WAL + FTS5 + `extra_vecs` + `tweet_media`, giving Bharat's desktop agents autonomous, sourced, multimodal GTM intelligence across X posts, threads, X Articles, attached X images, and YouTube transcripts.
 - **Hard 8 GB Laptop Invariant:** `ti-core.exe` = **`0.0 MiB RAM / 0.0% CPU`** at idle (auto-exit after 60s idle; ambient probes exempt); **`< 50 MiB` Peak WS** active. Zero `net/http`, zero `crypto/*` deps, `.data < 1 MiB`.
@@ -18,11 +18,10 @@ Forward brief. Read alongside [`project intelligence.md`](project%20intelligence
 
 ## Active Goals-Driven Tasks
 
-1. **`D-118` 10-Loop Independent DeepSeek (`max`) + Gemini Self-Audit Push — Loops 1–6 COMPLETE, Wave 66 deploying -> Loop 7/10:** Single active branch `master` (`D-117`). Per Bharat's 2026-12-16 directive, ALL audits, deep reasoning, and best-effort tasks run DeepSeek 4.1 Flash on **`max`** effort (NEVER `high`). Wave 64 (`e53dd5b3`) live-verified: Go **8/8 PASS**, Vitest **63/63 files / 773/773 PASS**, all 7 Windows scheduled tasks hidden & compliant, `ti-bridge.exe` LIVE windowless on `:3011`, `backfill-vectors` `missing_tweets: 0`, `search(author=...)` 0 `AMBIGUOUS_AUTHOR`, full-video `pull` 0 `&#39;`, `sync-cloud` `runs` telemetry writing, `/v1/backups` 7/7 `.sqlite`, IDLE `ti-core.exe` = `0.0 MiB / 0.0%`.
+1. **`D-118` 10-Loop Independent DeepSeek (`max`) + Gemini Self-Audit Push — Loops 1–7 COMPLETE, Wave 67 deploying -> Loop 8/10:** Single active branch `master` (`D-117`). Per Bharat's 2026-12-16 directive, ALL audits, deep reasoning, and best-effort tasks run DeepSeek 4.1 Flash on **`max`** effort (NEVER `high`). Wave 64 (`e53dd5b3`) live-verified: Go **8/8 PASS**, Vitest **63/63 files / 773/773 PASS**, all 7 Windows scheduled tasks hidden & compliant, `ti-bridge.exe` LIVE windowless on `:3011`, `backfill-vectors` `missing_tweets: 0`, `search(author=...)` 0 `AMBIGUOUS_AUTHOR`, full-video `pull` 0 `&#39;`, `sync-cloud` `runs` telemetry writing, `/v1/backups` 7/7 `.sqlite`, IDLE `ti-core.exe` = `0.0 MiB / 0.0%`.
 2. **Open Loops (Active):**
-   - **Vision Media Backlog:** ~**170** pending `keep`/unclassified Vision images (down from 985 -> 338 -> 170); Wave 65 adds persistent `runs.retry_after` cooldown on 429/503.
+   - **Vision Media Backlog:** **107** pending `keep`/unclassified Vision images (down from 985 -> 338 -> 170 -> 107); Wave 65–67 persistent multi-run 15m→120m cooldown + deduped `VISION_RATE_LIMITED` error lifecycle shipped.
    - **Retired DuckDB Cleanup:** `data\tweet_intelligence.duckdb` (**638.26 MiB**; 0 live runtime refs) ready to delete once Bharat approves.
-   - **Wave 65 In Progress:** `.bridge_token` in `.gitignore`, `ti-mcp.exe` 18 MiB memory limit (`< 24 MiB` Private), `ArchiveStatus` true vector count, MCP array schemas, `WeeklyPulse` unavailable-video filter, `ListExperts` watchlist casing, YouTube `RSS_SYNC_FAILED` dedupe + real `trigger`, Vision `retry_after` cooldown.
 3. **Ongoing Background Backfills (Autonomous via Scheduled Tasks):**
    - `\TweetIntelCloudSync` (every 30m): fast `< 10s` cloud X feed ingest + `tweet_media` registration.
    - `\TweetIntelLLMDrain` (every 30m): 120-item multi-round classification/description + topic-box drain.

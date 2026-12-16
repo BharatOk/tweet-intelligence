@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -618,9 +619,11 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return s.eng.DailyBrief(asInt(args["hours"], 24)), false
 
 	case "weekly_pulse":
+		defer debug.FreeOSMemory()
 		return s.eng.WeeklyPulse(asInt(args["days"], 7), asInt(args["limit"], 10)), false
 
 	case "expert_dossier":
+		defer debug.FreeOSMemory()
 		return s.eng.ExpertDossier(asString(args["author"]), asInt(args["days"], 0), asInt(args["limit"], 8)), false
 
 	case "pinned_playbooks":
@@ -644,15 +647,18 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
 
 	case "compare_experts":
+		defer debug.FreeOSMemory()
 		return s.eng.CompareExperts(asString(args["topic"]), strings.Join(asStringSlice(args["authors"]), ","), asInt(args["days"], 0), asInt(args["limit"], 6)), false
 
 	case "playbook_synthesis":
+		defer debug.FreeOSMemory()
 		return s.eng.PlaybookSynthesis(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500)), false
 
 	case "trending_topics":
 		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
 
 	case "campaign_diagnose":
+		defer debug.FreeOSMemory()
 		sym := strings.TrimSpace(asString(args["symptom"]))
 		if sym == "" {
 			sym = strings.TrimSpace(asString(args["issue"]))

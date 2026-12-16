@@ -594,11 +594,18 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
 
     out_path = Path(output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    all_failed = len(handles) > 0 and len(discovered) == 0 and sum(1 for h in handles if handle_stats.get(h, {}).get("error")) == len(handles)
-    collector_status = "degraded_all_failed" if all_failed else "ok"
     strict_handle_stats = {h: handle_stats[h] for h in handles if h in handle_stats}
+    zero_disc_handles = [h for h in handles if strict_handle_stats.get(h, {}).get("discovered", 0) == 0]
+    err_handles = [h for h in handles if strict_handle_stats.get(h, {}).get("error")]
+    if len(handles) > 0 and len(discovered) == 0:
+        collector_status = "degraded_all_failed"
+    elif len(err_handles) >= 5 or len(zero_disc_handles) >= max(5, len(handles) // 3):
+        collector_status = "degraded_partial"
+    else:
+        collector_status = "ok"
     feed = {"generated_at": now.isoformat(), "handles_polled": len(handles),
             "collector_status": collector_status,
+            "zero_discovery_handles": zero_disc_handles,
             "handle_stats": strict_handle_stats, "errors": errors, "records": kept}
     tmp_name = None
     try:

@@ -369,7 +369,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 		eb, _ := json.Marshal(errs)
 		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET errors=? WHERE run_id=?", string(eb), runID)
 		_, _ = s.eng.DB.ExecArgs(
-			"INSERT INTO errors(run_id,source,code,message,item_id,item_url,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,?,?,?,?,0,?,1,?,?,1,0)",
+			"INSERT INTO errors(run_id,source,facet,code,message,item_id,item_url,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,'x',?,?,?,?,0,?,1,?,?,1,0)",
 			runID, "x", body.Code, body.Message, nullableStrHTTP(itemID), nullableStrHTTP(body.URL),
 			"Review this capture failure and retry the X run.", nowStr, nowStr,
 		)
@@ -460,7 +460,7 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 			"first_seen_at": nowStr, "last_seen_at": nowStr, "occurrences": 1,
 		})
 		_, _ = s.eng.DB.ExecArgs(
-			"INSERT INTO errors(run_id,source,code,message,resolved,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,?,?,0,?,?,1,0)",
+			"INSERT INTO errors(run_id,source,facet,code,message,resolved,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,'x',?,?,0,?,?,1,0)",
 			runID, "x", errCode, errMsg, nowStr, nowStr,
 		)
 	}
@@ -474,10 +474,15 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 		mergedCounts[k] = v
 	}
 	cb, _ := json.Marshal(mergedCounts)
-	eb, _ := json.Marshal(errs)
+	var errsVal any
+	if len(errs) > 0 {
+		if eb, merr := json.Marshal(errs); merr == nil {
+			errsVal = string(eb)
+		}
+	}
 	_, err := s.eng.DB.ExecArgs(
 		"UPDATE runs SET status=?, finished_at=?, counts=?, errors=?, stop_reason=? WHERE run_id=?",
-		persisted, nowStr, string(cb), string(eb), nullableStrHTTP(stopReason), runID,
+		persisted, nowStr, string(cb), errsVal, nullableStrHTTP(stopReason), runID,
 	)
 	if err != nil {
 		writeError(w, 500, "FINISH_FAILED", err.Error(), nil)

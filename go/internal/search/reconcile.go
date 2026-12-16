@@ -464,7 +464,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			   OR (source LIKE 'ai|tweet:%'
 			       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 10)))
 			   OR (kind = 'article' AND source LIKE 'article:%'
-			       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))`,
+			       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))
+			   OR (source LIKE 'ai|article:%'
+			       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 12)))`,
 			func(st *sqlite.Stmt) error {
 				orphanedChunks = st.ColumnInt64(0)
 				return nil
@@ -497,22 +499,34 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			return nil
 		})
 
-	// --- Pass L (Wave 66): Auto-age stale (>72h) unresolved errors, backfill NULL facet, clean literal 'null' runs.errors ---
+	// --- Pass L (Wave 66+67): Auto-age stale (>72h or NULL-timestamp) unresolved errors with stale=1, backfill NULL facet, clean literal 'null' runs.errors ---
 	var staleErrorsAged, nullFacetsFixed, literalNullRunErrors int64
 	staleCutoffISO := time.Now().UTC().Add(-72 * time.Hour).Format(time.RFC3339)
-	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE resolved=0 AND COALESCE(last_seen_at,'') != '' AND last_seen_at < ?`,
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE resolved=0 AND ((COALESCE(last_seen_at,'') = '' AND COALESCE(first_seen_at,'') = '') OR (COALESCE(last_seen_at,'') != '' AND last_seen_at < ?))`,
 		func(st *sqlite.Stmt) error { staleErrorsAged = st.ColumnInt64(0); return nil }, staleCutoffISO)
 	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE facet IS NULL`,
 		func(st *sqlite.Stmt) error { nullFacetsFixed = st.ColumnInt64(0); return nil })
 	_ = db.Query(`SELECT COUNT(*) FROM runs WHERE lower(trim(COALESCE(errors,''))) = 'null'`,
 		func(st *sqlite.Stmt) error { literalNullRunErrors = st.ColumnInt64(0); return nil })
 
+	// --- Pass M (Wave 67): Heal legacy YouTube extra_vecs date_ts/author_id + missing youtube_channels.author_id & authors rows ---
+	var legacyYTExtraVecs, ytMissingAuthorID, ytMissingAuthorRows int64
+	if hasExtraVecsTbl > 0 {
+		_ = db.Query(`SELECT COUNT(*) FROM extra_vecs WHERE kind='youtube' AND (COALESCE(date_ts,0) < 1000000000 OR COALESCE(author_id,'') NOT LIKE 'youtube:%')`,
+			func(st *sqlite.Stmt) error { legacyYTExtraVecs = st.ColumnInt64(0); return nil })
+	}
+	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels WHERE COALESCE(enabled,1)=1 AND COALESCE(author_id,'') = ''`,
+		func(st *sqlite.Stmt) error { ytMissingAuthorID = st.ColumnInt64(0); return nil })
+	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels y WHERE COALESCE(y.enabled,1)=1 AND NOT EXISTS (SELECT 1 FROM authors a WHERE a.author_id = COALESCE(NULLIF(y.author_id,''), 'youtube:'||y.channel_id))`,
+		func(st *sqlite.Stmt) error { ytMissingAuthorRows = st.ColumnInt64(0); return nil })
+
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
 		len(transcriptEntityUpdates) + int(adStoryMediaSkipped) +
 		int(orphanedChunks) + int(orphanedExtraVecs) +
 		int(pendingVideosWithTranscript) + int(literalNullReplies) +
-		int(staleErrorsAged) + int(nullFacetsFixed) + int(literalNullRunErrors)
+		int(staleErrorsAged) + int(nullFacetsFixed) + int(literalNullRunErrors) +
+		int(legacyYTExtraVecs) + int(ytMissingAuthorID) + int(ytMissingAuthorRows)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -721,7 +735,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				   OR (source LIKE 'ai|tweet:%'
 				       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 10)))
 				   OR (kind = 'article' AND source LIKE 'article:%'
-				       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))`); err != nil {
+				       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))
+				   OR (source LIKE 'ai|article:%'
+				       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 12)))`); err != nil {
 				return nil, fmt.Errorf("reconcile-db delete orphaned chunk_meta: %w", err)
 			}
 		}
@@ -747,10 +763,10 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				return nil, fmt.Errorf("reconcile-db normalize literal null reply_to_tweet_id: %w", err)
 			}
 		}
-		// Apply Pass L: auto-age stale (>72h) unresolved errors, backfill NULL facet, clean literal 'null' runs.errors.
+		// Apply Pass L: auto-age stale (>72h or NULL-timestamp) unresolved errors with stale=1, backfill NULL facet, clean literal 'null' runs.errors.
 		if staleErrorsAged > 0 {
-			if _, err := db.ExecArgs(`UPDATE errors SET resolved = 1
-				WHERE resolved = 0 AND COALESCE(last_seen_at,'') != '' AND last_seen_at < ?`, staleCutoffISO); err != nil {
+			if _, err := db.ExecArgs(`UPDATE errors SET stale = 1, resolved = 1
+				WHERE resolved = 0 AND ((COALESCE(last_seen_at,'') = '' AND COALESCE(first_seen_at,'') = '') OR (COALESCE(last_seen_at,'') != '' AND last_seen_at < ?))`, staleCutoffISO); err != nil {
 				return nil, fmt.Errorf("reconcile-db auto-age stale errors: %w", err)
 			}
 		}
@@ -769,6 +785,22 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			if _, err := db.ExecArgs(`UPDATE runs SET errors = NULL WHERE lower(trim(COALESCE(errors,''))) = 'null'`); err != nil {
 				return nil, fmt.Errorf("reconcile-db normalize literal null runs.errors: %w", err)
 			}
+		}
+		// Apply Pass M (Wave 67): Heal legacy YouTube extra_vecs date_ts/author_id + missing youtube_channels.author_id & authors rows.
+		if legacyYTExtraVecs > 0 {
+			_, _ = db.ExecArgs(`UPDATE extra_vecs
+				SET date_ts = COALESCE((SELECT v.published_ts FROM videos v WHERE v.video_id = substr(extra_vecs.source, 9, 11) AND COALESCE(v.published_ts,0) > 1000000000 LIMIT 1), date_ts),
+				    author_id = COALESCE((SELECT 'youtube:'||v.channel_id FROM videos v WHERE v.video_id = substr(extra_vecs.source, 9, 11) AND COALESCE(v.channel_id,'') != '' LIMIT 1), author_id)
+				WHERE kind='youtube' AND (COALESCE(date_ts,0) < 1000000000 OR COALESCE(author_id,'') NOT LIKE 'youtube:%')`)
+		}
+		if ytMissingAuthorID > 0 {
+			_, _ = db.ExecArgs(`UPDATE youtube_channels SET author_id = 'youtube:'||channel_id WHERE COALESCE(enabled,1)=1 AND COALESCE(author_id,'') = ''`)
+		}
+		if ytMissingAuthorRows > 0 {
+			nowISO := time.Now().UTC().Format(time.RFC3339)
+			_, _ = db.ExecArgs(`INSERT OR IGNORE INTO authors(author_id, platform, handle, name, aliases, first_seen_at, last_seen_at)
+				SELECT COALESCE(NULLIF(author_id,''), 'youtube:'||channel_id), 'youtube', COALESCE(handle,''), COALESCE(NULLIF(name,''), handle, channel_id), '[]', ?, ?
+				FROM youtube_channels WHERE COALESCE(enabled,1)=1`, nowISO, nowISO)
 		}
 
 		if err := db.Exec("COMMIT"); err != nil {

@@ -2396,6 +2396,9 @@ func (e *Engine) buildManifestItem(
 				eMS := spanEndMS(vi.spans, run[1])
 				ranges = append(ranges, [2]int64{sMS, eMS})
 			}
+			if tokSum <= 20 && bestChunk != nil && len(bestChunk.Text) > 80 {
+				tokSum = max(20, int(float64(len(bestChunk.Text))/CharsPerToken)+1)
+			}
 			it.Kind = "box"
 			it.Desc = box.Description
 			it.Tokens = tokSum

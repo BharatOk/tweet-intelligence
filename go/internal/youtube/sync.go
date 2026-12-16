@@ -437,7 +437,7 @@ func upsertYouTubeError(db *sqlite.DB, rid, code, msg, itemID, now string) {
 			rid, truncate(msg, 1000), now, existingID)
 		return
 	}
-	_, _ = db.ExecArgs("INSERT INTO errors(run_id, source, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,?,?,?,0,?,?,1,0)",
+	_, _ = db.ExecArgs("INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,'youtube',?,?,?,0,?,?,1,0)",
 		rid, "youtube", code, truncate(msg, 1000), itemID, now, now)
 }
 
@@ -695,11 +695,16 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		"transcripts_failed":    stats["transcripts_failed"],
 		"shorts_skipped":        stats["shorts_skipped"],
 	})
-	errsJSON, _ := json.Marshal(errs)
+	var errsVal any
+	if len(errs) > 0 {
+		if eb, merr := json.Marshal(errs); merr == nil {
+			errsVal = string(eb)
+		}
+	}
 	_, _ = eng.DB.ExecArgs(
 		"INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors) VALUES (?,?,?,?,?,?,?,?,?)",
 		rid, "youtube", trigger, started.Format("2006-01-02"), status,
-		started.UTC().Format(time.RFC3339), nowISO(), string(countsJSON), string(errsJSON))
+		started.UTC().Format(time.RFC3339), nowISO(), string(countsJSON), errsVal)
 	stats["run_id"] = rid
 	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
 	return stats, nil

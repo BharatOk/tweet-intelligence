@@ -106,31 +106,31 @@ $taskSpecs = @(
   @{
     Name      = 'TweetIntelCloudSync'
     PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-cloud -data-dir '$escapedDataDir'; `$rc = `$LASTEXITCODE; & '$escapedCoreExe' backfill-vectors -data-dir '$escapedDataDir' -limit 60; if (`$rc -ne 0) { exit `$rc }`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt.AddMinutes(2)
     TimeLimit = New-TimeSpan -Minutes 15
   },
   @{
     Name      = 'TweetIntelCloudTrigger'
     PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"& '$escapedCloudTrigger'`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt.AddMinutes(5)
     TimeLimit = New-TimeSpan -Minutes 5
   },
   @{
     Name      = 'TweetIntelLLMDrain'
     PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' drain-llm -data-dir '$escapedDataDir' -limit 40`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt.AddMinutes(8)
     TimeLimit = New-TimeSpan -Minutes 25
   },
   @{
     Name      = 'TweetIntelYouTubeSync'
     PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-youtube -data-dir '$escapedDataDir' -limit 25`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 2) -StartAt $startAt
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 2) -StartAt $startAt.AddMinutes(11)
     TimeLimit = New-TimeSpan -Minutes 30
   },
   @{
     Name      = 'TweetIntelMediaSync'
     PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-media -data-dir '$escapedDataDir' -limit 40; `$rc1 = `$LASTEXITCODE; & '$escapedCoreExe' drain-media -data-dir '$escapedDataDir' -limit 20; `$rc2 = `$LASTEXITCODE; if (`$rc1 -ne 0) { exit `$rc1 }; exit `$rc2`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt.AddMinutes(14)
     TimeLimit = New-TimeSpan -Minutes 30
   },
   @{

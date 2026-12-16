@@ -330,7 +330,7 @@ func (e *Engine) ListExperts(limit int) string {
 		func(st *sqlite.Stmt) error {
 			xCnt++
 			handle := CanonicalHandle(st.ColumnText(0))
-			if exact, ok := wlCase[strings.ToLower(strings.TrimPrefix(handle, "@"))]; ok {
+			if exact, ok := wlCase[strings.ToLower(strings.TrimPrefix(handle, "@"))]; ok && exact != strings.ToLower(exact) {
 				handle = exact
 			}
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
@@ -1547,7 +1547,11 @@ func (e *Engine) ArchiveStatus() string {
 		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
 		SUM(CASE WHEN content_state='complete' AND length(COALESCE(text,''))>0
 			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END AND COALESCE(cm.usable,1)=1)
-			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source = 'youtube:'||transcripts.video_id OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END)
+			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source = 'youtube:'||transcripts.video_id
+				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END||'#0'
+				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END||'#0'
+				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END
+				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END)
 		THEN 1 ELSE 0 END)
 		FROM transcripts`,
 		func(st *sqlite.Stmt) error {

@@ -302,9 +302,19 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 			`INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, stop_reason, retry_after) VALUES (?,?,?,?,?,?,?,?,?,?)`,
 			rid, "media_vision", "drain", started.UTC().Format("2006-01-02"), "rate_limited",
 			started.UTC().Format(time.RFC3339), nowFin, string(cntJSON), reasonStr, retryUntil)
-		_, _ = eng.DB.ExecArgs(
-			`INSERT INTO errors(source, facet, code, message, item_id, resolved, retryable, first_seen_at, last_seen_at, occurrences) VALUES ('system:media', 'media', 'VISION_RATE_LIMITED', ?, 'media_vision', 0, 1, ?, ?, 1)`,
-			reasonStr, nowFin, nowFin)
+		var existErrID int64
+		_ = eng.DB.Query(`SELECT id FROM errors WHERE source='system:media' AND code='VISION_RATE_LIMITED' AND resolved=0 ORDER BY id DESC LIMIT 1`,
+			func(st *sqlite.Stmt) error { existErrID = st.ColumnInt64(0); return nil })
+		if existErrID > 0 {
+			_, _ = eng.DB.ExecArgs(`UPDATE errors SET run_id=?, message=?, last_seen_at=?, occurrences=COALESCE(occurrences,1)+1, stale=0 WHERE id=?`,
+				rid, reasonStr, nowFin, existErrID)
+		} else {
+			_, _ = eng.DB.ExecArgs(
+				`INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, retryable, first_seen_at, last_seen_at, occurrences, stale) VALUES (?, 'system:media', 'media', 'VISION_RATE_LIMITED', ?, 'media_vision', 0, 1, ?, ?, 1, 0)`,
+				rid, reasonStr, nowFin, nowFin)
+		}
+	} else if processed > 0 {
+		_, _ = eng.DB.ExecArgs(`UPDATE errors SET resolved=1 WHERE source='system:media' AND code='VISION_RATE_LIMITED' AND resolved=0`)
 	}
 	return out, nil
 }
@@ -609,5 +619,5 @@ func parseVisionRetryDelaySec(msg string) int {
 			return sec
 		}
 	}
-	return 300
+	return 900
 }
