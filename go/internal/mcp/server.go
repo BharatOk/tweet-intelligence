@@ -842,8 +842,12 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 	if len(res.Items) == 0 {
 		return fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), false
 	}
+	headerTarget := query
+	if strings.TrimSpace(headerTarget) == "" && strings.TrimSpace(author) != "" {
+		headerTarget = author
+	}
 	out := []string{fmt.Sprintf("=== %s results for '%s' (Found %d, showing %d, offset %d) ===",
-		label, query, res.Total, len(res.Items), offset), ""}
+		label, headerTarget, res.Total, len(res.Items), offset), ""}
 	if res.Degraded {
 		out = append(out, "[DEGRADED MODE: Semantic model unavailable, using keyword retrieval only]")
 	}

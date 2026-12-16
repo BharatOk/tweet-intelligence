@@ -99,7 +99,7 @@ $bridgeTrigger = @(
 $taskSpecs = @(
   @{
     Name      = 'TweetIntelBridge'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedBridgeExe' --listen 127.0.0.1:3011 --upstream 127.0.0.1:3010 --core-idle-timeout 60s`""
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"if (-not (Get-Process -Name 'ti-bridge' -ErrorAction SilentlyContinue)) { & '$escapedBridgeExe' --listen 127.0.0.1:3011 --upstream 127.0.0.1:3010 --core-idle-timeout 60s }`""
     Trigger   = $bridgeTrigger
     TimeLimit = [TimeSpan]::Zero
   },
@@ -177,3 +177,20 @@ $summary = foreach ($spec in $taskSpecs) {
 
 Write-Output "Registered/updated $($taskSpecs.Count) Tweet Intelligence scheduled tasks (RepoRoot: $RepoRoot, DataDir: $DataDir):"
 $summary | Format-Table -AutoSize
+
+# Wave 66 (P2-10): Remove orphaned disabled legacy 'Tweet Intelligence *' tasks if present
+foreach ($legacyName in @(
+  'Tweet Intelligence Core',
+  'Tweet Intelligence Backfill Monitor',
+  'Tweet Intelligence Post-Drain Chain',
+  'Tweet Intelligence Soak Driver',
+  'Tweet Intelligence Watchlist Sync'
+)) {
+  try {
+    $lt = Get-ScheduledTask -TaskName $legacyName -ErrorAction SilentlyContinue
+    if ($lt -and $lt.State -eq 'Disabled') {
+      Unregister-ScheduledTask -TaskName $legacyName -Confirm:$false -ErrorAction SilentlyContinue
+      Write-Host "Removed legacy disabled task: $legacyName"
+    }
+  } catch { }
+}

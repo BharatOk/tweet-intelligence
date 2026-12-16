@@ -641,6 +641,11 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
           <strong>Browser error ({emergencyError.source})</strong> · {formatErrorTimestamp(emergencyError.timestamp)}
           <div>{emergencyError.message}</div>
         </div>}
+        {isCoreOnline && diagnosticReport?.recent_errors?.errors_log_stale && (
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            Legacy errors.log suppressed (stale: {Math.round(diagnosticReport.recent_errors.errors_log_age_hours || 0)}h old).
+          </div>
+        )}
         {isCoreOnline && (diagnosticReport?.recent_errors?.from_errors_log || []).map((line, index) => (
           <div key={`core-log-${index}`} style={{ fontSize: '12px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {line}

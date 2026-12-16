@@ -317,9 +317,12 @@ func (e *Engine) ListExperts(limit int) string {
 	// the archive from different ingest paths) don't fragment one author.
 	wlCase := map[string]string{}
 	_ = e.DB.Query("SELECT handle FROM watchlist WHERE handle IS NOT NULL AND handle != ''", func(st *sqlite.Stmt) error {
-		h := CanonicalHandle(st.ColumnText(0))
-		if h != "" {
-			wlCase[strings.ToLower(strings.TrimPrefix(h, "@"))] = h
+		raw := strings.TrimSpace(st.ColumnText(0))
+		if raw != "" {
+			clean := strings.TrimPrefix(raw, "@")
+			if clean != "" {
+				wlCase[strings.ToLower(clean)] = "@" + clean
+			}
 		}
 		return nil
 	})
@@ -1543,8 +1546,8 @@ func (e *Engine) ArchiveStatus() string {
 	_ = e.DB.Query(`SELECT
 		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
 		SUM(CASE WHEN content_state='complete' AND length(COALESCE(text,''))>0
-			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source LIKE 'youtube:'||transcripts.video_id||':%' AND COALESCE(cm.usable,1)=1)
-			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='youtube:'||transcripts.video_id OR ev.source LIKE 'youtube:'||transcripts.video_id||':%')
+			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END AND COALESCE(cm.usable,1)=1)
+			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source = 'youtube:'||transcripts.video_id OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END)
 		THEN 1 ELSE 0 END)
 		FROM transcripts`,
 		func(st *sqlite.Stmt) error {

@@ -284,15 +284,27 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 			reasonStr = rs
 			out["rate_limit_reason"] = rs
 		}
+		// Wave 66: multi-run exponential backoff (15m -> 30m -> 60m -> 120m) across consecutive rate-limited runs
+		var recentRL int64
+		_ = eng.DB.Query(`SELECT COUNT(*) FROM runs WHERE source='media_vision' AND status='rate_limited' AND started_at >= ?`,
+			func(st *sqlite.Stmt) error { recentRL = st.ColumnInt64(0); return nil }, time.Now().UTC().Add(-6*time.Hour).Format(time.RFC3339))
 		cdSec := parseVisionRetryDelaySec(reasonStr)
+		if recentRL > 0 {
+			mult := 1 << min(int(recentRL), 3)
+			cdSec = min(7200, max(cdSec, 900*mult))
+		}
 		retryUntil := time.Now().UTC().Add(time.Duration(cdSec) * time.Second).Format(time.RFC3339)
 		out["retry_after"] = retryUntil
 		rid := fmt.Sprintf("run_%s_vision", time.Now().UTC().Format("20060102_150405"))
 		cntJSON, _ := json.Marshal(map[string]any{"processed": processed, "failed": failed, "skipped_rate_limit": skippedRateLimit, "remaining_pending": remaining})
+		nowFin := time.Now().UTC().Format(time.RFC3339)
 		_, _ = eng.DB.ExecArgs(
 			`INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, stop_reason, retry_after) VALUES (?,?,?,?,?,?,?,?,?,?)`,
 			rid, "media_vision", "drain", started.UTC().Format("2006-01-02"), "rate_limited",
-			started.UTC().Format(time.RFC3339), time.Now().UTC().Format(time.RFC3339), string(cntJSON), reasonStr, retryUntil)
+			started.UTC().Format(time.RFC3339), nowFin, string(cntJSON), reasonStr, retryUntil)
+		_, _ = eng.DB.ExecArgs(
+			`INSERT INTO errors(source, facet, code, message, item_id, resolved, retryable, first_seen_at, last_seen_at, occurrences) VALUES ('system:media', 'media', 'VISION_RATE_LIMITED', ?, 'media_vision', 0, 1, ?, ?, 1)`,
+			reasonStr, nowFin, nowFin)
 	}
 	return out, nil
 }

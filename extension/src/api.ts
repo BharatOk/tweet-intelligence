@@ -131,7 +131,7 @@ export interface DiagnosticsData {
   };
   llm?: any;
   media?: SystemStatusData['media'];
-  recent_errors?: { from_errors_log?: string[] };
+  recent_errors?: { from_errors_log?: string[]; errors_log_stale?: boolean; errors_log_age_hours?: number | null; errors_log_stale_lines?: number };
   disk_space?: { free_bytes?: number; target_dir?: string; status?: string; ingestion_paused?: boolean; message?: string | null };
   backup?: {
     last_verified_at?: string | null;

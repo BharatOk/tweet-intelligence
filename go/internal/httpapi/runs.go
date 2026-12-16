@@ -517,6 +517,7 @@ func (s *Server) handleXCheckpoints(w *Response, r *Request) {
 type batchRecord struct {
 	Kind          string          `json:"kind"`
 	TweetID       string          `json:"tweet_id"`
+	LinkedTweetID string          `json:"linked_tweet_id"`
 	ArticleID     string          `json:"article_id"`
 	ThreadID      string          `json:"thread_id"`
 	URL           string          `json:"url"`
@@ -587,8 +588,31 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 
 	_, _ = s.eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
 	search.EnsureMediaSchema(s.eng.DB)
+	// Wave 66 (P0-1): Enforce strict 30-handle watchlist purity on Tier-2 extension batches.
+	// Allow tweets authored by watchlist handles OR direct quote/reply parents referenced by a watched tweet.
+	wlSet := map[string]bool{}
+	_ = s.eng.DB.Query("SELECT lower(ltrim(handle,'@')) FROM watchlist WHERE handle IS NOT NULL AND handle != ''", func(st *sqlite.Stmt) error {
+		if h := strings.TrimSpace(st.ColumnText(0)); h != "" {
+			wlSet[h] = true
+		}
+		return nil
+	})
+	allowedContextIDs := map[string]bool{}
+	if len(wlSet) > 0 {
+		for _, rec := range recs {
+			h := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(rec.AuthorHandle), "@"))
+			if wlSet[h] {
+				if qid := strings.TrimSpace(rec.QuoteTo); qid != "" && strings.ToLower(qid) != "null" {
+					allowedContextIDs[qid] = true
+				}
+				if rid := strings.TrimSpace(rec.ReplyTo); rid != "" && strings.ToLower(rid) != "null" {
+					allowedContextIDs[rid] = true
+				}
+			}
+		}
+	}
 	nowISO := time.Now().UTC().Format(time.RFC3339)
-	saved, updated := 0, 0
+	saved, updated, filteredNonWL := 0, 0, 0
 	_, _ = s.eng.DB.ExecArgs("BEGIN IMMEDIATE")
 	committed := false
 	defer func() {
@@ -598,6 +622,17 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 	}()
 
 	for _, rec := range recs {
+		if len(wlSet) > 0 {
+			recHandle := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(rec.AuthorHandle), "@"))
+			recTID := strings.TrimSpace(rec.TweetID)
+			if recTID == "" {
+				recTID = strings.TrimSpace(rec.LinkedTweetID)
+			}
+			if recHandle != "" && !wlSet[recHandle] && !allowedContextIDs[recTID] {
+				filteredNonWL++
+				continue
+			}
+		}
 		aid := strings.TrimSpace(rec.AuthorID)
 		if aid == "" && strings.TrimSpace(rec.AuthorHandle) != "" {
 			cleanH := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(rec.AuthorHandle, "@")))
@@ -785,7 +820,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			receipts = map[string]any{}
 		}
 		receipts[batchKey] = map[string]any{
-			"accepted": len(recs), "saved": saved, "updated": updated, "run_id": payload.RunID,
+			"accepted": len(recs), "saved": saved, "filtered_non_watchlist": filteredNonWL, "updated": updated, "run_id": payload.RunID,
 		}
 		cov["x_batch_receipts"] = receipts
 		cb, _ := json.Marshal(counts)
@@ -1087,6 +1122,17 @@ func (s *Server) handleBackups(w *Response, r *Request) {
 	}
 	if files == nil {
 		files = []map[string]any{}
+	} else {
+		sort.Slice(files, func(i, j int) bool {
+			mi, _ := files[i]["modified"].(string)
+			mj, _ := files[j]["modified"].(string)
+			if mi != mj {
+				return mi > mj
+			}
+			ni, _ := files[i]["name"].(string)
+			nj, _ := files[j]["name"].(string)
+			return ni > nj
+		})
 	}
 	writeSuccess(w, map[string]any{"backups": files, "total": len(files)})
 }

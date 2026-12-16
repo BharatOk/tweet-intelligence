@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-USER_AGENT = "tweet-intelligence-cloud/1.0 (+https://github.com/BharatOk/tweet-intelligence)"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 TIMEOUT_S = 15
 MAX_RECORDS = 2000
 MAX_AGE_DAYS = 14
@@ -80,7 +80,11 @@ def _record_rate_limit(delay: float) -> None:
 
 
 def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xml,application/json"})
+    req = urllib.request.Request(url, headers={
+        "User-Agent": USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
+        "Accept-Language": "en-US,en;q=0.9",
+    })
     last_exc = None
     for attempt in range(3):
         _wait_rate_limit()
@@ -145,6 +149,18 @@ def discover_ids_with_status(handle: str, fetch=fetch_text):
             ids = extract_rss_status_ids(body)
             if ids:
                 return ids, err
+    except Exception as exc:
+        err = err or str(exc)[:300]
+    try:
+        syn = fetch(f"https://syndication.twitter.com/srv/timeline-profile/screen-name/{handle}")
+        ids = extract_status_ids(syn, handle)
+        if not ids:
+            seen_s: dict = {}
+            for m in re.finditer(r'"id_str"\s*:\s*"(\d{15,25})"', syn or ""):
+                seen_s.setdefault(m.group(1), None)
+            ids = list(seen_s.keys())
+        if ids:
+            return ids, None
     except Exception as exc:
         err = err or str(exc)[:300]
     return [], err
@@ -501,8 +517,6 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                     qrec["is_quote_parent"] = True
                     if qrec.get("tweet_id") and qrec["tweet_id"] not in records:
                         records[qrec["tweet_id"]] = qrec
-                        qkey = str(qhandle).lower().lstrip("@")
-                        handle_stats.setdefault(qkey, {"discovered": 0, "enriched": 0, "error": None})["enriched"] += 1
                     # Quoted X Articles: capture the article record too, not
                     # just the quoted tweet (whose text is only the article URL).
                     qarec = map_article(qhandle, {"tweet": qtweet})
@@ -548,15 +562,14 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
             errors.append({"handle": handle, "tweet_id": tid, "error": str(exc)[:200]})
 
     watched_set = {str(h).lower().lstrip("@") for h in handles if str(h).strip()}
-    # Build set of tweet_ids quoted by or thread-rooted with watched tweets so context is preserved
+    # Wave 66 (P0-3): Build context IDs strictly from direct quote_tweet_id of watched-author
+    # records only (never non-watched thread_id self-authorization).
     watched_context_ids: set[str] = set()
     for rec in records.values():
         ah = str(rec.get("author_handle") or "").lower().lstrip("@")
         if ah in watched_set:
             if rec.get("quote_tweet_id"):
                 watched_context_ids.add(str(rec["quote_tweet_id"]))
-            if rec.get("thread_id"):
-                watched_context_ids.add(str(rec["thread_id"]))
 
     cutoff = now - timedelta(days=max_age_days)
     kept = []
@@ -581,8 +594,12 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
 
     out_path = Path(output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    all_failed = len(handles) > 0 and len(discovered) == 0 and sum(1 for h in handles if handle_stats.get(h, {}).get("error")) == len(handles)
+    collector_status = "degraded_all_failed" if all_failed else "ok"
+    strict_handle_stats = {h: handle_stats[h] for h in handles if h in handle_stats}
     feed = {"generated_at": now.isoformat(), "handles_polled": len(handles),
-            "handle_stats": handle_stats, "errors": errors, "records": kept}
+            "collector_status": collector_status,
+            "handle_stats": strict_handle_stats, "errors": errors, "records": kept}
     tmp_name = None
     try:
         with tempfile.NamedTemporaryFile(

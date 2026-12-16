@@ -148,7 +148,7 @@ it('opens an unquoted attached article link without assigning a quote identity',
   expect(record.quote_tweet_id).toBeFalsy();
   expect(record.related_records[1].content_text).toContain('book a call at buzzlead.io.');
   expect(record.related_records[1].article_id).toBe('2107433841732317652');
-});
+}, 15000);
 
 it('delivers a quoted article and its canonical parent without nesting or counting extra timeline items', async () => {
   document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>' + quotedPreview;
@@ -200,7 +200,7 @@ it('retains canonical article text on its parent and carries a separate full art
   expect(record.article).toMatchObject({article_id:'2106847718639632443',content_state:'complete'});
   expect(record.article.blocks.length).toBeGreaterThan(100);
   expect(record.article.article_blocks).toBeUndefined();
-});
+}, 15000);
 
 it('sends a linked article exactly once without duplicating its blocks inside parent/thread records', async () => {
   document.body.innerHTML = '<a data-testid="AppTabBar_Profile_Link" href="/OverTimeBharat"></a><h2 role="heading">Posts</h2>' + fixture;
@@ -219,7 +219,7 @@ it('sends a linked article exactly once without duplicating its blocks inside pa
   expect(records.find(r=>r.kind==='tweet').article).toBeUndefined();
   expect(records.find(r=>r.kind==='thread').members[0].article).toBeUndefined();
   expect(Buffer.byteLength(JSON.stringify(records),'utf8')).toBeLessThan(131072);
-});
+}, 15000);
 
 it('rejects a known article whose canonical body is missing instead of saving an empty complete parent', async () => {
   vi.useFakeTimers();

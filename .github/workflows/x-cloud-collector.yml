@@ -51,6 +51,10 @@ jobs:
         run: |
           set -euo pipefail
           NEW_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); recs=d.get("records"); assert isinstance(recs, list), "records must be a list"; print(len(recs))')
+          STATUS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); print(d.get("collector_status","ok"))')
+          if [ "$STATUS" = "degraded_all_failed" ]; then
+            echo "::warning::x_cloud_collector degraded: all watchlist handles failed discovery (preserving carried-forward records)."
+          fi
           if [ "${PREV_RECORDS:-0}" -gt 0 ] && [ "$NEW_RECORDS" -eq 0 ]; then
             echo "::error::Refusing to wipe cloud-x-feed ($PREV_RECORDS existing records -> 0 new records)."
             exit 1

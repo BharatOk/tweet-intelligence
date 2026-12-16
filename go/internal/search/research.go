@@ -263,6 +263,19 @@ func (e *Engine) buildFilter(kind, authorID string, days int, requireAI int8) (v
 			return flt, false
 		}
 		aidx, ok := e.IVF.Meta.AuthorMap[authorID]
+		if !ok && e.DB != nil {
+			// Map YouTube channel_id / handle to chunk_meta 'youtube:<channel_id>' author_id
+			var ytCID string
+			_ = e.DB.Query(`SELECT channel_id FROM youtube_channels WHERE author_id=? OR channel_id=? OR lower(ltrim(COALESCE(handle,''),'@'))=lower(ltrim(?,'@')) LIMIT 1`,
+				func(st *sqlite.Stmt) error { ytCID = st.ColumnText(0); return nil }, authorID, authorID, strings.TrimPrefix(authorID, "author_"))
+			if ytCID != "" {
+				if idx2, ok2 := e.IVF.Meta.AuthorMap["youtube:"+ytCID]; ok2 {
+					aidx, ok = idx2, true
+				} else if idx3, ok3 := e.IVF.Meta.AuthorMap[ytCID]; ok3 {
+					aidx, ok = idx3, true
+				}
+			}
+		}
 		if !ok {
 			return flt, false
 		}
@@ -1314,9 +1327,17 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			ranked = append(ranked, lex)
 		}
 		fused := make(map[uint32]float64)
-		for _, lst := range ranked {
+		for li, lst := range ranked {
 			for rank, gid := range lst {
-				fused[gid] += 1.0 / float64(60+rank+1)
+				rrf := 1.0 / float64(60+rank+1)
+				fused[gid] += rrf
+				// extra_vecs-only YouTube rows are absent from chunk_meta so chunkLexicalHits
+				// cannot emit a 2nd RRF list for them; compensate strong semantic top hits.
+				if li == 0 && gid >= synthGIDBase && rank < 25 {
+					if src, ok := synthSrcByGID[gid]; ok && strings.HasPrefix(src, "youtube:") {
+						fused[gid] += rrf
+					}
+				}
 			}
 		}
 		var synthInQ []uint32
@@ -2464,6 +2485,22 @@ type parsedRef struct {
 	anchor string
 }
 
+func parseISODateTS(v string) int64 {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return vectors.UnknownDate
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02"} {
+		if tm, err := time.Parse(layout, v); err == nil {
+			return tm.Unix()
+		}
+	}
+	if unixVal, err := strconv.ParseInt(v, 10, 64); err == nil && unixVal > 1000000000 {
+		return unixVal
+	}
+	return vectors.UnknownDate
+}
+
 func parseTS(v string) (int64, bool) {
 	v = strings.TrimSpace(v)
 	if strings.HasSuffix(v, "s") {
@@ -3258,10 +3295,22 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				}
 				synthMap := e.hydrateSynthSources([]uint32{0x80000001}, map[uint32]string{0x80000001: src})
 				desc := "(indexed in extra_vecs)"
-				if sc := synthMap[0x80000001]; sc != nil && sc.Text != "" {
-					desc = truncateOneLine(sc.Text, 140)
+				nAuth, nDate, nTok := "", "", 20
+				if sc := synthMap[0x80000001]; sc != nil {
+					if sc.Title != "" && sc.Kind == "youtube" {
+						desc = truncateOneLine(sc.Title, 140)
+					} else if sc.Text != "" {
+						desc = truncateOneLine(sc.Text, 140)
+					}
+					nAuth = sc.Author
+					if sc.DateTS != vectors.UnknownDate && sc.DateTS > 0 {
+						nDate = time.Unix(sc.DateTS, 0).UTC().Format("2006-01-02")
+					}
+					if len(sc.Text) > 0 {
+						nTok = max(20, len(sc.Text)/4)
+					}
 				}
-				rows = append(rows, nrow{ref: r, desc: desc, kind: k, best: r, sem: evBest, prov: "verbatim"})
+				rows = append(rows, nrow{ref: r, desc: desc, tokens: nTok, kind: k, author: nAuth, date: nDate, best: r, sem: evBest, prov: "verbatim"})
 				continue
 			}
 			rows = append(rows, nrow{ref: r, desc: "(not in the index; pull it directly)", kind: "tweet", best: r, prov: "verbatim"})
@@ -3813,10 +3862,7 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 					if u == "" {
 						u = "https://www.youtube.com/watch?v=" + vid
 					}
-					dts, _ := parseTS(st.ColumnText(5))
-					if dts <= 0 {
-						dts = vectors.UnknownDate
-					}
+					dts := parseISODateTS(st.ColumnText(5))
 					txt := clipRunes(st.ColumnText(6), 1400)
 					toks := TokenSet(txt)
 					for _, req := range reqs {

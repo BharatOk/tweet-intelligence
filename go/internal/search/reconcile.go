@@ -459,8 +459,12 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 	var orphanedChunks, orphanedExtraVecs int64
 	if hasChunkMetaTbl > 0 {
 		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta
-			WHERE kind = 'tweet' AND source LIKE 'tweet:%'
-			  AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7))`,
+			WHERE (kind = 'tweet' AND source LIKE 'tweet:%'
+			       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7)))
+			   OR (source LIKE 'ai|tweet:%'
+			       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 10)))
+			   OR (kind = 'article' AND source LIKE 'article:%'
+			       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))`,
 			func(st *sqlite.Stmt) error {
 				orphanedChunks = st.ColumnInt64(0)
 				return nil
@@ -493,11 +497,22 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			return nil
 		})
 
+	// --- Pass L (Wave 66): Auto-age stale (>72h) unresolved errors, backfill NULL facet, clean literal 'null' runs.errors ---
+	var staleErrorsAged, nullFacetsFixed, literalNullRunErrors int64
+	staleCutoffISO := time.Now().UTC().Add(-72 * time.Hour).Format(time.RFC3339)
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE resolved=0 AND COALESCE(last_seen_at,'') != '' AND last_seen_at < ?`,
+		func(st *sqlite.Stmt) error { staleErrorsAged = st.ColumnInt64(0); return nil }, staleCutoffISO)
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE facet IS NULL`,
+		func(st *sqlite.Stmt) error { nullFacetsFixed = st.ColumnInt64(0); return nil })
+	_ = db.Query(`SELECT COUNT(*) FROM runs WHERE lower(trim(COALESCE(errors,''))) = 'null'`,
+		func(st *sqlite.Stmt) error { literalNullRunErrors = st.ColumnInt64(0); return nil })
+
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
 		len(transcriptEntityUpdates) + int(adStoryMediaSkipped) +
 		int(orphanedChunks) + int(orphanedExtraVecs) +
-		int(pendingVideosWithTranscript) + int(literalNullReplies)
+		int(pendingVideosWithTranscript) + int(literalNullReplies) +
+		int(staleErrorsAged) + int(nullFacetsFixed) + int(literalNullRunErrors)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -698,11 +713,15 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			}
 		}
 
-		// Apply Pass J: delete orphaned tweet vectors from chunk_meta and extra_vecs.
+		// Apply Pass J: delete orphaned tweet/ai|tweet/article vectors from chunk_meta and extra_vecs.
 		if orphanedChunks > 0 {
 			if _, err := db.ExecArgs(`DELETE FROM chunk_meta
-				WHERE kind = 'tweet' AND source LIKE 'tweet:%'
-				  AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7))`); err != nil {
+				WHERE (kind = 'tweet' AND source LIKE 'tweet:%'
+				       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7)))
+				   OR (source LIKE 'ai|tweet:%'
+				       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 10)))
+				   OR (kind = 'article' AND source LIKE 'article:%'
+				       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))`); err != nil {
 				return nil, fmt.Errorf("reconcile-db delete orphaned chunk_meta: %w", err)
 			}
 		}
@@ -726,6 +745,29 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			if _, err := db.ExecArgs(`UPDATE tweets SET reply_to_tweet_id = NULL
 				WHERE lower(trim(COALESCE(reply_to_tweet_id,''))) = 'null'`); err != nil {
 				return nil, fmt.Errorf("reconcile-db normalize literal null reply_to_tweet_id: %w", err)
+			}
+		}
+		// Apply Pass L: auto-age stale (>72h) unresolved errors, backfill NULL facet, clean literal 'null' runs.errors.
+		if staleErrorsAged > 0 {
+			if _, err := db.ExecArgs(`UPDATE errors SET resolved = 1
+				WHERE resolved = 0 AND COALESCE(last_seen_at,'') != '' AND last_seen_at < ?`, staleCutoffISO); err != nil {
+				return nil, fmt.Errorf("reconcile-db auto-age stale errors: %w", err)
+			}
+		}
+		if nullFacetsFixed > 0 {
+			if _, err := db.ExecArgs(`UPDATE errors SET facet = CASE
+				WHEN source = 'system:media' THEN 'media'
+				WHEN source = 'system:llm' THEN 'llm'
+				WHEN source LIKE 'youtube%' THEN 'youtube'
+				WHEN source LIKE 'x%' THEN 'x'
+				ELSE 'core' END
+				WHERE facet IS NULL`); err != nil {
+				return nil, fmt.Errorf("reconcile-db backfill error facets: %w", err)
+			}
+		}
+		if literalNullRunErrors > 0 {
+			if _, err := db.ExecArgs(`UPDATE runs SET errors = NULL WHERE lower(trim(COALESCE(errors,''))) = 'null'`); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize literal null runs.errors: %w", err)
 			}
 		}
 

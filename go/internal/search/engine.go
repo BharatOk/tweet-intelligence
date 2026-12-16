@@ -525,6 +525,21 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 			}
 		}
 	}
+	if !sameIdentity {
+		firstName := strings.ToLower(strings.TrimSpace(matches[0].name))
+		if firstName != "" {
+			allSameName := true
+			for _, c := range matches[1:] {
+				if strings.ToLower(strings.TrimSpace(c.name)) != firstName {
+					allSameName = false
+					break
+				}
+			}
+			if allSameName {
+				sameIdentity = true
+			}
+		}
+	}
 	if sameIdentity {
 		bestID := matches[0].id
 		var bestCnt int64 = -1
