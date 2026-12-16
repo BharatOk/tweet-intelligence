@@ -1018,6 +1018,8 @@ type manifestRow struct {
 
 type topicBox struct {
 	ID           string `json:"id"`
+	Title        string `json:"title"`
+	Summary      string `json:"summary"`
 	Description  string `json:"description"`
 	Chunks       []int  `json:"chunks"`
 	Unclassified bool   `json:"unclassified"`
@@ -2826,8 +2828,8 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		src := fmt.Sprintf("youtube:%s:%s:%s", vid, lang, ensureBinary(gen != 0))
 		var ids []int
 		var core map[int]bool
+		var targetBox *topicBox
 		if pr.box != "" {
-			var targetBox *topicBox
 			for i := range boxes {
 				if boxes[i].ID == pr.box {
 					targetBox = &boxes[i]
@@ -2872,6 +2874,20 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 			}
 		}
 		var lines []string
+		if targetBox != nil {
+			boxTitle := strings.TrimSpace(targetBox.Title)
+			if boxTitle == "" {
+				boxTitle = strings.TrimSpace(targetBox.Description)
+			}
+			if boxTitle != "" {
+				lines = append(lines, fmt.Sprintf("Topic Box [%s]: %s", targetBox.ID, boxTitle))
+			} else {
+				lines = append(lines, fmt.Sprintf("Topic Box [%s]", targetBox.ID))
+			}
+			if boxSummary := strings.TrimSpace(targetBox.Summary); boxSummary != "" && !strings.EqualFold(boxSummary, boxTitle) {
+				lines = append(lines, fmt.Sprintf("Summary: %s", boxSummary))
+			}
+		}
 		for _, run := range chunkRuns(newIDs) {
 			ctx := false
 			if core != nil {

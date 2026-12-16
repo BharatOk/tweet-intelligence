@@ -141,7 +141,6 @@ type IVF16 struct {
 	Offsets   []uint64
 	VecOff    []uint32 // byte offset of float16 vector in file for each gid (0 = missing)
 	Meta      *MetaStore
-	buf       []byte
 }
 
 func OpenIVF16(ivfPath, metaPath string) (*IVF16, error) {
@@ -185,14 +184,8 @@ func OpenIVF16(ivfPath, metaPath string) (*IVF16, error) {
 		return nil, err
 	}
 	offsets := make([]uint64, K+1)
-	maxSeg := 0
 	for i := range offsets {
 		offsets[i] = binary.LittleEndian.Uint64(ob[i*8:])
-		if i > 0 {
-			if seg := int(offsets[i] - offsets[i-1]); seg > maxSeg {
-				maxSeg = seg
-			}
-		}
 	}
 	// Populate O(1) gid -> file byte offset lookup by reading only gid prefixes of clusters.
 	vecOff := make([]uint32, max(nvec, len(meta.Records)))
@@ -228,7 +221,6 @@ func OpenIVF16(ivfPath, metaPath string) (*IVF16, error) {
 		Offsets:   offsets,
 		VecOff:    vecOff,
 		Meta:      meta,
-		buf:       make([]byte, maxSeg),
 	}, nil
 }
 
@@ -243,7 +235,6 @@ func (iv *IVF16) Close() error {
 	}
 	err := iv.f.Close()
 	iv.f = nil
-	iv.buf = nil
 	return err
 }
 
@@ -316,6 +307,12 @@ func (iv *IVF16) Search(q []float32, flt Filter, want int, withVecs bool) (hits 
 			pruneLimit = 256
 		}
 	}
+	// Stream each cluster in fixed ~256 KiB vector chunks so no multi-megabyte buffer
+	// is ever allocated or retained between searches.
+	const vecStride = Dim * 2
+	const chunkVecs = (256 * 1024) / vecStride
+	vecBuf := make([]byte, chunkVecs*vecStride)
+	var idBuf []byte
 	for p := 0; p < nprobe; p++ {
 		cl := sims[p].c
 		start := int64(iv.Offsets[cl])
@@ -323,49 +320,73 @@ func (iv *IVF16) Search(q []float32, flt Filter, want int, withVecs bool) (hits 
 		if segLen <= 0 {
 			continue
 		}
-		if segLen > len(iv.buf) {
-			iv.buf = make([]byte, segLen)
+		n := segLen / (vecStride + 4)
+		if n <= 0 {
+			continue
 		}
-		buf := iv.buf[:segLen]
-		if _, err := iv.f.ReadAt(buf, start); err != nil && err != io.EOF {
+		idBytes := n * 4
+		if cap(idBuf) < idBytes {
+			idBuf = make([]byte, idBytes)
+		}
+		ids := idBuf[:idBytes]
+		if _, err := iv.f.ReadAt(ids, start); err != nil && err != io.EOF {
 			return nil, 0, false, err
 		}
-		n := segLen / (Dim*2 + 4)
-		ids := buf[:n*4]
-		vecs := buf[n*4:]
-		for j := 0; j < n; j++ {
-			gid := binary.LittleEndian.Uint32(ids[j*4:])
-			if int(gid) >= len(recs) || !flt.Matches(recs[gid]) {
+		vecBase := start + int64(idBytes)
+		for chunkStart := 0; chunkStart < n; chunkStart += chunkVecs {
+			chunkEnd := chunkStart + chunkVecs
+			if chunkEnd > n {
+				chunkEnd = n
+			}
+			anyMatch := false
+			for j := chunkStart; j < chunkEnd; j++ {
+				gid := binary.LittleEndian.Uint32(ids[j*4:])
+				if int(gid) < len(recs) && flt.Matches(recs[gid]) {
+					anyMatch = true
+					break
+				}
+			}
+			if !anyMatch {
 				continue
 			}
-			var dot, norm float64
-			base := j * (Dim * 2)
-			for i := 0; i < Dim; i++ {
-				v := float64(f16LUT[binary.LittleEndian.Uint16(vecs[base+i*2:])])
-				dot += float64(q[i]) * v
-				norm += v * v
+			vecs := vecBuf[:(chunkEnd-chunkStart)*vecStride]
+			if _, err := iv.f.ReadAt(vecs, vecBase+int64(chunkStart)*int64(vecStride)); err != nil && err != io.EOF {
+				return nil, 0, false, err
 			}
-			if norm == 0 {
-				continue
-			}
-			cos := dot / math.Sqrt(norm)
-			if !hasBest || cos > bestSim {
-				bestSim = cos
-				hasBest = true
-			}
-			if cos < flt.MinFloor {
-				continue
-			}
-			// Maintain bounded slice during scan when want > 0 to avoid retaining large arrays.
-			hits = append(hits, ScoredHit{GID: gid, Score: cos})
-			if pruneLimit > 0 && len(hits) >= pruneLimit {
-				sort.Slice(hits, func(a, b int) bool {
-					if hits[a].Score != hits[b].Score {
-						return hits[a].Score > hits[b].Score
-					}
-					return hits[a].GID < hits[b].GID
-				})
-				hits = hits[:want]
+			for j := chunkStart; j < chunkEnd; j++ {
+				gid := binary.LittleEndian.Uint32(ids[j*4:])
+				if int(gid) >= len(recs) || !flt.Matches(recs[gid]) {
+					continue
+				}
+				var dot, norm float64
+				base := (j - chunkStart) * vecStride
+				for i := 0; i < Dim; i++ {
+					v := float64(f16LUT[binary.LittleEndian.Uint16(vecs[base+i*2:])])
+					dot += float64(q[i]) * v
+					norm += v * v
+				}
+				if norm == 0 {
+					continue
+				}
+				cos := dot / math.Sqrt(norm)
+				if !hasBest || cos > bestSim {
+					bestSim = cos
+					hasBest = true
+				}
+				if cos < flt.MinFloor {
+					continue
+				}
+				// Maintain bounded slice during scan when want > 0 to avoid retaining large arrays.
+				hits = append(hits, ScoredHit{GID: gid, Score: cos})
+				if pruneLimit > 0 && len(hits) >= pruneLimit {
+					sort.Slice(hits, func(a, b int) bool {
+						if hits[a].Score != hits[b].Score {
+							return hits[a].Score > hits[b].Score
+						}
+						return hits[a].GID < hits[b].GID
+					})
+					hits = hits[:want]
+				}
 			}
 		}
 	}

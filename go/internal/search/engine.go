@@ -196,7 +196,11 @@ func (e *Engine) EmbedText(text string) ([]float32, bool) {
 }
 
 // EmbedCached is EmbedText with the SQLite query cache (see embed.MiniLM8.EmbedCached).
+// Checks SQLite query_embed_cache BEFORE loading MiniLM weights so cache hits never load the ~15 MiB model.
 func (e *Engine) EmbedCached(text string) ([]float32, bool) {
+	if vec, ok := embed.LookupQueryCache(e.DB, text); ok {
+		return vec, true
+	}
 	e.embedMu.Lock()
 	defer e.embedMu.Unlock()
 	m := e.embedderLocked()
@@ -1463,6 +1467,8 @@ func (e *Engine) scoreExtraVecs(q []float32, flt vectors.Filter, cb func(source 
 	if e.DB == nil {
 		return
 	}
+	var vbuf [embed.Dim]float32
+	vslice := vbuf[:]
 	_ = e.DB.Query(
 		"SELECT source, kind, COALESCE(author_id,''), COALESCE(date_ts, -4611686018427387904), vec FROM extra_vecs",
 		func(st *sqlite.Stmt) error {
@@ -1489,11 +1495,10 @@ func (e *Engine) scoreExtraVecs(q []float32, flt vectors.Filter, cb func(source 
 					return nil
 				}
 			}
-			v := embed.DecodeVec(st.ColumnBlobCopy(4))
-			if v == nil {
+			if !embed.DecodeVecInto(st.ColumnBlobCopy(4), vslice) {
 				return nil
 			}
-			cos := vectors.Cosine(q, v)
+			cos := vectors.Cosine(q, vslice)
 			if cos >= flt.MinFloor {
 				cb(src, cos)
 			}

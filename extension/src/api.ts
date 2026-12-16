@@ -697,10 +697,16 @@ export class ApiClient {
     return this.request<{ ids: string[]; total: number }>('/v1/x/captured-ids', {}, 30000);
   }
 
-  async postXWatchlist(handles: string[]): Promise<ApiResponse<{ handles: string[]; total: number }>> {
-    return this.request<{ handles: string[]; total: number }>('/v1/x/watchlist', {
+  async postXWatchlist(
+    handles: string[],
+    options?: { mode?: 'merge' | 'authoritative'; force?: boolean }
+  ): Promise<ApiResponse<{ handles: string[]; total: number; mode?: 'merge' | 'authoritative'; shrink_guarded?: boolean; dropped?: number; dropped_prevented?: number }>> {
+    const payload: { handles: string[]; mode?: 'merge' | 'authoritative'; force?: boolean } = { handles };
+    if (options?.mode) payload.mode = options.mode;
+    if (options?.force !== undefined) payload.force = options.force;
+    return this.request<{ handles: string[]; total: number; mode?: 'merge' | 'authoritative'; shrink_guarded?: boolean; dropped?: number; dropped_prevented?: number }>('/v1/x/watchlist', {
       method: 'POST',
-      body: JSON.stringify({ handles }),
+      body: JSON.stringify(payload),
     });
   }
 

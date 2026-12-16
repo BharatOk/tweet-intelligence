@@ -73,7 +73,11 @@ func CrossPlatformNote(handle string, onYouTube bool) string {
 	if !ok {
 		return ""
 	}
-	return " | also on " + otherPlatform + " @" + hit[0] + " (" + hit[1] + ")"
+	shown := hit[0]
+	if normAuthorHandle(hit[0]) == h {
+		shown = strings.TrimPrefix(CanonicalHandle(handle), "@")
+	}
+	return " | also on " + otherPlatform + " @" + shown + " (" + hit[1] + ")"
 }
 
 // DescribeAuthorCandidates renders live platform+count hints for ambiguous

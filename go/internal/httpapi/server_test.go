@@ -247,7 +247,7 @@ func TestWatchlistAuthoritativeSync(t *testing.T) {
 	}
 
 	// Authoritative drop: bob turned notifications OFF -> disappears.
-	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", `{"handles":["alice"]}`)
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", `{"handles":["alice"],"mode":"authoritative"}`)
 	if code != 200 {
 		t.Fatalf("second post = %d doc=%v", code, doc)
 	}
@@ -293,7 +293,7 @@ func TestWatchlistShrinkageGuard(t *testing.T) {
 		return out
 	}
 	mkBody := func(handles []string, force bool) string {
-		b, _ := json.Marshal(map[string]any{"handles": handles, "force": force})
+		b, _ := json.Marshal(map[string]any{"handles": handles, "force": force, "mode": "authoritative"})
 		return string(b)
 	}
 	all30 := mkHandles(30)
@@ -321,6 +321,43 @@ func TestWatchlistShrinkageGuard(t *testing.T) {
 	data = doc["data"].(map[string]any)
 	if data["total"] != float64(21) || data["shrink_guarded"] != false {
 		t.Fatalf("small-drop sync = %v, want total=21 shrink_guarded=false", data)
+	}
+}
+
+// Wave 61: mode:"merge" (and implicit non-authoritative smaller payloads) keep
+// all existing handles cleanly with shrink_guarded:false and mode:"merge".
+func TestWatchlistMergeMode(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+	all30 := make([]string, 0, 30)
+	for i := 0; i < 30; i++ {
+		all30 = append(all30, "m"+string(rune('a'+i/26))+string(rune('a'+i%26)))
+	}
+	seedBody, _ := json.Marshal(map[string]any{"handles": all30, "mode": "authoritative"})
+	code, doc := doReq(t, srv, "POST", "/v1/x/watchlist", string(seedBody))
+	if code != 200 || doc["data"].(map[string]any)["total"] != float64(30) {
+		t.Fatalf("seed 30 = %d doc=%v", code, doc)
+	}
+
+	// Explicit mode:"merge" with 23/30 handles keeps all 30 cleanly.
+	mergeBody, _ := json.Marshal(map[string]any{"handles": all30[:23], "mode": "merge"})
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", string(mergeBody))
+	if code != 200 {
+		t.Fatalf("merge sync = %d doc=%v", code, doc)
+	}
+	data := doc["data"].(map[string]any)
+	if data["total"] != float64(30) || data["dropped"] != float64(0) || data["shrink_guarded"] != false || data["dropped_prevented"] != float64(0) || data["mode"] != "merge" {
+		t.Fatalf("merge sync = %v, want total=30 dropped=0 shrink_guarded=false dropped_prevented=0 mode=merge", data)
+	}
+
+	// Omitted mode without force on 23/30 handles also merges cleanly.
+	implicitBody, _ := json.Marshal(map[string]any{"handles": all30[:23]})
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", string(implicitBody))
+	if code != 200 {
+		t.Fatalf("implicit merge sync = %d doc=%v", code, doc)
+	}
+	data = doc["data"].(map[string]any)
+	if data["total"] != float64(30) || data["shrink_guarded"] != false || data["mode"] != "merge" {
+		t.Fatalf("implicit merge sync = %v, want total=30 shrink_guarded=false mode=merge", data)
 	}
 }
 

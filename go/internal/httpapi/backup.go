@@ -175,15 +175,16 @@ func EnsureDailyBackupTask(exePath, dataDir string) error {
 		}
 		exePath = exe
 	}
-	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; ` +
+	workDir := filepath.Dir(filepath.Dir(exePath))
+	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; $wd=$env:TI_BACKUP_WORKDIR; ` +
 		`$psArg = '-NoProfile -NonInteractive -WindowStyle Hidden -Command "& ''' + $exe.Replace('''','''''') + ''' backup -data-dir ''' + $dd.Replace('''','''''') + '''"'; ` +
-		`$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $psArg; ` +
+		`$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $psArg -WorkingDirectory $wd; ` +
 		`$trigger=New-ScheduledTaskTrigger -Daily -At 3:30AM; ` +
 		`$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15); ` +
 		`$principal=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive; ` +
 		`Register-ScheduledTask -TaskName 'TweetIntelDailyBackup' -TaskPath '\' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-	cmd.Env = append(os.Environ(), "TI_BACKUP_EXE="+exePath, "TI_BACKUP_DATADIR="+dataDir)
+	cmd.Env = append(os.Environ(), "TI_BACKUP_EXE="+exePath, "TI_BACKUP_DATADIR="+dataDir, "TI_BACKUP_WORKDIR="+workDir)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("register scheduled task: %v: %s", err, strings.TrimSpace(string(out)))

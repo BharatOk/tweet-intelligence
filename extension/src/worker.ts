@@ -1382,8 +1382,8 @@ async function collectXRun(
           onDetectedAccount: (screenName) => {
             void defaultApiClient.putSettings({ x: { detected_account: '@' + screenName } } as any).catch(() => {});
           },
-          onWatchlistHandles: (handles) => {
-            void defaultApiClient.postXWatchlist(handles).catch(() => {});
+          onWatchlistHandles: (handles, mode = 'merge') => {
+            void defaultApiClient.postXWatchlist(handles, { mode }).catch(() => {});
           },
         },
       );

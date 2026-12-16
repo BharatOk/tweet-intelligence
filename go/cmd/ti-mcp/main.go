@@ -76,8 +76,8 @@ func main() {
 	srv := mcp.NewServer(eng, nil)
 	parentPID := os.Getppid()
 
-	// Idle trimmer (Wave 11 P1-3) + orphan/idle process hygiene (Wave 49):
-	// - After 30s idle, release INT8 embedder weights and return heap pages to OS.
+	// Idle trimmer (Wave 11 P1-3 / Wave 61) + orphan/idle process hygiene (Wave 49):
+	// - After 5s idle, release INT8 embedder weights and return heap pages to OS.
 	// - Every 5s, exit cleanly if parent process died (prevents orphan ti-mcp.exe pileup on Windows).
 	// - If idleTimeout > 0 and no RPC arrives for idleTimeout, self-exit cleanly.
 	go func() {
@@ -96,7 +96,7 @@ func main() {
 					cancel()
 					return
 				}
-				if srv.IdleFor() > 30*time.Second && eng.EmbedderLoaded() {
+				if srv.IdleFor() >= 5*time.Second && eng.EmbedderLoaded() {
 					eng.ReleaseEmbedder()
 					runtime.GC()
 					debug.FreeOSMemory()

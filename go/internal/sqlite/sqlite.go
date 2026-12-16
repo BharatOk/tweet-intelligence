@@ -153,9 +153,13 @@ func Open(path string, readOnly bool) (*DB, error) {
 		return nil, fmt.Errorf("sqlite3_open_v2 rc=%d (%s): %s", r, path, msg)
 	}
 	procBusyTimeout.Call(s.db, 15000)
+	cachePragma := "PRAGMA cache_size=-1500"
+	if readOnly {
+		cachePragma = "PRAGMA cache_size=-1000"
+	}
 	pragmas := []string{
-		"PRAGMA cache_size=-1500",
-		"PRAGMA temp_store=MEMORY",
+		cachePragma,
+		"PRAGMA temp_store=DEFAULT",
 		"PRAGMA mmap_size=0",
 	}
 	if !readOnly {

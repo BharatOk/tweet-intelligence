@@ -1040,6 +1040,7 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		var body struct {
 			Handles []string `json:"handles"`
 			Force   bool     `json:"force"`
+			Mode    string   `json:"mode"`
 		}
 		if err := json.Unmarshal(r.Body, &body); err != nil {
 			writeError(w, 400, "INVALID_JSON", err.Error(), nil)
@@ -1063,13 +1064,21 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		nowISO := time.Now().UTC().Format(time.RFC3339)
 		beforeList := loadList()
 		before := len(beforeList)
-		// Wave 32 shrinkage guard: a partial/truncated capture must never
-		// silently shrink the curated set (Audit #12: 30 -> 22 dropped 8
-		// watched handles). Without force:true, a sync that would drop >20%
-		// (and >4 handles) only merge-adds; deletions are prevented + logged.
+
+		reqMode := strings.ToLower(strings.TrimSpace(body.Mode))
+		mergeOnly := reqMode == "merge" || (!body.Force && reqMode != "authoritative" && len(clean) < before)
+		effectiveMode := "authoritative"
+		if mergeOnly {
+			effectiveMode = "merge"
+		}
+
+		// Wave 32 / Wave 61 shrinkage guard: strictly for explicit mode:"authoritative"
+		// calls that unexpectedly drop >4 handles or >20% (of >=10) without force:true.
+		// Explicit mode:"merge" (or implicit non-authoritative smaller payloads) perform
+		// merge-only cleanly with zero stderr shrink warning.
 		shrinkGuarded := false
 		droppedPrevented := 0
-		if !body.Force && before > 0 {
+		if !mergeOnly && !body.Force && reqMode == "authoritative" && before > 0 {
 			droppedCount := 0
 			for _, h := range beforeList {
 				nh := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(h), "@")))
@@ -1091,8 +1100,8 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		}
 		// Authoritative drop: anything not in this payload was turned OFF (or
 		// never a timeline author) and leaves the tracked set. Skipped when
-		// the shrinkage guard fired (merge-only).
-		if !shrinkGuarded {
+		// merge-only or when the shrinkage guard fired.
+		if !mergeOnly && !shrinkGuarded {
 			ph := make([]string, len(clean))
 			args := make([]any, len(clean))
 			for i, h := range clean {
@@ -1107,14 +1116,14 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			dropped = 0
 		}
 		if b, err := json.MarshalIndent(map[string]any{
-			"generated_from": "ti-core handleWatchlist authoritative sync " + nowISO + " (device_follow timeline authors only)",
+			"generated_from": "ti-core handleWatchlist " + effectiveMode + " sync " + nowISO + " (device_follow timeline authors only)",
 			"handles":        handles,
 		}, "", "  "); err == nil {
 			_ = os.WriteFile(wlPath, b, 0o644)
 		}
 		// Wave 27 P1-2: Do NOT mutate tracked config/x_watchlist.json at runtime;
 		// scripts/sync_watchlist_cloud.ps1 promotes data/x_watchlist.json to master cleanly.
-		writeSuccess(w, map[string]any{"handles": handles, "total": len(handles), "dropped": dropped, "synced_at": nowISO, "shrink_guarded": shrinkGuarded, "dropped_prevented": droppedPrevented})
+		writeSuccess(w, map[string]any{"handles": handles, "total": len(handles), "dropped": dropped, "synced_at": nowISO, "mode": effectiveMode, "shrink_guarded": shrinkGuarded, "dropped_prevented": droppedPrevented})
 		return
 	}
 	handles := loadList()

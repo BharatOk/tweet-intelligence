@@ -3,6 +3,8 @@ package search
 import (
 	"encoding/json"
 	"fmt"
+	"math"
+	"sort"
 	"strings"
 	"time"
 
@@ -41,14 +43,14 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	var totalTweets, totalArticles, totalMedia, totalVision int64
 	var latestTS int64
 	_ = e.DB.Query(
-		`SELECT LTRIM(COALESCE(author_handle,''), '@'), COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
+		`SELECT COALESCE(MAX(CASE WHEN ltrim(COALESCE(author_handle,''),'@') != lower(ltrim(COALESCE(author_handle,''),'@')) THEN ltrim(COALESCE(author_handle,''),'@') END), MIN(ltrim(COALESCE(author_handle,''),'@'))), COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
 		 FROM tweets
 		 WHERE COALESCE(ai_class,'keep') NOT IN ('ad','story') AND (LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?)
 		 GROUP BY LOWER(LTRIM(COALESCE(author_handle,''), '@'))
 		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) THEN 0 ELSE 1 END), COUNT(*) DESC
 		 LIMIT 1`,
 		func(st *sqlite.Stmt) error {
-			xHandle = strings.TrimPrefix(strings.TrimSpace(st.ColumnText(0)), "@")
+			xHandle = strings.TrimPrefix(CanonicalHandle(st.ColumnText(0)), "@")
 			xName = strings.TrimSpace(st.ColumnText(1))
 			totalTweets = st.ColumnInt64(2)
 			latestTS = st.ColumnInt64(3)
@@ -214,18 +216,22 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		}
 	}
 
-	// 3. Top & Recent X Posts (excluding ads/stories; quality floor avoids 0-like throwaways)
+	// 3. Top & Recent X Posts (excluding ads/stories; signal-weighted ranking avoids 0-like throwaways)
 	if xHandle != "" {
 		b.WriteString("\n== Top & Recent X Posts ==\n")
 		type dossierPost struct {
-			id, text string
+			id, text          string
 			ts, likes, mc, vc int64
-			qualifies bool
+			rawLen            int64
+			score             float64
+			qualifies         bool
 		}
+		nowTS := time.Now().Unix()
 		var highSig, fallback []dossierPost
 		_ = e.DB.Query(
 			`SELECT t.tweet_id, COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
 			        COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, ''),
+			        length(trim(COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''))),
 			        (SELECT COUNT(*) FROM tweet_media m WHERE m.tweet_id=t.tweet_id),
 			        (SELECT COUNT(*) FROM tweet_media m WHERE m.tweet_id=t.tweet_id AND (COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!=''))
 			 FROM tweets t
@@ -237,17 +243,31 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			func(st *sqlite.Stmt) error {
 				dp := dossierPost{
 					id: st.ColumnText(0), ts: st.ColumnInt64(1), likes: st.ColumnInt64(2),
-					text: st.ColumnText(3), mc: st.ColumnInt64(4), vc: st.ColumnInt64(5),
+					text: st.ColumnText(3), rawLen: st.ColumnInt64(4),
+					mc: st.ColumnInt64(5), vc: st.ColumnInt64(6),
 				}
-				dp.qualifies = dp.likes >= 3 || len(strings.TrimSpace(dp.text)) >= 140 || dp.mc > 0
+				dp.qualifies = (dp.likes >= 5) || (dp.rawLen >= 180) || (dp.vc > 0 && dp.rawLen >= 60)
+				dp.score = dossierPostScore(dp.likes, dp.rawLen, dp.vc, dp.ts, nowTS)
 				if dp.qualifies {
 					highSig = append(highSig, dp)
 				} else {
 					fallback = append(fallback, dp)
 				}
 				return nil
-			}, strings.ToLower(xHandle), cutoff, cutoff, limit*3,
+			}, strings.ToLower(xHandle), cutoff, cutoff, max(limit*6, 60),
 		)
+		sort.Slice(highSig, func(i, j int) bool {
+			if highSig[i].score != highSig[j].score {
+				return highSig[i].score > highSig[j].score
+			}
+			if highSig[i].ts != highSig[j].ts {
+				return highSig[i].ts > highSig[j].ts
+			}
+			if highSig[i].likes != highSig[j].likes {
+				return highSig[i].likes > highSig[j].likes
+			}
+			return highSig[i].id < highSig[j].id
+		})
 		chosen := highSig
 		if len(chosen) == 0 {
 			chosen = fallback
@@ -422,4 +442,25 @@ func extractTopTopicBoxLink(boxesRaw, spansRaw, vidURL string) (int, string, int
 		deepLink = formatLink(vidURL, boxStartMS)
 	}
 	return cnt, topDesc, boxStartMS, deepLink
+}
+
+// dossierPostScore computes a signal-weighted composite ranking score for
+// ExpertDossier "Top & Recent X Posts", balancing engagement, depth, vision
+// framework richness, and recency.
+func dossierPostScore(likes, rawLen, vc, ts, nowTS int64) float64 {
+	safeLikes := math.Max(0, float64(likes))
+	safeLen := math.Max(0, float64(rawLen))
+	visionBonus := 0.0
+	if vc > 0 {
+		visionBonus = 2.5
+	}
+	recencyBonus := 0.0
+	if ts > 0 && nowTS > 0 {
+		ageDays := float64(nowTS-ts) / 86400.0
+		if ageDays < 0 {
+			ageDays = 0
+		}
+		recencyBonus = 4.0 / (1.0 + ageDays/30.0)
+	}
+	return math.Log2(1+safeLikes)*3.0 + math.Min(safeLen, 600)/150.0 + visionBonus + recencyBonus
 }

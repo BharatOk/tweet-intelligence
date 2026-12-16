@@ -315,11 +315,12 @@ func (e *Engine) ListExperts(limit int) string {
 	xCnt := 0
 	// Group by normalized handle so '@alice' and 'alice' rows (both present in
 	// the archive from different ingest paths) don't fragment one author.
-	_ = e.DB.Query("SELECT '@' || lower(ltrim(author_handle,'@')), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' AND COALESCE(ai_class,'keep') != 'ad'"+e.watchlistSQL("")+" GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
+	_ = e.DB.Query("SELECT COALESCE(MAX(CASE WHEN ltrim(author_handle,'@') != lower(ltrim(author_handle,'@')) THEN ltrim(author_handle,'@') END), MIN(ltrim(author_handle,'@'))), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' AND COALESCE(ai_class,'keep') != 'ad'"+e.watchlistSQL("")+" GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			xCnt++
+			handle := CanonicalHandle(st.ColumnText(0))
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
-				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(st.ColumnText(0), false)))
+				handle, st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(handle, false)))
 			return nil
 		}, limit)
 	if xCnt == 0 {

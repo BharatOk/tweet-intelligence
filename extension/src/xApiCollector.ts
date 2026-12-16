@@ -39,7 +39,7 @@ export interface XApiCollectorDeps {
   isCancelled: () => boolean;
   waitWhilePaused: () => Promise<void>;
   onDetectedAccount?: (screenName: string) => void;
-  onWatchlistHandles?: (handles: string[]) => void;
+  onWatchlistHandles?: (handles: string[], mode?: 'merge' | 'authoritative') => void;
 }
 
 export interface XApiCollectorOptions {
@@ -419,7 +419,7 @@ export async function collectXViaDeviceFollow(
     .filter((h) => h && h !== selfNorm)
     .sort()
     .map((h) => `@${h}`);
-  if (watchlistHandles.length) deps.onWatchlistHandles?.(watchlistHandles);
+  if (watchlistHandles.length) deps.onWatchlistHandles?.(watchlistHandles, 'merge');
 
   const records = buffered.slice(0, Math.max(0, opts.maxPostsPerRun));
   let totalSaved = 0;

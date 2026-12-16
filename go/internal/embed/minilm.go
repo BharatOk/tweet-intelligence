@@ -130,6 +130,8 @@ func LoadMiniLM8(path string, workers int) (*MiniLM8, error) {
 		f.Close()
 		return nil, err
 	}
+	clear(ib)
+	ib = nil
 	m := &MiniLM8{f: f, workers: workers, dataStart: 8 + idxLen}
 	m.vocab = make(map[string]int32, len(idx.Vocab))
 	for i, tok := range idx.Vocab {
@@ -196,6 +198,8 @@ func LoadMiniLM8(path string, workers int) (*MiniLM8, error) {
 		}
 		m.layers = append(m.layers, L)
 	}
+	idx = mlmIndex{}
+	runtime.GC()
 	return m, nil
 }
 
@@ -534,25 +538,46 @@ func DecodeVec(b []byte) []float32 {
 	return v
 }
 
+// DecodeVecInto decodes a Dim*4 little-endian float32 blob into dst without allocating.
+func DecodeVecInto(b []byte, dst []float32) bool {
+	if len(b) != Dim*4 || len(dst) < Dim {
+		return false
+	}
+	for i := 0; i < Dim; i++ {
+		dst[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[i*4:]))
+	}
+	return true
+}
+
+// LookupQueryCache checks SQLite query_embed_cache without requiring a loaded MiniLM8 model.
+func LookupQueryCache(db *sqlite.DB, text string) ([]float32, bool) {
+	if db == nil {
+		return nil, false
+	}
+	normText := strings.TrimSpace(text)
+	key := SHA256Hex([]byte(normText))
+	var cached []byte
+	_ = db.Query("SELECT vec FROM query_embed_cache WHERE query_hash = ? LIMIT 1", func(st *sqlite.Stmt) error {
+		cached = st.ColumnBlobCopy(0)
+		return nil
+	}, key)
+	if v := DecodeVec(cached); v != nil {
+		return v, true
+	}
+	return nil, false
+}
+
 // EmbedCached checks SQLite query_embed_cache before running local MiniLM inference,
 // persisting misses so repeated queries complete in < 1 ms.
 func (m *MiniLM8) EmbedCached(db *sqlite.DB, text string) ([]float32, bool) {
-	normText := strings.TrimSpace(text)
-	key := SHA256Hex([]byte(normText))
-
-	if db != nil {
-		var cached []byte
-		_ = db.Query("SELECT vec FROM query_embed_cache WHERE query_hash = ? LIMIT 1", func(st *sqlite.Stmt) error {
-			cached = st.ColumnBlobCopy(0)
-			return nil
-		}, key)
-		if v := DecodeVec(cached); v != nil {
-			return v, true
-		}
+	if v, ok := LookupQueryCache(db, text); ok {
+		return v, true
 	}
 	if m == nil {
 		return nil, false
 	}
+	normText := strings.TrimSpace(text)
+	key := SHA256Hex([]byte(normText))
 	v := m.Embed(normText)
 	if db != nil && v != nil {
 		_, _ = db.ExecArgs(
