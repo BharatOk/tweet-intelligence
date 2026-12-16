@@ -83,3 +83,19 @@ it('wave46: keeps historical badge accurate when showHistorical is false and a f
   expect(container.textContent).toContain('YT_LIVE');
   expect(container.textContent).not.toContain('YT_STALE_1');
 });
+
+it('wave58: renders AI understanding info banner linking to settings when llm_needs_attention > 0', async () => {
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const api = {
+    getErrorLog: vi.fn(async () => ({ ok: true, data: { items: [], has_more: false } })),
+  } as any;
+  const status = { counters: { need_attention: 4, errors_need_attention: 0, llm_needs_attention: 4, pending: 0 } } as any;
+  await act(async () => root.render(<ErrorsView api={api} status={status} />));
+  expect(container.textContent).toContain('4 AI understanding items need attention');
+  const link = container.querySelector<HTMLAnchorElement>('a[href="#/settings"]');
+  expect(link).not.toBeNull();
+  expect(link!.textContent).toContain('Settings → AI Understanding');
+});

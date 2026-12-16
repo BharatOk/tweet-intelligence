@@ -507,7 +507,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 				_, _ = e.DB.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_done_at=NULL WHERE tweet_id=?", tid)
 			}
 			if longer {
-				_, _ = e.DB.ExecArgs("UPDATE tweets SET chunk_spans=? WHERE tweet_id=?", string(spansJSON), tid)
+				_, _ = e.DB.ExecArgs("UPDATE tweets SET chunk_spans=?, content_state=? WHERE tweet_id=?", string(spansJSON), cstate, tid)
 				deleteFTS("tweet", tid)
 				if txt != "" {
 					ftsBody := txt + TweetMediaFTSText(e.DB, tid)

@@ -9,6 +9,7 @@ const distDir = resolve(projectRoot, 'dist');
 
 export default defineConfig({
   root: projectRoot,
+  base: '/',
   plugins: [
     react(),
     {
@@ -26,6 +27,10 @@ export default defineConfig({
         }
         if (fs.existsSync(resolve(distDir, 'extension/app.html'))) {
           fs.copyFileSync(resolve(distDir, 'extension/app.html'), resolve(distDir, 'app.html'));
+        }
+        const distExtensionDir = resolve(distDir, 'extension');
+        if (fs.existsSync(distExtensionDir)) {
+          fs.rmSync(distExtensionDir, { recursive: true, force: true });
         }
       },
     },

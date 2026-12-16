@@ -1,6 +1,7 @@
 package search
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -42,7 +43,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	_ = e.DB.Query(
 		`SELECT LTRIM(COALESCE(author_handle,''), '@'), COALESCE(MAX(NULLIF(author_name,'')), ''), COUNT(*), COALESCE(MAX(posted_ts), 0)
 		 FROM tweets
-		 WHERE COALESCE(ai_class,'keep') != 'ad' AND (LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?)
+		 WHERE COALESCE(ai_class,'keep') NOT IN ('ad','story') AND (LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) OR LOWER(LTRIM(COALESCE(author_handle,''), '@')) LIKE ? OR LOWER(COALESCE(author_name,'')) LIKE ?)
 		 GROUP BY LOWER(LTRIM(COALESCE(author_handle,''), '@'))
 		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(author_handle,''), '@')) IN (?, ?) THEN 0 ELSE 1 END), COUNT(*) DESC
 		 LIMIT 1`,
@@ -129,7 +130,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		_ = e.DB.Query(
 			`SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='' THEN 1 ELSE 0 END), 0)
 			 FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
-			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=? AND COALESCE(t.ai_class,'keep') != 'ad'`,
+			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')`,
 			func(st *sqlite.Stmt) error {
 				totalMedia = st.ColumnInt64(0)
 				totalVision = st.ColumnInt64(1)
@@ -271,48 +272,69 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		}
 	}
 
-	// 4. Visual / Image Frameworks (Vision LLM highlights)
+	// 4. Visual / Image Frameworks (Vision LLM highlights, deduplicated per tweet_id)
 	if xHandle != "" && totalVision > 0 {
 		b.WriteString("\n== Visual & Screenshot Frameworks ==\n")
-		visCount := 0
+		visCap := min(limit, 6)
+		var rawVis []visualHighlightRow
 		_ = e.DB.Query(
 			`SELECT m.tweet_id, COALESCE(t.posted_ts,0), COALESCE(NULLIF(m.vision_summary,''), m.ocr_text, '')
 			 FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
 			 WHERE LOWER(LTRIM(COALESCE(t.author_handle,''),'@'))=?
-			   AND COALESCE(t.ai_class,'keep') != 'ad'
+			   AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')
 			   AND (COALESCE(m.vision_summary,'')!='' OR COALESCE(m.ocr_text,'')!='')
 			   AND (?=0 OR COALESCE(t.posted_ts,0) >= ?)
-			 ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
+			 ORDER BY COALESCE(t.posted_ts,0) DESC, m.media_index ASC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
-				b.WriteString(fmt.Sprintf("- [%s] %s | ref: tweet:%s\n",
-					formatDay(st.ColumnInt64(1)), truncateOneLine(st.ColumnText(2), 200), st.ColumnText(0)))
-				visCount++
+				rawVis = append(rawVis, visualHighlightRow{
+					TweetID: st.ColumnText(0),
+					TS:      st.ColumnInt64(1),
+					Summary: truncateOneLine(st.ColumnText(2), 200),
+				})
 				return nil
-			}, strings.ToLower(xHandle), cutoff, cutoff, min(limit, 6),
+			}, strings.ToLower(xHandle), cutoff, cutoff, max(visCap*4, 24),
 		)
-		if visCount == 0 {
+		dedupVis := dedupVisualHighlights(rawVis, visCap)
+		for _, vr := range dedupVis {
+			b.WriteString(fmt.Sprintf("- [%s] %s%s | ref: tweet:%s\n",
+				formatDay(vr.TS), vr.Summary, formatVisualExtraNote(vr.Extra), vr.TweetID))
+		}
+		if len(dedupVis) == 0 {
 			b.WriteString("- (none in window)\n")
 		}
 	}
 
-	// 5. YouTube Videos & Topic Boxes
+	// 5. YouTube Videos & Topic Boxes (with clickable timestamp deep links)
 	if ytChannelID != "" && ytVideos > 0 {
 		b.WriteString(fmt.Sprintf("\n== YouTube (%s) ==\n", ytName))
 		vCount := 0
+		urlCol := "''"
+		if e.hasTableColumn("videos", "url") {
+			urlCol = "COALESCE(v.url,'')"
+		}
 		boxSub := "''"
+		spanSub := "''"
 		if hasBoxesCol {
 			boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
+			if e.hasTableColumn("transcripts", "chunk_spans") {
+				spanSub = "COALESCE((SELECT tr.chunk_spans FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
+			}
 		}
 		_ = e.DB.Query(
 			`SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.published_ts,0), COALESCE(v.duration_ms,0),
 			        (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1),
-			        `+boxSub+`
+			        `+boxSub+`, `+spanSub+`, `+urlCol+`
 			 FROM videos v
 			 WHERE v.channel_id=? AND (?=0 OR COALESCE(v.published_ts,0) >= ?)
 			 ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				vid := st.ColumnText(0)
+				vidURL := strings.TrimSpace(st.ColumnText(7))
+				if vidURL == "" && vid != "" {
+					vidURL = "https://www.youtube.com/watch?v=" + vid
+				}
 				boxCnt := st.ColumnInt64(4)
-				parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(5))
+				parsedCnt, topDesc, boxStartMS, deepLink := extractTopTopicBoxLink(st.ColumnText(5), st.ColumnText(6), vidURL)
 				if parsedCnt > 0 {
 					boxCnt = int64(parsedCnt)
 				}
@@ -320,8 +342,11 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 				if topDesc != "" {
 					topicSuffix = " — [Topic: " + truncateOneLine(topDesc, 140) + "]"
 				}
+				if deepLink != "" && boxStartMS >= 0 {
+					topicSuffix += fmt.Sprintf(" [%s](%s)", formatMMSS(boxStartMS), deepLink)
+				}
 				b.WriteString(fmt.Sprintf("- [%s] %q (%s, %d topic boxes)%s | ref: youtube:%s\n",
-					formatDay(st.ColumnInt64(2)), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, st.ColumnText(0)))
+					formatDay(st.ColumnInt64(2)), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, vid))
 				vCount++
 				return nil
 			}, ytChannelID, cutoff, cutoff, min(limit, 6),
@@ -345,4 +370,56 @@ func sanitizeArticleTitle(title, body string) string {
 		return fallback
 	}
 	return "X Article"
+}
+
+// extractTopTopicBoxLink parses topic_boxes JSON (and optional chunk_spans JSON)
+// to return (classifiedCount, topDescription, boxStartMS, deepLink).
+func extractTopTopicBoxLink(boxesRaw, spansRaw, vidURL string) (int, string, int64, string) {
+	boxesRaw = strings.TrimSpace(boxesRaw)
+	if boxesRaw == "" {
+		return 0, "", -1, ""
+	}
+	type rawBox struct {
+		Description  string `json:"description"`
+		Title        string `json:"title"`
+		Summary      string `json:"summary"`
+		Chunks       []int  `json:"chunks"`
+		StartMS      int64  `json:"start_ms"`
+		Unclassified bool   `json:"unclassified"`
+	}
+	var boxes []rawBox
+	var wrapped struct {
+		Boxes []rawBox `json:"boxes"`
+	}
+	if json.Unmarshal([]byte(boxesRaw), &wrapped) == nil && len(wrapped.Boxes) > 0 {
+		boxes = wrapped.Boxes
+	} else {
+		_ = json.Unmarshal([]byte(boxesRaw), &boxes)
+	}
+	var spans []transcriptSpan
+	if strings.TrimSpace(spansRaw) != "" {
+		_ = json.Unmarshal([]byte(spansRaw), &spans)
+	}
+	cnt := 0
+	topDesc := ""
+	var boxStartMS int64 = -1
+	for _, bx := range boxes {
+		if bx.Unclassified {
+			continue
+		}
+		cnt++
+		if topDesc == "" {
+			topDesc = firstNonEmptyStr(bx.Description, bx.Summary, bx.Title)
+			if bx.StartMS > 0 {
+				boxStartMS = bx.StartMS
+			} else if len(bx.Chunks) > 0 && bx.Chunks[0] >= 0 && bx.Chunks[0] < len(spans) {
+				boxStartMS = spans[bx.Chunks[0]].StartMS
+			}
+		}
+	}
+	deepLink := ""
+	if boxStartMS >= 0 && vidURL != "" {
+		deepLink = formatLink(vidURL, boxStartMS)
+	}
+	return cnt, topDesc, boxStartMS, deepLink
 }

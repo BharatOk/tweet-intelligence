@@ -149,7 +149,13 @@ export function getStatusSentence(
 
   if (mainState === 'error') {
     const needAttention = status.counters?.need_attention || 0;
+    const llmAttention = status.counters?.llm_needs_attention || 0;
     const totalErrors = (status.sources?.x?.errors?.length || 0) + (status.sources?.youtube?.errors?.length || 0);
+    if (llmAttention > 0) {
+      const errorsAttention = status.counters?.errors_need_attention ?? Math.max(0, needAttention - llmAttention);
+      const errCount = Math.max(errorsAttention, totalErrors);
+      return `Attention needed — ${errCount} ${errCount === 1 ? 'error' : 'errors'} · ${llmAttention} LLM.`;
+    }
     const count = Math.max(needAttention, totalErrors, 1);
     return `Attention needed — ${count} ${count === 1 ? 'issue needs' : 'issues need'} review.`;
   }

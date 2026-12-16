@@ -98,7 +98,7 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 		var probeIDs []string
 		_ = db.Query(`SELECT t.tweet_id FROM tweets t
 			LEFT JOIN tweet_media tm ON tm.tweet_id = t.tweet_id
-			WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL`+wlCond+`
+			WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond+`
 			ORDER BY COALESCE(t.posted_ts,0) DESC, t.tweet_id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
 			probeIDs = append(probeIDs, st.ColumnText(0))
 			return nil
@@ -161,7 +161,7 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	var tasks []dlTask
 	_ = db.Query(`SELECT m.tweet_id, m.media_index, m.remote_url FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(m.local_path,'')='' AND COALESCE(m.remote_url,'')!='' AND COALESCE(m.error,'')=''`+wlCond+`
+		WHERE COALESCE(m.local_path,'')='' AND COALESCE(m.remote_url,'')!='' AND COALESCE(m.error,'')='' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond+`
 		ORDER BY m.tweet_id DESC, m.media_index ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 		tasks = append(tasks, dlTask{
 			tweetID:    st.ColumnText(0),
@@ -263,7 +263,8 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	}
 
 	var remainingDL int64
-	_ = db.Query("SELECT COUNT(*) FROM tweet_media WHERE COALESCE(local_path,'')='' AND COALESCE(error,'')=''", func(st *sqlite.Stmt) error {
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(m.local_path,'')='' AND COALESCE(m.remote_url,'')!='' AND COALESCE(m.error,'')='' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
 		remainingDL = st.ColumnInt64(0)
 		return nil
 	})

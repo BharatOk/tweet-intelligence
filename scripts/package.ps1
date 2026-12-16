@@ -86,6 +86,16 @@ if (-not (Test-Path $WorkerFile)) {
 }
 Write-Host "[PASS] Service worker present: $($Manifest.background.service_worker)" -ForegroundColor Green
 
+$RequiredBundleFiles = @("popup.html", "app.html", "content_x.js", "x_page_errors.js")
+foreach ($bundleFile in $RequiredBundleFiles) {
+    $bundlePath = Join-Path $DistDir $bundleFile
+    if (-not (Test-Path -LiteralPath $bundlePath)) {
+        Write-Host "[FAIL] Required extension bundle file not found at: $bundlePath" -ForegroundColor Red
+        exit 1
+    }
+}
+Write-Host "[PASS] Required extension bundle files present: $($RequiredBundleFiles -join ', ')" -ForegroundColor Green
+
 if (-not (Test-Path -LiteralPath $NativeHostManifest)) {
     Write-Host "[FAIL] Native host manifest not found at: $NativeHostManifest" -ForegroundColor Red
     exit 1

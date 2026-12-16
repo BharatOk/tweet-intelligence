@@ -256,11 +256,21 @@ export const LlmSettingsCard: React.FC<LlmSettingsCardProps> = ({ api, coreConne
       )}
 
       <div role="status" aria-live="polite" style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-muted)' }}>
-        <span>Key set: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.api_key_set ? 'yes' : 'no') : 'unknown'}</strong></span>
-        <span>Worker: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.worker_alive ? 'running' : 'stopped') : 'unknown'}</strong></span>
+        {status?.provider === 'agy' ? (
+          <span>Provider: <strong style={{ color: 'var(--text-primary)' }}>agy (local CLI)</strong></span>
+        ) : (
+          <>
+            {status?.provider && (
+              <span>Provider: <strong style={{ color: 'var(--text-primary)' }}>{status.provider}</strong></span>
+            )}
+            <span>Key set: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.api_key_set ? 'yes' : 'no') : 'unknown'}</strong></span>
+          </>
+        )}
+        <span>Worker: <strong style={{ color: 'var(--text-primary)' }}>{status ? (status.worker_alive ? 'running' : status.configured ? 'Scheduled drain' : 'stopped') : 'unknown'}</strong></span>
         {Object.entries(queueSummary)
-          // 'transcripts' was a legacy alias duplicating 'boxes' verbatim; never show both.
+          // 'transcripts' and 'tweets' were legacy aliases duplicating 'boxes' / 'short_posts'+'long_posts'; never double-count.
           .filter(([layer]) => !(layer === 'transcripts' && queueSummary.boxes))
+          .filter(([layer]) => !(layer === 'tweets' && (queueSummary.short_posts || queueSummary.long_posts)))
           .map(([layer, counts]) => (
           <span key={layer}>
             {layer}: <strong style={{ color: 'var(--text-primary)' }}>{counts?.pending ?? 0} pending</strong>

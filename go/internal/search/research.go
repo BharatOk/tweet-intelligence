@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"tweet-intelligence/internal/embed"
 	"tweet-intelligence/internal/sqlite"
 	"tweet-intelligence/internal/vectors"
 )
@@ -40,8 +41,9 @@ type ResearchPassage struct {
 	State   string  `json:"state"`
 	Thread  string  `json:"thread,omitempty"`
 	Score   float64 `json:"score"`
-	Cluster string  `json:"cluster,omitempty"`
-	Badges  string  `json:"badges,omitempty"`
+	Cluster       string  `json:"cluster,omitempty"`
+	Badges        string  `json:"badges,omitempty"`
+	VisionSummary string  `json:"vision_summary,omitempty"`
 }
 
 type ResearchResult struct {
@@ -521,8 +523,23 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		authorID = ar.AuthorID
 	}
 	flt, ok := e.buildFilter(wantedKind, authorID, p.Days, 0)
-	if !ok || nChunks == 0 {
+	if !ok {
 		return res, nil
+	}
+
+	const synthGIDBase uint32 = 0x80000000
+	synthGIDBySrc := make(map[string]uint32)
+	synthSrcByGID := make(map[uint32]string)
+	nextSynthGID := synthGIDBase
+	getSynthGID := func(src string) uint32 {
+		if g, exists := synthGIDBySrc[src]; exists {
+			return g
+		}
+		g := nextSynthGID
+		nextSynthGID++
+		synthGIDBySrc[src] = g
+		synthSrcByGID[g] = src
+		return g
 	}
 
 	var ranked [][]uint32
@@ -532,22 +549,72 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		if qVec == nil {
 			res.Degraded = true
 		} else {
-			hits, best, hasBest, err := e.IVF.Search(qVec, flt, 200, false)
-			if err != nil {
-				return nil, err
+			var merged []vectors.ScoredHit
+			if e.IVF != nil && nChunks > 0 {
+				hits, best, hasBest, err := e.IVF.Search(qVec, flt, 200, false)
+				if err != nil {
+					return nil, err
+				}
+				if hasBest && (!res.HasBestSem || best > res.BestSem) {
+					res.BestSem = best
+					res.HasBestSem = true
+				}
+				merged = append(merged, hits...)
 			}
-			if hasBest && (!res.HasBestSem || best > res.BestSem) {
-				res.BestSem = best
-				res.HasBestSem = true
+			// Bounded extra_vecs cosine scan merged with IVF hits before RRF.
+			var extraHits []vectors.ScoredHit
+			e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
+				if p.SeedSource != "" && (src == p.SeedSource || strings.HasPrefix(src, p.SeedSource+":")) {
+					return
+				}
+				if !res.HasBestSem || sim > res.BestSem {
+					res.BestSem = sim
+					res.HasBestSem = true
+				}
+				extraHits = append(extraHits, vectors.ScoredHit{GID: getSynthGID(src), Score: sim})
+			})
+			if len(extraHits) > 100 {
+				sort.Slice(extraHits, func(i, j int) bool {
+					if extraHits[i].Score != extraHits[j].Score {
+						return extraHits[i].Score > extraHits[j].Score
+					}
+					return extraHits[i].GID < extraHits[j].GID
+				})
+				extraHits = extraHits[:100]
 			}
-			ids := make([]uint32, len(hits))
-			for i, h := range hits {
-				ids[i] = h.GID
+			if len(extraHits) > 0 {
+				merged = append(merged, extraHits...)
+				sort.Slice(merged, func(i, j int) bool {
+					if merged[i].Score != merged[j].Score {
+						return merged[i].Score > merged[j].Score
+					}
+					return merged[i].GID < merged[j].GID
+				})
+				if len(merged) > 200 {
+					merged = merged[:200]
+				}
 			}
-			ranked = append(ranked, ids)
+			if len(merged) > 0 {
+				ids := make([]uint32, len(merged))
+				for i, h := range merged {
+					ids[i] = h.GID
+				}
+				ranked = append(ranked, ids)
+			}
 		}
-		if lex := e.chunkLexicalHits(q, wantedKind, authorID, p.Days, p.SeedSource, 200); len(lex) > 0 {
-			ranked = append(ranked, lex)
+		if e.IVF != nil && nChunks > 0 {
+			if lex := e.chunkLexicalHits(q, wantedKind, authorID, p.Days, p.SeedSource, 200); len(lex) > 0 {
+				ranked = append(ranked, lex)
+			}
+		}
+		if wantedKind == "" || wantedKind == "tweet" {
+			if visTids := e.researchMediaFTSHits(q, authorID, p.Days, p.SeedSource, 60); len(visTids) > 0 {
+				vIDs := make([]uint32, 0, len(visTids))
+				for _, tid := range visTids {
+					vIDs = append(vIDs, getSynthGID("tweet:"+tid))
+				}
+				ranked = append(ranked, vIDs)
+			}
 		}
 	}
 
@@ -591,33 +658,67 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		return res, nil
 	}
 
+	// Hydrate synthetic GIDs (extra_vecs / tweet_media_fts) before temporal decay.
+	var synthInFused []uint32
+	for gid := range fused {
+		if gid >= synthGIDBase {
+			synthInFused = append(synthInFused, gid)
+		}
+	}
+	synthRows := e.hydrateSynthSources(synthInFused, synthSrcByGID)
+	for _, gid := range synthInFused {
+		if synthRows[gid] == nil {
+			delete(fused, gid)
+		}
+	}
+	if len(fused) == 0 {
+		return res, nil
+	}
+
 	nowSec := float64(time.Now().Unix())
-	recs := e.IVF.Meta.Records
-	authorsTbl := e.IVF.Meta.Authors
+	var recs []vectors.ChunkMeta
+	var authorsTbl []string
+	if e.IVF != nil && e.IVF.Meta != nil {
+		recs = e.IVF.Meta.Records
+		authorsTbl = e.IVF.Meta.Authors
+	}
 	halfLife, boostWeight, stalePenalty, staleAgeDays := detectTemporalIntent(p.Queries, p.PreferRecent)
 	for gid := range fused {
 		var decay float64 = 0.3
 		ageDays := 9999.0
-		if int(gid) < len(recs) {
-			dts := recs[gid].DateTS
-			if dts != vectors.UnknownDate && dts > 0 {
-				ageDays = math.Max(0.0, (nowSec-float64(dts))/86400.0)
-				decay = math.Exp(-math.Log(2.0) * ageDays / halfLife)
+		dts := vectors.UnknownDate
+		if gid >= synthGIDBase {
+			if c := synthRows[gid]; c != nil {
+				dts = c.DateTS
 			}
+		} else if int(gid) < len(recs) {
+			dts = recs[gid].DateTS
+		}
+		if dts != vectors.UnknownDate && dts > 0 {
+			ageDays = math.Max(0.0, (nowSec-float64(dts))/86400.0)
+			decay = math.Exp(-math.Log(2.0) * ageDays / halfLife)
 		}
 		fused[gid] *= 1.0 + boostWeight*decay
 		if p.Days == 0 && stalePenalty < 1.0 && ageDays > staleAgeDays {
 			fused[gid] *= stalePenalty
 		}
-		if len(p.AuthorWeights) > 0 && int(gid) < len(recs) {
-			aid := ""
-			aidx := recs[gid].AuthorIdx
-			if int(aidx) < len(authorsTbl) {
-				aid = authorsTbl[aidx]
-			}
-			w := AuthorWeight(p.AuthorWeights, aid, "")
-			if w != 1.0 {
-				fused[gid] *= w
+		if len(p.AuthorWeights) > 0 {
+			if gid >= synthGIDBase {
+				if c := synthRows[gid]; c != nil {
+					if w := AuthorWeight(p.AuthorWeights, c.AuthorID, c.Author); w != 1.0 {
+						fused[gid] *= w
+					}
+				}
+			} else if int(gid) < len(recs) {
+				aid := ""
+				aidx := recs[gid].AuthorIdx
+				if int(aidx) < len(authorsTbl) {
+					aid = authorsTbl[aidx]
+				}
+				w := AuthorWeight(p.AuthorWeights, aid, "")
+				if w != 1.0 {
+					fused[gid] *= w
+				}
 			}
 		}
 	}
@@ -638,7 +739,21 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	topScore := fused[order[0]]
 
 	// Hydrate metadata + unit vectors for ordered pool (at most 400 chunks -> ~600 KB)
-	rows := e.fetchChunksByGIDs(order, true)
+	var realOrder []uint32
+	for _, g := range order {
+		if g < synthGIDBase {
+			realOrder = append(realOrder, g)
+		}
+	}
+	rows := e.fetchChunksByGIDs(realOrder, true)
+	for _, g := range order {
+		if g >= synthGIDBase {
+			if c := synthRows[g]; c != nil {
+				rows[g] = c
+			}
+		}
+	}
+	allowedTweets := e.filterResearchTweetCandidates(order, rows)
 	if len(p.AuthorWeights) > 0 {
 		resorted := false
 		for _, g := range order {
@@ -676,6 +791,16 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	for _, g := range order {
 		c := rows[g]
 		if c == nil || c.Text == "" {
+			continue
+		}
+		if c.Kind == "tweet" {
+			if idx := strings.IndexByte(c.Source, ':'); idx > 0 && c.Source[:idx] == "tweet" {
+				if !allowedTweets[strings.TrimSpace(c.Source[idx+1:])] {
+					continue
+				}
+			}
+		}
+		if g >= synthGIDBase && perSrcCnt[c.Source] > 0 {
 			continue
 		}
 		if p.SeedSource != "" && (c.Source == p.SeedSource || strings.HasPrefix(c.Source, p.SeedSource+":")) {
@@ -759,12 +884,15 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			}
 		}
 		badges := e.tweetBadges(ids)
+		visByTweet := e.tweetVisionSummaries(ids)
 		for i := range passages {
 			if passages[i].Kind != "tweet" {
 				continue
 			}
 			if idx := strings.IndexByte(passages[i].Source, ':'); idx > 0 {
-				passages[i].Badges = badges[strings.TrimSpace(passages[i].Source[idx+1:])]
+				tid := strings.TrimSpace(passages[i].Source[idx+1:])
+				passages[i].Badges = badges[tid]
+				passages[i].VisionSummary = visByTweet[tid]
 			}
 		}
 	}
@@ -845,6 +973,9 @@ func FormatPack(res *ResearchResult) string {
 			out = append(out, "    title: "+p.Title)
 		}
 		out = append(out, "    "+strings.ReplaceAll(strings.TrimSpace(p.Text), "\n", "\n    "))
+		if vs := strings.TrimSpace(p.VisionSummary); vs != "" {
+			out = append(out, "  ↳ Visual: "+truncateOneLine(vs, 140))
+		}
 	}
 	out = append(out, fmt.Sprintf("-- %d more relevant passages not shown. Expand a passage with read_source(ref); narrow with author=/kind=/days=; find similar with related_content(ref).", res.NotShown))
 	out = append(out, "-- Archived != endorsed: these are what experts said, not verified facts. Visual media in X posts is analyzed by Vision LLM when downloaded; call read_media(ref) or pull(refs=[...]) to inspect images.")
@@ -1645,7 +1776,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		orConds = append(orConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
 		args = append(args, pat, pat, pat)
 	}
-	where := "WHERE (" + strings.Join(orConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
+	where := "WHERE (" + strings.Join(orConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
 	if authorID != "" {
 		where += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
 		args = append(args, authorID, strings.TrimPrefix(authorID, "x:"))
@@ -1708,7 +1839,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 	if len(ftsTokens) > 0 {
 		ftsMatch := strings.Join(ftsTokens, " OR ")
 		var ftsArgs []any
-		ftsWhere := "WHERE tweet_media_fts MATCH ? AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
+		ftsWhere := "WHERE tweet_media_fts MATCH ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
 		ftsArgs = append(ftsArgs, ftsMatch)
 		if authorID != "" {
 			ftsWhere += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
@@ -2459,16 +2590,21 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 	}
 	switch pr.kind {
 	case "tweet":
-		var url, handle, posted, state, body, quoteID, threadID string
+		var url, handle, posted, state, body, quoteID, threadID, replyID string
 		found := false
-		_ = e.DB.Query("SELECT COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(quote_tweet_id,''), COALESCE(thread_id,'') FROM tweets WHERE tweet_id=? LIMIT 1",
+		_ = e.DB.Query("SELECT COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(quote_tweet_id,''), COALESCE(thread_id,''), COALESCE(reply_to_tweet_id,'') FROM tweets WHERE tweet_id=? LIMIT 1",
 			func(st *sqlite.Stmt) error {
 				found = true
-				url, handle, posted, state, body, quoteID, threadID = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5), st.ColumnText(6)
+				url, handle, posted, state, body, quoteID, threadID, replyID = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5), st.ColumnText(6), st.ColumnText(7)
 				return nil
 			}, pr.parts[0])
 		if !found {
 			return ref, "(not found)", false, 5, nil
+		}
+		if replyID != "" {
+			if prefix := e.formatReplyParentLine(replyID); prefix != "" {
+				body = prefix + body
+			}
 		}
 		if quoteID != "" {
 			body += e.formatQuotedTweetSection(quoteID)
@@ -2482,25 +2618,42 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		return fmt.Sprintf("[%s] X post | %s | %s | %s%s | %s", ref, handle, formatDateStr(posted), state, threadNote, url), body, false, estTokens(body), nil
 
 	case "thread":
-		var memRaw, cov string
+		var memRaw, cov, rootID, tHandle, tPosted, tURL string
 		found := false
-		_ = e.DB.Query("SELECT COALESCE(members,'[]'), COALESCE(coverage_state,'complete') FROM threads WHERE thread_id=? OR root_tweet_id=? LIMIT 1",
+		_ = e.DB.Query("SELECT COALESCE(th.members,'[]'), COALESCE(th.coverage_state,'complete'), COALESCE(th.root_tweet_id,''), COALESCE(NULLIF(tw.author_handle,''), tw.author_name, ''), COALESCE(tw.posted_at,''), COALESCE(tw.url,'') FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE th.thread_id=? OR th.root_tweet_id=? LIMIT 1",
 			func(st *sqlite.Stmt) error {
 				found = true
-				memRaw, cov = st.ColumnText(0), st.ColumnText(1)
+				memRaw, cov, rootID, tHandle, tPosted, tURL = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5)
 				return nil
 			}, pr.parts[0], pr.parts[0])
 		if !found {
 			return ref, "(not found)", false, 5, nil
 		}
 		var mems []struct {
-			TweetID   string `json:"tweet_id"`
-			ID        string `json:"id"`
-			Text      string `json:"text"`
-			CleanText string `json:"clean_text"`
+			TweetID      string `json:"tweet_id"`
+			ID           string `json:"id"`
+			AuthorHandle string `json:"author_handle"`
+			Text         string `json:"text"`
+			CleanText    string `json:"clean_text"`
+			QuoteTweetID string `json:"quote_tweet_id"`
 		}
 		_ = json.Unmarshal([]byte(memRaw), &mems)
-		lines := make([]string, 0, len(mems))
+		if strings.TrimSpace(tHandle) == "" && len(mems) > 0 {
+			tHandle = mems[0].AuthorHandle
+		}
+		dispHandle := strings.TrimPrefix(strings.TrimSpace(tHandle), "@")
+		if dispHandle == "" {
+			dispHandle = "unknown"
+		}
+		if tURL == "" {
+			idForURL := rootID
+			if idForURL == "" {
+				idForURL = pr.parts[0]
+			}
+			tURL = "https://x.com/i/status/" + idForURL
+		}
+		lines := make([]string, 0, len(mems)+1)
+		lines = append(lines, fmt.Sprintf("@%s · %s · %s", dispHandle, formatDateStr(tPosted), tURL))
 		for i, m := range mems {
 			t := m.Text
 			if t == "" {
@@ -2511,6 +2664,16 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 				mtid = m.ID
 			}
 			line := fmt.Sprintf("(%d/%d) %s", i+1, len(mems), t)
+			qid := strings.TrimSpace(m.QuoteTweetID)
+			if qid == "" && mtid != "" {
+				_ = e.DB.Query("SELECT COALESCE(quote_tweet_id,'') FROM tweets WHERE tweet_id=? LIMIT 1",
+					func(st *sqlite.Stmt) error { qid = strings.TrimSpace(st.ColumnText(0)); return nil }, mtid)
+			}
+			if qid != "" {
+				if qLine := e.formatCompactQuotedTweetLine(qid); qLine != "" {
+					line += "\n  " + qLine
+				}
+			}
 			if mtid != "" {
 				line += e.FormatTweetMediaSection(mtid)
 			}
@@ -2520,17 +2683,22 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		return fmt.Sprintf("[%s] X thread | %d posts | coverage %s", ref, len(mems), cov), body, false, estTokens(body), nil
 
 	case "article":
-		var title, url, handle, pub, state, body, spansRaw string
+		var title, url, handle, pub, state, body, spansRaw, linkedTweetID string
 		found := false
-		_ = e.DB.Query("SELECT COALESCE(title,''), COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(published_at, collected_at, ''), COALESCE(content_state,'complete'), COALESCE(NULLIF(text,''), raw_text, ''), COALESCE(chunk_spans,'[]') FROM articles WHERE article_id=? LIMIT 1",
+		linkedCol := "''"
+		if e.hasTableColumn("articles", "linked_tweet_id") {
+			linkedCol = "COALESCE(linked_tweet_id,'')"
+		}
+		_ = e.DB.Query("SELECT COALESCE(title,''), COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(published_at, collected_at, ''), COALESCE(content_state,'complete'), COALESCE(NULLIF(text,''), raw_text, ''), COALESCE(chunk_spans,'[]'), "+linkedCol+" FROM articles WHERE article_id=? LIMIT 1",
 			func(st *sqlite.Stmt) error {
 				found = true
-				title, url, handle, pub, state, body, spansRaw = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5), st.ColumnText(6)
+				title, url, handle, pub, state, body, spansRaw, linkedTweetID = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5), st.ColumnText(6), st.ColumnText(7)
 				return nil
 			}, pr.parts[0])
 		if !found {
 			return ref, "(not found)", false, 5, nil
 		}
+		title = sanitizeArticleTitle(title, body)
 		if pr.anchor != "" || pr.chunk != nil {
 			var as []articleSpan
 			_ = json.Unmarshal([]byte(spansRaw), &as)
@@ -2544,6 +2712,9 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 					body = body[sc:]
 				}
 			}
+		}
+		if strings.TrimSpace(linkedTweetID) != "" {
+			body += e.FormatTweetMediaSection(strings.TrimSpace(linkedTweetID))
 		}
 		return fmt.Sprintf("[%s] X article | %s | %s | %s | %s | %s", ref, title, handle, formatDateStr(pub), state, url), body, false, estTokens(body), nil
 
@@ -2716,12 +2887,11 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 				parts = append(parts, spans[k].Text)
 				emitted[fmt.Sprintf("%s|%d", src, k)] = true
 			}
-			ctxLbl := ""
+			tsLink := formatYouTubeTimestampLink(vidURL, spans[run[0]].StartMS, spanEndMS(spans, run[1]))
 			if ctx {
-				ctxLbl = " +context"
+				tsLink += " (+context)"
 			}
-			lines = append(lines, fmt.Sprintf("[%s-%s%s] %s",
-				formatMMSS(spans[run[0]].StartMS), formatMMSS(spanEndMS(spans, run[1])), ctxLbl, strings.Join(parts, " ")))
+			lines = append(lines, fmt.Sprintf("%s %s", tsLink, strings.Join(parts, " ")))
 		}
 		if skipped := len(ids) - len(newIDs); skipped > 0 {
 			lines = append(lines, fmt.Sprintf("(%d chunk(s) already shown under an earlier ref in this call were omitted)", skipped))
@@ -2732,10 +2902,14 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 }
 
 func (e *Engine) ListBoxes(videoID string) string {
-	var lang, boxesRaw, title, chName string
+	var lang, boxesRaw, title, chName, vidURL string
 	var gen, valid int64
 	found := false
-	_ = e.DB.Query("SELECT t.language, t.is_generated, COALESCE(t.topic_boxes,''), t.box_valid, COALESCE(v.title, t.title, ''), COALESCE(y.name,'') "+
+	urlCol := "''"
+	if e.hasTableColumn("videos", "url") {
+		urlCol = "COALESCE(v.url,'')"
+	}
+	_ = e.DB.Query("SELECT t.language, t.is_generated, COALESCE(t.topic_boxes,''), t.box_valid, COALESCE(v.title, t.title, ''), COALESCE(y.name,''), "+urlCol+" "+
 		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
 		"WHERE t.video_id=? ORDER BY t.is_generated, t.fetched_at DESC LIMIT 1",
 		func(st *sqlite.Stmt) error {
@@ -2746,10 +2920,14 @@ func (e *Engine) ListBoxes(videoID string) string {
 			valid = st.ColumnInt64(3)
 			title = st.ColumnText(4)
 			chName = st.ColumnText(5)
+			vidURL = strings.TrimSpace(st.ColumnText(6))
 			return nil
 		}, videoID)
 	if !found {
 		return fmt.Sprintf("No saved transcript for video %s.", videoID)
+	}
+	if vidURL == "" && videoID != "" {
+		vidURL = "https://www.youtube.com/watch?v=" + videoID
 	}
 	var bdoc struct {
 		Boxes []topicBox `json:"boxes"`
@@ -2780,7 +2958,11 @@ func (e *Engine) ListBoxes(videoID string) string {
 				r = append(r, [2]int64{spans[ci].StartMS, spanEndMS(spans, ci)})
 			}
 		}
-		out = append(out, fmt.Sprintf("  %s@box:%s | %s | at %s", base, b.ID, b.Description, rangeLabel(r)))
+		atStr := rangeLabel(r)
+		if len(r) > 0 {
+			atStr = fmt.Sprintf("[%s](%s)", atStr, formatLink(vidURL, r[0][0]))
+		}
+		out = append(out, fmt.Sprintf("  %s@box:%s | %s | at %s", base, b.ID, b.Description, atStr))
 	}
 	return strings.Join(out, "\n")
 }
@@ -3163,4 +3345,323 @@ func detectTemporalIntent(queries []string, preferRecent bool) (halfLifeDays, bo
 		return 180.0, 0.35, 1.0, 0.0
 	}
 	return 180.0, 0.05, 1.0, 0.0
+}
+
+// formatYouTubeTimestampLink formats a clickable Markdown timestamp link
+// [MM:SS-MM:SS](https://...&t=Xs) (or [MM:SS](...) when endMS < 0).
+func formatYouTubeTimestampLink(vidURL string, startMS, endMS int64) string {
+	label := formatMMSS(startMS)
+	if endMS >= 0 {
+		label = fmt.Sprintf("%s-%s", formatMMSS(startMS), formatMMSS(endMS))
+	}
+	link := formatLink(vidURL, startMS)
+	if link == "" {
+		return "[" + label + "]"
+	}
+	return fmt.Sprintf("[%s](%s)", label, link)
+}
+
+// formatCompactQuotedTweetLine fetches a compact 1-line quote preview for thread members.
+func (e *Engine) formatCompactQuotedTweetLine(quoteID string) string {
+	if e == nil || e.DB == nil || strings.TrimSpace(quoteID) == "" {
+		return ""
+	}
+	var qHandle, qName, qText string
+	found := false
+	_ = e.DB.Query(
+		"SELECT COALESCE(author_handle,''), COALESCE(author_name,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE tweet_id=? LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			found = true
+			qHandle, qName, qText = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2)
+			return nil
+		}, quoteID,
+	)
+	if !found {
+		return ""
+	}
+	who := strings.TrimPrefix(strings.TrimSpace(qHandle), "@")
+	if who == "" {
+		who = strings.TrimSpace(qName)
+	}
+	if who == "" {
+		who = "unknown"
+	}
+	excerpt := truncateOneLine(qText, 220)
+	if excerpt == "" {
+		return ""
+	}
+	return fmt.Sprintf("Quoted @%s: %s", who, excerpt)
+}
+
+// researchMediaFTSHits runs a tweet_media_fts lookup for Research, enforcing
+// ai_class NOT IN ('ad','story') and watchlist purity.
+func (e *Engine) researchMediaFTSHits(q, authorID string, days int, excludeSrc string, limit int) []string {
+	if e == nil || e.DB == nil || strings.TrimSpace(q) == "" {
+		return nil
+	}
+	var ftsTokens []string
+	seenTok := make(map[string]bool)
+	for _, w := range strings.Fields(strings.ToLower(q)) {
+		w = strings.Trim(w, `"'.,;:!?()[]{}<>/-`)
+		if len(w) < 2 || stopWords[w] || seenTok[w] {
+			continue
+		}
+		seenTok[w] = true
+		ftsTokens = append(ftsTokens, `"`+strings.ReplaceAll(w, `"`, "")+`"`)
+		if len(ftsTokens) >= 10 {
+			break
+		}
+	}
+	if len(ftsTokens) == 0 {
+		return nil
+	}
+	wlSQL := e.watchlistSQL("t")
+	ftsMatch := strings.Join(ftsTokens, " OR ")
+	ftsWhere := "WHERE tweet_media_fts MATCH ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
+	args := []any{ftsMatch}
+	if authorID != "" {
+		ftsWhere += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
+		args = append(args, authorID, strings.TrimPrefix(authorID, "x:"))
+	}
+	if days > 0 {
+		cutoff := time.Now().Unix() - int64(days)*86400
+		ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
+		args = append(args, cutoff)
+	}
+	if limit <= 0 {
+		limit = 60
+	}
+	args = append(args, limit*2)
+	sqlStr := `SELECT m.tweet_id
+	           FROM tweet_media_fts f
+	           JOIN tweet_media m ON m.tweet_id=f.tweet_id AND m.media_index=f.media_index
+	           JOIN tweets t ON t.tweet_id=m.tweet_id ` + ftsWhere + `
+	           ORDER BY bm25(tweet_media_fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ?`
+	var out []string
+	seen := make(map[string]bool)
+	_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+		tid := strings.TrimSpace(st.ColumnText(0))
+		if tid == "" || seen[tid] {
+			return nil
+		}
+		if excludeSrc != "" && ("tweet:"+tid == excludeSrc) {
+			return nil
+		}
+		seen[tid] = true
+		out = append(out, tid)
+		if len(out) >= limit {
+			return nil
+		}
+		return nil
+	}, args...)
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out
+}
+
+// hydrateSynthSources hydrates newly synced extra_vecs and tweet_media_fts sources
+// into ChunkRow objects so they flow seamlessly through Research's RRF & clustering.
+func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) map[uint32]*ChunkRow {
+	out := make(map[uint32]*ChunkRow, len(gids))
+	if len(gids) == 0 || e == nil || e.DB == nil {
+		return out
+	}
+	tweetGIDs := make(map[string]uint32)
+	articleGIDs := make(map[string]uint32)
+	var allSrcs []string
+	for _, g := range gids {
+		src := srcByGID[g]
+		if src == "" {
+			continue
+		}
+		allSrcs = append(allSrcs, src)
+		if strings.HasPrefix(src, "tweet:") {
+			tweetGIDs[strings.TrimPrefix(src, "tweet:")] = g
+		} else if strings.HasPrefix(src, "article:") {
+			articleGIDs[strings.TrimPrefix(src, "article:")] = g
+		}
+	}
+	vecsBySrc := make(map[string][]float32, len(allSrcs))
+	for s := 0; s < len(allSrcs); s += 100 {
+		part := allSrcs[s:min(s+100, len(allSrcs))]
+		phs := make([]string, len(part))
+		args := make([]any, len(part))
+		for i, v := range part {
+			phs[i] = "?"
+			args[i] = v
+		}
+		_ = e.DB.Query("SELECT source, vec FROM extra_vecs WHERE source IN ("+strings.Join(phs, ",")+")",
+			func(st *sqlite.Stmt) error {
+				if v := embed.DecodeVec(st.ColumnBlobCopy(1)); v != nil {
+					vecsBySrc[st.ColumnText(0)] = v
+				}
+				return nil
+			}, args...)
+	}
+	wlSQL := e.watchlistSQL("")
+	if len(tweetGIDs) > 0 {
+		tids := make([]string, 0, len(tweetGIDs))
+		for id := range tweetGIDs {
+			tids = append(tids, id)
+		}
+		for s := 0; s < len(tids); s += 100 {
+			part := tids[s:min(s+100, len(tids))]
+			phs := make([]string, len(part))
+			args := make([]any, len(part))
+			for i, id := range part {
+				phs[i] = "?"
+				args[i] = id
+			}
+			_ = e.DB.Query(
+				"SELECT tweet_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(thread_id,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE tweet_id IN ("+strings.Join(phs, ",")+") AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"+wlSQL,
+				func(st *sqlite.Stmt) error {
+					tid := st.ColumnText(0)
+					g, ok := tweetGIDs[tid]
+					if !ok {
+						return nil
+					}
+					u := st.ColumnText(1)
+					if u == "" {
+						u = "https://x.com/i/status/" + tid
+					}
+					dts := st.ColumnInt64(4)
+					if dts <= 0 {
+						dts = vectors.UnknownDate
+					}
+					txt := st.ColumnText(7)
+					src := "tweet:" + tid
+					out[g] = &ChunkRow{
+						GID: g, Source: src, Kind: "tweet", Ref: src,
+						AuthorID: st.ColumnText(2), Author: st.ColumnText(3),
+						URL: u, DateTS: dts, State: st.ColumnText(5), ThreadID: st.ColumnText(6),
+						StartMS: -1, EndMS: -1, Usable: true, Text: txt,
+						Tokens: TokenSet(txt), Vec: vecsBySrc[src],
+					}
+					return nil
+				}, args...)
+		}
+	}
+	if len(articleGIDs) > 0 {
+		aids := make([]string, 0, len(articleGIDs))
+		for id := range articleGIDs {
+			aids = append(aids, id)
+		}
+		for s := 0; s < len(aids); s += 100 {
+			part := aids[s:min(s+100, len(aids))]
+			phs := make([]string, len(part))
+			args := make([]any, len(part))
+			for i, id := range part {
+				phs[i] = "?"
+				args[i] = id
+			}
+			_ = e.DB.Query(
+				"SELECT article_id, COALESCE(url,''), COALESCE(author_id,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(NULLIF(ai_summary,''), NULLIF(text,''), raw_text, '') FROM articles WHERE article_id IN ("+strings.Join(phs, ",")+")"+wlSQL,
+				func(st *sqlite.Stmt) error {
+					aid := st.ColumnText(0)
+					g, ok := articleGIDs[aid]
+					if !ok {
+						return nil
+					}
+					dts := st.ColumnInt64(5)
+					if dts <= 0 {
+						dts = vectors.UnknownDate
+					}
+					txt := clipRunes(st.ColumnText(7), 1400)
+					src := "article:" + aid
+					out[g] = &ChunkRow{
+						GID: g, Source: src, Kind: "article", Ref: src,
+						AuthorID: st.ColumnText(2), Author: st.ColumnText(3),
+						Title: sanitizeArticleTitle(st.ColumnText(4), txt),
+						URL: st.ColumnText(1), DateTS: dts, State: st.ColumnText(6),
+						StartMS: -1, EndMS: -1, Usable: true, Text: txt,
+						Tokens: TokenSet(txt), Vec: vecsBySrc[src],
+					}
+					return nil
+				}, args...)
+		}
+	}
+	return out
+}
+
+// filterResearchTweetCandidates enforces ai_class NOT IN ('ad','story') and
+// watchlist purity on hydrated Research tweet candidates.
+func (e *Engine) filterResearchTweetCandidates(order []uint32, rows map[uint32]*ChunkRow) map[string]bool {
+	allowed := make(map[string]bool)
+	if e == nil || e.DB == nil {
+		return allowed
+	}
+	seen := make(map[string]bool)
+	var tids []string
+	for _, g := range order {
+		c := rows[g]
+		if c == nil || c.Kind != "tweet" {
+			continue
+		}
+		if idx := strings.IndexByte(c.Source, ':'); idx > 0 && c.Source[:idx] == "tweet" {
+			tid := strings.TrimSpace(c.Source[idx+1:])
+			if tid != "" && !seen[tid] {
+				seen[tid] = true
+				tids = append(tids, tid)
+			}
+		}
+	}
+	if len(tids) == 0 {
+		return allowed
+	}
+	wlSQL := e.watchlistSQL("")
+	for s := 0; s < len(tids); s += 100 {
+		part := tids[s:min(s+100, len(tids))]
+		phs := make([]string, len(part))
+		args := make([]any, len(part))
+		for i, id := range part {
+			phs[i] = "?"
+			args[i] = id
+		}
+		_ = e.DB.Query(
+			"SELECT tweet_id FROM tweets WHERE tweet_id IN ("+strings.Join(phs, ",")+") AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"+wlSQL,
+			func(st *sqlite.Stmt) error {
+				allowed[st.ColumnText(0)] = true
+				return nil
+			}, args...)
+	}
+	return allowed
+}
+
+// tweetVisionSummaries returns the first non-empty Vision LLM summary per tweet_id.
+func (e *Engine) tweetVisionSummaries(ids []string) map[string]string {
+	out := make(map[string]string)
+	if len(ids) == 0 || e == nil || e.DB == nil {
+		return out
+	}
+	seen := make(map[string]bool)
+	var uniq []string
+	for _, id := range ids {
+		id = strings.TrimSpace(id)
+		if id != "" && !seen[id] {
+			seen[id] = true
+			uniq = append(uniq, id)
+		}
+	}
+	for s := 0; s < len(uniq); s += 200 {
+		part := uniq[s:min(s+200, len(uniq))]
+		phs := make([]string, len(part))
+		args := make([]any, len(part))
+		for i, id := range part {
+			phs[i] = "?"
+			args[i] = id
+		}
+		_ = e.DB.Query(
+			"SELECT tweet_id, COALESCE(vision_summary,'') FROM tweet_media WHERE tweet_id IN ("+strings.Join(phs, ",")+") AND COALESCE(vision_summary,'') != '' ORDER BY media_index ASC",
+			func(st *sqlite.Stmt) error {
+				tid := st.ColumnText(0)
+				if _, exists := out[tid]; !exists {
+					if vs := strings.TrimSpace(st.ColumnText(1)); vs != "" {
+						out[tid] = vs
+					}
+				}
+				return nil
+			}, args...)
+	}
+	return out
 }

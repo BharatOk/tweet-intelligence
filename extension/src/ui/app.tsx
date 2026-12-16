@@ -201,14 +201,17 @@ export const FullApp: React.FC = () => {
           >
             {item.icon}
             <span>{item.label}</span>
-            {item.route === 'errors' && (shell.status?.counters?.need_attention || 0) > 0 && (
-              <span
-                className="status-badge error"
-                style={{ marginLeft: 'auto', fontSize: '10px', padding: '1px 6px', minWidth: '18px', textAlign: 'center' }}
-              >
-                {shell.status!.counters.need_attention}
-              </span>
-            )}
+            {item.route === 'errors' && (() => {
+              const errorBadgeCount = shell.status?.counters?.errors_need_attention ?? shell.status?.counters?.need_attention ?? 0;
+              return errorBadgeCount > 0 ? (
+                <span
+                  className="status-badge error"
+                  style={{ marginLeft: 'auto', fontSize: '10px', padding: '1px 6px', minWidth: '18px', textAlign: 'center' }}
+                >
+                  {errorBadgeCount}
+                </span>
+              ) : null;
+            })()}
           </button>
         ))}
       </aside>
@@ -331,7 +334,7 @@ export const FullApp: React.FC = () => {
           <DiagnosticsView api={defaultApiClient} runs={latestRuns} onCoreReady={shell.fetchStatus} coreConnected={shell.coreReady} />
         )}
         {currentRoute === 'errors' && (
-          <ErrorsView api={defaultApiClient} />
+          <ErrorsView api={defaultApiClient} status={shell.status} />
         )}
       </main>
     </div>

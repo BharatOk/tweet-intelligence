@@ -38,7 +38,7 @@ func TestWave40_MediaManifestHits_FTS5FastPath(t *testing.T) {
 	now := time.Now().Unix()
 	_, _ = db.ExecArgs(`INSERT INTO watchlist(handle) VALUES ('coldemailpro')`)
 	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, author_id, author_handle, author_name, posted_ts, clean_text, raw_text, ai_class) VALUES (?,?,?,?,?,?,?,?)`,
-		"t_fts_1", "u1", "coldemailpro", "Cold Email Pro", now-3600, "Check this deliverability chart", "Check this deliverability chart", "story")
+		"t_fts_1", "u1", "coldemailpro", "Cold Email Pro", now-3600, "Check this deliverability chart", "Check this deliverability chart", "keep")
 	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, author_id, author_handle, author_name, posted_ts, clean_text, raw_text, ai_class) VALUES (?,?,?,?,?,?,?,?)`,
 		"t_stranger", "u2", "randomstranger", "Stranger", now-1800, "Check this deliverability chart", "Check this deliverability chart", "keep")
 	_, _ = db.ExecArgs(`INSERT INTO tweet_media(tweet_id, media_index, local_path, vision_summary, ocr_text, alt_text) VALUES (?,?,?,?,?,?)`,

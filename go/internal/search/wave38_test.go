@@ -104,7 +104,7 @@ func TestWave38WatchlistPurityQuoteMediaAndYouTubePins(t *testing.T) {
 	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, url, author_handle, author_name, posted_at, posted_ts, clean_text, ai_summary, ai_class, content_state, quote_tweet_id, likes)
 		VALUES ('t1', 'https://x.com/ENowoslawski/status/t1', 'ENowoslawski', 'Eric Nowoslawski', '2026-12-14', ?, 'Cold email deliverability depends on clean waterfall enrichment and SPF DKIM setup.', 'Cold email deliverability waterfall enrichment.', 'keep', 'complete', 'q1', 120)`, now-3600)
 	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, url, author_handle, author_name, posted_at, posted_ts, clean_text, ai_summary, ai_class, content_state, likes)
-		VALUES ('q1', 'https://x.com/MitchellKeller_/status/q1', 'MitchellKeller_', 'Mitchell Keller', '2026-12-13', ?, 'Quoted deliverability chart breakdown.', 'Quoted deliverability chart.', 'story', 'complete', 50)`, now-7200)
+		VALUES ('q1', 'https://x.com/MitchellKeller_/status/q1', 'MitchellKeller_', 'Mitchell Keller', '2026-12-13', ?, 'Quoted deliverability chart breakdown.', 'Quoted deliverability chart.', 'keep', 'complete', 50)`, now-7200)
 	// Non-watchlist stranger tweet and article (must NEVER leak!)
 	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, url, author_handle, author_name, posted_at, posted_ts, clean_text, ai_summary, ai_class, content_state, likes)
 		VALUES ('s1', 'https://x.com/stranger/status/s1', 'bretonwill', 'Will Breton', '2026-12-14', ?, 'Cold email deliverability waterfall enrichment by stranger.', 'Cold email deliverability waterfall enrichment by stranger.', 'keep', 'complete', 999)`, now-1800)

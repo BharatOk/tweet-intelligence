@@ -50,7 +50,7 @@ func TestMediaStatsReportsUnregisteredTweets(t *testing.T) {
 	}
 	t.Cleanup(func() { db.Close() })
 	for _, s := range []string{
-		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_handle TEXT, unread_media INTEGER)`,
+		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_handle TEXT, unread_media INTEGER, ai_class TEXT)`,
 		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY)`,
 	} {
 		if err := db.Exec(s); err != nil {
@@ -59,9 +59,9 @@ func TestMediaStatsReportsUnregisteredTweets(t *testing.T) {
 	}
 	EnsureMediaSchema(db)
 	_, _ = db.ExecArgs(`INSERT INTO watchlist VALUES ('ericnowoslawski')`)
-	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('100','@ericnowoslawski',1)`)
-	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('101','ericnowoslawski',2)`)
-	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('102','stranger_handle',1)`)
+	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('100','@ericnowoslawski',1,'keep')`)
+	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('101','ericnowoslawski',2,'keep')`)
+	_, _ = db.ExecArgs(`INSERT INTO tweets VALUES ('102','stranger_handle',1,'keep')`)
 	_, _ = db.ExecArgs(`INSERT INTO tweet_media(tweet_id, media_index, remote_url, local_path, processed_at) VALUES ('100', 0, 'https://pbs.twimg.com/media/a.jpg', 'media/x/100_0.jpg', '2026-12-14T00:00:00Z')`)
 
 	eng := &Engine{DB: db, DataDir: dir}

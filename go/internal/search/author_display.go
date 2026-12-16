@@ -118,13 +118,21 @@ func (e *Engine) DescribeAuthorCandidates(candidates []string) string {
 }
 
 // CanonicalHandle normalizes an author handle to its canonical "@name" form
-// (single leading @, surrounding whitespace trimmed, case preserved). Cloud
-// and local ingest both store this form so the same author does not split
-// into "@Handle" and "Handle" row groups.
+// (single leading @, surrounding whitespace trimmed, case preserved) when it
+// matches the safe X handle pattern ^[A-Za-z0-9_]{1,15}$ (excluding sentinels).
+// Non-handle strings (e.g. display names or "unknown") are returned trimmed
+// without prepending "@".
 func CanonicalHandle(s string) string {
-	t := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "@"))
-	if t == "" {
+	trimmed := strings.TrimSpace(s)
+	if trimmed == "" {
 		return ""
 	}
-	return "@" + t
+	bare := strings.TrimSpace(strings.TrimPrefix(trimmed, "@"))
+	if bare == "" {
+		return ""
+	}
+	if norm, ok := normalizeSafeXHandle(bare); ok {
+		return norm
+	}
+	return trimmed
 }

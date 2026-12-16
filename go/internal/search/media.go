@@ -488,6 +488,35 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 	return blocks
 }
 
+func formatParentTweetMediaHeader(handle, postedAt, cleanText string) string {
+	h := strings.TrimSpace(handle)
+	if h != "" {
+		h = CanonicalHandle(h)
+	}
+	datePart := ""
+	if len(postedAt) >= 10 {
+		datePart = postedAt[:10]
+	}
+	snip := strings.Join(strings.Fields(cleanText), " ")
+	if r := []rune(snip); len(r) > 160 {
+		snip = string(r[:159]) + "…"
+	}
+	if h == "" && datePart == "" && snip == "" {
+		return ""
+	}
+	if h == "" {
+		h = "@unknown"
+	}
+	prefix := h
+	if datePart != "" {
+		prefix = h + " · " + datePart
+	}
+	if snip != "" {
+		return prefix + " — " + snip
+	}
+	return prefix
+}
+
 // ReadMedia returns formatted media metadata + OCR/vision text AND native MCP image blocks for a ref.
 func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBlock, error) {
 	tids := e.resolveTweetIDsFromRefs([]string{ref})
@@ -495,13 +524,41 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 		return fmt.Sprintf("No tweet media reference resolved from '%s'. Pass tweet:<id>, thread:<id>, or article:<id>.", ref), nil, nil
 	}
 	var sb strings.Builder
+	var blockRefs []string
 	total := 0
 	for _, tid := range tids {
+		var handle, postedAt, cleanText, quoteID string
+		_ = e.DB.Query(`SELECT COALESCE(author_handle,''), COALESCE(posted_at,''), COALESCE(clean_text,''), COALESCE(quote_tweet_id,'')
+			FROM tweets WHERE tweet_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+			handle = st.ColumnText(0)
+			postedAt = st.ColumnText(1)
+			cleanText = st.ColumnText(2)
+			quoteID = strings.TrimSpace(st.ColumnText(3))
+			return nil
+		}, tid)
+
 		items := e.GetTweetMedia(tid)
+		mediaTweetID := tid
+		quotedFallback := false
+		if len(items) == 0 && quoteID != "" {
+			if qItems := e.GetTweetMedia(quoteID); len(qItems) > 0 {
+				items = qItems
+				mediaTweetID = quoteID
+				quotedFallback = true
+			}
+		}
 		if len(items) == 0 {
 			continue
 		}
-		sb.WriteString(fmt.Sprintf("[Media for tweet:%s] (%d item(s))", tid, len(items)))
+		blockRefs = append(blockRefs, "tweet:"+mediaTweetID)
+		if hdr := formatParentTweetMediaHeader(handle, postedAt, cleanText); hdr != "" {
+			sb.WriteString(hdr + "\n")
+		}
+		if quotedFallback {
+			sb.WriteString(fmt.Sprintf("[Media from quoted tweet:%s] (%d item(s))", mediaTweetID, len(items)))
+		} else {
+			sb.WriteString(fmt.Sprintf("[Media for tweet:%s] (%d item(s))", tid, len(items)))
+		}
 		for _, it := range items {
 			total++
 			sb.WriteString(fmt.Sprintf("\n- #%d [%s] %dx%d", it.MediaIndex+1, it.MediaType, it.Width, it.Height))
@@ -530,7 +587,7 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 	}
 	var blocks []MCPImageBlock
 	if includeImages {
-		blocks = e.CollectMediaBlocks([]string{ref}, 6, 4500000)
+		blocks = e.CollectMediaBlocks(blockRefs, 6, 4500000)
 	}
 	return strings.TrimSpace(sb.String()), blocks, nil
 }
@@ -540,26 +597,33 @@ func (e *Engine) MediaStats() map[string]any {
 	var total, downloaded, processed, pendingDL, pendingVis, failed int64
 	_ = e.DB.Query(`SELECT
 		COUNT(*),
-		SUM(CASE WHEN COALESCE(local_path,'')!='' THEN 1 ELSE 0 END),
-		SUM(CASE WHEN COALESCE(processed_at,'')!='' THEN 1 ELSE 0 END),
-		SUM(CASE WHEN COALESCE(local_path,'')='' AND COALESCE(error,'')='' THEN 1 ELSE 0 END),
-		SUM(CASE WHEN COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' THEN 1 ELSE 0 END),
-		SUM(CASE WHEN COALESCE(error,'')!='' THEN 1 ELSE 0 END)
+		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN COALESCE(processed_at,'')!='' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN COALESCE(error,'')!='' THEN 1 ELSE 0 END), 0)
 		FROM tweet_media`, func(st *sqlite.Stmt) error {
-		total, downloaded, processed = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
-		pendingDL, pendingVis, failed = st.ColumnInt64(3), st.ColumnInt64(4), st.ColumnInt64(5)
+		total, downloaded, processed, failed = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 		return nil
 	})
-	var unregistered int64
 	var wlCount int64
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	wlCond := ""
 	if wlCount > 0 {
 		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 	}
+	// Align pending_download and pending_vision 1:1 with SyncMedia and DrainMedia filters.
+	_ = e.DB.Query(`SELECT
+		COALESCE(SUM(CASE WHEN COALESCE(m.local_path,'')='' AND COALESCE(m.remote_url,'')!='' AND COALESCE(m.error,'')='' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' THEN 1 ELSE 0 END), 0)
+		FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+		pendingDL, pendingVis = st.ColumnInt64(0), st.ColumnInt64(1)
+		return nil
+	})
+	var unregistered int64
 	_ = e.DB.Query(`SELECT COUNT(*) FROM tweets t
 		LEFT JOIN tweet_media tm ON tm.tweet_id = t.tweet_id
-		WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL`+wlCond, func(st *sqlite.Stmt) error {
+		WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
 		unregistered = st.ColumnInt64(0)
 		return nil
 	})

@@ -100,3 +100,39 @@ it('wave46: prefers injected api prop for pulse/checkpoints/search/serve_url and
     vi.useRealTimers();
   }
 });
+
+it('wave58: surfaces media.failed pill, split pending counts, and errors/LLM attention breakdown', async () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  const status: any = {
+    sources: {
+      x: { status: 'idle', items_count: 10, errors: [] },
+      youtube: { status: 'idle', items_count: 5, errors: [] },
+    },
+    counters: { new_saved: 15, need_attention: 7, errors_need_attention: 2, llm_needs_attention: 5, pending: 0 },
+    schedule: { next_due_time: null, time_zone: 'UTC' },
+    media: { total: 50, downloaded: 40, processed: 30, pending_download: 10, pending_vision: 6, failed: 4 },
+  };
+  try {
+    await act(async () => {
+      root.render(
+        <OverviewTab
+          status={status}
+          isOffline={false}
+          onRunNow={noop}
+          onPauseRun={noop}
+          onResumeRun={noop}
+          onRetryConnection={noop}
+          onRetrySourceError={noop}
+        />
+      );
+    });
+    expect(container.textContent).toContain('2 errors · 5 LLM');
+    expect(container.textContent).toContain('4 failed');
+    expect(container.textContent).toContain('10 pending download');
+    expect(container.textContent).toContain('6 pending vision');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

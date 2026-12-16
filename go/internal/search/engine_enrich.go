@@ -266,10 +266,10 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 		addCand(st.ColumnText(0), "quote")
 		return nil
 	})
-	// 2) Truncated tweets (ellipsis + trailing t.co, near-280 compat text).
+	// 2) Truncated / partial tweets (content_state='partial', or ellipsis + trailing t.co near-280 compat text).
 	_ = db.Query(`SELECT tweet_id FROM tweets
-		WHERE clean_text LIKE '%…%' AND clean_text LIKE '%https://t.co/%'
-		AND length(clean_text) >= 250
+		WHERE content_state = 'partial'
+		   OR (clean_text LIKE '%…%' AND clean_text LIKE '%https://t.co/%' AND length(clean_text) >= 250)
 		ORDER BY posted_ts DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "tweet")
 		return nil
@@ -406,7 +406,11 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 		if text != "" && int64(len(text)) > curLen {
 			growth := int64(len(text)) - curLen
 			spansJSON, _ := json.Marshal([]map[string]any{{"text": text}})
-			_, _ = db.ExecArgs("UPDATE tweets SET raw_text=?, clean_text=?, chunk_spans=? WHERE tweet_id=?", text, text, string(spansJSON), tweetID)
+			newState := "complete"
+			if isTruncatedTweetStub(text) {
+				newState = "partial"
+			}
+			_, _ = db.ExecArgs("UPDATE tweets SET raw_text=?, clean_text=?, chunk_spans=?, content_state=?, model_name=NULL WHERE tweet_id=?", text, text, string(spansJSON), newState, tweetID)
 			var ftsRids []int64
 			_ = db.Query("SELECT rowid FROM fts WHERE ext_id=? AND kind='tweet'", func(st *sqlite.Stmt) error {
 				ftsRids = append(ftsRids, st.ColumnInt64(0))
@@ -420,7 +424,8 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 				authorHandle = st.ColumnText(0)
 				return nil
 			}, tweetID)
-			_, _ = db.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tweetID, authorHandle, text)
+			ftsBody := text + TweetMediaFTSText(db, tweetID)
+			_, _ = db.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", tweetID, authorHandle, ftsBody)
 			if growth > 40 {
 				_, _ = db.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_done_at=NULL WHERE tweet_id=?", tweetID)
 			}

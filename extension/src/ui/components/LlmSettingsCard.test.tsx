@@ -142,3 +142,32 @@ it('shows a paused provider as one banner, not as failed rows', async () => {
   expect(container.textContent).toContain('HTTP 429');
   expect(container.textContent).not.toContain('needing attention');
 });
+
+it('wave58: deduplicates legacy tweets layer and renders agy provider & scheduled drain cleanly', async () => {
+  await render(apiMock({
+    getLlmStatus: vi.fn().mockResolvedValue({
+      ok: true,
+      data: {
+        enabled: true,
+        provider: 'agy',
+        api_key_set: false,
+        configured: true,
+        worker_alive: false,
+        queue: {
+          boxes: { pending: 1, done: 2 },
+          transcripts: { pending: 1, done: 2 },
+          tweets: { pending: 99, done: 99 },
+          short_posts: { pending: 4, done: 10 },
+          long_posts: { pending: 2, done: 3 },
+        },
+        last_error: null,
+      },
+    }),
+  }));
+  expect(container.textContent).toContain('Provider: agy (local CLI)');
+  expect(container.textContent).not.toContain('Key set: no');
+  expect(container.textContent).toContain('Worker: Scheduled drain');
+  expect(container.textContent).toContain('short_posts: 4 pending, 10 done');
+  expect(container.textContent).not.toContain('tweets: 99 pending');
+  expect(container.textContent).not.toContain('transcripts: 1 pending');
+});

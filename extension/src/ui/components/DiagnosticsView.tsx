@@ -259,8 +259,13 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         setOutboxCount(null);
         setOutboxReadError('Local queued-delivery count unavailable.');
       });
+    const isFacetFilter = errorSource === 'llm' || errorSource === 'media' || errorSource === 'core';
     const errorsCheck = Promise.resolve()
-      .then(() => api.getErrorLog(errorSource === 'all' ? undefined : errorSource))
+      .then(() => (
+        isFacetFilter
+          ? api.getErrorLog(undefined, 100, 20, { facet: errorSource })
+          : api.getErrorLog(errorSource === 'all' ? undefined : errorSource)
+      ))
       .then(result => {
         if (!current()) return;
         if (result.ok && result.data) {
@@ -473,7 +478,25 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
 
         {/* Database Status */}
         <div className="ti-card">
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>SQLite Storage</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>SQLite Storage</span>
+            {isCoreOnline && diagnosticReport?.embed_ready === false && (
+              <span
+                role="status"
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  padding: '1px 6px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid #F59E0B',
+                  color: '#FCD34D',
+                }}
+              >
+                Embeddings not ready
+              </span>
+            )}
+          </div>
           <div style={{ fontSize: '15px', fontWeight: 600, marginTop: '4px', textTransform: 'capitalize' }}>
             {isCoreOnline ? status?.db?.status || 'Unknown' : 'Unavailable'}
           </div>
@@ -496,7 +519,25 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
 
         {/* Free Disk Space */}
         <div className="ti-card">
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Free Disk Space</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Free Disk Space</span>
+            {isCoreOnline && diagnosticReport?.disk_space?.status === 'low' && (
+              <span
+                role="status"
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  padding: '1px 6px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                  border: '1px solid #EF4444',
+                  color: '#FCA5A5',
+                }}
+              >
+                Low disk space
+              </span>
+            )}
+          </div>
           <div style={{ fontSize: '18px', fontWeight: 600, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
             {isCoreOnline && diagnosticReport?.disk_space?.free_bytes !== undefined ? formatBytes(diagnosticReport.disk_space.free_bytes) : 'Unavailable'}
           </div>
@@ -507,16 +548,73 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
 
         {/* Last Backup */}
         <div className="ti-card">
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Last Verified Backup</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Last Verified Backup</span>
+            {isCoreOnline && diagnosticReport?.backup?.stale === true && (
+              <span
+                role="status"
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  padding: '1px 6px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid #F59E0B',
+                  color: '#FCD34D',
+                }}
+              >
+                Backup stale{typeof diagnosticReport.backup.age_hours === 'number' ? ` (${Math.round(diagnosticReport.backup.age_hours)}h)` : ''}
+              </span>
+            )}
+          </div>
           <div style={{ fontSize: '14px', fontWeight: 500, marginTop: '4px' }}>
             {isCoreOnline ? diagnosticReport?.backup?.last_verified_at ? formatFriendlyDate(diagnosticReport.backup.last_verified_at) : 'No verification recorded' : 'Unavailable'}
           </div>
-          {isCoreOnline && (diagnosticReport?.backup as any)?.lineage_drift && (
+          {isCoreOnline && diagnosticReport?.backup?.lineage_drift && (
             <div role="status" style={{ fontSize: '11px', color: 'var(--status-warning, #d97706)', marginTop: '4px' }}>
               Backup predates recent archive changes — run Backup in Settings.
             </div>
           )}
         </div>
+
+        {/* X Media & Vision */}
+        {(() => {
+          const media = diagnosticReport?.media ?? status?.media;
+          const totalMedia = media ? (media.total ?? 0) + (media.unregistered_media_tweets ?? 0) : 0;
+          return (
+            <div className="ti-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>X Media &amp; Vision</span>
+                {isCoreOnline && media && (media.failed ?? 0) > 0 && (
+                  <span
+                    role="status"
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 600,
+                      padding: '1px 6px',
+                      borderRadius: '999px',
+                      backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                      border: '1px solid #EF4444',
+                      color: '#FCA5A5',
+                    }}
+                  >
+                    {media.failed.toLocaleString()} failed
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: '18px', fontWeight: 600, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
+                {isCoreOnline && media
+                  ? `${(media.processed ?? 0).toLocaleString()} / ${totalMedia.toLocaleString()}`
+                  : 'Unavailable'}
+              </div>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                {isCoreOnline && media
+                  ? `${(media.downloaded ?? 0).toLocaleString()} downloaded · ${(media.pending_download ?? 0).toLocaleString()} pending download · ${(media.pending_vision ?? 0).toLocaleString()} pending vision`
+                  : 'Media stats unavailable'}
+              </span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Error Log Summary */}

@@ -244,12 +244,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     coverage_until: null,
     errors: [],
   };
-  const xSourceData = status?.sources?.x || defaultSourceData;
-  const ytSourceData = status?.sources?.youtube || defaultSourceData;
+  const xSourceData = status?.sources?.x
+    ? { ...status.sources.x, coverage_until: status.sources.x.coverage_until ?? null }
+    : defaultSourceData;
+  const ytSourceData = status?.sources?.youtube
+    ? { ...status.sources.youtube, coverage_until: status.sources.youtube.coverage_until ?? null }
+    : defaultSourceData;
   const xTotal = xSourceData.items_count ?? 0;
   const ytTotal = ytSourceData.items_count ?? 0;
   const savedTotal = status?.counters?.new_saved ?? 0;
   const attention = status?.counters?.need_attention ?? 0;
+  const llmAttention = status?.counters?.llm_needs_attention ?? 0;
+  const errorsAttention = status?.counters?.errors_need_attention ?? Math.max(0, attention - llmAttention);
   const donutSegments = [
     { label: 'X (Twitter)', value: xTotal, color: PURPLE },
     { label: 'YouTube', value: ytTotal, color: PINK },
@@ -576,7 +582,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="counter-box">
             <span className="counter-icon" style={{ background: `${PURPLE}22`, color: PURPLE }}><CircleAlert size={16} /></span>
             <span className="counter-value" style={{ color: attention > 0 ? 'var(--danger)' : undefined }}>{status?.counters?.need_attention ?? 'Unavailable'}</span>
-            <span className="counter-label">Need attention</span>
+            <span className="counter-label">
+              {llmAttention > 0 ? `Need attention (${errorsAttention} errors · ${llmAttention} LLM)` : 'Need attention'}
+            </span>
           </div>
           <div className="counter-box">
             <span className="counter-icon" style={{ background: `${BLUE}22`, color: BLUE }}><Layers size={16} /></span>
@@ -595,10 +603,15 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           const totalMedia = (status.media.total || 0) + (status.media.unregistered_media_tweets || 0);
           const processedMedia = status.media.processed || 0;
           const downloadedMedia = status.media.downloaded || 0;
+          const pendingDownload = status.media.pending_download || 0;
+          const pendingVision = status.media.pending_vision || 0;
+          const failedMedia = status.media.failed || 0;
           const pct = totalMedia > 0 ? Math.min(100, Math.round((processedMedia / totalMedia) * 100)) : 0;
+          const mediaTooltip = `${pendingDownload.toLocaleString()} pending download · ${pendingVision.toLocaleString()} pending vision${failedMedia > 0 ? ` · ${failedMedia.toLocaleString()} failed` : ''}`;
           return (
             <div
               aria-label="X Media and Vision LLM progress"
+              title={mediaTooltip}
               style={{
                 marginTop: '12px',
                 padding: '10px 12px',
@@ -615,9 +628,25 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 600, color: 'var(--text-primary)' }}>
                   <ImageIcon size={14} style={{ color: PURPLE }} />
                   <span>X Media &amp; Vision LLM Progress</span>
+                  {failedMedia > 0 && (
+                    <span
+                      role="status"
+                      style={{
+                        fontSize: '10px',
+                        fontWeight: 600,
+                        padding: '1px 6px',
+                        borderRadius: '999px',
+                        backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                        border: '1px solid #EF4444',
+                        color: '#FCA5A5',
+                      }}
+                    >
+                      {failedMedia.toLocaleString()} failed
+                    </span>
+                  )}
                 </span>
                 <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                  {processedMedia.toLocaleString()} / {totalMedia.toLocaleString()} vision indexed ({pct}%) · {downloadedMedia.toLocaleString()} downloaded
+                  {processedMedia.toLocaleString()} / {totalMedia.toLocaleString()} vision indexed ({pct}%) · {downloadedMedia.toLocaleString()} downloaded · {pendingDownload.toLocaleString()} pending download · {pendingVision.toLocaleString()} pending vision
                 </span>
               </div>
               <div
@@ -667,7 +696,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
         <div className="gradient-card grad-orange">
           <div className="gradient-top"><span>Need attention</span><strong>{attention}</strong></div>
-          <small>{monthRange}</small>
+          <small>{llmAttention > 0 ? `${errorsAttention} errors · ${llmAttention} LLM` : monthRange}</small>
           <div className="gradient-art" aria-hidden="true"><span /><span /><span /><span /><span /><span /><span /></div>
         </div>
       </div>
@@ -880,13 +909,33 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <strong>{status?.disk_space?.status || 'Unknown'}</strong>
           <small>{status?.disk_space?.free_bytes ? `${(status.disk_space.free_bytes / 1024 ** 3).toFixed(1)} GB free` : 'Unavailable'}</small>
         </div>
-        <div className="status-item">
+        <div
+          className="status-item"
+          title={status?.media ? `${(status.media.pending_download ?? 0).toLocaleString()} pending download · ${(status.media.pending_vision ?? 0).toLocaleString()} pending vision${(status.media.failed ?? 0) > 0 ? ` · ${status.media.failed.toLocaleString()} failed` : ''}` : undefined}
+        >
           <ImageIcon size={15} style={{ color: PURPLE }} />
           <span className="status-item-label">X Media &amp; Vision</span>
-          <strong>{status?.media ? `${status.media.downloaded.toLocaleString()} downloaded` : 'Unavailable'}</strong>
+          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span>{status?.media ? `${status.media.downloaded.toLocaleString()} downloaded` : 'Unavailable'}</span>
+            {status?.media && (status.media.failed ?? 0) > 0 && (
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  padding: '1px 6px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.14)',
+                  border: '1px solid #EF4444',
+                  color: '#FCA5A5',
+                }}
+              >
+                {status.media.failed.toLocaleString()} failed
+              </span>
+            )}
+          </strong>
           <small>
             {status?.media
-              ? `${status.media.processed.toLocaleString()} vision indexed · ${((status.media.pending_download ?? 0) + (status.media.pending_vision ?? 0)).toLocaleString()} pending${
+              ? `${status.media.processed.toLocaleString()} vision indexed · ${(status.media.pending_download ?? 0).toLocaleString()} pending download · ${(status.media.pending_vision ?? 0).toLocaleString()} pending vision${
                   status.media.unregistered_media_tweets
                     ? ` · ${Number(status.media.unregistered_media_tweets).toLocaleString()} historical queued`
                     : ''
@@ -896,9 +945,9 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
         <div className="status-item">
           <CircleAlert size={15} style={{ color: attention > 0 ? PINK : GREEN }} />
-          <span className="status-item-label">Errors</span>
-          <strong>{attention}</strong>
-          <small>need attention</small>
+          <span className="status-item-label">{llmAttention > 0 ? 'Attention' : 'Errors'}</span>
+          <strong>{llmAttention > 0 ? `${errorsAttention} errors · ${llmAttention} LLM` : attention}</strong>
+          <small>{llmAttention > 0 ? `${attention} total need attention` : 'need attention'}</small>
         </div>
       </section>
 

@@ -62,7 +62,7 @@ func TestWave47_WeeklyPulseTopicBoxesVisionAndCrossPlatform(t *testing.T) {
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO watchlist(handle,last_seen_at) VALUES ('ENowoslawski','2026-12-15T00:00:00Z')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw1','@ENowoslawski','Eric Nowoslawski','Cold email deliverability stack with Clay waterfall enrichment','raw','Clay waterfall deliverability','keep',?,140)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@ENowoslawski','Eric Nowoslawski','Quick dashboard screenshot','raw','','story',?,80)`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@ENowoslawski','Eric Nowoslawski','Quick dashboard screenshot','raw','','keep',?,80)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_ad','@ENowoslawski','Eric Nowoslawski','Promo ad screenshot','raw','','ad',?,10)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','C:\m\story.jpg','Inbox placement chart hitting 94% on dedicated Microsoft pools','','')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_ad',0,'photo','','C:\m\ad.jpg','Buy my course 50% off banner','','')`)
@@ -145,7 +145,7 @@ func TestWave47_CompareExpertsAndPlaybookSynthesis(t *testing.T) {
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO watchlist(handle,last_seen_at) VALUES ('tharrowofapollo','2026-12-15T00:00:00Z')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw1','@tharrowofapollo','Taylor','Cold email deliverability warmup checklist','raw','Cold email deliverability warmup','keep',?,50)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@tharrowofapollo','Taylor','Screenshot','raw','','story',?,40)`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@tharrowofapollo','Taylor','Screenshot','raw','','keep',?,40)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','','Cold email deliverability warmup visual benchmark 95%','','')`)
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_t','Sales Systems Lab','@tayloraharen',1)`)

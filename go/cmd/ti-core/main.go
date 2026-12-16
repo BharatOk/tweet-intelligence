@@ -59,6 +59,7 @@ Commands:
   sync-media  Download attached X images locally to data/media/x/ (curl.exe, < 20 MiB)
   drain-media Run Vision LLM analysis from downloaded X images into SQLite + FTS5
   backfill-dates Fill NULL tweet posted_at/posted_ts from 64-bit Snowflake IDs (zero API)
+  reconcile-db Self-healing SQLite reconciliation (truncated stubs, HTML entities, handles, orphan media)
   backup      Verified SQLite backup (VACUUM INTO + integrity check, keep newest 7)`)
 }
 
@@ -317,6 +318,21 @@ func run(argv []string) int {
 		stats, err := search.BackfillPostedDates(resolveDataDir(*dataDir))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "backfill-dates error: %v\n", err)
+			return 1
+		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+		return 0
+
+	case "reconcile-db":
+		fs := flag.NewFlagSet("reconcile-db", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		dryRun := fs.Bool("dry-run", false, "Preview reconcile changes without writing to SQLite")
+		_ = fs.Parse(args)
+
+		stats, err := search.ReconcileDB(resolveDataDir(*dataDir), *dryRun)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "reconcile-db error: %v\n", err)
 			return 1
 		}
 		b, _ := json.MarshalIndent(stats, "", "  ")

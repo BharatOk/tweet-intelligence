@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { ApiClient, ErrorLog } from '../../api';
+import { ApiClient, ErrorLog, SystemStatusData } from '../../api';
 import { formatFriendlyDate } from '../state';
 
 interface ErrorsViewProps {
   api: ApiClient;
+  status?: SystemStatusData | null;
 }
 
 type FacetFilter = 'all' | string;
@@ -21,7 +22,9 @@ function errorTimestamp(err: ErrorLog): string {
   return err.last_seen_at || err.timestamp || err.first_seen_at || '';
 }
 
-export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
+export const ErrorsView: React.FC<ErrorsViewProps> = ({ api, status: statusProp }) => {
+  const [fetchedStatus, setFetchedStatus] = useState<SystemStatusData | null>(null);
+  const status = statusProp !== undefined ? statusProp : fetchedStatus;
   const [allErrors, setAllErrors] = useState<ErrorLog[]>([]);
   const [apiHistorical, setApiHistorical] = useState<number | null>(null);
   const [filteredHistorical, setFilteredHistorical] = useState<{ count: number; hasMore: boolean } | null>(null);
@@ -99,6 +102,15 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
   }, [api, showHistorical, isFiltered, facet, sourceFilter]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (statusProp !== undefined || typeof api.getStatus !== 'function') return;
+    let active = true;
+    void api.getStatus()
+      .then((res) => { if (active && res?.ok && res.data) setFetchedStatus(res.data); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [api, statusProp]);
 
   const handleRetryRow = async (rowKey: string, err: ErrorLog) => {
     if (!err.source || retryingKey) return;
@@ -182,6 +194,32 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api }) => {
           <span>Refresh</span>
         </button>
       </div>
+
+      {(status?.counters?.llm_needs_attention ?? 0) > 0 && (
+        <div
+          role="status"
+          className="ti-card"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+            fontSize: '12px',
+            backgroundColor: 'rgba(56, 189, 248, 0.08)',
+            borderColor: 'rgba(56, 189, 248, 0.45)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span>
+            {status!.counters.llm_needs_attention} AI understanding {status!.counters.llm_needs_attention === 1 ? 'item needs' : 'items need'} attention — open{' '}
+            <a href="#/settings" style={{ color: 'var(--accent-light)', fontWeight: 600, textDecoration: 'underline' }}>
+              Settings → AI Understanding
+            </a>{' '}
+            to requeue.
+          </span>
+        </div>
+      )}
 
       <div className="ti-card" style={{ gap: '10px' }}>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>

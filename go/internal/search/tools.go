@@ -68,6 +68,11 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 		if body == "" {
 			body = raw
 		}
+		if replyID != "" {
+			if prefix := e.formatReplyParentLine(replyID); prefix != "" {
+				body = prefix + body
+			}
+		}
 		if quoteID != "" {
 			body += e.formatQuotedTweetSection(quoteID)
 		}
@@ -546,18 +551,69 @@ func extractTopicBoxStats(raw string) (int, string) {
 	return cnt, topDesc
 }
 
-func (e *Engine) hasTranscriptTopicBoxesCol() bool {
-	if e == nil || e.DB == nil {
+func (e *Engine) hasTableColumn(table, col string) bool {
+	if e == nil || e.DB == nil || table == "" || col == "" {
 		return false
 	}
 	found := false
-	_ = e.DB.Query("PRAGMA table_info(transcripts)", func(st *sqlite.Stmt) error {
-		if strings.EqualFold(st.ColumnText(1), "topic_boxes") {
+	_ = e.DB.Query("PRAGMA table_info("+table+")", func(st *sqlite.Stmt) error {
+		if strings.EqualFold(st.ColumnText(1), col) {
 			found = true
 		}
 		return nil
 	})
 	return found
+}
+
+func (e *Engine) hasTranscriptTopicBoxesCol() bool {
+	return e.hasTableColumn("transcripts", "topic_boxes")
+}
+
+type visualHighlightRow struct {
+	TweetID  string
+	Handle   string
+	Summary  string
+	URL      string
+	ServeURL string
+	TS       int64
+	Extra    int
+}
+
+// dedupVisualHighlights collapses multi-image tweets into at most 1 slot while
+// counting additional images on the same tweet for "(+N more imgs)" annotation.
+func dedupVisualHighlights(rows []visualHighlightRow, limit int) []visualHighlightRow {
+	seenTweet := make(map[string]bool)
+	idxByTweet := make(map[string]int)
+	capHint := len(rows)
+	if limit > 0 && limit < capHint {
+		capHint = limit
+	}
+	out := make([]visualHighlightRow, 0, capHint)
+	for _, r := range rows {
+		if r.TweetID == "" {
+			continue
+		}
+		if seenTweet[r.TweetID] {
+			if idx, ok := idxByTweet[r.TweetID]; ok {
+				out[idx].Extra++
+			}
+			continue
+		}
+		if limit > 0 && len(out) >= limit {
+			continue
+		}
+		seenTweet[r.TweetID] = true
+		idxByTweet[r.TweetID] = len(out)
+		out = append(out, r)
+	}
+	return out
+}
+
+func formatVisualExtraNote(extra int) string {
+	if extra <= 0 {
+		return ""
+	}
+	return fmt.Sprintf(" (+%d more imgs)", extra)
 }
 
 func clampPulseParams(days, limit int) (int, int) {
@@ -640,12 +696,23 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	b.WriteString("\n== New X Articles ==\n")
 	artCount := 0
 	var artLines []string
-	_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
-		func(st *sqlite.Stmt) error {
-			artLines = append(artLines, fmt.Sprintf("- %q %s article:%s", st.ColumnText(1), displayHandle(st.ColumnText(2)), st.ColumnText(0)))
-			artCount++
-			return nil
-		}, cutoff, limit)
+	if e.hasTableColumn("articles", "text") {
+		_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,''), COALESCE(text,'') FROM articles WHERE COALESCE(published_ts,0) >= ? AND length(COALESCE(text,'')) >= 120"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				title := sanitizeArticleTitle(st.ColumnText(1), st.ColumnText(3))
+				artLines = append(artLines, fmt.Sprintf("- %q %s article:%s", title, displayHandle(st.ColumnText(2)), st.ColumnText(0)))
+				artCount++
+				return nil
+			}, cutoff, limit)
+	} else {
+		_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				title := sanitizeArticleTitle(st.ColumnText(1), "")
+				artLines = append(artLines, fmt.Sprintf("- %q %s article:%s", title, displayHandle(st.ColumnText(2)), st.ColumnText(0)))
+				artCount++
+				return nil
+			}, cutoff, limit)
+	}
 	if artCount == 0 {
 		b.WriteString("- (none in window)\n")
 	}
@@ -653,21 +720,29 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 		b.WriteString(ln + "\n")
 	}
 
-	// Visual / Image Highlights.
+	// Visual / Image Highlights (deduplicated per tweet_id).
 	b.WriteString("\n== Visual / Image Highlights ==\n")
 	visCount := 0
 	var visLines []string
+	var rawVis []visualHighlightRow
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') != 'ad' AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			summary := strings.TrimSpace(st.ColumnText(2))
 			if summary == "" {
 				summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
 			}
-			visLines = append(visLines, fmt.Sprintf("- %s tweet:%s — %s", displayHandle(st.ColumnText(1)), st.ColumnText(0), clipWords(strings.Join(strings.Fields(summary), " "), 160)))
-			visCount++
+			rawVis = append(rawVis, visualHighlightRow{
+				TweetID: st.ColumnText(0),
+				Handle:  displayHandle(st.ColumnText(1)),
+				Summary: clipWords(strings.Join(strings.Fields(summary), " "), 160),
+			})
 			return nil
-		}, cutoff, limit)
+		}, cutoff, max(limit*4, 24))
+	for _, vr := range dedupVisualHighlights(rawVis, limit) {
+		visLines = append(visLines, fmt.Sprintf("- %s tweet:%s — %s%s", vr.Handle, vr.TweetID, vr.Summary, formatVisualExtraNote(vr.Extra)))
+		visCount++
+	}
 	if visCount == 0 {
 		b.WriteString("- (none in window)\n")
 	}
@@ -800,14 +875,25 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 		out.Experts = append(out.Experts, *ex)
 	}
 
-	_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
-		func(st *sqlite.Stmt) error {
-			out.Articles = append(out.Articles, PulseArticle{ID: st.ColumnText(0), Title: st.ColumnText(1), Handle: displayHandle(st.ColumnText(2)), Ref: "article:" + st.ColumnText(0)})
-			return nil
-		}, cutoff, limit)
+	if e.hasTableColumn("articles", "text") {
+		_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,''), COALESCE(text,'') FROM articles WHERE COALESCE(published_ts,0) >= ? AND length(COALESCE(text,'')) >= 120"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				title := sanitizeArticleTitle(st.ColumnText(1), st.ColumnText(3))
+				out.Articles = append(out.Articles, PulseArticle{ID: st.ColumnText(0), Title: title, Handle: displayHandle(st.ColumnText(2)), Ref: "article:" + st.ColumnText(0)})
+				return nil
+			}, cutoff, limit)
+	} else {
+		_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
+			func(st *sqlite.Stmt) error {
+				title := sanitizeArticleTitle(st.ColumnText(1), "")
+				out.Articles = append(out.Articles, PulseArticle{ID: st.ColumnText(0), Title: title, Handle: displayHandle(st.ColumnText(2)), Ref: "article:" + st.ColumnText(0)})
+				return nil
+			}, cutoff, limit)
+	}
 
+	var rawVis []visualHighlightRow
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,''), COALESCE(tm.local_path,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') != 'ad' AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC LIMIT ?",
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			summary := strings.TrimSpace(st.ColumnText(2))
 			if summary == "" {
@@ -817,9 +903,23 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 			if lp := strings.TrimSpace(st.ColumnText(4)); lp != "" {
 				serveURL = "/v1/media/x/" + filepath.Base(lp)
 			}
-			out.Visuals = append(out.Visuals, PulseVisual{TweetID: st.ColumnText(0), Handle: displayHandle(st.ColumnText(1)), Summary: clipWords(strings.Join(strings.Fields(summary), " "), 160), ServeURL: serveURL, Ref: "tweet:" + st.ColumnText(0)})
+			rawVis = append(rawVis, visualHighlightRow{
+				TweetID:  st.ColumnText(0),
+				Handle:   displayHandle(st.ColumnText(1)),
+				Summary:  clipWords(strings.Join(strings.Fields(summary), " "), 160),
+				ServeURL: serveURL,
+			})
 			return nil
-		}, cutoff, limit)
+		}, cutoff, max(limit*4, 24))
+	for _, vr := range dedupVisualHighlights(rawVis, limit) {
+		out.Visuals = append(out.Visuals, PulseVisual{
+			TweetID:  vr.TweetID,
+			Handle:   vr.Handle,
+			Summary:  vr.Summary + formatVisualExtraNote(vr.Extra),
+			ServeURL: vr.ServeURL,
+			Ref:      "tweet:" + vr.TweetID,
+		})
+	}
 
 	hasBoxesCol := e.hasTranscriptTopicBoxesCol()
 	boxSub := "''"
@@ -978,16 +1078,16 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 	}
 
 	_ = e.DB.Query("SELECT article_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
-		"FROM articles WHERE published_ts >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT 40",
+		"FROM articles WHERE published_ts >= ? AND length(COALESCE(text,'')) >= 120"+wlFilter+" ORDER BY published_ts DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			ts := st.ColumnInt64(4)
-			title := st.ColumnText(3)
 			aiSum := st.ColumnText(6)
 			fullTxt := st.ColumnText(7)
 			body := aiSum
 			if body == "" {
 				body = fullTxt
 			}
+			title := sanitizeArticleTitle(st.ColumnText(3), body)
 			sTxt := title + " " + aiSum + " " + fullTxt
 			articles = append(articles, briefItem{
 				ref: "article:" + st.ColumnText(0), url: st.ColumnText(1), who: st.ColumnText(2),
@@ -998,7 +1098,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
-		"FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')=''"+wlFilter+" ORDER BY posted_ts DESC LIMIT 80",
+		"FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id))"+wlFilter+" ORDER BY posted_ts DESC LIMIT 80",
 		func(st *sqlite.Stmt) error {
 			if st.ColumnText(7) != "keep" {
 				return nil
@@ -1103,9 +1203,10 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			return nil
 		}, cutoff)
 
+	var rawBriefVis []visualHighlightRow
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(t.url,''), COALESCE(t.posted_ts,0), COALESCE(tm.local_path,'') "+
 		"FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') != 'ad' AND COALESCE(tm.vision_summary,'')!=''"+wlFilterT+" ORDER BY t.posted_ts DESC LIMIT 20",
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!=''"+wlFilterT+" ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT 60",
 		func(st *sqlite.Stmt) error {
 			twID := st.ColumnText(0)
 			who := strings.TrimSpace(st.ColumnText(1))
@@ -1125,13 +1226,19 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			if lp := strings.TrimSpace(st.ColumnText(5)); lp != "" {
 				serveURL = "/v1/media/x/" + filepath.Base(lp)
 			}
-			visuals = append(visuals, briefItem{
-				ref: "tweet:" + twID, extraID: twID, url: url, who: who, date: formatDay(ts),
-				body: summary, summary: summary, serveURL: serveURL,
-				scoreText: summary, score: scoreItem("visuals", summary, ageH(ts)), ts: ts,
+			rawBriefVis = append(rawBriefVis, visualHighlightRow{
+				TweetID: twID, Handle: who, Summary: summary, URL: url, ServeURL: serveURL, TS: ts,
 			})
 			return nil
 		}, cutoff)
+	for _, vr := range dedupVisualHighlights(rawBriefVis, 0) {
+		sum := vr.Summary + formatVisualExtraNote(vr.Extra)
+		visuals = append(visuals, briefItem{
+			ref: "tweet:" + vr.TweetID, extraID: vr.TweetID, url: vr.URL, who: vr.Handle, date: formatDay(vr.TS),
+			body: sum, summary: sum, serveURL: vr.ServeURL,
+			scoreText: vr.Summary, score: scoreItem("visuals", vr.Summary, ageH(vr.TS)), ts: vr.TS,
+		})
+	}
 
 	rankCap := func(list []briefItem, capN int) []briefItem {
 		sort.Slice(list, func(i, j int) bool {
@@ -1147,7 +1254,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 	}
 	totalArticles, totalPosts, totalQuick, totalThreads, totalVideos, totalVisuals := len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals)
 	var totalTweetsInWindow int64
-	_ = e.DB.Query("SELECT COUNT(*) FROM tweets WHERE posted_ts >= ? AND COALESCE(thread_id,'')='' AND COALESCE(ai_class,'keep')='keep'"+wlFilter, func(st *sqlite.Stmt) error { totalTweetsInWindow = st.ColumnInt64(0); return nil }, cutoff)
+	_ = e.DB.Query("SELECT COUNT(*) FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id)) AND COALESCE(ai_class,'keep')='keep'"+wlFilter, func(st *sqlite.Stmt) error { totalTweetsInWindow = st.ColumnInt64(0); return nil }, cutoff)
 	articles = rankCap(articles, 6)
 	posts = rankCap(posts, 8)
 	quick = rankCap(quick, 8)
@@ -2188,4 +2295,37 @@ func (e *Engine) formatQuotedTweetSection(quoteID string) string {
 	}
 	qMedia := e.FormatQuotedMediaSection(quoteID)
 	return fmt.Sprintf("\n\n[Quoted @%s | %s | tweet:%s]\n%s%s", who, formatDateStr(qPosted), quoteID, strings.TrimSpace(qText), qMedia)
+}
+
+// formatReplyParentLine fetches the parent tweet for a reply and formats a concise
+// context line to prepend above the reply body in Pull and ReadSource.
+func (e *Engine) formatReplyParentLine(replyID string) string {
+	if e == nil || e.DB == nil || strings.TrimSpace(replyID) == "" {
+		return ""
+	}
+	var pHandle, pName, pText string
+	found := false
+	_ = e.DB.Query(
+		"SELECT COALESCE(author_handle,''), COALESCE(author_name,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE tweet_id=? LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			found = true
+			pHandle, pName, pText = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2)
+			return nil
+		}, replyID,
+	)
+	if !found {
+		return ""
+	}
+	who := strings.TrimPrefix(strings.TrimSpace(pHandle), "@")
+	if who == "" {
+		who = strings.TrimSpace(pName)
+	}
+	if who == "" {
+		who = "unknown"
+	}
+	excerpt := truncateOneLine(pText, 220)
+	if excerpt == "" {
+		return ""
+	}
+	return fmt.Sprintf("Replying to @%s: %q\n\n", who, excerpt)
 }

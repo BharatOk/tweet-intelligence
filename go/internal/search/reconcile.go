@@ -1,0 +1,367 @@
+package search
+
+import (
+	"fmt"
+	"html"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"tweet-intelligence/internal/sqlite"
+)
+
+var (
+	trailingTcoRe = regexp.MustCompile(`\s+https://t\.co/[A-Za-z0-9]{6,15}$`)
+	safeXHandleRe = regexp.MustCompile(`^[A-Za-z0-9_]{1,15}$`)
+
+	sentinelXHandles = map[string]bool{
+		"unknown":   true,
+		"null":      true,
+		"none":      true,
+		"deleted":   true,
+		"suspended": true,
+		"anonymous": true,
+	}
+)
+
+// normalizeSafeXHandle validates and normalizes an X handle to its canonical
+// "@handle" form. Accepts only 1-15 char [A-Za-z0-9_] handles (with or without
+// a single leading '@') and rejects placeholder sentinels (unknown, null, none,
+// deleted, suspended, anonymous).
+func normalizeSafeXHandle(raw string) (string, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", false
+	}
+	bare := strings.TrimPrefix(s, "@")
+	if !safeXHandleRe.MatchString(bare) {
+		return "", false
+	}
+	if sentinelXHandles[strings.ToLower(bare)] {
+		return "", false
+	}
+	return "@" + bare, true
+}
+
+// isStrictlyTruncatedStub returns true only for tweets that are unambiguously
+// truncated stubs (never complete tweets that happen to end in "..."):
+//  1. Article-link-only stub ("https://x.com/i/article/...") with no matching row in articles.
+//  2. Classic 140-char "RT @..." stub (<= 150 runes ending in "…" or "...").
+//  3. 280-char compat stub (250..295 runes after stripping trailing t.co link):
+//     ends in Unicode "…", OR (has trailing t.co link AND ends in "...").
+func isStrictlyTruncatedStub(txt string, hasArticleRow bool) bool {
+	s := strings.TrimSpace(txt)
+	if s == "" {
+		return false
+	}
+	// 1) Article-link-only stub with no corresponding articles row.
+	if strings.HasPrefix(s, "https://x.com/i/article/") && !strings.ContainsAny(s, " \t\r\n") {
+		return !hasArticleRow
+	}
+	// 2) Classic 140-char RT truncation stub.
+	runes := []rune(s)
+	if strings.HasPrefix(s, "RT @") && len(runes) <= 150 && (strings.HasSuffix(s, "…") || strings.HasSuffix(s, "...")) {
+		return true
+	}
+	// 3) 280-char compat / NoteTweet preview stub.
+	hasTrailingTco := trailingTcoRe.MatchString(s)
+	base := s
+	if hasTrailingTco {
+		base = strings.TrimSpace(trailingTcoRe.ReplaceAllString(s, ""))
+	}
+	baseRunes := []rune(base)
+	if len(baseRunes) >= 250 && len(baseRunes) <= 295 {
+		if strings.HasSuffix(base, "…") || (hasTrailingTco && strings.HasSuffix(base, "...")) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasLegacyHTMLEntity(s string) bool {
+	return strings.Contains(s, "&amp;") ||
+		strings.Contains(s, "&gt;") ||
+		strings.Contains(s, "&lt;") ||
+		strings.Contains(s, "&quot;") ||
+		strings.Contains(s, "&#39;")
+}
+
+// ReconcileDB performs idempotent self-healing passes directly against
+// <dataDir>/ti.sqlite without loading IVF or MiniLM:
+//   - Downgrades strictly truncated stubs from content_state='complete' to 'partial'.
+//   - Unescapes legacy HTML entities in tweets.clean_text / raw_text and updates FTS5.
+//   - Normalizes bare safe X handles to '@handle' across tweets, articles, authors,
+//     chunk_meta, and re-syncs fts.author for modified rows.
+//   - Removes orphaned tweet_media rows whose tweet_id no longer exists in tweets.
+//
+// When dryRun is true, no writes are performed and exact preview counts are returned.
+func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
+	started := time.Now()
+	dbPath := filepath.Join(dataDir, "ti.sqlite")
+	db, err := sqlite.Open(dbPath, dryRun)
+	if err != nil {
+		return nil, fmt.Errorf("open sqlite %s: %w", dbPath, err)
+	}
+	defer db.Close()
+
+	// --- Pass A: Truncated stubs (complete -> partial) ---
+	var stubIDs []string
+	if err := db.Query(`SELECT t.tweet_id, COALESCE(t.clean_text,''),
+			EXISTS(SELECT 1 FROM articles a WHERE a.linked_tweet_id = t.tweet_id)
+		FROM tweets t
+		WHERE t.content_state = 'complete'
+		  AND (t.clean_text LIKE '%…%' OR t.clean_text LIKE '%...' OR t.clean_text LIKE 'https://x.com/i/article/%')`,
+		func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			txt := st.ColumnText(1)
+			hasArt := st.ColumnInt64(2) != 0
+			if isStrictlyTruncatedStub(txt, hasArt) {
+				stubIDs = append(stubIDs, tid)
+			}
+			return nil
+		},
+	); err != nil {
+		return nil, fmt.Errorf("reconcile-db scan stubs: %w", err)
+	}
+
+	// --- Pass B: Legacy HTML entities in tweets.clean_text / raw_text ---
+	type entityUpdate struct {
+		tweetID      string
+		cleanText    string
+		rawText      string
+		authorHandle string
+	}
+	var entityUpdates []entityUpdate
+	if err := db.Query(`SELECT tweet_id, COALESCE(clean_text,''), COALESCE(raw_text,''), COALESCE(author_handle,'')
+		FROM tweets
+		WHERE clean_text LIKE '%&amp;%' OR clean_text LIKE '%&gt;%' OR clean_text LIKE '%&lt;%' OR clean_text LIKE '%&quot;%' OR clean_text LIKE '%&#39;%'
+		   OR raw_text LIKE '%&amp;%' OR raw_text LIKE '%&gt;%' OR raw_text LIKE '%&lt;%' OR raw_text LIKE '%&quot;%' OR raw_text LIKE '%&#39;%'`,
+		func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			clean := st.ColumnText(1)
+			raw := st.ColumnText(2)
+			handle := st.ColumnText(3)
+			newClean := clean
+			if hasLegacyHTMLEntity(clean) {
+				newClean = html.UnescapeString(clean)
+			}
+			newRaw := raw
+			if hasLegacyHTMLEntity(raw) {
+				newRaw = html.UnescapeString(raw)
+			}
+			if newClean != clean || newRaw != raw {
+				entityUpdates = append(entityUpdates, entityUpdate{
+					tweetID:      tid,
+					cleanText:    newClean,
+					rawText:      newRaw,
+					authorHandle: handle,
+				})
+			}
+			return nil
+		},
+	); err != nil {
+		return nil, fmt.Errorf("reconcile-db scan html entities: %w", err)
+	}
+
+	// --- Pass C: Safe author_handle @-prefix normalization ---
+	type idHandle struct {
+		id     string
+		handle string
+	}
+	type gidHandle struct {
+		gid    int64
+		handle string
+	}
+	type ftsAuthorKey struct {
+		kind  string
+		extID string
+	}
+	var tweetHandles []idHandle
+	var articleHandles []idHandle
+	var authorHandles []idHandle
+	var chunkMetaHandles []gidHandle
+	modifiedFTSAuthors := make(map[ftsAuthorKey]string)
+
+	_ = db.Query(`SELECT tweet_id, COALESCE(author_handle,'') FROM tweets
+		WHERE COALESCE(author_handle,'') != '' AND author_handle NOT LIKE '@%'`,
+		func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			rawH := st.ColumnText(1)
+			if norm, ok := normalizeSafeXHandle(rawH); ok && norm != rawH {
+				tweetHandles = append(tweetHandles, idHandle{id: tid, handle: norm})
+				modifiedFTSAuthors[ftsAuthorKey{kind: "tweet", extID: tid}] = norm
+			}
+			return nil
+		},
+	)
+	_ = db.Query(`SELECT article_id, COALESCE(author_handle,'') FROM articles
+		WHERE COALESCE(author_handle,'') != '' AND author_handle NOT LIKE '@%'`,
+		func(st *sqlite.Stmt) error {
+			aid := st.ColumnText(0)
+			rawH := st.ColumnText(1)
+			if norm, ok := normalizeSafeXHandle(rawH); ok && norm != rawH {
+				articleHandles = append(articleHandles, idHandle{id: aid, handle: norm})
+				modifiedFTSAuthors[ftsAuthorKey{kind: "article", extID: aid}] = norm
+			}
+			return nil
+		},
+	)
+	_ = db.Query(`SELECT author_id, COALESCE(handle,'') FROM authors
+		WHERE platform = 'x' AND COALESCE(handle,'') != '' AND handle NOT LIKE '@%'`,
+		func(st *sqlite.Stmt) error {
+			aid := st.ColumnText(0)
+			rawH := st.ColumnText(1)
+			if norm, ok := normalizeSafeXHandle(rawH); ok && norm != rawH {
+				authorHandles = append(authorHandles, idHandle{id: aid, handle: norm})
+			}
+			return nil
+		},
+	)
+	_ = db.Query(`SELECT gid, COALESCE(author,'') FROM chunk_meta
+		WHERE kind IN ('tweet','article') AND COALESCE(author,'') != '' AND author NOT LIKE '@%'`,
+		func(st *sqlite.Stmt) error {
+			gid := st.ColumnInt64(0)
+			rawH := st.ColumnText(1)
+			if norm, ok := normalizeSafeXHandle(rawH); ok && norm != rawH {
+				chunkMetaHandles = append(chunkMetaHandles, gidHandle{gid: gid, handle: norm})
+			}
+			return nil
+		},
+	)
+
+	// --- Pass D: Orphaned tweet_media cleanup ---
+	var orphanedMedia int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media
+		WHERE NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = tweet_media.tweet_id)`,
+		func(st *sqlite.Stmt) error {
+			orphanedMedia = st.ColumnInt64(0)
+			return nil
+		},
+	)
+
+	handlesTotal := len(tweetHandles) + len(articleHandles) + len(authorHandles) + len(chunkMetaHandles)
+	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia)
+	ftsAuthorResynced := 0
+
+	if !dryRun && totalChanges > 0 {
+		if err := db.Exec("BEGIN IMMEDIATE"); err != nil {
+			return nil, fmt.Errorf("reconcile-db begin: %w", err)
+		}
+		committed := false
+		defer func() {
+			if !committed {
+				_ = db.Exec("ROLLBACK")
+			}
+		}()
+
+		// Apply Pass A: downgrade truncated stubs to 'partial'.
+		for _, tid := range stubIDs {
+			if _, err := db.ExecArgs(`UPDATE tweets SET content_state = 'partial' WHERE tweet_id = ?`, tid); err != nil {
+				return nil, fmt.Errorf("reconcile-db downgrade stub %s: %w", tid, err)
+			}
+		}
+
+		// Apply Pass B: unescape legacy HTML entities + rewrite FTS body preserving TweetMediaFTSText.
+		for _, u := range entityUpdates {
+			if _, err := db.ExecArgs(`UPDATE tweets SET clean_text = ?, raw_text = ? WHERE tweet_id = ?`,
+				u.cleanText, u.rawText, u.tweetID); err != nil {
+				return nil, fmt.Errorf("reconcile-db unescape %s: %w", u.tweetID, err)
+			}
+			var rids []int64
+			_ = db.Query(`SELECT rowid FROM fts WHERE kind = 'tweet' AND ext_id = ?`, func(st *sqlite.Stmt) error {
+				rids = append(rids, st.ColumnInt64(0))
+				return nil
+			}, u.tweetID)
+			for _, rid := range rids {
+				_, _ = db.ExecArgs(`DELETE FROM fts WHERE rowid = ?`, rid)
+			}
+			if len(rids) > 0 || u.cleanText != "" {
+				ftsAuthor := u.authorHandle
+				if norm, ok := modifiedFTSAuthors[ftsAuthorKey{kind: "tweet", extID: u.tweetID}]; ok {
+					ftsAuthor = norm
+				}
+				ftsBody := u.cleanText + TweetMediaFTSText(db, u.tweetID)
+				_, _ = db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)`,
+					u.tweetID, ftsAuthor, ftsBody)
+			}
+		}
+
+		// Apply Pass C: normalize safe X handles across tables + re-sync fts.author.
+		for _, h := range tweetHandles {
+			if _, err := db.ExecArgs(`UPDATE tweets SET author_handle = ? WHERE tweet_id = ?`, h.handle, h.id); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize tweet handle %s: %w", h.id, err)
+			}
+		}
+		for _, h := range articleHandles {
+			if _, err := db.ExecArgs(`UPDATE articles SET author_handle = ? WHERE article_id = ?`, h.handle, h.id); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize article handle %s: %w", h.id, err)
+			}
+		}
+		for _, h := range authorHandles {
+			if _, err := db.ExecArgs(`UPDATE authors SET handle = ? WHERE author_id = ?`, h.handle, h.id); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize author handle %s: %w", h.id, err)
+			}
+		}
+		for _, h := range chunkMetaHandles {
+			if _, err := db.ExecArgs(`UPDATE chunk_meta SET author = ? WHERE gid = ?`, h.handle, h.gid); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize chunk_meta author %d: %w", h.gid, err)
+			}
+		}
+		for k, normAuthor := range modifiedFTSAuthors {
+			type ftsRow struct {
+				rowid int64
+				title string
+				body  string
+			}
+			var rows []ftsRow
+			_ = db.Query(`SELECT rowid, COALESCE(title,''), COALESCE(body,'') FROM fts WHERE kind = ? AND ext_id = ?`,
+				func(st *sqlite.Stmt) error {
+					rows = append(rows, ftsRow{
+						rowid: st.ColumnInt64(0),
+						title: st.ColumnText(1),
+						body:  st.ColumnText(2),
+					})
+					return nil
+				}, k.kind, k.extID)
+			for _, r := range rows {
+				_, _ = db.ExecArgs(`DELETE FROM fts WHERE rowid = ?`, r.rowid)
+				_, _ = db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES (?, ?, ?, ?, ?)`,
+					k.kind, k.extID, r.title, normAuthor, r.body)
+				ftsAuthorResynced++
+			}
+		}
+
+		// Apply Pass D: delete orphaned tweet_media rows.
+		if orphanedMedia > 0 {
+			if _, err := db.ExecArgs(`DELETE FROM tweet_media
+				WHERE NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = tweet_media.tweet_id)`); err != nil {
+				return nil, fmt.Errorf("reconcile-db delete orphaned media: %w", err)
+			}
+			_, _ = db.ExecArgs(`DELETE FROM tweet_media_fts
+				WHERE NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = tweet_media_fts.tweet_id)`)
+		}
+
+		if err := db.Exec("COMMIT"); err != nil {
+			return nil, fmt.Errorf("reconcile-db commit: %w", err)
+		}
+		committed = true
+	} else if dryRun {
+		ftsAuthorResynced = len(modifiedFTSAuthors)
+	}
+
+	return map[string]any{
+		"dry_run":                       dryRun,
+		"stubs_downgraded":              len(stubIDs),
+		"html_entities_fixed":           len(entityUpdates),
+		"handles_normalized":            handlesTotal,
+		"handles_normalized_tweets":     len(tweetHandles),
+		"handles_normalized_articles":   len(articleHandles),
+		"handles_normalized_authors":    len(authorHandles),
+		"handles_normalized_chunk_meta": len(chunkMetaHandles),
+		"fts_author_resynced":           ftsAuthorResynced,
+		"orphaned_media_removed":        orphanedMedia,
+		"total_changes":                 totalChanges,
+		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),
+	}, nil
+}

@@ -120,7 +120,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		vConds = append(vConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
 		vArgs = append(vArgs, pat, pat, pat)
 	}
-	vWhere := "WHERE (" + strings.Join(vConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') != 'ad'" + wlSQL
+	vWhere := "WHERE (" + strings.Join(vConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
 	if cutoff > 0 {
 		vWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 		vArgs = append(vArgs, cutoff)
@@ -707,34 +707,20 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 			authorCounts[author]++
 			txt := st.ColumnText(4)
 			likes := st.ColumnInt64(3)
-			seen := make(map[string]bool)
-			rawToks := extractQueryTokens(txt, 30)
-			prevClean := ""
-			for _, tok := range rawToks {
-				if len(tok) < 4 || isTrendingStopword(tok) || isAllDigits(tok) {
-					prevClean = ""
-					continue
+			unigrams, bigrams := extractTrendingTokens(txt)
+			for _, tok := range unigrams {
+				freq[tok]++
+				if authorFreq[tok] == nil {
+					authorFreq[tok] = make(map[string]bool)
 				}
-				if !seen[tok] {
-					seen[tok] = true
-					freq[tok]++
-					if authorFreq[tok] == nil {
-						authorFreq[tok] = make(map[string]bool)
-					}
-					authorFreq[tok][author] = true
+				authorFreq[tok][author] = true
+			}
+			for _, bg := range bigrams {
+				freq[bg]++
+				if authorFreq[bg] == nil {
+					authorFreq[bg] = make(map[string]bool)
 				}
-				if prevClean != "" && prevClean != tok {
-					bg := prevClean + " " + tok
-					if !seen[bg] {
-						seen[bg] = true
-						freq[bg]++
-						if authorFreq[bg] == nil {
-							authorFreq[bg] = make(map[string]bool)
-						}
-						authorFreq[bg][author] = true
-					}
-				}
-				prevClean = tok
+				authorFreq[bg][author] = true
 			}
 			p := topPost{
 				ref: "tweet:" + st.ColumnText(0), author: author,
@@ -803,24 +789,12 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                WHERE COALESCE(posted_ts,0) >= ? AND COALESCE(posted_ts,0) < ? AND COALESCE(ai_class,'keep') NOT IN ('ad','story')`+wlSQL+`
 	                LIMIT 400`,
 		func(st *sqlite.Stmt) error {
-			seen := make(map[string]bool)
-			var ct []string
-			for _, tok := range extractQueryTokens(st.ColumnText(0), 25) {
-				if len(tok) < 4 || clusterFiller[tok] || isAllDigits(tok) {
-					continue
-				}
-				ct = append(ct, tok)
-				if !seen[tok] {
-					seen[tok] = true
-					baseFreq[tok]++
-				}
+			unigrams, bigrams := extractTrendingTokens(st.ColumnText(0))
+			for _, tok := range unigrams {
+				baseFreq[tok]++
 			}
-			for i := 0; i+1 < len(ct); i++ {
-				bg := ct[i] + " " + ct[i+1]
-				if !seen[bg] {
-					seen[bg] = true
-					baseFreq[bg]++
-				}
+			for _, bg := range bigrams {
+				baseFreq[bg]++
 			}
 			return nil
 		}, baseStart, cutoff)
@@ -859,7 +833,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	_ = e.DB.Query(`SELECT m.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 	                       COALESCE(t.posted_ts,0), COALESCE(m.vision_summary,'')
 	                FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
-	                WHERE COALESCE(m.vision_summary,'')!='' AND COALESCE(t.ai_class,'keep') != 'ad' AND COALESCE(t.posted_ts,0) >= ?`+
+	                WHERE COALESCE(m.vision_summary,'')!='' AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(t.posted_ts,0) >= ?`+
 		strings.ReplaceAll(wlSQL, "author_handle", "t.author_handle")+`
 	                ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT 20`,
 		func(st *sqlite.Stmt) error {
@@ -1363,4 +1337,36 @@ var trendingExtraStop = map[string]bool{
 
 func isTrendingStopword(tok string) bool {
 	return clusterFiller[tok] || trendingExtraStop[tok] || strings.Contains(tok, "http") || strings.HasPrefix(tok, "@")
+}
+
+// extractTrendingTokens tokenizes text into deduplicated unigrams and adjacent
+// bigrams, resetting prevClean on any stopword/short/numeric token so both the
+// current window and prior-30d baseline compute apples-to-apples surge ratios.
+func extractTrendingTokens(text string) (unigrams, bigrams []string) {
+	seenUni := make(map[string]bool)
+	seenBi := make(map[string]bool)
+	prevClean := ""
+	for _, raw := range strings.Fields(strings.ToLower(text)) {
+		tok := strings.Trim(raw, `"'.,;:!?()[]{}<>/-#`)
+		if len(tok) < 4 || stopWords[tok] || isTrendingStopword(tok) || isAllDigits(tok) {
+			prevClean = ""
+			continue
+		}
+		if !seenUni[tok] {
+			seenUni[tok] = true
+			unigrams = append(unigrams, tok)
+		}
+		if prevClean != "" && prevClean != tok {
+			bg := prevClean + " " + tok
+			if !seenBi[bg] {
+				seenBi[bg] = true
+				bigrams = append(bigrams, bg)
+			}
+		}
+		prevClean = tok
+		if len(unigrams) >= 30 {
+			break
+		}
+	}
+	return unigrams, bigrams
 }

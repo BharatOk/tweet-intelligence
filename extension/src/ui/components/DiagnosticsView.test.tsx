@@ -328,3 +328,44 @@ it('does not restore a superseded cached run when the verified owner later becom
   expect(container.textContent).not.toContain('superseded');expect(container.textContent).not.toContain('Stop this run');
  }finally{act(()=>root.unmount());}
 });
+
+it('wave58: routes LLM/Media/Core filters via facet and surfaces media & health badges', async () => {
+  const getErrorLog = vi.fn(async () => ({ ok: true, data: { items: [], total: 0, has_more: false } }));
+  const api = {
+    getStatus: async () => ({ ok: true, data: { db: { status: 'connected', path: 'data/ti.sqlite' } } }),
+    getErrorLog,
+    getDiagnostics: async () => ({
+      ok: true,
+      data: {
+        active_runs: [],
+        embed_ready: false,
+        disk_space: { free_bytes: 512 * 1024 * 1024, target_dir: 'data', status: 'low' },
+        backup: { last_verified_at: '2026-12-01T00:00:00Z', stale: true, age_hours: 72 },
+        media: { total: 100, downloaded: 80, processed: 60, pending_download: 20, pending_vision: 15, failed: 5 },
+      },
+    }),
+  } as any;
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    await act(async () => root.render(<DiagnosticsView api={api} runs={{}} coreConnected={true} />));
+    expect(container.textContent).toContain('X Media & Vision');
+    expect(container.textContent).toContain('60 / 100');
+    expect(container.textContent).toContain('80 downloaded');
+    expect(container.textContent).toContain('20 pending download');
+    expect(container.textContent).toContain('15 pending vision');
+    expect(container.textContent).toContain('5 failed');
+    expect(container.textContent).toContain('Backup stale');
+    expect(container.textContent).toContain('Low disk space');
+    expect(container.textContent).toContain('Embeddings not ready');
+
+    for (const [label, facet] of [['LLM', 'llm'], ['Media', 'media'], ['Core', 'core']] as const) {
+      const btn = [...container.querySelectorAll('button')].find(b => b.textContent === label)!;
+      await act(async () => btn.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      expect(getErrorLog).toHaveBeenCalledWith(undefined, 100, 20, { facet });
+    }
+  } finally {
+    act(() => root.unmount());
+  }
+});

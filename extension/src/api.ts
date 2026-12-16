@@ -19,10 +19,27 @@ export interface ApiResponse<T = unknown> {
   error?: ApiErrorDetail;
 }
 
+export interface SystemStatusActiveRun {
+  run_id: string;
+  source: string;
+  status: 'running' | 'paused' | 'completed' | 'failed' | 'interrupted';
+  created_at: string;
+  items_total: number;
+  items_saved: number;
+  items_updated: number;
+  items_failed: number;
+}
+
 export interface SystemStatusData {
   disk_space?: { free_bytes?: number; target_dir?: string; status: string; ingestion_paused: boolean; message?: string | null };
   storage_busy?: boolean;
   status_observed_at?: string;
+  core_available?: boolean;
+  storage_state?: string;
+  x_state?: string;
+  youtube_state?: string;
+  error_counts?: Record<string, number>;
+  index_chunks?: number;
   service: string;
   version: string;
   timestamp: string;
@@ -30,16 +47,8 @@ export interface SystemStatusData {
     status: 'connected' | 'error' | 'uninitialized';
     path: string;
   };
-  active_run: {
-    run_id: string;
-    source: string;
-    status: 'running' | 'paused' | 'completed' | 'failed' | 'interrupted';
-    created_at: string;
-    items_total: number;
-    items_saved: number;
-    items_updated: number;
-    items_failed: number;
-  } | null;
+  active_run: SystemStatusActiveRun | null;
+  active_runs?: Array<SystemStatusActiveRun | DiagnosticActiveRun>;
   sources: {
     x: {
       status: 'idle' | 'running' | 'paused' | 'error' | 'partial' | 'needs_user';
@@ -48,7 +57,7 @@ export interface SystemStatusData {
       last_complete_at?: string | null;
       last_completed_at?: string | null;
       items_count: number | null;
-      coverage_until: string | null;
+      coverage_until?: string | null;
       coverage_label?: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
@@ -59,7 +68,7 @@ export interface SystemStatusData {
       last_complete_at?: string | null;
       last_completed_at?: string | null;
       items_count: number | null;
-      coverage_until: string | null;
+      coverage_until?: string | null;
       coverage_label?: string | null;
       errors: Array<{ code: string; message: string; action?: string; retryable?: boolean }>;
     };
@@ -72,6 +81,8 @@ export interface SystemStatusData {
   counters: {
     new_saved: number | null;
     need_attention: number | null;
+    errors_need_attention?: number;
+    llm_needs_attention?: number;
     pending: number;
   };
   schedule: {
@@ -82,6 +93,8 @@ export interface SystemStatusData {
     data_folder: string;
     free_disk_bytes: number;
     last_backup_at: string | null;
+    backup_age_hours?: number | null;
+    backup_stale?: boolean;
   };
   media?: {
     total: number;
@@ -104,9 +117,30 @@ export interface DiagnosticActiveRun {
 }
 
 export interface DiagnosticsData {
+  engine?: string;
+  uptime_s?: number;
+  tables?: Record<string, number>;
+  index_chunks?: number;
+  embed_ready?: boolean;
+  data_dir?: string;
+  error_counts?: Record<string, number>;
+  counters?: {
+    need_attention?: number;
+    errors_need_attention?: number;
+    llm_needs_attention?: number;
+  };
+  llm?: any;
+  media?: SystemStatusData['media'];
   recent_errors?: { from_errors_log?: string[] };
-  disk_space?: { free_bytes?: number; target_dir?: string; status?: string };
-  backup?: { last_verified_at?: string | null; path?: string | null };
+  disk_space?: { free_bytes?: number; target_dir?: string; status?: string; ingestion_paused?: boolean; message?: string | null };
+  backup?: {
+    last_verified_at?: string | null;
+    path?: string | null;
+    stale?: boolean;
+    age_hours?: number | null;
+    lineage_drift?: boolean;
+    [key: string]: unknown;
+  };
   active_runs: DiagnosticActiveRun[];
   latest_runs?: DiagnosticActiveRun[];
   [key: string]: unknown;
@@ -345,6 +379,7 @@ export interface LlmProviderGate {
 
 export interface LlmStatusData {
   enabled: boolean;
+  provider?: string;
   api_key_set: boolean;
   configured: boolean;
   worker_alive: boolean;
