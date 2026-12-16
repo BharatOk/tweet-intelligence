@@ -2,7 +2,7 @@
 .SYNOPSIS
     Installs and configures Tweet Intelligence on Windows 11.
 .DESCRIPTION
-    Runs preflight checks, validates virtual environment, initializes DuckDB with 8 tables,
+    Runs preflight checks, validates virtual environment, initializes the archive database,
     and safely merges the Tweet Intelligence MCP server configuration into Claude Desktop,
     preserving existing servers such as YourMemory.
 #>
@@ -45,9 +45,11 @@ try {
             throw 'Pause/finish the active collection before upgrading. Installer made no changes.'
         }
         $ExpectedTables = @('articles', 'authors', 'runs', 'threads', 'transcripts', 'tweets', 'videos', 'youtube_channels')
-        $ActualTables = @($ExistingCore.duckdb_tables.PSObject.Properties.Name | Sort-Object)
-        if (($ActualTables -join ',') -ne (($ExpectedTables | Sort-Object) -join ',') -or
-            @($ExistingCore.duckdb_tables.PSObject.Properties | Where-Object { $_.Value -like 'error:*' }).Count -gt 0) {
+        $CoreTables = $ExistingCore.tables
+        $ActualTables = if ($null -ne $CoreTables) { @($CoreTables.PSObject.Properties.Name) } else { @() }
+        $MissingTables = @($ExpectedTables | Where-Object { $ActualTables -notcontains $_ })
+        if ($MissingTables.Count -gt 0 -or
+            @($CoreTables.PSObject.Properties | Where-Object { $_.Value -like 'error:*' }).Count -gt 0) {
             throw 'Running Core schema verification failed. Installer made no changes.'
         }
         $ReuseRunningCore = $true
@@ -96,7 +98,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 4. Initialize DuckDB Database
+# 4. Initialize Database
 if ($ReuseRunningCore) {
     Write-Host '[PASS] Existing archive verified through Core HTTP; database and settings retained.' -ForegroundColor Green
 } else {

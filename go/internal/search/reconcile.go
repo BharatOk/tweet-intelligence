@@ -116,7 +116,11 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			tid := st.ColumnText(0)
 			txt := st.ColumnText(1)
 			hasArt := st.ColumnInt64(2) != 0
-			if isStrictlyTruncatedStub(txt, hasArt) {
+			checkTxt := txt
+			if hasLegacyHTMLEntity(txt) {
+				checkTxt = html.UnescapeString(txt)
+			}
+			if isStrictlyTruncatedStub(checkTxt, hasArt) {
 				stubIDs = append(stubIDs, tid)
 			}
 			return nil

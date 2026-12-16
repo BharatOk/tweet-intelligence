@@ -1,6 +1,6 @@
 # Work Area I — X Media & Vision Intelligence
 
-> **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–50, 2026-12-16). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
+> **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–58, 2026-12-16). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
@@ -40,12 +40,11 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (Waves 39–50, 2026-12-16)
-- **Media Inventory (Live SQLite, Wave 45 `83f3cb4` + Audit #25)**: **`A30 unregistered_media_tweets = 0`** (drained from 544 → 0 via 6-worker `sync-media`); **`tweet_media`: 1,019 total / 1,003 downloaded / 90 vision / 913 pending**.
-- **Vision LLM Pipeline (D-114, Mega-Wave 46–48 `e58c60e`)**: 3-worker Vision LLM pool + 2-tier failover (zero OCR fallback) upgraded with **streaming `io.Copy` Vision LLM drain + 429 error-ledger hygiene**; `xApiCollector.ts` now captures `extended_entities?.media`; `tweet_media_fts` FTS5 fast path active in `mediaManifestHits`; `GET /v1/media/x/{filename}` serves `ETag` + `304 Not Modified`.
+### Current Live State (Waves 39–58, 2026-12-16)
+- **Media Inventory & Vision Smart Queue (Mega-Wave 58, authored & deploying):** **`A30 unregistered_media_tweets = 0`**. Smart Vision queue (`media_vision.go`, `media_sync.go`, `media.go`) hard-excludes `ai_class IN ('ad','story')` (eliminating **425/985 = 43.1%** wasted Vision quota), adds 6-tier priority (`error=''` → `keep` → `photo` → 30d → engagement → newest), enforces `MediaStats` 1:1 parity with `DrainMedia`, and adds `ReadMedia` tweet header + quoted-tweet media fallback; `ti-core reconcile-db` prunes **73** orphaned `tweet_media` rows.
+- **Vision LLM Pipeline (D-114, Waves 46–55):** 3-worker Vision LLM pool + 2-tier failover (zero OCR fallback) with streaming `io.Copy` drain, 429 error-ledger hygiene, 503 backoff, `FallbackAPIKey` symmetry, poison-pill elimination, `ReconcileMediaFTS` (healed **74/74** drifted rows live; `Peak WS 30.71 MiB`), `SyncCloud` `TweetMediaFTSText` preservation, and `ExtractMediaFromJSON` Tier-2 `[]string` URL support; `GET /v1/media/x/{filename}` serves `ETag` + `304 Not Modified`.
 - **MCP & Runtime Footprint**: **32 MCP tools** on `bin/ti-mcp.exe` (**14.93 MiB Peak WS**), `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0` `net/http`, `0` `crypto/*`, `.data < 1 MiB`.
-- **Scheduled Task**: `\TweetIntelMediaSync` registered (hourly, hidden, `StartWhenAvailable=True`, `0.0 MiB / 0.0%` idle).
+- **Scheduled Task**: `\TweetIntelMediaSync` registered (hourly, hidden, battery-safe, `StartWhenAvailable=True`, `0.0 MiB / 0.0%` idle).
 
 ### Open Loops
-- Drain the remaining **913 pending** Vision LLM media items autonomously via hourly `\TweetIntelMediaSync` (streaming `io.Copy` + 2-tier Vision LLM failover + 429 error-ledger hygiene, zero OCR per D-114). (`A30 unregistered_media_tweets = 0` — CLOSED in Wave 45.)
-- **2026-12-16 (Waves 54–55 `f32d5b8`/`25e0963`):** `DrainMedia` hardened with 503 backoff, `FallbackAPIKey` symmetry, poison-pill elimination (`error=''` and `photo` prioritized over `video_thumb`), and `ReconcileMediaFTS` (healed **74/74** drifted rows live; `Peak WS 30.71 MiB`); `SyncCloud` preserves `TweetMediaFTSText`; `ExtractMediaFromJSON` supports Tier-2 `[]string` URLs.
+- Drain the remaining **`keep`/unclassified Vision media backlog (~383 `keep` + ~104 unclassified** after skipping 425 `ad`/`story` & pruning 73 orphans) autonomously via hourly `\TweetIntelMediaSync` (smart 6-tier priority + 2-tier Vision LLM failover, zero OCR per D-114). (`A30 unregistered_media_tweets = 0` — CLOSED in Wave 45.)

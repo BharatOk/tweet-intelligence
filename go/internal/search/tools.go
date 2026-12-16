@@ -270,6 +270,10 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 				}
 			}
 		}
+		vidURL := strings.TrimSpace(url)
+		if vidURL == "" && vid != "" {
+			vidURL = "https://www.youtube.com/watch?v=" + vid
+		}
 		var lines []string
 		used := 0
 		for i < len(cues) && (!hasT1 || cues[i].StartMS < t1MS) {
@@ -280,7 +284,7 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 				buf = append(buf, cues[j].Text)
 				j++
 			}
-			line := fmt.Sprintf("[%s] %s", formatMMSS(firstMS), strings.Join(buf, " "))
+			line := fmt.Sprintf("%s %s", formatYouTubeTimestampLink(vidURL, firstMS, -1), strings.Join(buf, " "))
 			if len(lines) > 0 && used+len(line) > budgetChars {
 				break
 			}
