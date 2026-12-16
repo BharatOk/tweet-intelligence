@@ -48,3 +48,4 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ### Open Loops
 - Drain the remaining **913 pending** Vision LLM media items autonomously via hourly `\TweetIntelMediaSync` (streaming `io.Copy` + 2-tier Vision LLM failover + 429 error-ledger hygiene, zero OCR per D-114). (`A30 unregistered_media_tweets = 0` — CLOSED in Wave 45.)
+- **2026-12-16 (Waves 54–55 `f32d5b8`/`25e0963`):** `DrainMedia` hardened with 503 backoff, `FallbackAPIKey` symmetry, poison-pill elimination (`error=''` and `photo` prioritized over `video_thumb`), and `ReconcileMediaFTS` (healed **74/74** drifted rows live; `Peak WS 30.71 MiB`); `SyncCloud` preserves `TweetMediaFTSText`; `ExtractMediaFromJSON` supports Tier-2 `[]string` URLs.

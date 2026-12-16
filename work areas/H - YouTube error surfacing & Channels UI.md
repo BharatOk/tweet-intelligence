@@ -1,6 +1,6 @@
 # H — YouTube error surfacing & Channels-tab counts (topic-owning file)
 
-You are reading the continuation record for the "reveal past+future YouTube transcript-fetch errors in the UI" task. It was extracted at a `<conversation-checkpoint>` from the working session and is the single authoritative home for this task's goals, evidence, decisions and current code state. The two root docs are at their hard ceilings (55,000 / 25,000 chars) so this detail lives here, not there. Read the whole file before continuing. The soak child never touches this file; the main agent owns it.
+You are reading the continuation record for the "reveal past+future YouTube transcript-fetch errors in the UI" task. It was extracted at a `<conversation-checkpoint>` from the working session and is the single authoritative home for this task's goals, evidence, decisions and current code state. The two root docs are at their hard ceilings (35,000 / 15,000 chars) so this detail lives here, not there. Read the whole file before continuing. The soak child never touches this file; the main agent owns it.
 
 ## Project Identity
 
@@ -88,3 +88,4 @@ Tweet Intelligence = local-first archive of Bharat's followed X accounts + track
 ## All user standards (this work area)
 
 Class-level not one-off; no fabrication; prove-don't-declare; truthful counts; generic error rendering for future-proofing; no browser/DB/Core disruption to the soak; no Core restart while a run is active; concise evidence-led reporting; preserve NOTRUN/gated honestly. See root `project intelligence.md` D-002/D-003/D-028/D-062/D-079/D-080 for global standards.
+- **2026-12-16 (Waves 55–57):** `DiagnosticsView.tsx` expanded error filters to `All/X/YouTube/LLM/Media/Core` + `'cancelled'` terminal state; `/v1/status` and `/v1/diagnostics` unified on `COALESCE` error sums and `need_attention = actionable + llm_needs_attention`.

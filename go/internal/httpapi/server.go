@@ -701,6 +701,13 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 			return nil
 		})
 
+	diagQueue := s.llmQueueCounts()
+	var diagLLMNeeds int64
+	for _, k := range []string{"boxes", "short_posts", "long_posts", "threads", "articles"} {
+		if bm, ok := diagQueue[k].(map[string]any); ok {
+			diagLLMNeeds += toInt64(bm["needs_attention"])
+		}
+	}
 	writeSuccess(w, map[string]any{
 		"engine":       "native-go",
 		"uptime_s":     int(time.Since(s.startedAt).Seconds()),
@@ -715,10 +722,12 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 			"ledger_total":          errTotal,
 		},
 		"counters": map[string]any{
-			"need_attention": actionable,
+			"need_attention":        actionable + diagLLMNeeds,
+			"errors_need_attention": actionable,
+			"llm_needs_attention":   diagLLMNeeds,
 		},
 		"llm": map[string]any{
-			"queue": s.llmQueueCounts(),
+			"queue": diagQueue,
 		},
 		"disk_space": map[string]any{
 			"free_bytes": freeB,

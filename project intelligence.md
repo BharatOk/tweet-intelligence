@@ -163,7 +163,7 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 ### Project Overview / Landscape
 
-A local-first personal intelligence system for Bharat's niche: it captures the X accounts he follows (posts, long posts, threads, X articles, quoted material) and tracked YouTube channel transcripts into DuckDB with local embeddings, then serves that memory to his agent over MCP/HTTP.
+A local-first personal intelligence system for Bharat's niche: it captures the X accounts he follows (posts, long posts, threads, X articles, quoted material) and tracked YouTube channel transcripts into SQLite WAL + FTS5 + IVF16 (DuckDB retired) with local embeddings, then serves that memory to his agent over MCP/HTTP.
 
 Phase history: initial build -> reliability/failure-hunt phase (the ObservedFailures ledger grew to 100+) -> Claude-edition integration (settings-driven LLM layer, in-memory vector index, manifest-first retrieval, rejected-posts store, topic boxes) -> goals-first reassessment (`docs/GOALS-FIRST-REASSESSMENT-OCT16.md`) -> **current transformation phase (D-045/D-048)**, whose whole premise is that a 100+ entry ledger is a symptom of code quality, not of bad luck.
 
@@ -204,5 +204,5 @@ Each area's durable record, live state, and next actions live in its single unif
 - **E - Retrieval, embeddings, UI & MCP/LLM (the product).** `work areas\E - retrieval-mcp.md`. The reason the project exists: his agents search and work from the archive, sourced and budgeted, with no context flooded. The Library is a verification surface, never the destination.
 - **F - Operations, backups, resources (RAM/disk) & packaging.** `work areas\F - operations.md`. Backups that restore, disk that never gets critical, memory inside the envelope, packaging that self-starts. Success is what never reaches him.
 - **G - Working protocol, evidence, browser/verification & failure ledger.** `work areas\G - protocol.md`. How the work is governed and verified; its own success is its disappearance - a near-empty ledger and a session that never asks him a settled question.
-- 2026-11-23: GAPS_ANALYSIS_AND_HANDOFF.md reconciled to live E2E (x 2104 paused run_060117 saved=0; yt 856 system:llm err; disk ~12.72GB; errors 2132/690u/2a).
+- **H - YouTube error surfacing & Channels UI.** `work areas\H - YouTube error surfacing & Channels UI.md`. Error filters (`All/X/YouTube/LLM/Media/Core`), `/v1/status`↔`/v1/diagnostics` parity, Channels UI.
 - **I - X Media & Vision Intelligence.** Attached X image download (`data/media/x/`), Vision LLM extraction + FTS5/vector indexing, `/v1/media/x/` serving, and automatic native MCP `image` blocks on `pull`/`read_source`/`read_media`. → `work areas/I - X Media & Vision Intelligence.md`

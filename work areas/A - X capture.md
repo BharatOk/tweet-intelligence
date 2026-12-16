@@ -329,3 +329,4 @@ He reads X himself as a spot-check and compares against the archive ("if I see t
   5. `go/internal/search/engine_sync.go` (`6908675`): gated `SyncCloud` to `watchlist` + their referenced `quote_tweet_id`s (`skipped_non_watchlist` counter).
   6. `origin/cloud-x-feed:feed.json` (`a191252`): pruned **2,000 → 154 records** (`3.77 MB → 324 KB`, 1,846 strangers dropped); live `sync-cloud` **2.87s**, **0 strangers ingested**.
   7. `data/ti.sqlite` purge (after verified `VACUUM INTO` backup): purged **3,213** polluted stranger tweets, retained **306** A30 quote-parents with `ai_class=NULL`, `GET /v1/rejected-posts` polluted handles = `[]`.
+- **2026-12-16 (Wave 55 `25e0963`):** `scripts/x_cloud_collector.py` and `engine_sync.go` now `html.unescape` tweet text, flag truncated 140-char `RT @...…` / 255–295-char NoteTweet stubs as `content_state='partial'` (never falsely `'complete'`), and preserve `TweetMediaFTSText` on `SyncCloud` updates.

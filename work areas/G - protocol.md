@@ -83,7 +83,7 @@ He never watches this work. He only ever sees its absence of noise.
 **Hard requirements**
 - Every claim of PASS carries written, reproducible evidence; NOTRUN and BLOCKED are first-class and never converted into PASS.
 - Ledger rows are edited in place with stable IDs; git history is the audit trail; terminal rows stay immutable.
-- Documents stay inside 55,000 / 25,000 characters with per-area sections intact.
+- Documents stay inside 35,000 / 15,000 characters with per-area sections intact.
 - Every commit stages explicit paths only and preserves unrelated dirty work.
 
 **Functional**
@@ -290,7 +290,7 @@ Main plans → divides → delegates → integrates → verifies → advances; s
 
 ## 4. Requirements, standards & constraints
 
-**Hard:** written reproducible evidence per PASS; NOTRUN/BLOCKED preserved; in-place ledger edits with stable IDs; docs inside 55,000 / 25,000 chars with per-area sections; explicit-path commits.
+**Hard:** written reproducible evidence per PASS; NOTRUN/BLOCKED preserved; in-place ledger edits with stable IDs; docs inside 35,000 / 15,000 chars with per-area sections; explicit-path commits.
 **All user standards (full → detail I.7):** ledger read for patterns not row by row (D-049); a fix real only when installed behaviour changes and failures stop accruing (D-008/D-039); never claim live PASS from builds/fixtures/flags/counts; read a requested file whole in main session (D-011); stage named files only (D-012); browser — one command stream, his `x.com/home` tab untouched, owned tabs only, one "Allow remote debugging?" per workday (auto-clicked), timeouts >= 900000 ms, never kill Brave/`browser_harness`, never two concurrent browser-use invocations, never retry a timed-out Allow wait; advisor — Littlebird only, default mode, one batched prompt, new chat when long, Claude never consulted; counsel check at load-bearing conclusions, `opencode/beam` for verification; both docs divided by work area, two subsections each, one home per fact.
 **Functional:** ledger fields per entry; verification instrument per claim; compaction recovery; daemon-preserving browser operation. **Non-functional:** no noise, no repeat approvals, no repeated diagnosis; his time outranks ceremony. **Non-negotiables:** no green build as fix; no unproven PASS; no erasing an untested failure; no settled question to him; no cancelled Claude prompt. **Soft preferences:** measured trade-off over unmeasured constant; named residual risk over polished claim.
 
@@ -454,5 +454,4 @@ Every durable user instruction, restated once as an imperative with the scope it
 - D-100 [orchestrator-subagents] (global, 2026-11-22, direct, PERMANENT, STRENGTHENED 2026-11-22). User directive (verbatim intent): "throughout the entirety of this project you have to prioritize use of sub-agents; you have to divide up work and act as a planner and orchestrator." Main must NOT do substantive work itself (e.g. backlog fills, browser diagnosis, observer implementation) — plan, divide into non-overlapping pieces, delegate to subagents (Hy4 flash preferred), own integration + verification, keep advancing. Full standing rule in `work areas\G - protocol.md`.
 
 - D-109 [command-watchdog-timer] (global, 2026-11-23, user-verbatim, PERMANENT). Full rule: `AGENTS.md` §9 + `work areas\G - protocol.md` §D-109. For EVERY command I have to wait for, set a bounded watchdog timer that wakes me to check whether it got stuck — otherwise I would never be woken up. A background job completion notification alone is not enough.
-
-
+- **2026-12-16 (Waves 54–57):** Root doc caps enforced at 35,000 B / 15,000 B (D-112/D-113); Audit #31 (`f32d5b8`, `P0×0 | P1×0 | P2×0`), Mega-Wave 55 (`25e0963`), Mega-Wave 56 (`d140d35`), and Wave 57 live-verified on `master`.
