@@ -1514,9 +1514,14 @@ func (e *Engine) ArchiveStatus() string {
 			return nil
 		})
 	var trComp, trNoEmb int64
-	_ = e.DB.Query("SELECT SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END), SUM(CASE WHEN model_name IS NULL AND length(COALESCE(text,''))>0 THEN 1 ELSE 0 END) FROM transcripts",
+	_ = e.DB.Query("SELECT COUNT(*) FROM transcripts WHERE content_state='complete'",
 		func(st *sqlite.Stmt) error {
-			trComp, trNoEmb = st.ColumnInt64(0), st.ColumnInt64(1)
+			trComp = st.ColumnInt64(0)
+			return nil
+		})
+	_ = e.DB.Query("SELECT COUNT(*) FROM transcripts WHERE model_name IS NULL AND length(COALESCE(text,''))>0",
+		func(st *sqlite.Stmt) error {
+			trNoEmb = st.ColumnInt64(0)
 			return nil
 		})
 	var minD, maxD string

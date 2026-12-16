@@ -2900,7 +2900,7 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 			}
 			var parts []string
 			for k := run[0]; k <= run[1]; k++ {
-				parts = append(parts, spans[k].Text)
+				parts = append(parts, unescapeHTMLEntitiesFully(spans[k].Text))
 				emitted[fmt.Sprintf("%s|%d", src, k)] = true
 			}
 			tsLink := formatYouTubeTimestampLink(vidURL, spans[run[0]].StartMS, spanEndMS(spans, run[1]))

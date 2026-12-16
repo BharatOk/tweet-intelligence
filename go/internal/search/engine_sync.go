@@ -577,6 +577,14 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		return nil, fmt.Errorf("sync-cloud commit failed: %w", cerr)
 	}
 	committed = true
+	if saved > 0 || updated > 0 || articlesSaved > 0 || articlesUpdated > 0 {
+		runID := fmt.Sprintf("run_%s_cloud", time.Now().UTC().Format("20060102_150405"))
+		finISO := time.Now().UTC().Format(time.RFC3339)
+		_, _ = e.DB.ExecArgs(
+			`INSERT OR IGNORE INTO runs(run_id, source, mode, started_at, finished_at, status, items_saved) VALUES (?, 'x', 'cloud_sync', ?, ?, 'success', ?)`,
+			runID, nowISO, finISO, saved+articlesSaved,
+		)
+	}
 	if embedCalls > 0 {
 		e.ReleaseEmbedder()
 	}

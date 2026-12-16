@@ -210,6 +210,7 @@ func pruneBackups(backupDir string, keep int) []string {
 		return []string{}
 	}
 	type cand struct {
+		name string
 		path string
 		mod  time.Time
 	}
@@ -240,12 +241,17 @@ func pruneBackups(backupDir string, keep int) []string {
 				continue
 			}
 			if info, ierr := e.Info(); ierr == nil {
-				cands = append(cands, cand{path: p, mod: info.ModTime()})
+				cands = append(cands, cand{name: name, path: p, mod: info.ModTime()})
 			}
 			present[name] = true
 		}
 	}
-	sort.Slice(cands, func(i, j int) bool { return cands[i].mod.After(cands[j].mod) })
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].name != cands[j].name {
+			return cands[i].name > cands[j].name
+		}
+		return cands[i].mod.After(cands[j].mod)
+	})
 	for i, c := range cands {
 		if i < keep {
 			continue

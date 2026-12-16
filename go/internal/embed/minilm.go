@@ -34,7 +34,7 @@ type mlmTensor struct {
 }
 
 type linW struct {
-	w      []int8
+	wOff   int64
 	scales []float32
 	bias   []float32
 	out    int
@@ -79,11 +79,6 @@ func loadLin(f *os.File, idx mlmIndex, name string, dataStart int64) (linW, erro
 		return linW{}, fmt.Errorf("missing tensor %s", name)
 	}
 	out, in := t.Shape[0], t.Shape[1]
-	w := make([]int8, out*in)
-	rawBytes := unsafe.Slice((*byte)(unsafe.Pointer(&w[0])), len(w))
-	if _, err := f.ReadAt(rawBytes, dataStart+t.Off); err != nil {
-		return linW{}, err
-	}
 	var scales []float32
 	if t.ScaleOff != nil {
 		var err error
@@ -100,7 +95,7 @@ func loadLin(f *os.File, idx mlmIndex, name string, dataStart int64) (linW, erro
 	if err != nil {
 		return linW{}, err
 	}
-	return linW{w: w, scales: scales, bias: bias, out: out, in: in}, nil
+	return linW{wOff: dataStart + t.Off, scales: scales, bias: bias, out: out, in: in}, nil
 }
 
 // LoadMiniLM8 opens minilm_l6_int8.bin and loads only layer INT8 weights + small norms (~10.6 MiB).
@@ -138,7 +133,7 @@ func LoadMiniLM8(path string, workers int) (*MiniLM8, error) {
 		m.vocab[tok] = int32(i)
 	}
 	m.tokOff = m.dataStart + idx.Tensors["tok_emb"].Off
-	if m.posEmb, err = readF32At(f, m.dataStart+idx.Tensors["pos_emb"].Off, 512*Dim); err != nil {
+	if m.posEmb, err = readF32At(f, m.dataStart+idx.Tensors["pos_emb"].Off, 256*Dim); err != nil {
 		f.Close()
 		return nil, err
 	}
@@ -343,7 +338,13 @@ func allocMatrix(seq, cols int) [][]float32 {
 	return mat
 }
 
-func (m *MiniLM8) linearInto(lin linW, x, y [][]float32) {
+func (m *MiniLM8) linearInto(lin linW, wScratch []int8, x, y [][]float32) error {
+	n := lin.out * lin.in
+	w := wScratch[:n]
+	rawBytes := unsafe.Slice((*byte)(unsafe.Pointer(&w[0])), n)
+	if _, err := m.f.ReadAt(rawBytes, lin.wOff); err != nil {
+		return err
+	}
 	seq := len(x)
 	workers := m.workers
 	if workers < 1 {
@@ -366,7 +367,7 @@ func (m *MiniLM8) linearInto(lin linW, x, y [][]float32) {
 				row := x[s]
 				for o := lo; o < hi; o++ {
 					base := o * lin.in
-					wr := lin.w[base : base+lin.in]
+					wr := w[base : base+lin.in]
 					var a0, a1, a2, a3 float32
 					i := 0
 					for ; i+7 < lin.in; i += 8 {
@@ -389,6 +390,7 @@ func (m *MiniLM8) linearInto(lin linW, x, y [][]float32) {
 		}(lo, hi)
 	}
 	wg.Wait()
+	return nil
 }
 
 // Embed computes the L2-normalized 384-d mean-pooled embedding of text.
@@ -439,13 +441,21 @@ func (m *MiniLM8) EmbedSafe(text string) ([]float32, error) {
 	interDim := m.layers[0].inter.out
 	inter := allocMatrix(seq, interDim)
 	scores := make([]float32, seq)
+	maxMat := max(Dim*Dim, interDim*Dim)
+	wScratch := make([]int8, maxMat)
 
 	scale := float32(1.0 / math.Sqrt(32))
 	for li := range m.layers {
 		L := &m.layers[li]
-		m.linearInto(L.q, x, q)
-		m.linearInto(L.k, x, k)
-		m.linearInto(L.v, x, v)
+		if err := m.linearInto(L.q, wScratch, x, q); err != nil {
+			return nil, err
+		}
+		if err := m.linearInto(L.k, wScratch, x, k); err != nil {
+			return nil, err
+		}
+		if err := m.linearInto(L.v, wScratch, x, v); err != nil {
+			return nil, err
+		}
 		for i := 0; i < seq; i++ {
 			clear(ctx[i])
 		}
@@ -477,21 +487,27 @@ func (m *MiniLM8) EmbedSafe(text string) ([]float32, error) {
 			}
 		}
 		// Reuse q buffer as attnOut scratch.
-		m.linearInto(L.attnout, ctx, q)
+		if err := m.linearInto(L.attnout, wScratch, ctx, q); err != nil {
+			return nil, err
+		}
 		for i := 0; i < seq; i++ {
 			for t := 0; t < Dim; t++ {
 				x[i][t] += q[i][t]
 			}
 			layerNormRow(x[i], L.attnLNW, L.attnLNB, 1e-12)
 		}
-		m.linearInto(L.inter, x, inter)
+		if err := m.linearInto(L.inter, wScratch, x, inter); err != nil {
+			return nil, err
+		}
 		for i := 0; i < seq; i++ {
 			for t := range inter[i] {
 				inter[i][t] = gelu(inter[i][t])
 			}
 		}
 		// Reuse q buffer as FFN output scratch.
-		m.linearInto(L.out, inter, q)
+		if err := m.linearInto(L.out, wScratch, inter, q); err != nil {
+			return nil, err
+		}
 		for i := 0; i < seq; i++ {
 			for t := 0; t < Dim; t++ {
 				x[i][t] += q[i][t]

@@ -1072,6 +1072,10 @@ func (s *Server) handleBackups(w *Response, r *Request) {
 		if e.IsDir() {
 			continue
 		}
+		n := e.Name()
+		if strings.HasSuffix(n, "-wal") || strings.HasSuffix(n, "-shm") || strings.HasSuffix(n, "-journal") || strings.HasSuffix(n, ".tmp") {
+			continue
+		}
 		if info, err := e.Info(); err == nil {
 			files = append(files, map[string]any{
 				"name":       e.Name(),
