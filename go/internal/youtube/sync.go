@@ -15,6 +15,8 @@ import (
 	"encoding/xml"
 	"fmt"
 	"html"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -33,11 +35,16 @@ const (
 	transcriptFetchWorkers      = 3
 )
 
+type rssLink struct {
+	Href string `xml:"href,attr"`
+}
+
 type rssEntry struct {
 	XMLName     xml.Name `xml:"entry"`
 	ID          string   `xml:"id"`
 	Title       string   `xml:"title"`
 	Published   string   `xml:"published"`
+	Link        rssLink  `xml:"link"`
 	Description string   `xml:"group>description"`
 }
 
@@ -314,6 +321,97 @@ func truncate(s string, n int) string {
 	return s
 }
 
+const shortsDisabledErr = "EXCLUDED_BY_POLICY: shorts disabled."
+
+// loadIncludeShorts reads the global include_shorts setting from settings.json.
+// Checks channels.include_shorts, youtube.include_shorts, then top-level
+// include_shorts. Defaults to false when unset or unreadable.
+func loadIncludeShorts(eng *search.Engine) bool {
+	if eng == nil {
+		return false
+	}
+	path := strings.TrimSpace(eng.SettingsPath)
+	if path == "" && strings.TrimSpace(eng.DataDir) != "" {
+		path = filepath.Join(eng.DataDir, "settings.json")
+	}
+	if path == "" {
+		return false
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil || len(bytes.TrimSpace(raw)) == 0 {
+		return false
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return false
+	}
+	for _, sec := range []string{"channels", "youtube"} {
+		if sub, ok := doc[sec].(map[string]any); ok {
+			if v, ok := sub["include_shorts"].(bool); ok {
+				return v
+			}
+		}
+	}
+	if v, ok := doc["include_shorts"].(bool); ok {
+		return v
+	}
+	return false
+}
+
+// isShortVideo reports whether a video is a YouTube Short based on content_kind,
+// URL (/shorts/), or known duration <= 60s.
+func isShortVideo(contentKind, rawURL string, durationMs int64) bool {
+	if strings.EqualFold(strings.TrimSpace(contentKind), "short") {
+		return true
+	}
+	if strings.Contains(strings.ToLower(rawURL), "/shorts/") {
+		return true
+	}
+	if durationMs > 0 && durationMs <= 60000 {
+		return true
+	}
+	return false
+}
+
+// markChannelSyncSuccess resets retry_attempts and error state and stamps fresh
+// attempt/success/checked timestamps after a healthy channel RSS check/sync.
+func markChannelSyncSuccess(db *sqlite.DB, channelID, now string) {
+	if db == nil || channelID == "" {
+		return
+	}
+	_, _ = db.ExecArgs(
+		"UPDATE youtube_channels SET retry_attempts=0, last_error='', last_attempt_at=?, last_full_success_at=?, last_checked_at=?, status='idle' WHERE channel_id=?",
+		now, now, now, channelID,
+	)
+}
+
+// excludeChannelShorts stamps content_kind='short' and skips pending/failed
+// Shorts on a channel when include_shorts=false.
+func excludeChannelShorts(db *sqlite.DB, channelID string) int {
+	if db == nil || channelID == "" {
+		return 0
+	}
+	var cnt int
+	_ = db.Query(`SELECT COUNT(*) FROM videos
+		WHERE channel_id=?
+		  AND transcript_status IN ('pending','failed')
+		  AND (LOWER(COALESCE(content_kind,''))='short'
+		       OR LOWER(COALESCE(url,'')) LIKE '%/shorts/%'
+		       OR (COALESCE(duration_ms,0) BETWEEN 1 AND 60000))`,
+		func(st *sqlite.Stmt) error { cnt = int(st.ColumnInt64(0)); return nil }, channelID)
+	if cnt > 0 {
+		_, _ = db.ExecArgs(`UPDATE videos
+			SET content_kind='short', transcript_status='unavailable', transcript_error=?
+			WHERE channel_id=?
+			  AND transcript_status IN ('pending','failed')
+			  AND (LOWER(COALESCE(content_kind,''))='short'
+			       OR LOWER(COALESCE(url,'')) LIKE '%/shorts/%'
+			       OR (COALESCE(duration_ms,0) BETWEEN 1 AND 60000))`,
+			shortsDisabledErr, channelID)
+	}
+	return cnt
+}
+
 // SyncYouTube discovers new videos via RSS for enabled channels and fetches
 // transcripts for pending videos. channelIDs empty = all enabled channels.
 func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (map[string]any, error) {
@@ -323,11 +421,13 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 	started := time.Now()
 	// Backfill NULL content_kind for already-stored videos so Area D metadata stays clean.
 	_, _ = eng.DB.ExecArgs("UPDATE videos SET content_kind = CASE WHEN url LIKE '%/shorts/%' OR (COALESCE(duration_ms,0) BETWEEN 1 AND 61000) THEN 'short' ELSE 'regular' END WHERE (content_kind IS NULL OR content_kind='') AND (url LIKE '%/shorts/%' OR COALESCE(duration_ms,0) > 0)")
+	globalIncludeShorts := loadIncludeShorts(eng)
 	stats := map[string]any{
 		"channels_synced":       0,
 		"new_videos":            0,
 		"transcripts_completed": 0,
 		"transcripts_failed":    0,
+		"shorts_skipped":        0,
 		"errors":                []any{},
 	}
 	var errs []any
@@ -335,6 +435,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 
 	type channelRow struct {
 		id, handle, name, langs string
+		includeShorts           bool
 	}
 	var channels []channelRow
 	{
@@ -346,12 +447,12 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 				ph[i] = "?"
 				args = append(args, channelIDs[i])
 			}
-			q = fmt.Sprintf("SELECT channel_id, COALESCE(handle,''), COALESCE(name,''), COALESCE(preferred_languages,'[\"en\"]') FROM youtube_channels WHERE channel_id IN (%s)", strings.Join(ph, ","))
+			q = fmt.Sprintf("SELECT channel_id, COALESCE(handle,''), COALESCE(name,''), COALESCE(preferred_languages,'[\"en\"]'), COALESCE(include_shorts,1) FROM youtube_channels WHERE channel_id IN (%s)", strings.Join(ph, ","))
 		} else {
-			q = "SELECT channel_id, COALESCE(handle,''), COALESCE(name,''), COALESCE(preferred_languages,'[\"en\"]') FROM youtube_channels WHERE enabled=1 ORDER BY name"
+			q = "SELECT channel_id, COALESCE(handle,''), COALESCE(name,''), COALESCE(preferred_languages,'[\"en\"]'), COALESCE(include_shorts,1) FROM youtube_channels WHERE enabled=1 ORDER BY name"
 		}
 		_ = eng.DB.Query(q, func(st *sqlite.Stmt) error {
-			channels = append(channels, channelRow{st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3)})
+			channels = append(channels, channelRow{st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnInt64(4) != 0})
 			return nil
 		}, args...)
 	}
@@ -385,10 +486,11 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		wg.Wait()
 	}
 	type transcriptJob struct {
-		channelID string
-		handle    string
-		videoID   string
-		langs     []string
+		channelID   string
+		handle      string
+		videoID     string
+		langs       []string
+		allowShorts bool
 	}
 	var jobs []transcriptJob
 	queuedVideos := map[string]bool{}
@@ -416,6 +518,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(perr.Error(), 300), "item_id": ch.id})
 			continue
 		}
+		allowShorts := globalIncludeShorts && ch.includeShorts
 		newVideos := 0
 		for _, e := range entries {
 			vid := videoIDFromRSS(e.ID)
@@ -425,9 +528,25 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 			var exists int64
 			_ = eng.DB.Query("SELECT 1 FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { exists = 1; return nil }, vid)
 			pubStored, pts := parsePublished(e.Published)
+			entryURL := strings.TrimSpace(e.Link.Href)
+			if entryURL == "" {
+				entryURL = "https://www.youtube.com/watch?v=" + vid
+			}
+			shortDetected := isShortVideo("", entryURL, 0)
+			var contentKind any
+			initStatus := "pending"
+			var initErr any
+			if shortDetected {
+				contentKind = "short"
+				if !allowShorts {
+					initStatus = "unavailable"
+					initErr = shortsDisabledErr
+					stats["shorts_skipped"] = stats["shorts_skipped"].(int) + 1
+				}
+			}
 			_, _ = eng.DB.ExecArgs(
-				`INSERT INTO videos(video_id,channel_id,url,title,description,published_at,published_ts,discovered_at,transcript_status)
-				 VALUES (?,?,?,?,?,?,?,?, 'pending')
+				`INSERT INTO videos(video_id,channel_id,url,title,description,published_at,published_ts,discovered_at,content_kind,transcript_status,transcript_error)
+				 VALUES (?,?,?,?,?,?,?,?,?,?,?)
 				 ON CONFLICT(video_id) DO UPDATE SET
 				   channel_id=EXCLUDED.channel_id,
 				   url=EXCLUDED.url,
@@ -435,17 +554,27 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 				   description=COALESCE(NULLIF(EXCLUDED.description,''), videos.description),
 				   published_at=COALESCE(NULLIF(EXCLUDED.published_at,''), videos.published_at),
 				   published_ts=COALESCE(EXCLUDED.published_ts, videos.published_ts),
-				   transcript_status=CASE WHEN videos.transcript_status IN ('complete','no_matching_language','unavailable','captions_disabled') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END`,
-				vid, ch.id, "https://www.youtube.com/watch?v="+vid, strings.TrimSpace(e.Title), strings.TrimSpace(e.Description), pubStored, pts, now)
+				   content_kind=COALESCE(NULLIF(EXCLUDED.content_kind,''), videos.content_kind),
+				   transcript_status=CASE WHEN videos.transcript_status IN ('complete','no_matching_language','unavailable','captions_disabled') AND EXCLUDED.transcript_status != 'complete' THEN videos.transcript_status ELSE EXCLUDED.transcript_status END,
+				   transcript_error=CASE WHEN videos.transcript_status IN ('complete','no_matching_language','unavailable','captions_disabled') THEN videos.transcript_error ELSE COALESCE(EXCLUDED.transcript_error, videos.transcript_error) END`,
+				vid, ch.id, entryURL, strings.TrimSpace(e.Title), strings.TrimSpace(e.Description), pubStored, pts, now, contentKind, initStatus, initErr)
 			if exists == 0 {
 				newVideos++
 			}
 		}
 		stats["new_videos"] = stats["new_videos"].(int) + newVideos
 		stats["channels_synced"] = stats["channels_synced"].(int) + 1
-		_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error='', status='idle' WHERE channel_id=?", now, ch.id)
+		markChannelSyncSuccess(eng.DB, ch.id, now)
 		// Subsequent success supersedes prior stale RSS failures for this channel.
 		_, _ = eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE code='RSS_SYNC_FAILED' AND item_id=? AND resolved=0", ch.id)
+
+		shortFilterSQL := ""
+		if !allowShorts {
+			if skipped := excludeChannelShorts(eng.DB, ch.id); skipped > 0 {
+				stats["shorts_skipped"] = stats["shorts_skipped"].(int) + skipped
+			}
+			shortFilterSQL = " AND LOWER(COALESCE(content_kind,''))!='short' AND LOWER(COALESCE(url,'')) NOT LIKE '%/shorts/%' AND NOT (COALESCE(duration_ms,0) BETWEEN 1 AND 60000)"
+		}
 
 		// Transcripts for this channel's pending videos first (bounded per
 		// run), then bounded retries of transient 'failed' videos. Terminal
@@ -453,7 +582,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		rem := maxTranscripts - len(jobs)
 		if rem > 0 {
 			var pending []string
-			_ = eng.DB.Query("SELECT video_id FROM videos WHERE channel_id=? AND transcript_status='pending' ORDER BY published_ts DESC LIMIT ?", func(st *sqlite.Stmt) error {
+			_ = eng.DB.Query("SELECT video_id FROM videos WHERE channel_id=? AND transcript_status='pending'"+shortFilterSQL+" ORDER BY published_ts DESC LIMIT ?", func(st *sqlite.Stmt) error {
 				vid := st.ColumnText(0)
 				if !queuedVideos[vid] {
 					pending = append(pending, vid)
@@ -464,9 +593,9 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 			if len(pending) < rem {
 				recentPremiereCutoff := time.Now().Unix() - 14*86400
 				_ = eng.DB.Query(`SELECT video_id, transcript_status, COALESCE(retry_attempts,0) FROM videos
-					WHERE channel_id=?
+					WHERE channel_id=?`+shortFilterSQL+`
 					  AND (transcript_status='failed'
-					       OR (transcript_status='unavailable' AND COALESCE(published_ts,0) >= ? AND COALESCE(retry_attempts,0) < 5))
+					       OR (transcript_status='unavailable' AND COALESCE(transcript_error,'')!=? AND COALESCE(published_ts,0) >= ? AND COALESCE(retry_attempts,0) < 5))
 					ORDER BY last_attempt_at ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 					vid2, stName, att := st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2)
 					eligible := (stName == "unavailable" && att < 5) || retryEligible(stName, att)
@@ -475,14 +604,14 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 						queuedVideos[vid2] = true
 					}
 					return nil
-				}, ch.id, recentPremiereCutoff, rem)
+				}, ch.id, shortsDisabledErr, recentPremiereCutoff, rem)
 			}
 			langsCopy := append([]string(nil), langs...)
 			for _, vid := range pending {
 				if len(jobs) >= maxTranscripts {
 					break
 				}
-				jobs = append(jobs, transcriptJob{channelID: ch.id, handle: ch.handle, videoID: vid, langs: langsCopy})
+				jobs = append(jobs, transcriptJob{channelID: ch.id, handle: ch.handle, videoID: vid, langs: langsCopy, allowShorts: allowShorts})
 			}
 		}
 	}
@@ -505,7 +634,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 				go func(j transcriptJob) {
 					defer wg.Done()
 					defer func() { <-sem }()
-					resCh <- fetchOneTranscript(j.channelID, j.handle, j.videoID, j.langs)
+					resCh <- fetchOneTranscript(j.channelID, j.handle, j.videoID, j.langs, j.allowShorts)
 				}(job)
 			}
 			wg.Wait()
@@ -529,6 +658,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		"new_videos":            stats["new_videos"],
 		"transcripts_completed": stats["transcripts_completed"],
 		"transcripts_failed":    stats["transcripts_failed"],
+		"shorts_skipped":        stats["shorts_skipped"],
 	})
 	errsJSON, _ := json.Marshal(errs)
 	_, _ = eng.DB.ExecArgs(
@@ -589,13 +719,13 @@ const browserUA = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWe
 
 // fetchCaptionTracks mirrors youtube_transcript_api: watch HTML -> InnerTube
 // key -> POST youtubei/v1/player (ANDROID client) -> captionTracks.
-// Returns (tracks, present, terminalStatus, detail, publishDate).
+// Returns (tracks, present, terminalStatus, detail, publishDate, lengthSeconds).
 // terminalStatus != "" means stop with that video status.
-func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, string) {
+func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, string, int64) {
 	watchURL := "https://www.youtube.com/watch?v=" + vid
 	_, pageBody, err := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60)
 	if err != nil {
-		return nil, false, "failed", err.Error(), ""
+		return nil, false, "failed", err.Error(), "", 0
 	}
 	page := string(pageBody)
 	key := ExtractInnertubeKey(page)
@@ -609,7 +739,7 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 		}
 	}
 	if key == "" {
-		return nil, false, "failed", "no INNERTUBE_API_KEY in watch page", ""
+		return nil, false, "failed", "no INNERTUBE_API_KEY in watch page", "", 0
 	}
 	payload, _ := json.Marshal(map[string]any{
 		"context": map[string]any{"client": map[string]any{"clientName": "ANDROID", "clientVersion": "20.10.38"}},
@@ -618,16 +748,19 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
 		[]string{browserUA, "Content-Type: application/json"}, payload, 60)
 	if err != nil {
-		return nil, false, "failed", err.Error(), ""
+		return nil, false, "failed", err.Error(), "", 0
 	}
 	if code >= 400 {
-		return nil, false, "failed", fmt.Sprintf("innertube HTTP %d", code), ""
+		return nil, false, "failed", fmt.Sprintf("innertube HTTP %d", code), "", 0
 	}
 	var data struct {
 		PlayabilityStatus struct {
 			Status string `json:"status"`
 			Reason string `json:"reason"`
 		} `json:"playabilityStatus"`
+		VideoDetails struct {
+			LengthSeconds string `json:"lengthSeconds"`
+		} `json:"videoDetails"`
 		Captions struct {
 			Renderer struct {
 				CaptionTracks []captionTrack `json:"captionTracks"`
@@ -641,29 +774,30 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 		} `json:"microformat"`
 	}
 	if err := json.Unmarshal(resp, &data); err != nil {
-		return nil, false, "failed", "innertube response not JSON: " + err.Error(), ""
+		return nil, false, "failed", "innertube response not JSON: " + err.Error(), "", 0
 	}
+	lengthSec, _ := strconv.ParseInt(strings.TrimSpace(data.VideoDetails.LengthSeconds), 10, 64)
 	if st := data.PlayabilityStatus.Status; st != "" && st != "OK" {
 		reason := data.PlayabilityStatus.Reason
 		lr := strings.ToLower(reason)
 		switch {
 		case strings.Contains(lr, "bot"):
-			return nil, false, "blocked", "playability " + st + ": " + reason, ""
+			return nil, false, "blocked", "playability " + st + ": " + reason, "", lengthSec
 		case strings.Contains(lr, "age"):
-			return nil, false, "unavailable", "playability " + st + ": " + reason, ""
+			return nil, false, "unavailable", "playability " + st + ": " + reason, "", lengthSec
 		default:
-			return nil, false, "unavailable", "playability " + st + ": " + reason, ""
+			return nil, false, "unavailable", "playability " + st + ": " + reason, "", lengthSec
 		}
 	}
 	tracks := data.Captions.Renderer.CaptionTracks
 	if tracks == nil {
-		return nil, false, "captions_disabled", "no captionTracks in innertube response", ""
+		return nil, false, "captions_disabled", "no captionTracks in innertube response", "", lengthSec
 	}
 	pub := data.Microformat.Renderer.PublishDate
 	if pub == "" {
 		pub = data.Microformat.Renderer.UploadDate
 	}
-	return tracks, true, "", "", pub
+	return tracks, true, "", "", pub, lengthSec
 }
 
 type transcriptFetchResult struct {
@@ -679,18 +813,28 @@ type transcriptFetchResult struct {
 	spans       []span
 	spansJSON   string
 	cuesZ       []byte
-	sha         string
-	maxEndMs    int64
+	sha          string
+	maxEndMs     int64
+	skippedShort bool
 }
 
 // fetchOneTranscript performs pure network (curlx) + CPU parsing/compression
 // with zero DB or shared-state access so it can run safely in parallel workers.
-func fetchOneTranscript(channelID, handle, vid string, langs []string) transcriptFetchResult {
+func fetchOneTranscript(channelID, handle, vid string, langs []string, allowShorts bool) transcriptFetchResult {
 	res := transcriptFetchResult{channelID: channelID, handle: handle, videoID: vid}
 	// InnerTube flow (watch-scraped timedtext URLs carry exp=xpe and return
 	// empty bodies; innertube-issued URLs work and mirror the Python library).
-	tracks, present, termStatus, termDetail, publishDate := fetchCaptionTracks(vid)
+	tracks, present, termStatus, termDetail, publishDate, lengthSec := fetchCaptionTracks(vid)
 	res.publishDate = publishDate
+	if lengthSec > 0 {
+		res.maxEndMs = lengthSec * 1000
+	}
+	if !allowShorts && isShortVideo("", "", lengthSec*1000) {
+		res.skippedShort = true
+		res.failStatus = "unavailable"
+		res.failMsg = shortsDisabledErr
+		return res
+	}
 	if termStatus != "" {
 		res.failStatus = termStatus
 		res.failMsg = truncate(termDetail, 500)
@@ -756,6 +900,12 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		if ts, ok := pts.(int64); ok {
 			_, _ = eng.DB.ExecArgs("UPDATE videos SET published_at=COALESCE(published_at, ?), published_ts=COALESCE(published_ts, ?) WHERE video_id=?", pubStored, ts, res.videoID)
 		}
+	}
+	if res.skippedShort {
+		_, _ = eng.DB.ExecArgs("UPDATE videos SET content_kind='short', duration_ms=COALESCE(NULLIF(?,0), duration_ms), transcript_status='unavailable', transcript_error=?, last_attempt_at=? WHERE video_id=?",
+			res.maxEndMs, shortsDisabledErr, now, res.videoID)
+		stats["shorts_skipped"] = stats["shorts_skipped"].(int) + 1
+		return
 	}
 	if res.failStatus != "" {
 		_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1 WHERE video_id=?",
@@ -829,7 +979,7 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 }
 
 func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {
-	commitOneTranscript(eng, fetchOneTranscript(channelID, handle, vid, langs), stats)
+	commitOneTranscript(eng, fetchOneTranscript(channelID, handle, vid, langs, loadIncludeShorts(eng)), stats)
 }
 
 func boolInt(b bool) int {

@@ -134,3 +134,15 @@ Every rejected path is logged here with firmness and empirical proof so no futur
 - **Active Open Loops (Preserved):**
   1. Remaining `keep`/unclassified Vision media backlog (**~383 `keep` + ~104 unclassified** after skipping 425 `ad`/`story` & pruning 73 orphans).
   2. Retired `data\tweet_intelligence.duckdb` (**638.26 MiB** + 39 KB WAL; 0 live Go/extension runtime refs; `16.06 GiB` free on C: — awaiting Bharat's go-ahead to delete after cleaning stale `install-contract.ps1`/`install.ps1` checks).
+
+
+## Mandatory 10-Loop Independent DeepSeek + Gemini Dual-Audit Tracker (`D-118`)
+- **Rule:** Minimum 10 full independent DeepSeek 4.1 Flash (`high`) + Gemini self-audit + fix + live-verify loops. Always read 100% untruncated DeepSeek output (zero truncation/summary reliance). Never stop or ask permission between loops.
+- **Primary DeepSeek Thread (A/D/I):** `mcp:08c3f068-7074-4642-8c62-a46249faed4d`
+- **Sibling DeepSeek Threads:** `mcp:5e9cc145-1da4-4205-b36b-611042907bb0` (B/C/F/H), `mcp:c1919447-3f4f-4767-8500-9751ace52bd3` (E)
+
+| Loop | Wave(s) | DeepSeek Thread(s) Read Verbatim | Gaps Closed & Live Proof | Status |
+|---|---|---|---|---|
+| **Loop 1** | Waves 55–60 | `08c3f068` (A/D/I, 12,187 chars verbatim), `5e9cc145` (B/C/F/H), `c1919447` (E) | Waves 55–59 live (`0ee33fb`); Wave 60 closing YT `retry_attempts=3`, `include_shorts=false`, `video_thumb` blank-frame gate, `partial` stub enrichment, and live vector coverage verification/backfill | `in_progress` |
+| **Loop 2** | TBD | Re-audit `08c3f068` + `5e9cc145` + `c1919447` | Pending Loop 1 deploy | `pending` |
+| **Loop 3–10** | TBD | Independent DeepSeek + Gemini self-audits | Required minimum 10 loops before final long-paragraph 10× proof across Areas A–I | `pending` |

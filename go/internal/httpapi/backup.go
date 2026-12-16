@@ -78,22 +78,24 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 			liveCounts[t] = c
 		}
 	}
-	cleanupDst := func() {
-		_ = os.Remove(dst)
-		_ = os.Remove(dst + "-journal")
-		_ = os.Remove(dst + "-wal")
-		_ = os.Remove(dst + "-shm")
+	tmpDst := dst + ".tmp"
+	cleanupTmp := func() {
+		_ = os.Remove(tmpDst)
+		_ = os.Remove(tmpDst + "-journal")
+		_ = os.Remove(tmpDst + "-wal")
+		_ = os.Remove(tmpDst + "-shm")
 	}
-	sqlDst := strings.ReplaceAll(dst, "'", "''")
+	cleanupTmp()
+	sqlDst := strings.ReplaceAll(tmpDst, "'", "''")
 	if err := db.Exec("VACUUM INTO '" + sqlDst + "'"); err != nil {
-		cleanupDst()
+		cleanupTmp()
 		return nil, fmt.Errorf("VACUUM INTO failed: %w", err)
 	}
 
-	// Verify the copy on its own connection (read-only).
-	vdb, err := sqlite.Open(dst, true)
+	// Verify the temporary copy on its own read-only connection BEFORE atomic rename.
+	vdb, err := sqlite.Open(tmpDst, true)
 	if err != nil {
-		cleanupDst()
+		cleanupTmp()
 		return nil, fmt.Errorf("verify open failed: %w", err)
 	}
 	integrity := ""
@@ -110,16 +112,20 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 	}
 	vdb.Close()
 	if !strings.EqualFold(integrity, "ok") {
-		cleanupDst()
+		cleanupTmp()
 		return nil, fmt.Errorf("backup integrity_check = %q, want ok", integrity)
 	}
 	for t, want := range liveCounts {
 		if got := counts[t]; got < want {
-			cleanupDst()
+			cleanupTmp()
 			return nil, fmt.Errorf("backup table %s row count %d < live %d", t, got, want)
 		}
 	}
 
+	if err := os.Rename(tmpDst, dst); err != nil {
+		cleanupTmp()
+		return nil, fmt.Errorf("atomic backup rename failed: %w", err)
+	}
 	var sizeBytes int64
 	if st, err := os.Stat(dst); err == nil {
 		sizeBytes = st.Size()
@@ -199,20 +205,37 @@ func pruneBackups(backupDir string, keep int) []string {
 	}
 	var cands []cand
 	present := map[string]bool{}
+	var pruned []string
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
 		name := e.Name()
+		// Remove any interrupted .tmp backup files or sidecars.
+		if strings.HasPrefix(name, "ti_backup_") && (strings.Contains(name, ".sqlite.tmp")) {
+			p := filepath.Join(backupDir, name)
+			if rerr := os.Remove(p); rerr == nil {
+				pruned = append(pruned, p)
+			}
+			continue
+		}
 		if strings.HasPrefix(name, "ti_backup_") && strings.HasSuffix(name, ".sqlite") {
+			p := filepath.Join(backupDir, name)
+			// A ti_backup_*.sqlite with a hot -journal is an interrupted/corrupt partial backup; remove both.
+			if _, jerr := os.Stat(p + "-journal"); jerr == nil {
+				_ = os.Remove(p + "-journal")
+				if rerr := os.Remove(p); rerr == nil {
+					pruned = append(pruned, p)
+				}
+				continue
+			}
 			if info, ierr := e.Info(); ierr == nil {
-				cands = append(cands, cand{path: filepath.Join(backupDir, name), mod: info.ModTime()})
+				cands = append(cands, cand{path: p, mod: info.ModTime()})
 			}
 			present[name] = true
 		}
 	}
 	sort.Slice(cands, func(i, j int) bool { return cands[i].mod.After(cands[j].mod) })
-	var pruned []string
 	for i, c := range cands {
 		if i < keep {
 			continue

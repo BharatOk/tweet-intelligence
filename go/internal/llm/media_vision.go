@@ -8,7 +8,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,6 +49,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	type mediaJob struct {
 		tweetID    string
 		mediaIndex int
+		mediaType  string
 		localPath  string
 		mimeType   string
 		altText    string
@@ -59,7 +64,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	recentCutoff := time.Now().AddDate(0, 0, -30).Unix()
 	// Mega-Wave 58: hard-exclude rejected ('ad','story') tweets and prioritize
 	// fresh rows -> confirmed 'keep' -> 'photo' -> last 30 days -> engagement -> recency.
-	_ = eng.DB.Query(`SELECT m.tweet_id, m.media_index, m.local_path, COALESCE(m.mime_type,'image/jpeg'), COALESCE(m.alt_text,'')
+	_ = eng.DB.Query(`SELECT m.tweet_id, m.media_index, COALESCE(m.media_type,'photo'), m.local_path, COALESCE(m.mime_type,'image/jpeg'), COALESCE(m.alt_text,'')
 		FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
 		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond+`
@@ -72,9 +77,10 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		jobs = append(jobs, mediaJob{
 			tweetID:    st.ColumnText(0),
 			mediaIndex: int(st.ColumnInt64(1)),
-			localPath:  st.ColumnText(2),
-			mimeType:   st.ColumnText(3),
-			altText:    st.ColumnText(4),
+			mediaType:  st.ColumnText(2),
+			localPath:  st.ColumnText(3),
+			mimeType:   st.ColumnText(4),
+			altText:    st.ColumnText(5),
 		})
 		return nil
 	}, recentCutoff, limit)
@@ -84,11 +90,12 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	touchedTweets := make(map[string]bool)
 
 	type mediaResult struct {
-		job         mediaJob
-		visSummary  string
-		ocrText     string
-		errMsg      string
-		rateLimited bool
+		job          mediaJob
+		visSummary   string
+		ocrText      string
+		errMsg       string
+		rateLimited  bool
+		skippedBlank bool
 	}
 	results := make([]mediaResult, len(jobs))
 	var rateLimited atomic.Bool
@@ -121,6 +128,10 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 				info, err := os.Stat(absPath)
 				if err != nil || info.IsDir() || info.Size() == 0 {
 					results[i] = mediaResult{job: j, errMsg: "missing local file"}
+					continue
+				}
+				if strings.EqualFold(strings.TrimSpace(j.mediaType), "video_thumb") && isBlankVideoThumb(absPath) {
+					results[i] = mediaResult{job: j, skippedBlank: true}
 					continue
 				}
 
@@ -189,9 +200,16 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 
 	// Commit results sequentially on the main goroutine to keep SQLite WAL contention at zero.
 	skippedRateLimit := 0
+	skippedBlankFrames := 0
 	for _, r := range results {
 		if r.job.tweetID == "" || r.rateLimited {
 			skippedRateLimit++
+			continue
+		}
+		if r.skippedBlank {
+			_, _ = eng.DB.ExecArgs("UPDATE tweet_media SET processed_at=?, vision_summary='', error='skipped_blank_frame' WHERE tweet_id=? AND media_index=?",
+				nowISO, r.job.tweetID, r.job.mediaIndex)
+			skippedBlankFrames++
 			continue
 		}
 		if r.errMsg != "" {
@@ -227,8 +245,9 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		"processed":         processed,
 		"reconciled_fts":    reconciledFTS,
 		"vision_llm":        visionOK,
-		"failed":            failed,
-		"skipped_rate_limit": skippedRateLimit,
+		"failed":               failed,
+		"skipped_blank_frames": skippedBlankFrames,
+		"skipped_rate_limit":   skippedRateLimit,
 		"tweets_reindexed":  reindexed,
 		"remaining_pending": remaining,
 		"elapsed_ms":        float64(time.Since(started).Milliseconds()),
@@ -468,4 +487,61 @@ func isTransientVisionErr(msg string) bool {
 		strings.Contains(low, "high demand") ||
 		strings.Contains(low, "overloaded") ||
 		strings.Contains(low, "temporarily unavailable")
+}
+
+// isBlankVideoThumb decodes a JPEG/PNG thumbnail using Go stdlib only, samples
+// an evenly spaced grid of up to 32x32 points, and computes luminance standard
+// deviation (0.299*R + 0.587*G + 0.114*B in 0..255). Returns true when stddev
+// < 6.0 (solid/blank/dot-grid video first frame), and false on decode error
+// (fail-open so real images are never skipped by accident).
+func isBlankVideoThumb(localPath string) bool {
+	f, err := os.Open(localPath)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	img, _, err := image.Decode(f)
+	if err != nil || img == nil {
+		return false
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return false
+	}
+	stepsX := w
+	if stepsX > 32 {
+		stepsX = 32
+	}
+	stepsY := h
+	if stepsY > 32 {
+		stepsY = 32
+	}
+	var n, mean, m2 float64
+	for sy := 0; sy < stepsY; sy++ {
+		y := b.Min.Y
+		if stepsY > 1 {
+			y = b.Min.Y + (sy*(h-1))/(stepsY-1)
+		}
+		for sx := 0; sx < stepsX; sx++ {
+			x := b.Min.X
+			if stepsX > 1 {
+				x = b.Min.X + (sx*(w-1))/(stepsX-1)
+			}
+			r16, g16, b16, _ := img.At(x, y).RGBA()
+			r := float64(r16) / 257.0
+			g := float64(g16) / 257.0
+			bl := float64(b16) / 257.0
+			lum := 0.299*r + 0.587*g + 0.114*bl
+			n++
+			delta := lum - mean
+			mean += delta / n
+			m2 += delta * (lum - mean)
+		}
+	}
+	if n == 0 {
+		return false
+	}
+	stddev := math.Sqrt(m2 / n)
+	return stddev < 6.0
 }

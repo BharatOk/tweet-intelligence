@@ -299,3 +299,24 @@ Okay. I don't understand why Ember is doing the code implementation and code edi
 
 ### Prompt 23 (2026-12-15, Repeated Zero-Idle-Waiting / Parallel Multi-Agent Orchestration — D-116 Enforcement)
 > no idle waiting. I see that only one sub-agent is just waiting for one T3 thread. That is the failure mode I have repeatedly told you to avoid.
+
+
+---
+
+### 2026-12-16 — Mandatory 10-Loop Independent DeepSeek + Self-Audit Protocol (D-118)
+
+> "Can you please read the thread that you started named, '10X empirical audit'? From the full response that DeepSeek gave, have you read it in full, and are you sure that every single thing here is perfectly made better or not? Let me know whether you read that info or not. I'm not sure what kind of data you're operating on because if you were operating on truncated responses, that would make the whole thing low quality."
+
+> "Holy fuck, then how can you stop?
+> Keep fucking going hard.
+> Keep fucking orchestrating.
+>
+> And that DeepSeek thread was so good at revealing open loops that every fucking time you even think about declaring victory, you need to fucking contact that DeepSeek thread again, give it that exact same prompt that gave us that great audit, and yeah keep fucking looping without stopping and asking me. Every time you think of stopping to declare victory you need to do that whole deep audit through DeepSeek and with yourself.
+>
+> So both of you are going to, I'm pretty sure, across like five to ten different loops and audits, you and DeepSeek are going to find a lot of gaps that this is what to do.
+>
+> All right, so go ahead, go hard, put all that I'm saying in verbatim prompts.md and in the context documents.
+>
+> You cannot stop until you can honestly explain deeply how the product is at least ten times better in every single facet of the product, without any fucking gaps. For every facet you have to explain that in long paragraphs so you don't make the mistake of conveniently missing any gaps next time.
+>
+> And you're also not allowed to stop until you go into that independent DeepSeek audit and self-audit loops at least ten times. Do you understand? Thank you. Now go ahead and do not stop."

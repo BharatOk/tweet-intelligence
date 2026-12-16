@@ -369,8 +369,7 @@ func (e *Engine) formatTweetMediaSectionLabeled(tweetID, heading string) string 
 		}
 		if it.VisionSummary != "" {
 			sb.WriteString("\n  vision: " + it.VisionSummary)
-		}
-		if it.OCRText != "" {
+		} else if it.OCRText != "" {
 			sb.WriteString("\n  text: " + it.OCRText)
 		}
 	}
@@ -572,8 +571,7 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 			}
 			if it.VisionSummary != "" {
 				sb.WriteString("\n  vision_summary: " + it.VisionSummary)
-			}
-			if it.OCRText != "" {
+			} else if it.OCRText != "" {
 				sb.WriteString("\n  extracted_text: " + it.OCRText)
 			}
 			if it.Error != "" {
@@ -599,7 +597,7 @@ func (e *Engine) MediaStats() map[string]any {
 		COUNT(*),
 		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' THEN 1 ELSE 0 END), 0),
 		COALESCE(SUM(CASE WHEN COALESCE(processed_at,'')!='' THEN 1 ELSE 0 END), 0),
-		COALESCE(SUM(CASE WHEN COALESCE(error,'')!='' THEN 1 ELSE 0 END), 0)
+		COALESCE(SUM(CASE WHEN COALESCE(error,'')!='' AND COALESCE(error,'')!='skipped_blank_frame' THEN 1 ELSE 0 END), 0)
 		FROM tweet_media`, func(st *sqlite.Stmt) error {
 		total, downloaded, processed, failed = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 		return nil
