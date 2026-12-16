@@ -315,10 +315,21 @@ func (e *Engine) ListExperts(limit int) string {
 	xCnt := 0
 	// Group by normalized handle so '@alice' and 'alice' rows (both present in
 	// the archive from different ingest paths) don't fragment one author.
-	_ = e.DB.Query("SELECT COALESCE(MAX(CASE WHEN ltrim(author_handle,'@') != lower(ltrim(author_handle,'@')) THEN ltrim(author_handle,'@') END), MIN(ltrim(author_handle,'@'))), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' AND COALESCE(ai_class,'keep') != 'ad'"+e.watchlistSQL("")+" GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
+	wlCase := map[string]string{}
+	_ = e.DB.Query("SELECT handle FROM watchlist WHERE handle IS NOT NULL AND handle != ''", func(st *sqlite.Stmt) error {
+		h := CanonicalHandle(st.ColumnText(0))
+		if h != "" {
+			wlCase[strings.ToLower(strings.TrimPrefix(h, "@"))] = h
+		}
+		return nil
+	})
+	_ = e.DB.Query("SELECT COALESCE(MAX(CASE WHEN ltrim(author_handle,'@') != lower(ltrim(author_handle,'@')) THEN ltrim(author_handle,'@') END), MIN(ltrim(author_handle,'@'))), COALESCE(MAX(author_name),''), COUNT(*), COALESCE(MAX(posted_at),'') FROM tweets WHERE author_handle IS NOT NULL AND author_handle != '' AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"+e.watchlistSQL("")+" GROUP BY lower(ltrim(author_handle,'@')) ORDER BY COUNT(*) DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			xCnt++
 			handle := CanonicalHandle(st.ColumnText(0))
+			if exact, ok := wlCase[strings.ToLower(strings.TrimPrefix(handle, "@"))]; ok {
+				handle = exact
+			}
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
 				handle, st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(handle, false)))
 			return nil
@@ -764,7 +775,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	if hasBoxesCol {
 		boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
 	}
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), COALESCE(y.handle,''), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), COALESCE(y.handle,''), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			boxCnt := st.ColumnInt64(4)
 			parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(6))
@@ -931,7 +942,7 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 	if hasBoxesCol {
 		boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
 	}
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			dms := st.ColumnInt64(3)
 			boxCnt := st.ColumnInt64(4)
@@ -1502,26 +1513,42 @@ func minFloat(a, b float64) float64 {
 
 func (e *Engine) ArchiveStatus() string {
 	var twComp, twPart, twNoEmb int64
-	_ = e.DB.Query("SELECT SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END), SUM(CASE WHEN content_state='partial' THEN 1 ELSE 0 END), SUM(CASE WHEN model_name IS NULL AND length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0 THEN 1 ELSE 0 END) FROM tweets",
+	_ = e.DB.Query(`SELECT
+		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN content_state='partial' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0
+			AND COALESCE(ai_class,'keep') NOT IN ('ad','story')
+			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1)
+			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='tweet:'||tweets.tweet_id)
+		THEN 1 ELSE 0 END)
+		FROM tweets`,
 		func(st *sqlite.Stmt) error {
 			twComp, twPart, twNoEmb = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 			return nil
 		})
 	var arComp, arPrev, arNoEmb int64
-	_ = e.DB.Query("SELECT SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END), SUM(CASE WHEN content_state='preview' THEN 1 ELSE 0 END), SUM(CASE WHEN model_name IS NULL AND length(COALESCE(NULLIF(text,''), raw_text, ''))>0 THEN 1 ELSE 0 END) FROM articles",
+	_ = e.DB.Query(`SELECT
+		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN content_state='preview' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN length(COALESCE(NULLIF(text,''), raw_text, ''))>0
+			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='article:'||articles.article_id AND COALESCE(cm.usable,1)=1)
+			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='article:'||articles.article_id)
+		THEN 1 ELSE 0 END)
+		FROM articles`,
 		func(st *sqlite.Stmt) error {
 			arComp, arPrev, arNoEmb = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 			return nil
 		})
 	var trComp, trNoEmb int64
-	_ = e.DB.Query("SELECT COUNT(*) FROM transcripts WHERE content_state='complete'",
+	_ = e.DB.Query(`SELECT
+		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
+		SUM(CASE WHEN content_state='complete' AND length(COALESCE(text,''))>0
+			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source LIKE 'youtube:'||transcripts.video_id||':%' AND COALESCE(cm.usable,1)=1)
+			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='youtube:'||transcripts.video_id OR ev.source LIKE 'youtube:'||transcripts.video_id||':%')
+		THEN 1 ELSE 0 END)
+		FROM transcripts`,
 		func(st *sqlite.Stmt) error {
-			trComp = st.ColumnInt64(0)
-			return nil
-		})
-	_ = e.DB.Query("SELECT COUNT(*) FROM transcripts WHERE model_name IS NULL AND length(COALESCE(text,''))>0",
-		func(st *sqlite.Stmt) error {
-			trNoEmb = st.ColumnInt64(0)
+			trComp, trNoEmb = st.ColumnInt64(0), st.ColumnInt64(1)
 			return nil
 		})
 	var minD, maxD string
@@ -1548,15 +1575,20 @@ func (e *Engine) ArchiveStatus() string {
 	if e.IVF != nil {
 		chunks = e.IVF.NVec
 	}
+	var extraCnt int64
+	_ = e.DB.Query("SELECT COUNT(*) FROM extra_vecs", func(st *sqlite.Stmt) error {
+		extraCnt = st.ColumnInt64(0)
+		return nil
+	})
 	return fmt.Sprintf("ARCHIVE STATUS\n"+
 		"tweets: complete=%d, partial=%d | without embeddings: %d\n"+
 		"articles: complete=%d, preview=%d | without embeddings: %d\n"+
 		"transcripts: complete=%d | without embeddings: %d\n"+
 		"video transcript status: %s\n"+
 		"tweet date range: %s .. %s\n"+
-		"search index: %d chunks (native IVF16 ready)\n"+
+		"search index: %d IVF16 chunks + %d extra_vecs (hybrid ready)\n"+
 		"Items without embeddings are keyword-searchable only. Non-complete items are flagged in results.",
-		twComp, twPart, twNoEmb, arComp, arPrev, arNoEmb, trComp, trNoEmb, strings.Join(vs, ", "), minD, maxD, chunks)
+		twComp, twPart, twNoEmb, arComp, arPrev, arNoEmb, trComp, trNoEmb, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
 }
 
 func (e *Engine) ErrorsText(unresolvedOnly bool, facet, source string, limit int, staleOnly bool) string {

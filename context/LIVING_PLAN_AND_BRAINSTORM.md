@@ -150,3 +150,7 @@ Every rejected path is logged here with firmness and empirical proof so no futur
 | **Loop 1** | Waves 55–60 | `08c3f068` (A/D/I, 12,187 chars verbatim), `5e9cc145` (B/C/F/H), `c1919447` (E) | Waves 55–59 live (`0ee33fb`); Wave 60 closing YT `retry_attempts=3`, `include_shorts=false`, `video_thumb` blank-frame gate, `partial` stub enrichment, and live vector coverage verification/backfill | `in_progress` |
 | **Loop 2** | TBD | Re-audit `08c3f068` + `5e9cc145` + `c1919447` | Pending Loop 1 deploy | `pending` |
 | **Loop 3–10** | TBD | Independent DeepSeek + Gemini self-audits | Required minimum 10 loops before final long-paragraph 10× proof across Areas A–I | `pending` |
+
+
+## Mandatory Three-Way Sync & Audit Lock (`D-119` + `D-120`)
+- Full permanent protocol codified in [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](../docs/T3-SYNC-AND-AUDIT-PROTOCOL.md): VM == GitHub `origin/master` == Laptop MUST share the exact same commit SHA with all latest context docs on disk BEFORE launching or steering ANY T3 thread; zero-prompt VM sync (`git add -A && git stash push -m "auto-sync" || true; git fetch origin master && git checkout -B master FETCH_HEAD`).

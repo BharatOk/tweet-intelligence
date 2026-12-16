@@ -139,3 +139,9 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 - [x] ~~Orphan `ti-mcp.exe` accumulation across agent sessions~~ — **SOLVED (Mega-Wave 49–50, deploying next)**: 5s parent-PID watchdog + 30m idle self-exit + ctx-cancel/broken-pipe stdio.
 - [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` after Mega-Wave 49–50 `IVF16.Search` bounded pruning lands.
 - [ ] Legacy Python rollback (`-LegacyPython`) retirement date: keep until one full unattended week on the Go core, then archive `backend/` DuckDB path.
+
+
+## Wave 64–65 Verified Live Footprint & Hardening (2026-12-16/17)
+- `bin/ti-core.exe`: **0.0 MiB RAM / 0.0% CPU** at idle (on-demand wake + 60s idle auto-exit); **24–27 MiB** Peak WS active (`sync-cloud`, `reconcile-db`); `backfill-vectors -limit 100` **48.44 MiB** Peak WS (`< 50 MiB` budget).
+- `bin/ti-mcp.exe`: Wave 65 sets `debug.SetMemoryLimit(18<<20)` + `debug.SetGCPercent(10)` to keep both Peak WS and Peak Private `< 24 MiB` (Loop 5 @ Wave 64 measured Peak WS `19.22–23.89 MiB` PASS, Peak Private `22.68–26.53 MiB` -> tightened in Wave 65).
+- `bin/ti-bridge.exe`: `2.78 MiB` GUI subsystem binary, `0 net/http`, `0 crypto/*`, PE `.data 0.0728 MiB`; Wave 65 fixes `\TweetIntelBridge` scheduled task with separate `-AtLogOn` + 1-minute repeating watchdog trigger so it auto-restarts within 60s.

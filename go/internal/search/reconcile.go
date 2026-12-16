@@ -446,10 +446,58 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		},
 	)
 
+	// --- Pass J: Detect orphaned tweet vectors in chunk_meta and extra_vecs ---
+	var hasChunkMetaTbl, hasExtraVecsTbl int64
+	_ = db.Query(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='chunk_meta'`, func(st *sqlite.Stmt) error {
+		hasChunkMetaTbl = st.ColumnInt64(0)
+		return nil
+	})
+	_ = db.Query(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='extra_vecs'`, func(st *sqlite.Stmt) error {
+		hasExtraVecsTbl = st.ColumnInt64(0)
+		return nil
+	})
+	var orphanedChunks, orphanedExtraVecs int64
+	if hasChunkMetaTbl > 0 {
+		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta
+			WHERE kind = 'tweet' AND source LIKE 'tweet:%'
+			  AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7))`,
+			func(st *sqlite.Stmt) error {
+				orphanedChunks = st.ColumnInt64(0)
+				return nil
+			})
+	}
+	if hasExtraVecsTbl > 0 {
+		_ = db.Query(`SELECT COUNT(*) FROM extra_vecs
+			WHERE kind = 'tweet' AND source LIKE 'tweet:%'
+			  AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(extra_vecs.source, 7))`,
+			func(st *sqlite.Stmt) error {
+				orphanedExtraVecs = st.ColumnInt64(0)
+				return nil
+			})
+	}
+
 	handlesTotal := len(tweetHandles) + len(articleHandles) + len(authorHandles) + len(chunkMetaHandles)
+	// --- Pass K: Sync videos.transcript_status='complete' where a complete transcript already exists,
+	// and normalize literal string 'null' in tweets.reply_to_tweet_id to SQL NULL ---
+	var pendingVideosWithTranscript, literalNullReplies int64
+	_ = db.Query(`SELECT COUNT(*) FROM videos v
+		WHERE COALESCE(v.transcript_status,'') = 'pending'
+		  AND EXISTS (SELECT 1 FROM transcripts tr WHERE tr.video_id = v.video_id AND tr.content_state = 'complete')`,
+		func(st *sqlite.Stmt) error {
+			pendingVideosWithTranscript = st.ColumnInt64(0)
+			return nil
+		})
+	_ = db.Query(`SELECT COUNT(*) FROM tweets WHERE lower(trim(COALESCE(reply_to_tweet_id,''))) = 'null'`,
+		func(st *sqlite.Stmt) error {
+			literalNullReplies = st.ColumnInt64(0)
+			return nil
+		})
+
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
-		len(transcriptEntityUpdates) + int(adStoryMediaSkipped)
+		len(transcriptEntityUpdates) + int(adStoryMediaSkipped) +
+		int(orphanedChunks) + int(orphanedExtraVecs) +
+		int(pendingVideosWithTranscript) + int(literalNullReplies)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -650,6 +698,37 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			}
 		}
 
+		// Apply Pass J: delete orphaned tweet vectors from chunk_meta and extra_vecs.
+		if orphanedChunks > 0 {
+			if _, err := db.ExecArgs(`DELETE FROM chunk_meta
+				WHERE kind = 'tweet' AND source LIKE 'tweet:%'
+				  AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7))`); err != nil {
+				return nil, fmt.Errorf("reconcile-db delete orphaned chunk_meta: %w", err)
+			}
+		}
+		if orphanedExtraVecs > 0 {
+			if _, err := db.ExecArgs(`DELETE FROM extra_vecs
+				WHERE kind = 'tweet' AND source LIKE 'tweet:%'
+				  AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(extra_vecs.source, 7))`); err != nil {
+				return nil, fmt.Errorf("reconcile-db delete orphaned extra_vecs: %w", err)
+			}
+		}
+
+		// Apply Pass K: sync videos.transcript_status + normalize literal 'null' reply_to_tweet_id.
+		if pendingVideosWithTranscript > 0 {
+			if _, err := db.ExecArgs(`UPDATE videos SET transcript_status = 'complete'
+				WHERE COALESCE(transcript_status,'') = 'pending'
+				  AND EXISTS (SELECT 1 FROM transcripts tr WHERE tr.video_id = videos.video_id AND tr.content_state = 'complete')`); err != nil {
+				return nil, fmt.Errorf("reconcile-db sync videos transcript_status: %w", err)
+			}
+		}
+		if literalNullReplies > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweets SET reply_to_tweet_id = NULL
+				WHERE lower(trim(COALESCE(reply_to_tweet_id,''))) = 'null'`); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize literal null reply_to_tweet_id: %w", err)
+			}
+		}
+
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -678,6 +757,10 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"fts_youtube_keys_normalized":   len(bareYouTubeFTS),
 		"transcript_entities_fixed":     len(transcriptEntityUpdates),
 		"ad_story_media_skipped":        adStoryMediaSkipped,
+		"orphaned_chunks_removed":       orphanedChunks,
+		"orphaned_extra_vecs_removed":   orphanedExtraVecs,
+		"videos_transcript_synced":      pendingVideosWithTranscript,
+		"literal_null_replies_fixed":    literalNullReplies,
 		"total_changes":                 totalChanges,
 		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),
 	}, nil

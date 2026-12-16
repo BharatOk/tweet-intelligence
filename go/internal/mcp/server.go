@@ -59,7 +59,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "search",
 			Description: "[START HERE] Manifest-first hybrid search returning compact labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
 			InputSchema: objSchema(map[string]any{
-				"queries":        map[string]any{"anyOf": []any{strSchema(), strArrSchema()}},
+				"queries":        strArrSchema(),
 				"rows_per_query": intSchema(8),
 				"limit":          intSchema(8),
 				"kind":           strSchema(),
@@ -102,7 +102,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "research",
 			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, and YouTube transcripts.",
 			InputSchema: objSchema(map[string]any{
-				"questions":     map[string]any{"anyOf": []any{strSchema(), strArrSchema()}},
+				"questions":     strArrSchema(),
 				"max_tokens":    intSchema(6000),
 				"kind":          strSchema(),
 				"author":        strSchema(),
@@ -188,7 +188,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Description: "Side-by-side comparison of what multiple watched experts say about one GTM topic across X posts, Vision LLM charts/screenshots, X articles, and YouTube videos.",
 			InputSchema: objSchema(map[string]any{
 				"topic":   strSchema(),
-				"authors": strSchema(),
+				"authors": strArrSchema(),
 				"days":    intSchema(0),
 				"limit":   intSchema(6),
 			}, "topic"),
@@ -644,7 +644,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
 
 	case "compare_experts":
-		return s.eng.CompareExperts(asString(args["topic"]), asString(args["authors"]), asInt(args["days"], 0), asInt(args["limit"], 6)), false
+		return s.eng.CompareExperts(asString(args["topic"]), strings.Join(asStringSlice(args["authors"]), ","), asInt(args["days"], 0), asInt(args["limit"], 6)), false
 
 	case "playbook_synthesis":
 		return s.eng.PlaybookSynthesis(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500)), false

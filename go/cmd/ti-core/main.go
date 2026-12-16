@@ -209,7 +209,7 @@ func run(argv []string) int {
 		}
 		defer eng.Close()
 
-		stats, err := youtube.SyncYouTube(eng, nil, *limit)
+		stats, err := youtube.SyncYouTubeWithTrigger(eng, nil, *limit, "scheduled")
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "sync-youtube error: %v\n", err)
 			return 1

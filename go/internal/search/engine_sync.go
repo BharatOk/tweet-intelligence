@@ -577,9 +577,11 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		return nil, fmt.Errorf("sync-cloud commit failed: %w", cerr)
 	}
 	committed = true
-	if saved > 0 || updated > 0 || articlesSaved > 0 || articlesUpdated > 0 {
-		runID := fmt.Sprintf("run_%s_cloud", time.Now().UTC().Format("20060102_150405"))
-		finISO := time.Now().UTC().Format(time.RFC3339)
+	// Always record a cloud_sync run row (including zero-change syncs) with ms-precision run_id (Wave 65 P1-e/P2-6).
+	{
+		finNow := time.Now().UTC()
+		runID := fmt.Sprintf("run_%s_%03d_cloud", finNow.Format("20060102_150405"), finNow.Nanosecond()/1e6)
+		finISO := finNow.Format(time.RFC3339)
 		countsJSON, _ := json.Marshal(map[string]int{
 			"saved":            saved,
 			"updated":          updated,

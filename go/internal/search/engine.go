@@ -509,15 +509,17 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 	// Wave 64: if all matches belong to the same (platform, canonical handle) — e.g.
 	// legacy author_<handle> + numeric X author_id — resolve to the row with the most items
 	// instead of returning a false AMBIGUOUS_AUTHOR.
+	// Wave 64+65: if all matches share the exact same canonical handle (including
+	// cross-platform X + YouTube rows for the same creator like tayloraharen, or
+	// legacy author_<handle> + numeric X author_id), resolve to the row with the
+	// most items instead of returning a false AMBIGUOUS_AUTHOR.
 	sameIdentity := true
-	firstPlat := strings.ToLower(strings.TrimSpace(matches[0].platform))
 	firstHandle := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(matches[0].handle), "@"))
 	if firstHandle == "" {
 		sameIdentity = false
 	} else {
 		for _, c := range matches[1:] {
-			if strings.ToLower(strings.TrimSpace(c.platform)) != firstPlat ||
-				strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.handle), "@")) != firstHandle {
+			if strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.handle), "@")) != firstHandle {
 				sameIdentity = false
 				break
 			}

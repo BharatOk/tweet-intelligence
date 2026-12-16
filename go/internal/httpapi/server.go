@@ -619,18 +619,35 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 	freeB := diskFreeBytes(s.eng.DataDir)
 
 	var errLines []string
+	var errLogMtime any
+	var errLogAgeHours any
+	errLogStale := false
+	errLogStaleLines := 0
 	errLogPath := filepath.Join(s.eng.DataDir, "logs", "errors.log")
-	if _, statErr := os.Stat(errLogPath); statErr != nil {
+	statInfo, statErr := os.Stat(errLogPath)
+	if statErr != nil {
 		errLogPath = filepath.Join(s.eng.DataDir, "errors.log")
+		statInfo, statErr = os.Stat(errLogPath)
 	}
-	if b, err := os.ReadFile(errLogPath); err == nil {
-		rawLines := strings.Split(strings.TrimRight(string(b), "\r\n"), "\n")
-		if len(rawLines) > 50 {
-			rawLines = rawLines[len(rawLines)-50:]
-		}
-		for _, ln := range rawLines {
-			if strings.TrimSpace(ln) != "" {
-				errLines = append(errLines, ln)
+	if statErr == nil && statInfo != nil {
+		mtime := statInfo.ModTime().UTC()
+		ageH := math.Round(time.Since(mtime).Hours()*10) / 10
+		errLogMtime = mtime.Format(time.RFC3339)
+		errLogAgeHours = ageH
+		errLogStale = ageH > 72.0
+		if b, err := os.ReadFile(errLogPath); err == nil {
+			rawLines := strings.Split(strings.TrimRight(string(b), "\r\n"), "\n")
+			if len(rawLines) > 50 {
+				rawLines = rawLines[len(rawLines)-50:]
+			}
+			for _, ln := range rawLines {
+				if strings.TrimSpace(ln) != "" {
+					if errLogStale {
+						errLogStaleLines++
+					} else {
+						errLines = append(errLines, ln)
+					}
+				}
 			}
 		}
 	}
@@ -744,7 +761,13 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 			}(),
 		},
 		"media":         s.eng.MediaStats(),
-		"recent_errors": map[string]any{"from_errors_log": errLines},
+		"recent_errors": map[string]any{
+			"from_errors_log":       errLines,
+			"errors_log_mtime":      errLogMtime,
+			"errors_log_age_hours":  errLogAgeHours,
+			"errors_log_stale":      errLogStale,
+			"stale_errors_log_lines": errLogStaleLines,
+		},
 		"backup":        backupInfo,
 		"active_runs":   activeRuns,
 		"latest_runs":   latestRuns,

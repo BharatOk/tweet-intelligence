@@ -428,7 +428,27 @@ func excludeChannelShorts(db *sqlite.DB, channelID string) int {
 
 // SyncYouTube discovers new videos via RSS for enabled channels and fetches
 // transcripts for pending videos. channelIDs empty = all enabled channels.
+func upsertYouTubeError(db *sqlite.DB, rid, code, msg, itemID, now string) {
+	var existingID int64
+	_ = db.Query("SELECT id FROM errors WHERE source='youtube' AND code=? AND item_id=? AND resolved=0 ORDER BY id DESC LIMIT 1",
+		func(st *sqlite.Stmt) error { existingID = st.ColumnInt64(0); return nil }, code, itemID)
+	if existingID > 0 {
+		_, _ = db.ExecArgs("UPDATE errors SET run_id=?, message=?, last_seen_at=?, occurrences=COALESCE(occurrences,1)+1, stale=0 WHERE id=?",
+			rid, truncate(msg, 1000), now, existingID)
+		return
+	}
+	_, _ = db.ExecArgs("INSERT INTO errors(run_id, source, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,?,?,?,0,?,?,1,0)",
+		rid, "youtube", code, truncate(msg, 1000), itemID, now, now)
+}
+
 func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (map[string]any, error) {
+	return SyncYouTubeWithTrigger(eng, channelIDs, maxTranscripts, "manual")
+}
+
+func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscripts int, trigger string) (map[string]any, error) {
+	if strings.TrimSpace(trigger) == "" {
+		trigger = "manual"
+	}
 	if maxTranscripts <= 0 {
 		maxTranscripts = maxTranscriptFetchesDefault
 	}
@@ -522,16 +542,14 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 		if ferr != nil || status >= 400 {
 			msg := fmt.Sprintf("Channel %s feed sync failed: %v (HTTP %d)", ch.id, ferr, status)
 			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(msg, 500), ch.id)
-			_, _ = eng.DB.ExecArgs("INSERT INTO errors(run_id, source, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,?,?,?,0,?,?,1,0)",
-				rid, "youtube", "RSS_SYNC_FAILED", truncate(msg, 1000), ch.id, now, now)
+			upsertYouTubeError(eng.DB, rid, "RSS_SYNC_FAILED", msg, ch.id, now)
 			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(msg, 300), "item_id": ch.id})
 			continue
 		}
 		entries, perr := ParseRSSEntries(body)
 		if perr != nil {
 			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(perr.Error(), 500), ch.id)
-			_, _ = eng.DB.ExecArgs("INSERT INTO errors(run_id, source, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,?,?,?,0,?,?,1,0)",
-				rid, "youtube", "RSS_SYNC_FAILED", truncate(perr.Error(), 1000), ch.id, now, now)
+			upsertYouTubeError(eng.DB, rid, "RSS_SYNC_FAILED", perr.Error(), ch.id, now)
 			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(perr.Error(), 300), "item_id": ch.id})
 			continue
 		}
@@ -680,7 +698,7 @@ func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (m
 	errsJSON, _ := json.Marshal(errs)
 	_, _ = eng.DB.ExecArgs(
 		"INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors) VALUES (?,?,?,?,?,?,?,?,?)",
-		rid, "youtube", "manual", started.Format("2006-01-02"), status,
+		rid, "youtube", trigger, started.Format("2006-01-02"), status,
 		started.UTC().Format(time.RFC3339), nowISO(), string(countsJSON), string(errsJSON))
 	stats["run_id"] = rid
 	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())

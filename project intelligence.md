@@ -193,7 +193,7 @@ Root = timeline candidate, not descendants/updates. ACK = durable receipt/checkp
 - **D-117 (2026-12-16 — Single Active `master` Branch):** `soak/detail-tab-load-budget-180s` consolidated into `master` & retired; `master` is the sole active branch (`cloud-x-feed` rolling feed orphan).
 - **D-118 (2026-12-16 — Mandatory 10-Loop Independent DeepSeek + Self-Audit Gate — NEVER STOP EARLY):** Before victory, ALWAYS re-run DeepSeek 4.1 Flash (`max` effort, per Bharat 2026-12-16) audit threads (A/D/I, B/C/F/H, E threads; IDs in `LIVING_PLAN_AND_BRAINSTORM.md`) reading 100% verbatim untruncated responses + Gemini self-audit, fixing all gaps, min **10 full loops** before final 10× proof across A–I.
 
-- **D-119 (2026-12-17 — Mandatory Latest-Context Full-Read Audit Rule):** Before EVERY T3 audit loop, commit & sync the absolute latest context docs (root + `context/` + `work areas/A..I`) onto the laptop and explicitly mandate every auditor to read ALL latest context docs in full so audits compare the live product against 100% of Bharat's intent vertically & horizontally—never narrow/stale.
+- **D-119 & D-120 (`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`, 2026-12-17):** NEVER launch/steer ANY T3 thread until VM == `origin/master` == Laptop share the exact same SHA with latest context docs on disk; mandate full read of all context docs & SHA check. Sync VM zero-prompt (`git add -A && git stash || true; git fetch && git checkout -B master FETCH_HEAD`).
 
 ## Work Area Index
 

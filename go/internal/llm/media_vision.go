@@ -14,6 +14,8 @@ import (
 	"io"
 	"math"
 	"os"
+	"regexp"
+	"strconv"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -59,6 +61,29 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	wlCond := ""
 	if wlCount > 0 {
 		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+	nowCheckISO := time.Now().UTC().Format(time.RFC3339)
+	var activeRetryAfter string
+	_ = eng.DB.Query(`SELECT COALESCE(retry_after,'') FROM runs WHERE source='media_vision' AND status='rate_limited' AND COALESCE(retry_after,'') > ? ORDER BY started_at DESC LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			activeRetryAfter = strings.TrimSpace(st.ColumnText(0))
+			return nil
+		}, nowCheckISO)
+	if activeRetryAfter != "" {
+		var rem int64
+		_ = eng.DB.Query(`SELECT COUNT(*) FROM tweet_media m JOIN tweets t ON t.tweet_id = m.tweet_id
+			WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+			rem = st.ColumnInt64(0)
+			return nil
+		})
+		return map[string]any{
+			"attempted":         0,
+			"processed":         0,
+			"cooldown_active":   true,
+			"retry_after":       activeRetryAfter,
+			"remaining_pending": rem,
+			"elapsed_ms":        float64(time.Since(started).Milliseconds()),
+		}, nil
 	}
 	var jobs []mediaJob
 	recentCutoff := time.Now().AddDate(0, 0, -30).Unix()
@@ -254,9 +279,20 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	}
 	if rateLimited.Load() {
 		out["rate_limited"] = true
+		reasonStr := ""
 		if rs, ok := rateLimitReason.Load().(string); ok && rs != "" {
+			reasonStr = rs
 			out["rate_limit_reason"] = rs
 		}
+		cdSec := parseVisionRetryDelaySec(reasonStr)
+		retryUntil := time.Now().UTC().Add(time.Duration(cdSec) * time.Second).Format(time.RFC3339)
+		out["retry_after"] = retryUntil
+		rid := fmt.Sprintf("run_%s_vision", time.Now().UTC().Format("20060102_150405"))
+		cntJSON, _ := json.Marshal(map[string]any{"processed": processed, "failed": failed, "skipped_rate_limit": skippedRateLimit, "remaining_pending": remaining})
+		_, _ = eng.DB.ExecArgs(
+			`INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, stop_reason, retry_after) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+			rid, "media_vision", "drain", started.UTC().Format("2006-01-02"), "rate_limited",
+			started.UTC().Format(time.RFC3339), time.Now().UTC().Format(time.RFC3339), string(cntJSON), reasonStr, retryUntil)
 	}
 	return out, nil
 }
@@ -544,4 +580,22 @@ func isBlankVideoThumb(localPath string) bool {
 	}
 	stddev := math.Sqrt(m2 / n)
 	return stddev < 6.0
+}
+
+var visionRetryRe = regexp.MustCompile(`(?i)(?:retry\s+in|retrydelay["'\s:=]+|retry-after["'\s:=]+)(\d+(?:\.\d+)?)\s*s?`)
+
+func parseVisionRetryDelaySec(msg string) int {
+	if m := visionRetryRe.FindStringSubmatch(msg); len(m) >= 2 {
+		if f, err := strconv.ParseFloat(m[1], 64); err == nil && f > 0 {
+			sec := int(f) + 15
+			if sec < 120 {
+				sec = 120
+			}
+			if sec > 900 {
+				sec = 900
+			}
+			return sec
+		}
+	}
+	return 300
 }

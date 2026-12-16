@@ -39,11 +39,11 @@ func setupWave47DB(t *testing.T, name string) *Engine {
 		)`,
 		`CREATE TABLE videos (
 			video_id TEXT PRIMARY KEY, channel_id TEXT, title TEXT,
-			duration_ms INTEGER, published_ts INTEGER
+			duration_ms INTEGER, published_ts INTEGER, transcript_status TEXT
 		)`,
 		`CREATE TABLE transcripts (
 			video_id TEXT NOT NULL, language TEXT NOT NULL, is_generated INTEGER NOT NULL,
-			text TEXT, topic_boxes TEXT, box_valid INTEGER DEFAULT 0,
+			text TEXT, topic_boxes TEXT, box_valid INTEGER DEFAULT 0, content_state TEXT,
 			PRIMARY KEY (video_id, language, is_generated)
 		)`,
 	} {
@@ -68,8 +68,8 @@ func TestWave47_WeeklyPulseTopicBoxesVisionAndCrossPlatform(t *testing.T) {
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_ad',0,'photo','','C:\m\ad.jpg','Buy my course 50% off banner','','')`)
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_eric','Growth Engine X','@ericnowoslawski',1)`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_eric','ch_eric','Clay Waterfall Masterclass',900000,?)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_eric','en',0,'Clay waterfall enrichment and deliverability','{"boxes":[{"id":"b1","description":"Waterfall enrichment order for 85% valid emails","chunks":[0,1]},{"id":"b2","description":"Dedicated domain warmup pools","chunks":[2,3]},{"id":"b3","description":"Outro","unclassified":true,"chunks":[4]}]}',1)`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_eric','ch_eric','Clay Waterfall Masterclass',900000,?,'complete')`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_eric','en',0,'Clay waterfall enrichment and deliverability','{"boxes":[{"id":"b1","description":"Waterfall enrichment order for 85% valid emails","chunks":[0,1]},{"id":"b2","description":"Dedicated domain warmup pools","chunks":[2,3]},{"id":"b3","description":"Outro","unclassified":true,"chunks":[4]}]}',1,'complete')`)
 
 	out := eng.WeeklyPulse(7, 10)
 	for _, want := range []string{
@@ -102,8 +102,8 @@ func TestWave47_ExpertDossierBidirectionalUnificationAndBoxes(t *testing.T) {
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_e1','@ENowoslawski','Eric Nowoslawski','Outbound infrastructure playbook','raw','Outbound infra playbook','keep',?,200)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_e1',0,'photo','','','Deliverability scorecard 96% primary inbox','','')`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_e','Growth Engine X','@ericnowoslawski',1)`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_e','ch_e','Cold Email Infrastructure 2026',600000,?)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_e','en',0,'Cold email infra','{"boxes":[{"id":"b1","description":"SPF DKIM DMARC rotation cadence","chunks":[0]},{"id":"b2","description":"Reply-rate diagnostics","chunks":[1]}]}',1)`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_e','ch_e','Cold Email Infrastructure 2026',600000,?,'complete')`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_e','en',0,'Cold email infra','{"boxes":[{"id":"b1","description":"SPF DKIM DMARC rotation cadence","chunks":[0]},{"id":"b2","description":"Reply-rate diagnostics","chunks":[1]}]}',1,'complete')`)
 
 	// Querying by YouTube handle (@ericnowoslawski) MUST unify with X @ENowoslawski + Vision LLM + real box count
 	dosYT := eng.ExpertDossier("@ericnowoslawski", 0, 8)
@@ -123,8 +123,8 @@ func TestWave47_ExpertDossierBidirectionalUnificationAndBoxes(t *testing.T) {
 	// Querying by X handle (@tharrowofapollo) MUST unify with YouTube @tayloraharen even when channel name differs
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_t1','@tharrowofapollo','Taylor','Cold outbound sequencing','raw','Cold outbound sequencing','keep',?,90)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_t','Sales Systems Lab','@tayloraharen',1)`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_t','ch_t','Outbound Sequencing Breakdown',480000,?)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_t','en',0,'Outbound sequencing','{"boxes":[{"id":"b1","description":"3-touch follow-up cadence","chunks":[0]}]}',1)`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_t','ch_t','Outbound Sequencing Breakdown',480000,?,'complete')`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_t','en',0,'Outbound sequencing','{"boxes":[{"id":"b1","description":"3-touch follow-up cadence","chunks":[0]}]}',1,'complete')`)
 
 	dosX := eng.ExpertDossier("tharrowofapollo", 0, 8)
 	for _, want := range []string{
@@ -150,10 +150,10 @@ func TestWave47_CompareExpertsAndPlaybookSynthesis(t *testing.T) {
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_t','Sales Systems Lab','@tayloraharen',1)`)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_off','Disabled Channel','@disabled',0)`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_t','ch_t','Cold email deliverability warmup deep dive',600000,?)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_off','ch_off','Cold email deliverability disabled video',600000,?)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_t','en',0,'Cold email deliverability warmup','{"boxes":[{"id":"b1","description":"Domain warmup ramp schedule","chunks":[0]}]}',1)`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_off','en',0,'Cold email deliverability warmup','{"boxes":[{"id":"b1","description":"Should not appear","chunks":[0]}]}',1)`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_t','ch_t','Cold email deliverability warmup deep dive',600000,?,'complete')`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO videos VALUES ('vid_off','ch_off','Cold email deliverability disabled video',600000,?,'complete')`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_t','en',0,'Cold email deliverability warmup','{"boxes":[{"id":"b1","description":"Domain warmup ramp schedule","chunks":[0]}]}',1,'complete')`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO transcripts VALUES ('vid_off','en',0,'Cold email deliverability warmup','{"boxes":[{"id":"b1","description":"Should not appear","chunks":[0]}]}',1,'complete')`)
 
 	cmp := eng.CompareExperts("cold email deliverability warmup", "", 30, 6)
 	if !strings.Contains(cmp, "+ YouTube") {

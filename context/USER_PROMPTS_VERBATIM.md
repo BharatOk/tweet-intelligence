@@ -330,3 +330,30 @@ Okay. I don't understand why Ember is doing the code implementation and code edi
 > "@mandatory-agents-protocol
 >
 > Just to be sure, when it comes to audit T3 audit threats, you are giving them directions and access to reading all of the latest context documents, right or wrong? Because they have to have all the intentions to compare with the current product. so if it was already running this way, please tell me. But if not, you need to steer those auditors according to my directions and make sure that the next auditors get all the latest, not older, the absolute latest access to the context documents and the mandate to read all of them fully. So they have the intentions to compare. So the audits can be vertically and horizontally deep, not just narrow."
+
+
+---
+
+## Prompt 16 (2026-12-17 — Mandatory T3 Audit & Zero-Prompt Three-Way Auto-Sync Protocol: `D-119` + `D-120`)
+
+```text
+@mandatory-agents-protocol 
+
+Wow, that was an absolutely terrible mistake on your part.  
+You need to be smarter.  
+I don't know what you are thinking.  
+You need to set a mandatory audit protocol in docs so you don't keep making these same mistakes, and you should not require steering from me constantly.  
+
+I had to tell you to give the auditors context documents.  
+Then I had to tell you three different times that they should receive the latest ones, and they still dind;t
+Set a protocol for every time you work with T3 threads—whether they're auditing or doing something—so that all of you never make mistakes and are always working on the exact same documents and the exact same repository. This will prevent confusion.
+
+Also set a protocol so that every time you sync the repo between your virtual machine, my laptop, and GitHub, it happens automatically without prompts appearing to me constantly.
+
+Now continue, please.
+
+This is a terrible failure on your part.  
+This failure or any unrelated failure should never occur again.  
+
+Thank you.
+```

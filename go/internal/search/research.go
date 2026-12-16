@@ -3224,7 +3224,14 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				return nil
 			}, src)
 		}
-		if len(gids) == 0 {
+		hasRealGID := false
+		for _, g := range gids {
+			if g < 0x80000000 {
+				hasRealGID = true
+				break
+			}
+		}
+		if !hasRealGID {
 			src := sourceOfRef(r)
 			var evBest *float64
 			var evFound bool
@@ -3646,6 +3653,13 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 	}
 	tweetGIDs := make(map[string]uint32)
 	articleGIDs := make(map[string]uint32)
+	type ytSynthReq struct {
+		gid     uint32
+		rawSrc  string
+		baseSrc string
+		idx     int
+	}
+	ytByVid := make(map[string][]ytSynthReq)
 	var allSrcs []string
 	for _, g := range gids {
 		src := srcByGID[g]
@@ -3657,6 +3671,19 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 			tweetGIDs[strings.TrimPrefix(src, "tweet:")] = g
 		} else if strings.HasPrefix(src, "article:") {
 			articleGIDs[strings.TrimPrefix(src, "article:")] = g
+		} else if strings.HasPrefix(src, "youtube:") {
+			base := src
+			idx := 0
+			if hash := strings.IndexByte(src, '#'); hash > 0 {
+				base = src[:hash]
+				if n, err := strconv.Atoi(src[hash+1:]); err == nil {
+					idx = n
+				}
+			}
+			parts := strings.Split(base, ":")
+			if len(parts) >= 2 && parts[1] != "" {
+				ytByVid[parts[1]] = append(ytByVid[parts[1]], ytSynthReq{gid: g, rawSrc: src, baseSrc: base, idx: idx})
+			}
 		}
 	}
 	vecsBySrc := make(map[string][]float32, len(allSrcs))
@@ -3753,6 +3780,56 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 						URL: st.ColumnText(1), DateTS: dts, State: st.ColumnText(6),
 						StartMS: -1, EndMS: -1, Usable: true, Text: txt,
 						Tokens: TokenSet(txt), Vec: vecsBySrc[src],
+					}
+					return nil
+				}, args...)
+		}
+	}
+	if len(ytByVid) > 0 {
+		vids := make([]string, 0, len(ytByVid))
+		for vid := range ytByVid {
+			vids = append(vids, vid)
+		}
+		for s := 0; s < len(vids); s += 100 {
+			part := vids[s:min(s+100, len(vids))]
+			phs := make([]string, len(part))
+			args := make([]any, len(part))
+			for i, id := range part {
+				phs[i] = "?"
+				args[i] = id
+			}
+			_ = e.DB.Query(
+				"SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(y.author_id,''), COALESCE(NULLIF(y.name,''), y.handle, 'YouTube'), COALESCE(v.published_at,''), COALESCE(tr.text,'') "+
+					"FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id "+
+					"LEFT JOIN transcripts tr ON tr.video_id=v.video_id "+
+					"WHERE v.video_id IN ("+strings.Join(phs, ",")+") AND COALESCE(y.enabled,1)=1",
+				func(st *sqlite.Stmt) error {
+					vid := st.ColumnText(0)
+					reqs := ytByVid[vid]
+					if len(reqs) == 0 {
+						return nil
+					}
+					u := st.ColumnText(2)
+					if u == "" {
+						u = "https://www.youtube.com/watch?v=" + vid
+					}
+					dts, _ := parseTS(st.ColumnText(5))
+					if dts <= 0 {
+						dts = vectors.UnknownDate
+					}
+					txt := clipRunes(st.ColumnText(6), 1400)
+					toks := TokenSet(txt)
+					for _, req := range reqs {
+						if _, exists := out[req.gid]; exists {
+							continue
+						}
+						out[req.gid] = &ChunkRow{
+							GID: req.gid, Source: req.baseSrc, Idx: req.idx, Kind: "youtube", Ref: req.baseSrc,
+							AuthorID: st.ColumnText(3), Author: st.ColumnText(4),
+							Title: st.ColumnText(1), URL: u, DateTS: dts, State: "complete",
+							StartMS: -1, EndMS: -1, Usable: true, Text: txt,
+							Tokens: toks, Vec: vecsBySrc[req.rawSrc],
+						}
 					}
 					return nil
 				}, args...)

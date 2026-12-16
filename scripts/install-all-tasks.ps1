@@ -90,9 +90,11 @@ $escapedCloudTrigger = Escape-PsSingleQuote $cloudTriggerScript
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 $startAt = (Get-Date).AddMinutes(1)
 
-# 1. TweetIntelBridge (AtLogOn + 1-minute watchdog)
-$bridgeTrigger = New-ScheduledTaskTrigger -AtLogOn
-$bridgeTrigger.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)).Repetition
+# 1. TweetIntelBridge (AtLogOn + separate 1-minute repeating watchdog trigger)
+$bridgeTrigger = @(
+  (New-ScheduledTaskTrigger -AtLogOn),
+  (New-ScheduledTaskTrigger -Once -At $startAt -RepetitionInterval (New-TimeSpan -Minutes 1))
+)
 
 $taskSpecs = @(
   @{
@@ -133,7 +135,7 @@ $taskSpecs = @(
   },
   @{
     Name      = 'TweetIntelDailyBackup'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' backup -data-dir '$escapedDataDir' -no-register-task`""
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' reconcile-db -data-dir '$escapedDataDir'; & '$escapedCoreExe' backup -data-dir '$escapedDataDir' -no-register-task`""
     Trigger   = New-ScheduledTaskTrigger -Daily -At '03:30'
     TimeLimit = New-TimeSpan -Minutes 15
   }
@@ -161,12 +163,14 @@ foreach ($spec in $taskSpecs) {
 # Verification summary table for all 7 tasks
 $summary = foreach ($spec in $taskSpecs) {
   $task = Get-ScheduledTask -TaskPath '\' -TaskName $spec.Name
+  $info = Get-ScheduledTaskInfo -TaskPath '\' -TaskName $spec.Name
   $firstAction = $task.Actions | Select-Object -First 1
   [PSCustomObject]@{
     TaskName                   = $task.TaskName
     WorkingDirectory           = $firstAction.WorkingDirectory
     DisallowStartIfOnBatteries = $task.Settings.DisallowStartIfOnBatteries
     StopIfGoingOnBatteries     = $task.Settings.StopIfGoingOnBatteries
+    NextRunTime                = $info.NextRunTime
     State                      = $task.State
   }
 }

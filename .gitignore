@@ -11,3 +11,4 @@ bin/
 dist/
 scratch/
 data/
+.bridge_token

@@ -22,9 +22,9 @@ func TestWeeklyPulseSectionsAndClamps(t *testing.T) {
 		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_handle TEXT, clean_text TEXT, raw_text TEXT, posted_ts INTEGER, ai_class TEXT)`,
 		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, title TEXT, author_handle TEXT, published_ts INTEGER)`,
 		`CREATE TABLE tweet_media (tweet_id TEXT NOT NULL, media_index INTEGER NOT NULL, media_type TEXT, remote_url TEXT, local_path TEXT, vision_summary TEXT, ocr_text TEXT, PRIMARY KEY (tweet_id, media_index))`,
-		`CREATE TABLE videos (video_id TEXT PRIMARY KEY, channel_id TEXT, title TEXT, duration_ms INTEGER, published_ts INTEGER)`,
+		`CREATE TABLE videos (video_id TEXT PRIMARY KEY, channel_id TEXT, title TEXT, duration_ms INTEGER, published_ts INTEGER, transcript_status TEXT)`,
 		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, name TEXT, handle TEXT, enabled INTEGER DEFAULT 1)`,
-		`CREATE TABLE transcripts (video_id TEXT NOT NULL, language TEXT NOT NULL, is_generated INTEGER NOT NULL, box_valid INTEGER DEFAULT 0, PRIMARY KEY (video_id, language, is_generated))`,
+		`CREATE TABLE transcripts (video_id TEXT NOT NULL, language TEXT NOT NULL, is_generated INTEGER NOT NULL, box_valid INTEGER DEFAULT 0, content_state TEXT, PRIMARY KEY (video_id, language, is_generated))`,
 		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY, last_seen_at TEXT)`,
 	} {
 		if err := db.Exec(s); err != nil {
