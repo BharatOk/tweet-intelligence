@@ -37,6 +37,24 @@ Extract:
 2. "ocr_text": exact verbatim readable text, numbers, labels, or chat lines visible in the image. Empty string if no readable text.
 Return ONLY valid JSON: {"vision_summary":"...","ocr_text":"..."}`
 
+// DrainMediaMaxDuration caps the overall wall-clock runtime of a single DrainMedia
+// invocation so repeated Gemini 503 retries or slow AGY calls cannot hang 55+ minutes
+// and trigger Task Scheduler's 30m kill (Wave 70 P0-1b).
+var DrainMediaMaxDuration = 12 * time.Minute
+
+func drainMediaBudget() time.Duration {
+	d := DrainMediaMaxDuration
+	if env := strings.TrimSpace(os.Getenv("TI_DRAIN_MEDIA_MAX_MINUTES")); env != "" {
+		if mins, err := strconv.Atoi(env); err == nil && mins > 0 {
+			d = time.Duration(mins) * time.Minute
+		}
+	}
+	if d <= 0 {
+		d = 12 * time.Minute
+	}
+	return d
+}
+
 // DrainMedia processes up to `limit` downloaded X images in tweet_media where processed_at IS NULL,
 // extracting vision_summary and verbatim text via Multimodal Vision LLM ONLY (Gemini HTTP inlineData or AGY adapter --image;
 // OCR fallback permanently removed per D-113) using a bounded 3-worker pool for 3x throughput, and indexes into FTS5 + extra_vecs.
@@ -126,6 +144,11 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	var rateLimited atomic.Bool
 	var rateLimitReason atomic.Value
 	var consecTransient atomic.Int32
+	var timedOut atomic.Bool
+	runBudget := drainMediaBudget()
+	runDeadline := started.Add(runBudget)
+	runCtx, runCancel := context.WithDeadline(context.Background(), runDeadline)
+	defer runCancel()
 	const maxWorkers = 3
 	workerCount := maxWorkers
 	if len(jobs) < workerCount {
@@ -142,7 +165,10 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		go func() {
 			defer wg.Done()
 			for i := range jobCh {
-				if rateLimited.Load() {
+				if rateLimited.Load() || runCtx.Err() != nil {
+					if runCtx.Err() != nil {
+						timedOut.Store(true)
+					}
 					return
 				}
 				j := jobs[i]
@@ -166,32 +192,44 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 				// Load image bytes lazily only when calling Gemini HTTP so Peak WS stays < 50 MiB.
 				if cfg != nil && cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
 					visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
-					if verr != nil && isTransientVisionErr(verr.Error()) {
+					if verr != nil && isTransientVisionErr(verr.Error()) && runCtx.Err() == nil {
 						time.Sleep(1500 * time.Millisecond)
-						visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
+						if runCtx.Err() == nil {
+							visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
+						}
 					}
-					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
+					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey && runCtx.Err() == nil {
 						time.Sleep(1200 * time.Millisecond)
-						fbCfg := *cfg
-						fbCfg.APIKey = cfg.FallbackAPIKey
-						visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
+						if runCtx.Err() == nil {
+							fbCfg := *cfg
+							fbCfg.APIKey = cfg.FallbackAPIKey
+							visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
+						}
 					}
-					if verr != nil && cfg.AgyBin != "" {
-						visSummary, ocrText, verr = callAgyVision(cfg, absPath)
+					if verr != nil && cfg.AgyBin != "" && runCtx.Err() == nil {
+						visSummary, ocrText, verr = callAgyVisionCtx(runCtx, cfg, absPath)
 					}
 				} else if cfg != nil && cfg.AgyBin != "" {
-					visSummary, ocrText, verr = callAgyVision(cfg, absPath)
-					if verr != nil && cfg.APIKey != "" {
+					visSummary, ocrText, verr = callAgyVisionCtx(runCtx, cfg, absPath)
+					if verr != nil && cfg.APIKey != "" && runCtx.Err() == nil {
 						visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, j.mimeType)
 					}
-					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey {
+					if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey && runCtx.Err() == nil {
 						time.Sleep(1200 * time.Millisecond)
-						fbCfg := *cfg
-						fbCfg.APIKey = cfg.FallbackAPIKey
-						visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
+						if runCtx.Err() == nil {
+							fbCfg := *cfg
+							fbCfg.APIKey = cfg.FallbackAPIKey
+							visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, j.mimeType)
+						}
 					}
 				} else {
 					verr = fmt.Errorf("no vision provider configured")
+				}
+				if runCtx.Err() != nil {
+					timedOut.Store(true)
+					if verr != nil {
+						return
+					}
 				}
 
 				if verr != nil || (strings.TrimSpace(visSummary) == "" && strings.TrimSpace(ocrText) == "") {
@@ -225,9 +263,18 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 
 	// Commit results sequentially on the main goroutine to keep SQLite WAL contention at zero.
 	skippedRateLimit := 0
+	skippedTimeout := 0
 	skippedBlankFrames := 0
 	for _, r := range results {
-		if r.job.tweetID == "" || r.rateLimited {
+		if r.job.tweetID == "" {
+			if timedOut.Load() && !rateLimited.Load() {
+				skippedTimeout++
+			} else {
+				skippedRateLimit++
+			}
+			continue
+		}
+		if r.rateLimited {
 			skippedRateLimit++
 			continue
 		}
@@ -273,6 +320,8 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		"failed":               failed,
 		"skipped_blank_frames": skippedBlankFrames,
 		"skipped_rate_limit":   skippedRateLimit,
+		"skipped_timeout":      skippedTimeout,
+		"timed_out":            timedOut.Load(),
 		"tweets_reindexed":  reindexed,
 		"remaining_pending": remaining,
 		"elapsed_ms":        float64(time.Since(started).Milliseconds()),
@@ -322,7 +371,16 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		nowFin := finNow.Format(time.RFC3339)
 		runStatus := "success"
 		var errsVal any
-		if failed > 0 {
+		if timedOut.Load() {
+			if processed == 0 {
+				runStatus = "failed"
+			} else {
+				runStatus = "partial"
+			}
+			if eb, merr := json.Marshal([]map[string]any{{"source": "media_vision", "code": "VISION_BUDGET_EXCEEDED", "budget": runBudget.String(), "failed": failed, "skipped_timeout": skippedTimeout}}); merr == nil {
+				errsVal = string(eb)
+			}
+		} else if failed > 0 {
 			if processed == 0 {
 				runStatus = "failed"
 			} else {
@@ -417,6 +475,10 @@ func callGeminiVision(cfg *Config, imgBytes []byte, mimeType string) (string, st
 }
 
 func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
+	return callAgyVisionCtx(context.Background(), cfg, absImagePath)
+}
+
+func callAgyVisionCtx(parentCtx context.Context, cfg *Config, absImagePath string) (string, string, error) {
 	if cfg.AgyBin == "" {
 		return "", "", errAgyBinUnavailable
 	}
@@ -445,7 +507,10 @@ func callAgyVision(cfg *Config, absImagePath string) (string, string, error) {
 	if cerr != nil {
 		return "", "", cerr
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	if parentCtx == nil {
+		parentCtx = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(parentCtx, 90*time.Second)
 	defer cancel()
 	args := []string{"--image", tmpImg, "--input-format", "text", "--output-format", "json"}
 	if strings.TrimSpace(cfg.Model) != "" {

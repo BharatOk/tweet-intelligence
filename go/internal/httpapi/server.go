@@ -279,6 +279,7 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		_, _ = w.Write(body)
 	case p == "/mcp":
 		w.SetHeader("MCP-Protocol-Version", "2025-03-26")
+		w.SetHeader("Access-Control-Expose-Headers", "Mcp-Session-Id, MCP-Protocol-Version")
 		if sid := strings.TrimSpace(r.Header["mcp-session-id"]); sid != "" {
 			w.SetHeader("Mcp-Session-Id", sid)
 		}
@@ -426,6 +427,7 @@ func writeError(w *Response, statusCode int, code, msg string, details any) {
 	writeJSON(w, statusCode, map[string]any{"ok": false, "error": errObj})
 }
 
+// handleHealth is strictly non-blocking: zero DB locks or queries so /health never stalls under background write contention.
 func (s *Server) handleHealth(w *Response, r *Request) {
 	writeSuccess(w, map[string]any{
 		"product":   "Tweet Intelligence",
@@ -1089,7 +1091,46 @@ func ensureWatchlistSchema(db *sqlite.DB) {
 	}
 }
 
-var triggerWatchlistCloudSync = defaultTriggerWatchlistCloudSync
+var (
+	triggerWatchlistCloudSync = defaultTriggerWatchlistCloudSync
+	httpNow                   = time.Now
+)
+
+const watchlistBulkPruneMinWindow = 30 * time.Minute
+
+func recordWatchlistCloudSyncError(dataDir string, errMsg string) {
+	dbPath := filepath.Join(dataDir, "ti.sqlite")
+	sdb, err := sqlite.Open(dbPath, false)
+	if err != nil {
+		return
+	}
+	defer sdb.Close()
+	_ = sdb.Exec("PRAGMA busy_timeout=5000")
+	nowISO := httpNow().UTC().Format(time.RFC3339)
+	rid := "watchlist_sync_" + httpNow().UTC().Format("20060102_150405")
+	var existID int64
+	_ = sdb.Query(`SELECT id FROM errors WHERE source='system:watchlist' AND code='WATCHLIST_CLOUD_SYNC_FAILED' AND COALESCE(resolved,0)=0 ORDER BY id DESC LIMIT 1`,
+		func(st *sqlite.Stmt) error { existID = st.ColumnInt64(0); return nil })
+	if existID > 0 {
+		_, _ = sdb.ExecArgs(`UPDATE errors SET run_id=?, message=?, last_seen_at=?, occurrences=COALESCE(occurrences,1)+1, stale=0 WHERE id=?`,
+			rid, errMsg, nowISO, existID)
+		return
+	}
+	_, _ = sdb.ExecArgs(
+		`INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, retryable, first_seen_at, last_seen_at, occurrences, stale) VALUES (?, 'system:watchlist', 'x', 'WATCHLIST_CLOUD_SYNC_FAILED', ?, 'cloud-x-feed:watchlist.json', 0, 1, ?, ?, 1, 0)`,
+		rid, errMsg, nowISO, nowISO)
+}
+
+func resolveWatchlistCloudSyncError(dataDir string) {
+	dbPath := filepath.Join(dataDir, "ti.sqlite")
+	sdb, err := sqlite.Open(dbPath, false)
+	if err != nil {
+		return
+	}
+	defer sdb.Close()
+	_ = sdb.Exec("PRAGMA busy_timeout=5000")
+	_, _ = sdb.ExecArgs(`UPDATE errors SET resolved=1 WHERE source='system:watchlist' AND code='WATCHLIST_CLOUD_SYNC_FAILED' AND COALESCE(resolved,0)=0`)
+}
 
 func defaultTriggerWatchlistCloudSync(dataDir string) {
 	if flag.Lookup("test.v") != nil || os.Getenv("TI_DISABLE_CLOUD_WATCHLIST_SYNC") == "1" {
@@ -1100,7 +1141,7 @@ func defaultTriggerWatchlistCloudSync(dataDir string) {
 	if st, err := os.Stat(scriptPath); err != nil || st.IsDir() {
 		return
 	}
-	go func(psPath, root string) {
+	go func(psPath, root, dDir string) {
 		cmd := exec.Command("powershell.exe",
 			"-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
 			"-ExecutionPolicy", "Bypass",
@@ -1117,10 +1158,14 @@ func defaultTriggerWatchlistCloudSync(dataDir string) {
 			if len(msg) > 400 {
 				msg = msg[:400]
 			}
+			errLine := fmt.Sprintf("%v: %s", err, msg)
 			fmt.Fprintf(os.Stderr, "ERROR sync_watchlist_cloud failed: %v output=%q\n", err, msg)
 			httpLogf("WATCHLIST_CLOUD_SYNC_FAILED err=%v output=%q", err, msg)
+			recordWatchlistCloudSyncError(dDir, errLine)
+		} else {
+			resolveWatchlistCloudSyncError(dDir)
 		}
-	}(scriptPath, repoRoot)
+	}(scriptPath, repoRoot, dataDir)
 }
 
 // handleWatchlist: GET returns the tracked set; POST is an AUTHORITATIVE sync
@@ -1172,7 +1217,8 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		}
 		sort.Strings(clean)
 		ensureWatchlistSchema(s.eng.DB)
-		nowISO := time.Now().UTC().Format(time.RFC3339)
+		nowUTC := httpNow().UTC()
+		nowISO := nowUTC.Format(time.RFC3339)
 		beforeList := loadList()
 		before := len(beforeList)
 		beforeSet := make(map[string]bool, before)
@@ -1200,6 +1246,8 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		// confirm_bulk_prune:true, or two consecutive identical scans before applying drops.
 		shrinkGuarded := false
 		droppedPrevented := 0
+		retryAfterMinutes := 0
+		shrinkGuardMsg := ""
 		pendingPrunePath := filepath.Join(s.eng.DataDir, "watchlist_pending_prune.json")
 		cleanSig := strings.Join(clean, ",")
 		if !mergeOnly && (reqMode == "authoritative" || authoritativePagination) && before > 0 {
@@ -1213,13 +1261,27 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			wouldBulkPrune := droppedCount >= 5 || (before >= 10 && float64(droppedCount)/float64(before) > 0.20)
 			if wouldBulkPrune {
 				confirmed := body.Force || body.ConfirmBulkPrune
+				preservePending := false
 				if !confirmed {
 					if pb, perr := os.ReadFile(pendingPrunePath); perr == nil {
 						var prev struct {
-							Sig string `json:"sig"`
+							Sig        string `json:"sig"`
+							RecordedAt string `json:"recorded_at"`
 						}
 						if json.Unmarshal(pb, &prev) == nil && prev.Sig == cleanSig && cleanSig != "" {
-							confirmed = true
+							if recAt, terr := time.Parse(time.RFC3339, strings.TrimSpace(prev.RecordedAt)); terr == nil {
+								elapsed := nowUTC.Sub(recAt)
+								if elapsed >= watchlistBulkPruneMinWindow {
+									confirmed = true
+								} else {
+									preservePending = true
+									rem := watchlistBulkPruneMinWindow - elapsed
+									retryAfterMinutes = int(math.Ceil(rem.Minutes()))
+									if retryAfterMinutes < 1 {
+										retryAfterMinutes = 1
+									}
+								}
+							}
 						}
 					}
 				}
@@ -1229,11 +1291,17 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 					shrinkGuarded = true
 					droppedPrevented = droppedCount
 					effectiveMode = "merge"
-					if pb, merr := json.Marshal(map[string]any{"sig": cleanSig, "recorded_at": nowISO}); merr == nil {
-						_ = os.WriteFile(pendingPrunePath, pb, 0o644)
+					if retryAfterMinutes == 0 {
+						retryAfterMinutes = int(watchlistBulkPruneMinWindow / time.Minute)
 					}
-					fmt.Fprintf(os.Stderr, "WARNING watchlist shrink guarded: incoming %d handles would drop %d of %d existing (awaiting consecutive confirmation or confirm_bulk_prune); merge-only sync applied\n", len(clean), droppedCount, before)
-					httpLogf("%s WATCHLIST_SHRINK_GUARDED before=%d incoming=%d dropped_prevented=%d", nowISO, before, len(clean), droppedCount)
+					shrinkGuardMsg = fmt.Sprintf("Bulk prune guarded (%d of %d handles); retry after %d minute(s) or pass confirm_bulk_prune=true.", droppedCount, before, retryAfterMinutes)
+					if !preservePending {
+						if pb, merr := json.Marshal(map[string]any{"sig": cleanSig, "recorded_at": nowISO}); merr == nil {
+							_ = os.WriteFile(pendingPrunePath, pb, 0o644)
+						}
+					}
+					fmt.Fprintf(os.Stderr, "WARNING watchlist shrink guarded: incoming %d handles would drop %d of %d existing (retry_after_minutes=%d or confirm_bulk_prune); merge-only sync applied\n", len(clean), droppedCount, before, retryAfterMinutes)
+					httpLogf("%s WATCHLIST_SHRINK_GUARDED before=%d incoming=%d dropped_prevented=%d retry_after_minutes=%d", nowISO, before, len(clean), droppedCount, retryAfterMinutes)
 				}
 			} else {
 				_ = os.Remove(pendingPrunePath)
@@ -1301,6 +1369,8 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			"total_following":     body.TotalFollowing,
 			"shrink_guarded":      shrinkGuarded,
 			"dropped_prevented":   droppedPrevented,
+			"retry_after_minutes": retryAfterMinutes,
+			"message":             shrinkGuardMsg,
 		})
 		return
 	}

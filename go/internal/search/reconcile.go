@@ -677,6 +677,26 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			func(st *sqlite.Stmt) error { stuckLiveVideos = st.ColumnInt64(0); return nil })
 	}
 
+	// --- Pass O (Wave 70): Reap stale zombie 'running' runs older than 20 minutes ---
+	var hasRunsStatus, hasRunsStartedAt, hasRunsFinishedAt bool
+	_ = db.Query(`PRAGMA table_info(runs)`, func(st *sqlite.Stmt) error {
+		switch st.ColumnText(1) {
+		case "status":
+			hasRunsStatus = true
+		case "started_at":
+			hasRunsStartedAt = true
+		case "finished_at":
+			hasRunsFinishedAt = true
+		}
+		return nil
+	})
+	staleRunCutoff := time.Now().UTC().Add(-20 * time.Minute).Format(time.RFC3339)
+	var staleRunningReaped int64
+	if hasRunsStatus && hasRunsStartedAt {
+		_ = db.Query(`SELECT COUNT(*) FROM runs WHERE status = 'running' AND COALESCE(started_at,'') != '' AND started_at < ?`,
+			func(st *sqlite.Stmt) error { staleRunningReaped = st.ColumnInt64(0); return nil }, staleRunCutoff)
+	}
+
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
 		len(transcriptEntityUpdates) + int(adStoryMediaSkipped) +
@@ -687,7 +707,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		len(strayNonWLTweetIDs) +
 		len(orphanVideoIDs) + len(orphanYTChunkGIDs) + len(orphanYTFTSRowIDs) + len(orphanYTExtraVecSources) +
 		staleChunkAuthorIDs +
-		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos)
+		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) + int(staleRunningReaped)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -1076,6 +1096,21 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		if staleChunkAuthorIDs > 0 && hasChunkMetaTbl > 0 {
 			_, _ = db.ExecArgs(`UPDATE chunk_meta SET author_id = (SELECT t.author_id FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1) WHERE source LIKE 'tweet:%' AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.author_id,'') != '' AND COALESCE(chunk_meta.author_id,'') != t.author_id)`)
 		}
+		if staleRunningReaped > 0 && hasRunsStatus && hasRunsStartedAt {
+			nowISO := time.Now().UTC().Format(time.RFC3339)
+			reapErr := `[{"source":"reconcile","code":"STALE_RUNNING_REAPED","message":"Reaped stale running run older than 20 minutes"}]`
+			var rerr error
+			if hasRunsFinishedAt {
+				_, rerr = db.ExecArgs(`UPDATE runs SET status = 'failed', finished_at = COALESCE(NULLIF(finished_at,''), ?), errors = ? WHERE status = 'running' AND COALESCE(started_at,'') != '' AND started_at < ?`,
+					nowISO, reapErr, staleRunCutoff)
+			} else {
+				_, rerr = db.ExecArgs(`UPDATE runs SET status = 'failed', errors = ? WHERE status = 'running' AND COALESCE(started_at,'') != '' AND started_at < ?`,
+					reapErr, staleRunCutoff)
+			}
+			if rerr != nil {
+				return nil, fmt.Errorf("reconcile-db reap stale running runs: %w", rerr)
+			}
+		}
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -1123,6 +1158,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"yt_tweet_author_ids_fixed":     len(ytAuthorTweets),
 		"stuck_live_videos_reset":       stuckLiveVideos,
 		"chunk_meta_author_id_synced":   staleChunkAuthorIDs,
+		"stale_running_runs_reaped":     staleRunningReaped,
 		"total_changes":                 totalChanges,
 		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),
 	}, nil

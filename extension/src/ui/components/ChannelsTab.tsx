@@ -415,7 +415,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                   const info = videoInfo[c.channel_id];
                   const summary = summarizeVideos(info);
                   const failing = (info?.items || []).filter(v => !['complete', 'pending', 'fetching'].includes(v.transcript_status));
-                  const stale = (info?.items || []).filter(v => v.transcript_status === 'pending' && v.transcript_error);
+                  const stale = (info?.items || []).filter(v => v.transcript_status === 'pending' && (v.transcript_error || v.retry_after));
                   return (
                     <>
                       {!info && (
@@ -458,6 +458,11 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                             {failing.map(v => (
                               <div key={v.video_id} style={{ fontSize: '11px', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
                                 <strong>{v.title || v.video_id}</strong> — {transcriptStatusLabel(v.transcript_status)}
+                                {v.retry_after && (
+                                  <div style={{ color: 'var(--text-muted)' }}>
+                                    Next retry: {formatFriendlyDate(v.retry_after)}
+                                  </div>
+                                )}
                                 {v.transcript_error && <div style={{ color: '#F87171' }}>{v.transcript_error}</div>}
                                 {(v.transcripts || []).map((track, i) => track.completion_error && (
                                   <div key={i} style={{ color: '#F87171' }}>
@@ -477,7 +482,9 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
                             {stale.map(v => (
                               <div key={v.video_id} style={{ fontSize: '11px', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
-                                <strong>{v.title || v.video_id}</strong> — Last attempt: {v.transcript_error}
+                                <strong>{v.title || v.video_id}</strong>
+                                {v.transcript_error && <> — Last attempt: {v.transcript_error}</>}
+                                {v.retry_after && <div>Next retry: {formatFriendlyDate(v.retry_after)}</div>}
                               </div>
                             ))}
                           </div>

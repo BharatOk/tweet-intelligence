@@ -2171,9 +2171,20 @@ func (e *Engine) GetChannelVideosHTTP(channelID string, limit, offset int) (map[
 		total = st.ColumnInt64(0)
 		return nil
 	}, channelID)
+	hasRetryAfter := false
+	_ = e.DB.Query("PRAGMA table_info(videos)", func(st *sqlite.Stmt) error {
+		if st.ColumnText(1) == "retry_after" {
+			hasRetryAfter = true
+		}
+		return nil
+	})
+	retryExpr := "''"
+	if hasRetryAfter {
+		retryExpr = "COALESCE(retry_after,'')"
+	}
 	items := make([]map[string]any, 0)
 	_ = e.DB.Query(
-		"SELECT video_id, COALESCE(title,''), COALESCE(url,''), COALESCE(published_at,''), COALESCE(transcript_status,'pending'), COALESCE(transcript_error,''), COALESCE(content_kind,'video') "+
+		"SELECT video_id, COALESCE(title,''), COALESCE(url,''), COALESCE(published_at,''), COALESCE(transcript_status,'pending'), COALESCE(transcript_error,''), COALESCE(content_kind,'video'), "+retryExpr+" "+
 			"FROM videos WHERE channel_id=? ORDER BY published_ts DESC, video_id ASC LIMIT ? OFFSET ?",
 		func(st *sqlite.Stmt) error {
 			items = append(items, map[string]any{
@@ -2184,6 +2195,7 @@ func (e *Engine) GetChannelVideosHTTP(channelID string, limit, offset int) (map[
 				"transcript_status": st.ColumnText(4),
 				"transcript_error":  nullableAny(st.ColumnText(5)),
 				"content_kind":      st.ColumnText(6),
+				"retry_after":       nullableAny(st.ColumnText(7)),
 				"transcripts":       []map[string]any{},
 			})
 			return nil

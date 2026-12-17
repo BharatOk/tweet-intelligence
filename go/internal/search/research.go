@@ -891,6 +891,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	usedTok := 0
 	ytTok := 0
 	for _, g := range order {
+		if res.HasExactMatch && topScore > 0 && len(chosen) > 0 && fused[g]/topScore < 0.15 {
+			continue
+		}
 		c := rows[g]
 		if c == nil || c.Text == "" {
 			continue
@@ -1869,6 +1872,15 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 		}
 
+		if sq.hasExactMatch && len(items) > 1 {
+			trimmed := make([]*manifestRow, 0, len(items))
+			for _, it := range items {
+				if it.Rel >= 0.15 || len(trimmed) == 0 {
+					trimmed = append(trimmed, it)
+				}
+			}
+			items = trimmed
+		}
 		items = selectBalancedManifest(items, rpq)
 
 		// Deterministic presentation clustering (threshold 0.82).
@@ -1986,7 +1998,11 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				if len(rslice) > 8 {
 					rslice = rslice[:8]
 				}
-				out = append(out, fmt.Sprintf("      video: %s | at %s", it.Title, rangeLabel(rslice)))
+				if rl := strings.TrimSpace(rangeLabel(rslice)); rl != "" {
+					out = append(out, fmt.Sprintf("      video: %s | at %s", it.Title, rl))
+				} else {
+					out = append(out, fmt.Sprintf("      video: %s", it.Title))
+				}
 			}
 			out = append(out, fmt.Sprintf("      desc [%s]: %s", it.Prov, it.Desc))
 		}
@@ -3138,7 +3154,9 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 				bestIdx = idx
 			}
 			if bestIdx >= 0 && bestIdx < len(spans) {
-				head += " | at " + rangeLabel([][2]int64{{spans[bestIdx].StartMS, spanEndMS(spans, bestIdx)}})
+				if rl := strings.TrimSpace(rangeLabel([][2]int64{{spans[bestIdx].StartMS, spanEndMS(spans, bestIdx)}})); rl != "" {
+					head += " | at " + rl
+				}
 				matchedBox := ""
 				for _, b := range boxes {
 					for _, bi := range b.Chunks {

@@ -148,7 +148,7 @@ def discover_ids_with_status(handle: str, fetch=fetch_text):
         if body.lstrip().startswith("<"):
             ids = extract_rss_status_ids(body)
             if ids:
-                return ids, err
+                return ids, None
     except Exception as exc:
         err = err or str(exc)[:300]
     try:

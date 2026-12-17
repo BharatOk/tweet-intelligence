@@ -190,6 +190,8 @@ func fxArticleBody(a *fxArticle) (string, json.RawMessage) {
 	return strings.Join(parts, "\n"), a.Content
 }
 
+var fetchFxTweetFn = fetchFxTweet
+
 func fetchFxTweet(tweetID string) (*fxTweet, int) {
 	// Returns (tweet, httpStatusClass): 200 ok, 404 deleted, 0 other failure.
 	cmd := exec.Command("curl.exe", "-fsSL", "--max-time", "20", "-A", enrichUA,
@@ -264,6 +266,7 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 	eng := &Engine{DB: db}
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 
+	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS enrich_deleted_404 (tweet_id TEXT PRIMARY KEY, marked_at TEXT)`)
 	mismatchBefore, vecFixed := reconcileExtraVecs(db)
 
 	type candidate struct {
@@ -291,14 +294,17 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 	// 1) Dangling quote parents first (strictly gated to watchlist tweets so non-WL chains never pull strays).
 	_ = db.Query(`SELECT DISTINCT quote_tweet_id FROM tweets
 		WHERE quote_tweet_id IS NOT NULL AND trim(quote_tweet_id) != '' AND lower(trim(quote_tweet_id)) != 'null'
-		AND quote_tweet_id NOT IN (SELECT tweet_id FROM tweets)`+wlGate+`
+		AND quote_tweet_id NOT IN (SELECT tweet_id FROM tweets)
+		AND quote_tweet_id NOT IN (SELECT tweet_id FROM enrich_deleted_404)`+wlGate+`
 		ORDER BY quote_tweet_id DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "quote")
 		return nil
 	})
 	// 2) Truncated / partial watchlist tweets (content_state='partial', or ellipsis + trailing t.co near-280 compat text).
 	_ = db.Query(`SELECT tweet_id FROM tweets
-		WHERE (content_state = 'partial'
+		WHERE COALESCE(content_state,'') != 'deleted_404'
+		AND tweet_id NOT IN (SELECT tweet_id FROM enrich_deleted_404)
+		AND (content_state = 'partial'
 		   OR (clean_text LIKE '%…%' AND clean_text LIKE '%https://t.co/%' AND length(clean_text) >= 250))`+wlGate+`
 		ORDER BY posted_ts DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "tweet")
@@ -306,7 +312,9 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 	})
 	// 3) Article-link-only watchlist tweets with no article row yet.
 	_ = db.Query(`SELECT tweet_id FROM tweets
-		WHERE clean_text LIKE 'https://x.com/i/article/%'
+		WHERE COALESCE(content_state,'') != 'deleted_404'
+		AND tweet_id NOT IN (SELECT tweet_id FROM enrich_deleted_404)
+		AND clean_text LIKE 'https://x.com/i/article/%'
 		AND NOT EXISTS (SELECT 1 FROM articles WHERE linked_tweet_id=tweets.tweet_id)`+wlGate+`
 		ORDER BY posted_ts DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "tweet")
@@ -484,11 +492,12 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 				return nil
 			}, qid)
 			if qExists == 0 {
-				if qt, code := fetchFxTweet(qid); code == 200 {
+				if qt, code := fetchFxTweetFn(qid); code == 200 {
 					if insertTweet(qt) {
 						stats["quote_parents_inserted"] = stats["quote_parents_inserted"].(int) + 1
 					}
 				} else if code == 404 {
+					_, _ = db.ExecArgs(`INSERT OR REPLACE INTO enrich_deleted_404(tweet_id, marked_at) VALUES (?, ?)`, qid, nowISO)
 					stats["deleted_404"] = stats["deleted_404"].(int) + 1
 				}
 			}
@@ -496,8 +505,12 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 	}
 
 	for _, c := range cands {
-		t, code := fetchFxTweet(c.id)
+		t, code := fetchFxTweetFn(c.id)
 		if code == 404 {
+			_, _ = db.ExecArgs(`INSERT OR REPLACE INTO enrich_deleted_404(tweet_id, marked_at) VALUES (?, ?)`, c.id, nowISO)
+			if c.kind == "tweet" {
+				_, _ = db.ExecArgs(`UPDATE tweets SET content_state='deleted_404' WHERE tweet_id=?`, c.id)
+			}
 			stats["deleted_404"] = stats["deleted_404"].(int) + 1
 			continue
 		}

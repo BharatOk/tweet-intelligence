@@ -90,3 +90,76 @@ func TestFlexIDUnmarshalNull(t *testing.T) {
 		t.Fatalf("expected empty strings for null flexID, got a=%q b=%q", p.A, p.B)
 	}
 }
+
+func TestEnrichIncompleteRecordsRunsAndSkips404(t *testing.T) {
+	dir := t.TempDir()
+	db, err := sqlite.Open(filepath.Join(dir, "ti.sqlite"), false)
+	if err != nil {
+		t.Skipf("sqlite3 unavailable: %v", err)
+	}
+	for _, stmt := range []string{
+		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY)`,
+		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, url TEXT, author_id TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, clean_text TEXT, posted_at TEXT, posted_ts INTEGER, collected_at TEXT, likes INTEGER, replies INTEGER, reposts INTEGER, thread_id TEXT, is_thread_root INTEGER, reply_to_tweet_id TEXT, quote_tweet_id TEXT, content_state TEXT, chunk_spans TEXT, unread_media INTEGER, model_name TEXT, ai_class TEXT, ai_done_at TEXT)`,
+		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, linked_tweet_id TEXT, author_id TEXT)`,
+		`CREATE TABLE extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`,
+		`CREATE TABLE fts (kind TEXT, ext_id TEXT, title TEXT, author TEXT, body TEXT)`,
+		`CREATE TABLE runs (run_id TEXT PRIMARY KEY, source TEXT, trigger TEXT, relevant_date TEXT, status TEXT, started_at TEXT, finished_at TEXT, counts TEXT, errors TEXT)`,
+		`INSERT INTO watchlist VALUES ('coldemailchris')`,
+		`INSERT INTO tweets(tweet_id, author_id, author_handle, clean_text, posted_ts, content_state, quote_tweet_id) VALUES ('tw_partial_404', '100', '@coldemailchris', 'short stub...', 1797000000, 'partial', 'quote_missing_404')`,
+	} {
+		if _, err := db.ExecArgs(stmt); err != nil {
+			db.Close()
+			t.Fatalf("setup %q: %v", stmt, err)
+		}
+	}
+	db.Close()
+
+	origFetch := fetchFxTweetFn
+	fetchCalls := 0
+	fetchFxTweetFn = func(tweetID string) (*fxTweet, int) {
+		fetchCalls++
+		return nil, 404
+	}
+	t.Cleanup(func() { fetchFxTweetFn = origFetch })
+
+	// First run: 2 candidates (quote_missing_404 + tw_partial_404), both 404 -> persisted and runs row recorded.
+	stats1, err := EnrichIncomplete(dir, 10)
+	if err != nil {
+		t.Fatalf("EnrichIncomplete run 1: %v", err)
+	}
+	if stats1["candidates"] != 2 || stats1["deleted_404"] != 2 || fetchCalls != 2 {
+		t.Fatalf("run 1 unexpected stats=%v fetchCalls=%d", stats1, fetchCalls)
+	}
+
+	// Second run: both 404 candidates MUST be skipped (0 candidates, 0 fetches).
+	fetchCalls = 0
+	stats2, err := EnrichIncomplete(dir, 10)
+	if err != nil {
+		t.Fatalf("EnrichIncomplete run 2: %v", err)
+	}
+	if stats2["candidates"] != 0 || fetchCalls != 0 {
+		t.Fatalf("run 2 should skip persisted 404s, got stats=%v fetchCalls=%d", stats2, fetchCalls)
+	}
+
+	chk, err := sqlite.Open(filepath.Join(dir, "ti.sqlite"), true)
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	defer chk.Close()
+	var twState string
+	_ = chk.Query("SELECT content_state FROM tweets WHERE tweet_id='tw_partial_404'", func(st *sqlite.Stmt) error {
+		twState = st.ColumnText(0)
+		return nil
+	})
+	if twState != "deleted_404" {
+		t.Fatalf("tw_partial_404 content_state=%q want deleted_404", twState)
+	}
+	var runCount int64
+	_ = chk.Query("SELECT COUNT(*) FROM runs WHERE trigger='enrich_incomplete' AND status='success'", func(st *sqlite.Stmt) error {
+		runCount = st.ColumnInt64(0)
+		return nil
+	})
+	if runCount != 2 {
+		t.Fatalf("enrich_incomplete success runs=%d want 2", runCount)
+	}
+}

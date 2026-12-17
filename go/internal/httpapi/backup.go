@@ -334,7 +334,16 @@ func scrubBackupSecretsFile(path string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	defer sdb.Close()
+	defer func() {
+		// Wave 70 P1-3: switch backup out of WAL mode before closing and remove sidecars
+		// so every backup is a clean standalone .sqlite file.
+		_ = sdb.Exec("PRAGMA wal_checkpoint(TRUNCATE)")
+		_ = sdb.Exec("PRAGMA journal_mode=DELETE")
+		sdb.Close()
+		_ = os.Remove(path + "-wal")
+		_ = os.Remove(path + "-shm")
+		_ = os.Remove(path + "-journal")
+	}()
 
 	hasSettings := false
 	_ = sdb.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='settings' LIMIT 1", func(st *sqlite.Stmt) error {

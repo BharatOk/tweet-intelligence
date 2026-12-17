@@ -17,6 +17,7 @@ import { defaultOutbox } from '../../outbox';
 import {
   defaultApiClient, SystemStatusData, DiagnosticsData, LlmStatusData, PulseData,
 } from '../../api';
+import { WATCHLIST_SYNC_DEGRADED, WATCHLIST_SYNC_STATUS_KEY } from '../../xWatchlistSync';
 import {
   computeMainSystemState, getStatusSentence, formatFriendlyDate,
 } from '../state';
@@ -140,6 +141,45 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const [diagnostics, setDiagnostics] = useState<DiagnosticsData | null>(null);
   const [llm, setLlm] = useState<LlmStatusData | null>(null);
   const [backgroundPolicy, setBackgroundPolicy] = useState<string | null>(null);
+  const [watchlistSyncStatus, setWatchlistSyncStatus] = useState<{
+    diagnosticCode?: string;
+    reason?: string;
+    httpStatus?: number;
+    shrinkGuarded?: boolean;
+    droppedPrevented?: number;
+    timestamp?: string;
+  } | null>(null);
+
+  // P1-7: Surface WATCHLIST_SYNC_DEGRADED persisted in chrome.storage.local (ti_watchlist_sync_status).
+  useEffect(() => {
+    let active = true;
+    const loadWatchlistStatus = async () => {
+      try {
+        if (typeof chrome === 'undefined' || typeof chrome.storage?.local?.get !== 'function') return;
+        const stored = await chrome.storage.local.get(WATCHLIST_SYNC_STATUS_KEY);
+        if (active) {
+          setWatchlistSyncStatus((stored?.[WATCHLIST_SYNC_STATUS_KEY] as any) ?? null);
+        }
+      } catch {
+        // Best-effort diagnostics read
+      }
+    };
+    void loadWatchlistStatus();
+    const onStorageChanged = (changes: Record<string, { newValue?: unknown }>, areaName: string) => {
+      if (areaName === 'local' && WATCHLIST_SYNC_STATUS_KEY in changes && active) {
+        setWatchlistSyncStatus((changes[WATCHLIST_SYNC_STATUS_KEY]?.newValue as any) ?? null);
+      }
+    };
+    if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.addListener) {
+      chrome.storage.onChanged.addListener(onStorageChanged);
+    }
+    return () => {
+      active = false;
+      if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.removeListener) {
+        chrome.storage.onChanged.removeListener(onStorageChanged);
+      }
+    };
+  }, []);
 
   // OF-183: read the saved Account Mismatch Policy so it has a real consumer.
   // It changes only the notice below; the capture block is unconditional.
@@ -454,6 +494,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <AlertTriangle size={15} />
           <span>{mismatchNotice.text}</span>
           <button type="button" className="alert-link" onClick={handleOpenX}>Open X <ExternalLink size={12} /></button>
+        </div>
+      )}
+      {watchlistSyncStatus?.diagnosticCode === WATCHLIST_SYNC_DEGRADED && (
+        <div role="alert" className="dash-alert dash-alert-warn" data-testid="watchlist-sync-degraded-banner">
+          <AlertTriangle size={15} />
+          <span>
+            Watchlist sync degraded ({WATCHLIST_SYNC_DEGRADED}):{' '}
+            {watchlistSyncStatus.shrinkGuarded
+              ? `shrink guard prevented dropping ${watchlistSyncStatus.droppedPrevented ?? 'multiple'} handles`
+              : `${watchlistSyncStatus.reason || 'unknown'}${watchlistSyncStatus.httpStatus ? ` (HTTP ${watchlistSyncStatus.httpStatus})` : ''}`}
+            {watchlistSyncStatus.timestamp ? ` · ${timeAgo(watchlistSyncStatus.timestamp)}` : ''}
+          </span>
         </div>
       )}
 

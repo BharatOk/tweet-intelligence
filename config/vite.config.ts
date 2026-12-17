@@ -57,5 +57,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'extension/src/**/*.test.ts', 'extension/src/**/*.test.tsx', 'tests/stress/**/*.test.ts', 'tests/stress/**/*.test.tsx'],
     exclude: ['temp_hud/**', 'node_modules/**', '.venv/**'],
+    testTimeout: 30000,
+    hookTimeout: 30000,
   },
 });

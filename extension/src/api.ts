@@ -250,6 +250,7 @@ export interface ChannelVideoItem {
   published_at: string | null;
   transcript_status: string;
   transcript_error: string | null;
+  retry_after?: string | null;
   transcripts?: ChannelVideoTrack[];
 }
 

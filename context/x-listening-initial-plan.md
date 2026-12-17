@@ -1,6 +1,6 @@
 # X Account-Level Notification & Follow Listening — Initial Architecture Plan (`D-121`)
 
-**Status:** Implemented in Wave 68 (`edeeee2`) + Guardrails & Cloud-Publish Hardened in Mega-Wave 69 (for Loop 10/10 Final Live Proof)
+**Status:** Implemented in Wave 68 (`edeeee2`), hardened in Mega-Wave 69 (`e721c11`), and closing Loop 10 cloud-path / ≥30m window / fail-closed / ledger gaps in Mega-Wave 70
 **Date:** 2026-12-17
 **Owner:** Tweet Intelligence (`Area A — X Capture & Cloud Collector`)
 
@@ -103,13 +103,14 @@ Runs 100% invisibly inside the Manifest V3 Service Worker using existing `cookie
 
 1. **Wave 68 (`edeeee2` / `644b438`, Shipped & Unit-Tested):**
    - Added `context/x-listening-initial-plan.md` & registered directive `D-121` in `project intelligence.md`, `CONTEXT_INDEX.md`, and `context/USER_PROMPTS_VERBATIM.md`.
-   - Implemented `extension/src/xWatchlistSync.ts` + 7/7 Vitest unit tests (`extension/src/xWatchlistSync.test.ts`; full suite 64/64 files, 780/780 tests PASS; built into root `dist/worker.js`).
+   - Implemented `extension/src/xWatchlistSync.ts` + unit tests (`extension/src/xWatchlistSync.test.ts`, expanded to 11 tests in Mega-Wave 69; full suite **64/64 files, 784/784 tests** with `testTimeout: 30000` in Mega-Wave 70; built into root `dist/worker.js`).
    - Wired `chrome.runtime.onStartup` + 6h `ALARM_WATCHLIST_SYNC` in `extension/src/worker.ts` & `extension/src/alarms.ts`.
    - Updated `go/internal/httpapi/server.go` (`handleWatchlist` `complete_pagination` gate + `added`/`removed` diff + windowless `sync_watchlist_cloud.ps1` trigger) and `.github/workflows/x-cloud-collector.yml` (prefers `cloud-x-feed:watchlist.json` with `config/x_watchlist.json` fallback).
-2. **Mega-Wave 69 (Closing Loop 9 P1 Gaps):**
-   - Fix `scripts/sync_watchlist_cloud.ps1` Windows PowerShell 5.1 `NativeCommandError` on initial create (`git show origin/cloud-x-feed:watchlist.json` under `$ErrorActionPreference='Stop'`) + surface trigger failures in `errors` ledger (`WATCHLIST_CLOUD_SYNC_FAILED`).
-   - Implement `expectedAccount` verification + `onInstalled` trigger + `WATCHLIST_SYNC_DEGRADED` diagnostics emission on abort/non-200/429.
-   - Implement consecutive-scan bulk-prune confirmation (persisted reduced hash + >=30m window) and truthful `mode` reporting when `shrink_guarded=true` in `handleWatchlist`.
-3. **Loop 10/10 Final Live Empirical Proof:**
-   - Confirm `cloud-x-feed:watchlist.json` HTTP 200 (replacing 404) and GitHub Actions workflow polling all **31** handles (`handles_polled=31`).
+2. **Mega-Wave 69 (`70a38df` / `e721c11`, Verified in Loop 10 — Partial Closure):**
+   - Verified in code + `dist/worker.js`: `expectedAccount` verification via `account/settings.json`, `onInstalled` trigger, `WATCHLIST_SYNC_DEGRADED` status/emergency error emission, `effectiveMode` reporting on `shrink_guarded`, and PS 5.1 dry-run create path in `scripts/sync_watchlist_cloud.ps1`.
+   - **Loop 10 Empirical Gaps Surfaced:** (a) `sync_watchlist_cloud.ps1` defaults still targeted `master:config/x_watchlist.json` while the workflow reads/preserves only `cloud-x-feed:watchlist.json` (causing workflow overwrite and live `watchlist.json` HTTP 404 / `handles_polled=30`); (b) `handleWatchlist` consecutive-scan confirmation ignored persisted `recorded_at` (missing ≥30m window); (c) `WATCHLIST_CLOUD_SYNC_FAILED` logged only to stderr/`TI_HTTP_LOG=1` (not DB `errors` ledger) and `WATCHLIST_SYNC_DEGRADED` / `ti_watchlist_sync_status` lacked Core ledger + dedicated UI Diagnostics surfacing; (d) `worker.ts` caught `getSettings()` failure and proceeded without `expectedAccount` (fail-open).
+3. **Mega-Wave 70 (Closing All Loop 10 Gaps for Final Live Proof):**
+   - Unify `sync_watchlist_cloud.ps1` defaults, Go trigger, and `.github/workflows/x-cloud-collector.yml` strictly on `cloud-x-feed:watchlist.json`, publish the 31-handle watchlist, and verify raw URL **HTTP 200** + live workflow **`handles_polled=31`**.
+   - Enforce persisted `recorded_at` **≥30m** elapsed window in `handleWatchlist` consecutive-scan bulk-prune confirmation (+ unit tests).
+   - Make `expectedAccount` fail-closed on settings fetch failure; wire `WATCHLIST_CLOUD_SYNC_FAILED` and `WATCHLIST_SYNC_DEGRADED` into the Core SQLite `errors` ledger + UI Diagnostics (`ti_watchlist_sync_status`).
    - Confirm live authoritative `friends/list.json` `notifications: true` scan on Bharat's Brave session with zero tabs/popups and `ti-core.exe` IDLE `0.0 MiB / 0.0%`.

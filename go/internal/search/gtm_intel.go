@@ -1052,10 +1052,29 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 	}
 
 	// 4. Visual Benchmarks (Vision LLM)
-	visHits := e.mediaManifestHits(sym+" "+niche, "", days, 4)
-	if len(visHits) > 0 {
+	// Wave 70: enforce whole-output max 3 rows per author across Vision section too.
+	visHits := e.mediaManifestHits(sym+" "+niche, "", days, 16)
+	var visPicked []int
+	for idx, vh := range visHits {
+		if len(visPicked) >= 4 {
+			break
+		}
+		ak := strings.ToLower(strings.TrimSpace(vh.Author))
+		if ak != "" && !strings.HasPrefix(ak, "@") {
+			ak = "@" + ak
+		}
+		if ak != "" && authorCap[ak] >= 3 {
+			continue
+		}
+		if ak != "" {
+			authorCap[ak]++
+		}
+		visPicked = append(visPicked, idx)
+	}
+	if len(visPicked) > 0 {
 		b.WriteString("\n== 4. Visual Benchmarks & Dashboards (Vision LLM) ==\n")
-		for _, vh := range visHits {
+		for _, idx := range visPicked {
+			vh := visHits[idx]
 			totalHits++
 			b.WriteString(fmt.Sprintf("- [%s | %s] %s | ref: %s\n", vh.Author, vh.Date, vh.Desc, vh.Ref))
 		}

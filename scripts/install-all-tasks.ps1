@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Idempotently registers or updates all 8 \TweetIntel* Windows Scheduled Tasks.
+    Idempotently registers or updates all 8 \TweetIntel* Windows Scheduled Tasks (D-123 zero-window).
 
 .DESCRIPTION
     Deterministically configures every production Tweet Intelligence Scheduled Task
@@ -8,18 +8,23 @@
       - Canonical -WorkingDirectory $RepoRoot (never a stale Downloads path)
       - Battery-safe settings (-AllowStartIfOnBatteries, -DontStopIfGoingOnBatteries,
         -StartWhenAvailable, -MultipleInstances IgnoreNew)
-      - Windowless execution (-WindowStyle Hidden)
+      - True zero-window execution on Windows 11 (NEVER -Execute 'powershell.exe'):
+        * \TweetIntelBridge invokes native -H=windowsgui bin\ti-bridge.exe directly
+          at logon with Task Scheduler RestartOnFailure (no PT1M repeating trigger).
+        * All other 7 tasks invoke bin\ti-bridge.exe --exec-hidden (Win32 Job Object
+          KILL_ON_JOB_CLOSE + CREATE_NO_WINDOW) so Windows Terminal is never spawned
+          and child processes are never orphaned on timeout.
       - Interactive / Limited per-user principal
 
     Tasks managed:
-      1. \TweetIntelBridge      - At logon + 1m watchdog (ti-bridge.exe)
-      2. \TweetIntelCloudSync   - Every 30m (ti-core.exe sync-cloud)
-      3. \TweetIntelCloudTrigger - Hourly (scripts\cloud_dispatch_trigger.ps1)
-      4. \TweetIntelLLMDrain    - Every 30m (ti-core.exe drain-llm -limit 40)
-      5. \TweetIntelYouTubeSync - Every 2h  (ti-core.exe sync-youtube -limit 25)
-      6. \TweetIntelMediaSync   - Hourly    (ti-core.exe sync-media -limit 40; drain-media -limit 20)
-      7. \TweetIntelDailyBackup     - Daily 3:30 AM (ti-core.exe backup -no-register-task)
-      8. \TweetIntelEnrichIncomplete - Every 6h  (ti-core.exe enrich-incomplete -limit 60)
+      1. \TweetIntelBridge          - At logon + RestartOnFailure (ti-bridge.exe direct)
+      2. \TweetIntelCloudSync       - Every 30m (ti-core.exe sync-cloud; backfill-vectors)
+      3. \TweetIntelCloudTrigger    - Hourly (scripts\cloud_dispatch_trigger.ps1 via --exec-hidden)
+      4. \TweetIntelLLMDrain        - Every 30m (ti-core.exe drain-llm -limit 40)
+      5. \TweetIntelYouTubeSync     - Every 2h  (ti-core.exe sync-youtube -limit 25)
+      6. \TweetIntelMediaSync       - Hourly    (ti-core.exe sync-media -limit 40; drain-media -limit 20)
+      7. \TweetIntelDailyBackup     - Daily 3:30 AM (ti-core.exe reconcile-db; backup -no-register-task)
+      8. \TweetIntelEnrichIncomplete - Every 6h  (ti-core.exe enrich-incomplete -limit 60, +35m offset)
 #>
 [CmdletBinding()]
 param(
@@ -59,10 +64,11 @@ foreach ($requiredPath in @($bridgeExe, $coreExe, $cloudTriggerScript)) {
   }
 }
 
-function Escape-PsSingleQuote {
-  param([Parameter(Mandatory = $true)][string]$Value)
-  return $Value.Replace("'", "''")
+$taskLogDir = Join-Path $DataDir 'task-logs'
+if (-not (Test-Path -LiteralPath $taskLogDir)) {
+  New-Item -ItemType Directory -Path $taskLogDir -Force | Out-Null
 }
+$enrichLogPath = Join-Path $taskLogDir 'enrich.log'
 
 function New-TiTaskSettings {
   param([TimeSpan]$ExecutionTimeLimit = (New-TimeSpan -Minutes 20))
@@ -75,6 +81,18 @@ function New-TiTaskSettings {
     -ExecutionTimeLimit $ExecutionTimeLimit
 }
 
+function New-TiBridgeSettings {
+  return New-ScheduledTaskSettingsSet `
+    -Hidden `
+    -StartWhenAvailable `
+    -MultipleInstances IgnoreNew `
+    -AllowStartIfOnBatteries `
+    -DontStopIfGoingOnBatteries `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) `
+    -RestartCount 999 `
+    -RestartInterval (New-TimeSpan -Minutes 1)
+}
+
 function New-RepeatingTrigger {
   param(
     [Parameter(Mandatory = $true)][TimeSpan]$Interval,
@@ -83,76 +101,77 @@ function New-RepeatingTrigger {
   return New-ScheduledTaskTrigger -Once -At $StartAt -RepetitionInterval $Interval
 }
 
-$escapedRepoRoot = Escape-PsSingleQuote $RepoRoot
-$escapedBridgeExe = Escape-PsSingleQuote $bridgeExe
-$escapedCoreExe = Escape-PsSingleQuote $coreExe
-$escapedDataDir = Escape-PsSingleQuote $DataDir
-$escapedCloudTrigger = Escape-PsSingleQuote $cloudTriggerScript
-
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 $startAt = (Get-Date).AddMinutes(1)
 
-# 1. TweetIntelBridge (AtLogOn + separate 1-minute repeating watchdog trigger)
-$bridgeTrigger = @(
-  (New-ScheduledTaskTrigger -AtLogOn),
-  (New-ScheduledTaskTrigger -Once -At $startAt -RepetitionInterval (New-TimeSpan -Minutes 1))
-)
-
+# D-123: Every task executes native -H=windowsgui ti-bridge.exe directly (ZERO powershell.exe task actions).
 $taskSpecs = @(
   @{
     Name      = 'TweetIntelBridge'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"`$up = `$false; try { `$c = New-Object System.Net.Sockets.TcpClient; `$ar = `$c.BeginConnect('127.0.0.1', 3011, `$null, `$null); if (`$ar.AsyncWaitHandle.WaitOne(500, `$false) -and `$c.Connected) { `$c.EndConnect(`$ar); `$up = `$true }; `$c.Close() } catch {}; if (-not `$up) { Get-Process -Name 'ti-bridge' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Process -FilePath '$escapedBridgeExe' -ArgumentList '--listen','127.0.0.1:3011','--upstream','127.0.0.1:3010','--core-idle-timeout','60s' -WorkingDirectory '$escapedRepoRoot' -WindowStyle Hidden }`""
-    Trigger   = $bridgeTrigger
-    TimeLimit = New-TimeSpan -Minutes 2
+    Execute   = $bridgeExe
+    Arguments = '--listen 127.0.0.1:3011 --upstream 127.0.0.1:3010 --core-idle-timeout 60s'
+    Trigger   = New-ScheduledTaskTrigger -AtLogOn
+    Settings  = New-TiBridgeSettings
   },
   @{
     Name      = 'TweetIntelCloudSync'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-cloud -data-dir '$escapedDataDir'; `$rc = `$LASTEXITCODE; & '$escapedCoreExe' backfill-vectors -data-dir '$escapedDataDir' -limit 60; if (`$rc -ne 0) { exit `$rc }`""
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 15m --workdir `"$RepoRoot`" -- `"$coreExe`" sync-cloud -data-dir `"$DataDir`" --then `"$coreExe`" backfill-vectors -data-dir `"$DataDir`" -limit 60"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt.AddMinutes(2)
-    TimeLimit = New-TimeSpan -Minutes 15
+    TimeLimit = New-TimeSpan -Minutes 18
   },
   @{
     Name      = 'TweetIntelCloudTrigger'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"& '$escapedCloudTrigger'`""
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 5m --workdir `"$RepoRoot`" -- powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$cloudTriggerScript`""
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt.AddMinutes(5)
-    TimeLimit = New-TimeSpan -Minutes 5
+    TimeLimit = New-TimeSpan -Minutes 7
   },
   @{
     Name      = 'TweetIntelLLMDrain'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' drain-llm -data-dir '$escapedDataDir' -limit 40`""
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 20m --workdir `"$RepoRoot`" -- `"$coreExe`" drain-llm -data-dir `"$DataDir`" -limit 40"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt.AddMinutes(8)
     TimeLimit = New-TimeSpan -Minutes 25
   },
   @{
     Name      = 'TweetIntelYouTubeSync'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-youtube -data-dir '$escapedDataDir' -limit 25`""
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 25m --workdir `"$RepoRoot`" -- `"$coreExe`" sync-youtube -data-dir `"$DataDir`" -limit 25"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 2) -StartAt $startAt.AddMinutes(11)
     TimeLimit = New-TimeSpan -Minutes 30
   },
   @{
     Name      = 'TweetIntelMediaSync'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' sync-media -data-dir '$escapedDataDir' -limit 40; `$rc1 = `$LASTEXITCODE; & '$escapedCoreExe' drain-media -data-dir '$escapedDataDir' -limit 20; `$rc2 = `$LASTEXITCODE; if (`$rc1 -ne 0) { exit `$rc1 }; exit `$rc2`""
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 20m --workdir `"$RepoRoot`" -- `"$coreExe`" sync-media -data-dir `"$DataDir`" -limit 40 --then `"$coreExe`" drain-media -data-dir `"$DataDir`" -limit 20"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt.AddMinutes(14)
-    TimeLimit = New-TimeSpan -Minutes 30
+    TimeLimit = New-TimeSpan -Minutes 25
   },
   @{
     Name      = 'TweetIntelDailyBackup'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' reconcile-db -data-dir '$escapedDataDir'; & '$escapedCoreExe' backup -data-dir '$escapedDataDir' -no-register-task`""
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 15m --workdir `"$RepoRoot`" -- `"$coreExe`" reconcile-db -data-dir `"$DataDir`" --then `"$coreExe`" backup -data-dir `"$DataDir`" -no-register-task"
     Trigger   = New-ScheduledTaskTrigger -Daily -At '03:30'
-    TimeLimit = New-TimeSpan -Minutes 15
+    TimeLimit = New-TimeSpan -Minutes 18
   },
   @{
     Name      = 'TweetIntelEnrichIncomplete'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"`$logDir = Join-Path '$escapedDataDir' 'task-logs'; if (-not (Test-Path -LiteralPath `$logDir)) { New-Item -ItemType Directory -Path `$logDir -Force | Out-Null }; & '$escapedCoreExe' enrich-incomplete -data-dir '$escapedDataDir' -limit 60 *>> (Join-Path `$logDir 'enrich.log'); exit `$LASTEXITCODE`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 6) -StartAt $startAt.AddMinutes(25)
+    Execute   = $bridgeExe
+    Arguments = "--exec-hidden --timeout 15m --log `"$enrichLogPath`" --workdir `"$RepoRoot`" -- `"$coreExe`" enrich-incomplete -data-dir `"$DataDir`" -limit 60"
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 6) -StartAt $startAt.AddMinutes(35)
     TimeLimit = New-TimeSpan -Minutes 20
   }
 )
 
 $failedTasks = @()
 foreach ($spec in $taskSpecs) {
-  $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $spec.PsArgs -WorkingDirectory $RepoRoot
-  $settings = New-TiTaskSettings -ExecutionTimeLimit $spec.TimeLimit
+  $action = New-ScheduledTaskAction -Execute $spec.Execute -Argument $spec.Arguments -WorkingDirectory $RepoRoot
+  $settings = if ($spec.ContainsKey('Settings') -and $spec.Settings) {
+    $spec.Settings
+  } else {
+    New-TiTaskSettings -ExecutionTimeLimit $spec.TimeLimit
+  }
   try {
     Register-ScheduledTask `
       -TaskName $spec.Name `
@@ -175,6 +194,7 @@ $summary = foreach ($spec in $taskSpecs) {
   $firstAction = $task.Actions | Select-Object -First 1
   [PSCustomObject]@{
     TaskName                   = $task.TaskName
+    Execute                    = $firstAction.Execute
     WorkingDirectory           = $firstAction.WorkingDirectory
     DisallowStartIfOnBatteries = $task.Settings.DisallowStartIfOnBatteries
     StopIfGoingOnBatteries     = $task.Settings.StopIfGoingOnBatteries

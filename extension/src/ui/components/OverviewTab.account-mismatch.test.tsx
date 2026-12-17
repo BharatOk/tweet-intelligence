@@ -27,8 +27,16 @@ const status: any = {
   storage: { data_folder: 'data', backups: 0 },
 };
 
+const stubReadOnlyApi = () => ({
+  getDiagnostics: vi.fn(async () => ({ ok: false })),
+  getLlmStatus: vi.fn(async () => ({ ok: false })),
+  getPulse: vi.fn(async () => ({ ok: false })),
+  getDailyStats: vi.fn(async () => ({ ok: false })),
+});
+
 function apiReturning(policy: string | undefined, viaLegacy = false): any {
   return {
+    ...stubReadOnlyApi(),
     getSettings: vi.fn(async () => ({
       ok: true,
       data: viaLegacy
@@ -92,6 +100,11 @@ describe('OverviewTab reads the saved policy into the mismatch banner', () => {
         onRetrySourceError={noop}
       />
     ));
+    // Flush resolved getSettings() microtask so policy state commits deterministically under load.
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     return container.querySelector('[role="alert"].dash-alert') as HTMLElement;
   }
 
@@ -124,9 +137,41 @@ describe('OverviewTab reads the saved policy into the mismatch banner', () => {
   });
 
   it('keeps the strict error notice when settings cannot be read', async () => {
-    const api = { getSettings: vi.fn(async () => ({ ok: false, error: { message: 'Core unavailable' } })) } as any;
+    const api = {
+      ...stubReadOnlyApi(),
+      getSettings: vi.fn(async () => ({ ok: false, error: { message: 'Core unavailable' } })),
+    } as any;
     const banner = await render(api);
     expect(banner.className).toContain('dash-alert-error');
     expect(banner.textContent).toContain('Ingestion is blocked until the account is switched in Settings.');
+  });
+
+  it('surfaces WATCHLIST_SYNC_DEGRADED banner when ti_watchlist_sync_status is degraded', async () => {
+    const prevChrome = (globalThis as any).chrome;
+    (globalThis as any).chrome = {
+      storage: {
+        local: {
+          get: vi.fn(async () => ({
+            ti_watchlist_sync_status: {
+              ok: false,
+              aborted: true,
+              reason: 'settings_unavailable',
+              diagnosticCode: 'WATCHLIST_SYNC_DEGRADED',
+              timestamp: new Date().toISOString(),
+            },
+          })),
+        },
+        onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+      },
+    };
+    try {
+      await render(apiReturning('strict_match'));
+      const degraded = container!.querySelector('[data-testid="watchlist-sync-degraded-banner"]') as HTMLElement;
+      expect(degraded).not.toBeNull();
+      expect(degraded.textContent).toContain('WATCHLIST_SYNC_DEGRADED');
+      expect(degraded.textContent).toContain('settings_unavailable');
+    } finally {
+      (globalThis as any).chrome = prevChrome;
+    }
   });
 });

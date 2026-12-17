@@ -1,14 +1,15 @@
 <#
 .SYNOPSIS
-    Syncs local x_watchlist.json to origin/cloud-x-feed:watchlist.json (or origin/master) via the GitHub Contents API.
+    Syncs local x_watchlist.json to origin/cloud-x-feed:watchlist.json via the GitHub Contents API.
 
 .DESCRIPTION
     Tier-2 (device_follow) discovers watchlist handles locally and ti-core's
     authoritative POST /v1/x/watchlist persists them to the DB + local
-    config/x_watchlist.json. Tier-1 cloud polling (GitHub Actions) reads ONLY
-    the committed config on the code branch, so this helper publishes the
-    local clean sorted set to origin/master - but ONLY when it actually
-    differs from what is already there.
+    data/x_watchlist.json. Tier-1 cloud polling (GitHub Actions) reads
+    origin/cloud-x-feed:watchlist.json directly (falling back to
+    config/x_watchlist.json on master only if absent), so this helper publishes
+    the local clean sorted set to origin/cloud-x-feed:watchlist.json - but ONLY
+    when it actually differs from what is already there.
 
     Auth: reuses the existing `git credential fill` helper (protocol=https,
     host=github.com). No new tokens or secrets are introduced; the credential
@@ -19,11 +20,11 @@
 #>
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
-    [string]$Branch = "master",
+    [string]$Branch = "cloud-x-feed",
     # Authoritative local watchlist written by ti-core (falls back to config/x_watchlist.json if absent).
     [string]$ConfigRelPath = "",
     # Target path on origin/$Branch read by Tier-1 cloud polling.
-    [string]$RemoteConfigRelPath = "config/x_watchlist.json",
+    [string]$RemoteConfigRelPath = "watchlist.json",
     [switch]$DryRun,
     [switch]$NoFetch,
     [switch]$Force

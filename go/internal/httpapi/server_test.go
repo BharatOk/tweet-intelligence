@@ -632,18 +632,21 @@ func TestLlmStatusRequeueStatusBrief(t *testing.T) {
 func TestWave69MCPOptionsAndWatchlistConsecutiveBulkPrune(t *testing.T) {
 	srv, _, _ := newTestServer(t)
 
-	// 1) OPTIONS /mcp must return 204 with MCP-specific Allow and CORS headers (not shadowed by global OPTIONS).
+	// 1) Bare OPTIONS /mcp (without Origin or Mcp-Session-Id) must return 204 with MCP-specific Allow and CORS headers.
 	wOpt := newBufferedResponse(nil)
 	srv.ServeRequest(wOpt, &Request{
 		Method: "OPTIONS",
 		Path:   "/mcp",
-		Header: map[string]string{"origin": "http://127.0.0.1:3011"},
+		Header: map[string]string{},
 	})
 	if wOpt.Status != 204 {
-		t.Fatalf("OPTIONS /mcp status = %d, want 204", wOpt.Status)
+		t.Fatalf("bare OPTIONS /mcp status = %d, want 204", wOpt.Status)
 	}
 	if wOpt.Header["Allow"] != "POST, DELETE, OPTIONS" {
 		t.Fatalf("OPTIONS /mcp Allow = %q, want POST, DELETE, OPTIONS", wOpt.Header["Allow"])
+	}
+	if wOpt.Header["MCP-Protocol-Version"] != "2025-03-26" {
+		t.Fatalf("OPTIONS /mcp MCP-Protocol-Version = %q, want 2025-03-26", wOpt.Header["MCP-Protocol-Version"])
 	}
 	allowHdrs := wOpt.Header["Access-Control-Allow-Headers"]
 	for _, want := range []string{"Authorization", "Content-Type", "Mcp-Session-Id", "MCP-Protocol-Version"} {
@@ -652,7 +655,13 @@ func TestWave69MCPOptionsAndWatchlistConsecutiveBulkPrune(t *testing.T) {
 		}
 	}
 
-	// 2) Watchlist consecutive-scan bulk-prune confirmation + effectiveMode + echoed fields.
+	// 2) Wave 70: 30-minute consecutive-scan bulk-prune window + effectiveMode + echoed fields.
+	baseNow := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+	curNow := baseNow
+	origNow := httpNow
+	httpNow = func() time.Time { return curNow }
+	t.Cleanup(func() { httpNow = origNow })
+
 	all30 := make([]string, 30)
 	for i := range all30 {
 		all30[i] = "expert_" + string(rune('a'+(i/10))) + string(rune('0'+(i%10)))
@@ -674,27 +683,39 @@ func TestWave69MCPOptionsAndWatchlistConsecutiveBulkPrune(t *testing.T) {
 		t.Fatalf("seed 30 = %d", code)
 	}
 
-	// First bulk prune scan (30 -> 22): shrink_guarded=true, mode="merge", echoes complete_pagination & total_following.
+	// First bulk prune scan (30 -> 22): shrink_guarded=true, retry_after_minutes=30.
 	code, doc := doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], false))
 	if code != 200 {
 		t.Fatalf("first prune scan = %d doc=%v", code, doc)
 	}
 	data := doc["data"].(map[string]any)
-	if data["shrink_guarded"] != true || data["mode"] != "merge" || data["total"] != float64(30) || data["dropped_prevented"] != float64(8) {
+	if data["shrink_guarded"] != true || data["mode"] != "merge" || data["total"] != float64(30) || data["dropped_prevented"] != float64(8) || data["retry_after_minutes"] != float64(30) {
 		t.Fatalf("first bulk prune unexpected: %v", data)
 	}
 	if data["complete_pagination"] != true || data["total_following"] != float64(250) {
 		t.Fatalf("expected echoed complete_pagination=true total_following=250, got %v", data)
 	}
 
-	// Second consecutive matching scan (30 -> 22): confirmed automatically -> mode="authoritative", total=22, dropped=8.
+	// Second scan only 10 minutes later (< 30m window): MUST remain shrink_guarded with retry_after_minutes=20.
+	curNow = baseNow.Add(10 * time.Minute)
 	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], false))
 	if code != 200 {
-		t.Fatalf("second prune scan = %d doc=%v", code, doc)
+		t.Fatalf("early second prune scan = %d doc=%v", code, doc)
+	}
+	data = doc["data"].(map[string]any)
+	if data["shrink_guarded"] != true || data["mode"] != "merge" || data["total"] != float64(30) || data["retry_after_minutes"] != float64(20) {
+		t.Fatalf("early (<30m) second bulk prune must stay guarded with retry_after_minutes=20, got %v", data)
+	}
+
+	// Third matching scan at +31 minutes (>= 30m from first scan): confirmed automatically -> mode="authoritative", total=22, dropped=8.
+	curNow = baseNow.Add(31 * time.Minute)
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], false))
+	if code != 200 {
+		t.Fatalf("confirmed prune scan = %d doc=%v", code, doc)
 	}
 	data = doc["data"].(map[string]any)
 	if data["shrink_guarded"] != false || data["mode"] != "authoritative" || data["total"] != float64(22) || data["dropped"] != float64(8) {
-		t.Fatalf("second consecutive bulk prune unexpected: %v", data)
+		t.Fatalf("confirmed (>=30m) consecutive bulk prune unexpected: %v", data)
 	}
 
 	// Explicit confirm_bulk_prune=true applies immediately on first scan (22 -> 14).

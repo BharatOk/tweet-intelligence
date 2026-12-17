@@ -150,6 +150,11 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 
 	var b strings.Builder
 	title := xName
+	if _, curatedName, ok := CuratedYTForX(checkHandle); ok && curatedName != "" {
+		title = curatedName
+	} else if _, curatedName, ok := CuratedXForYT(checkHandle); ok && curatedName != "" {
+		title = curatedName
+	}
 	if title == "" {
 		title = ytName
 	}

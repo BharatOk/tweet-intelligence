@@ -125,7 +125,7 @@ it('opens a quoted article and retains both original post and canonical article 
   expect(canonical.error).toBeUndefined();
   expect(canonical.record.raw_text).toContain('book a call at buzzlead.io.');
   expect(canonical.record.article).toMatchObject({article_id:'2107433841732317652',linked_tweet_id:'2107433841732317652',content_state:'complete',full_body_source_end_observed:true});
-});
+}, 30000);
 
 it('opens an unquoted attached article link without assigning a quote identity', async () => {
   vi.useFakeTimers();

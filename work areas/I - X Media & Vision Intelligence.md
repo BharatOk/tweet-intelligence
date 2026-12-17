@@ -1,18 +1,18 @@
 # Work Area I — X Media & Vision Intelligence
 
-> **Authoritative Work Area Document** (created Wave 28, updated in place through Wave 68.1 & Mega-Wave 69, 2026-12-17). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
+> **Authoritative Work Area Document** (created Wave 28, updated in place through Mega-Wave 69 & Mega-Wave 70, 2026-12-17). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-17 — Wave 68.1 `644b438` Loop 9 `8.0/10` → Mega-Wave 69 → Loop 10/10 Gate, `D-114`/`D-119`/`D-120`):**
-> - **Waves 65–67 (`e8361913` → `bd0bf9a3`):** Persistent multi-run 15m→120m Vision 429 cooldown + deduped `VISION_RATE_LIMITED` lifecycle; Vision LLM-only strictly enforced (`0` OCR engine code/deps anywhere per `D-114`).
-> - **Waves 68–68.1 (`edeeee2` / `644b438`, Loop 9):** Normal `drain-media` runs recorded live in `runs` (`media_vision/drain`, 2/2 success); `tweet_media` = **1,164** total, **1,086** downloaded (`0` missing files on disk), **1,002** processed, **586** `vision_summary` == **586** `tweet_media_fts` (1:1 parity); **`pending_vision` burned down to 34** (all `keep`/503, **0 unclassified**); 3-image `pull(include_images=true)` over `D-122` Streamable HTTP in **`95.4 ms`**.
-> - **Mega-Wave 69:** Clears `A30 unregistered=1` for newly added `@danielfazio` via `sync-media`, fixes zero-success `failed` status in `media_vision.go`, and eliminates all stale backlog/doc references across living docs.
+> **Live Status (2026-12-17 — Mega-Wave 69 `e721c11` Loop 10 `8.5/10` → Mega-Wave 70, `D-114`/`D-119`/`D-120`/`D-123`):**
+> - **Waves 65–68.1 (`e8361913` → `644b438`):** Persistent multi-run 15m→120m Vision 429 cooldown + deduped `VISION_RATE_LIMITED` lifecycle; Vision LLM-only strictly enforced (`0` OCR engine code/deps anywhere per `D-114`); normal `media_vision/drain` runs recorded in `runs`.
+> - **Mega-Wave 69 (`70a38df` / `e721c11`, Loop 10 `8.5/10`):** Verified live: `tweet_media` = **1,165** total, **1,086** downloaded (`0` missing files on disk), **1,022** processed, **606** `vision_summary` == **606** `tweet_media_fts` (strict 1:1 parity, 0 duplicates); **`pending_vision` burned down to 14** (all `keep`/Gemini 503, **0 unclassified**); 0 OCR engine refs; 0 mock fallbacks; `media_vision.go` zero-success `failed` status implemented; `3` recent `media_vision` runs all `success`.
+> - **Mega-Wave 70 (Closing Loop 10 Open Gaps):** Registers live `unregistered_media_tweets = 1` (`@danielfazio` tweet `2122026304975286398`, `unread_media=6`) via `sync-media`, bounds `\TweetIntelMediaSync` via `D-123` `ti-bridge.exe --exec-hidden` (Win32 Job Object `KILL_ON_JOB_CLOSE` + hard timeout, preventing 30m orphan `drain-media` processes), and eliminates all stale media counts across living docs.
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 ### Product Intent
-Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any A30 notifications-ON X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
+Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
 
 ### What Done Looks Like & What Exceeds Expectations
 - **Done**:
@@ -31,7 +31,7 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ### All User Standards & Invariants
 - **D-114 (Vision LLM Only — Hard No on OCR)**: Zero OCR fallback anywhere in Go or Python (`runWindowsOCR` permanently removed). Every image is analyzed by Vision LLM with 2-tier Vision LLM failover.
-- **Strict A30 Watchlist Purity**: Both media discovery (`sync-media`) and Vision extraction (`drain-media`) operate strictly on Bharat's 30 notifications-ON (`device_follow`) handles; zero LLM credits wasted on stranger posts.
+- **Strict A30 Watchlist Purity**: Both media discovery (`sync-media`) and Vision extraction (`drain-media`) operate strictly on Bharat's 31 notifications-ON (`device_follow`) handles; zero LLM credits wasted on stranger posts.
 - **8 GB Laptop Budget**: `sync-media` 6-worker pool stays `< 20 MiB` Peak WS (live `16.86 MiB`); `drain-media` bounded `< 50 MiB` Peak WS; `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`**; `ti-mcp.exe` **14.62–16.88 MiB Peak WS**.
 - **Go Binary Invariants**: Zero `net/http`, zero `crypto/*` deps, `.data < 1 MiB`; `media.go` compiles into both `ti-core.exe` and `ti-mcp.exe`, while `media_sync.go` and `media_vision.go` carry `//go:build !ti_mcp`.
 - **Safety Caps**: Max 10 MB per downloaded image; video `.mp4`/`.m3u8` streams are never downloaded (only poster thumbnails `video_thumb`); MCP image attachments capped at 4 images / 3.5 MiB (`read_media` up to 6 images / 4.5 MiB).
@@ -47,11 +47,11 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (Wave 68.1 @ `644b438` & Mega-Wave 69, 2026-12-17)
-- **Media Inventory & Vision Smart Queue (Loop 9 Live):** `tweet_media` = **1,164** total, **1,086** downloaded (`0` missing files on disk), **1,002** processed, **586** `vision_summary` == **586** `tweet_media_fts` (1:1 parity), **`pending_vision = 34`** (all `keep`/503, **0 unclassified**), `pending_download = 0` (watchlist-eligible). Smart Vision queue hard-excludes `ai_class IN ('ad','story')` (`410` skipped_policy_class), uses 6-tier priority, and records normal `media_vision/drain` runs in `runs` (2/2 live `success`).
-- **Vision LLM-Only Purity (`D-114`):** Automated codebase scan confirms **0 OCR engine code/deps/fallbacks** (`runWindowsOCR` permanently removed; legacy `ocr_text` remains only as DB/JSON column storing Vision-LLM verbatim text). Persistent 15m→120m 429 cooldown + deduped `VISION_RATE_LIMITED` lifecycle (`0` active rate-limit errors).
-- **MCP & Runtime Footprint (`D-122`):** **32 MCP tools** via primary Streamable HTTP `POST /mcp` (`pull(include_images=true)` 3 images in **`95.4 ms`**; `read_media` in `2.7 ms`) + stdio fallback `bin/ti-mcp.exe` (Peak WS **`18.32 MiB`** / Peak Private **`21.76 MiB`**); `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0 net/http`, `0 crypto/*`, `.data < 0.15 MiB`.
-- **Scheduled Task:** `\TweetIntelMediaSync` (hourly, hidden, battery-safe, `LastResult=0`, `0.0 MiB / 0.0%` idle).
+### Current Live State (Mega-Wave 69 `e721c11` Loop 10 `8.5/10` → Mega-Wave 70, 2026-12-17)
+- **Media Inventory & Vision Smart Queue (Loop 10 Live):** `tweet_media` = **1,165** total, **1,086** downloaded (`0` missing files on disk), **1,022** processed, **606** `vision_summary` == **606** `tweet_media_fts` (strict 1:1 parity), **`pending_vision = 14`** (all `keep`/Gemini 503, **0 unclassified**), `pending_download = 0` (watchlist-eligible), `unregistered_media_tweets = 1` (`@danielfazio` tweet `2122026304975286398`, `unread_media=6`). Smart Vision queue hard-excludes `ai_class IN ('ad','story')`, uses 6-tier priority, and records `media_vision` runs in `runs` (3/3 live `success`).
+- **Vision LLM-Only Purity (`D-114`):** Automated codebase scan confirms **0 OCR engine code/deps/fallbacks** (`runWindowsOCR` permanently removed; legacy `ocr_text` remains only as DB/JSON column storing Vision-LLM verbatim text). Zero `mock fallback` summaries across all tables.
+- **MCP & Runtime Footprint (`D-122`, `D-123`):** **32 MCP tools** via primary Streamable HTTP `POST /mcp` (`pull(include_images=true)` 3 images in **`95.4 ms`**; `read_media` in `2.7 ms`) + stdio fallback `bin/ti-mcp.exe` (Peak WS **`18.47 MiB`** / Peak Private **`21.79 MiB`**); `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0 net/http`, `0 crypto/*`, `.data < 0.15 MiB`.
+- **Scheduled Task (`D-123`):** `\TweetIntelMediaSync` runs hourly via `bin\ti-bridge.exe --exec-hidden` (`-H=windowsgui` + `CREATE_NO_WINDOW` + Win32 Job Object `KILL_ON_JOB_CLOSE` + hard timeout — zero visible windows, zero orphan `ti-core.exe`, `0.0 MiB / 0.0%` idle).
 
 ### Open Loops
-- Continue autonomous burn-down of the remaining **34 `pending_vision`** (`keep`/503) items via hourly `\TweetIntelMediaSync` (Vision LLM-only, `D-114`) and register `A30 unregistered_media_tweets = 1` for newly added `@danielfazio` on the next `sync-media` tick.
+- Continue autonomous burn-down of the remaining **14 `pending_vision`** (`keep`/Gemini 503) items via hourly `\TweetIntelMediaSync` (`D-123` Job Object wrapper, Vision LLM-only `D-114`) and register `unregistered_media_tweets = 1` (`@danielfazio` tweet `2122026304975286398`, `unread_media=6`) in Mega-Wave 70 via `sync-media`.

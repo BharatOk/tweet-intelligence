@@ -341,7 +341,105 @@ func (b *bridge) handleConn(client net.Conn) {
 	}
 }
 
+func hasExecHiddenFlag(args []string) bool {
+	for _, a := range args {
+		if a == "--" {
+			return false
+		}
+		if a == "--exec-hidden" || a == "-exec-hidden" || a == "--exec-hidden=true" || a == "-exec-hidden=true" {
+			return true
+		}
+	}
+	return false
+}
+
+// runExecHidden implements D-123 native -H=windowsgui zero-window task execution:
+//
+//	ti-bridge.exe --exec-hidden [--timeout 20m] [--log path] [--workdir dir] -- <exe> [args...] [--then <exe2> [args2...]]
+func runExecHidden(rawArgs []string) int {
+	fs := flag.NewFlagSet("exec-hidden", flag.ContinueOnError)
+	_ = fs.Bool("exec-hidden", false, "Run child command(s) hidden inside a Win32 Job Object")
+	timeoutFlag := fs.Duration("timeout", 20*time.Minute, "Overall wall-clock timeout across all chained commands")
+	logPath := fs.String("log", "", "Optional log file path (stdout/stderr appended; parent dirs created)")
+	workDir := fs.String("workdir", "", "Optional working directory for child commands")
+	if err := fs.Parse(rawArgs); err != nil {
+		fmt.Fprintf(os.Stderr, "ti-bridge --exec-hidden flag error: %v\n", err)
+		return 2
+	}
+
+	rest := fs.Args()
+	var steps [][]string
+	var cur []string
+	for _, tok := range rest {
+		if tok == "--then" {
+			if len(cur) > 0 {
+				steps = append(steps, cur)
+				cur = nil
+			}
+			continue
+		}
+		cur = append(cur, tok)
+	}
+	if len(cur) > 0 {
+		steps = append(steps, cur)
+	}
+	if len(steps) == 0 {
+		fmt.Fprintf(os.Stderr, "ti-bridge --exec-hidden: missing command after --\n")
+		return 2
+	}
+
+	var out io.Writer = io.Discard
+	var logFile *os.File
+	if lp := strings.TrimSpace(*logPath); lp != "" {
+		if dir := filepath.Dir(lp); dir != "" && dir != "." {
+			_ = os.MkdirAll(dir, 0o755)
+		}
+		f, err := os.OpenFile(lp, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "ti-bridge --exec-hidden: open log %s: %v\n", lp, err)
+			return 1
+		}
+		logFile = f
+		defer logFile.Close()
+		out = logFile
+	}
+
+	totalTimeout := *timeoutFlag
+	if totalTimeout <= 0 {
+		totalTimeout = 20 * time.Minute
+	}
+	deadline := time.Now().Add(totalTimeout)
+
+	for idx, step := range steps {
+		rem := time.Until(deadline)
+		if rem <= 0 {
+			if logFile != nil {
+				_, _ = fmt.Fprintf(logFile, "[%s] exec-hidden: overall timeout (%s) reached before step %d\n",
+					time.Now().UTC().Format(time.RFC3339), totalTimeout, idx+1)
+			}
+			return 124
+		}
+		exe := step[0]
+		stepArgs := step[1:]
+		code, err := runHiddenCommand(exe, stepArgs, strings.TrimSpace(*workDir), out, rem)
+		if err != nil || code != 0 {
+			if logFile != nil {
+				_, _ = fmt.Fprintf(logFile, "[%s] exec-hidden: step %d (%s) exited %d: %v\n",
+					time.Now().UTC().Format(time.RFC3339), idx+1, exe, code, err)
+			}
+			if code == 0 {
+				code = 1
+			}
+			return code
+		}
+	}
+	return 0
+}
+
 func main() {
+	if hasExecHiddenFlag(os.Args[1:]) {
+		os.Exit(runExecHidden(os.Args[1:]))
+	}
 	debug.SetMemoryLimit(6 << 20)
 	debug.SetGCPercent(20)
 

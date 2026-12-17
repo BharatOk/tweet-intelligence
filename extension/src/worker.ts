@@ -1059,17 +1059,47 @@ let watchlistSyncInFlight: Promise<void> | undefined;
 export function runSilentWatchlistSync(): Promise<void> {
   if (watchlistSyncInFlight) return watchlistSyncInFlight;
   watchlistSyncInFlight = (async () => {
+    // P1-6 (fail-closed): never run authoritative watchlist sync without first reading Core settings.
+    const recordSettingsUnavailable = async (detail: string) => {
+      const timestamp = new Date().toISOString();
+      const degradedRecord = {
+        ok: false,
+        aborted: true,
+        reason: 'settings_unavailable',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        handlesCount: 0,
+        timestamp,
+      };
+      try {
+        if (typeof chrome !== 'undefined' && chrome.storage?.local?.set) {
+          await chrome.storage.local.set({ [WATCHLIST_SYNC_STATUS_KEY]: degradedRecord });
+        }
+      } catch {
+        // Best-effort diagnostics storage
+      }
+      await cacheEmergencyError({
+        message: `${WATCHLIST_SYNC_DEGRADED}: Watchlist sync aborted — settings_unavailable (${detail})`,
+        source: 'worker',
+        timestamp,
+      });
+    };
+
     let expectedAccount: string | undefined;
     try {
       const settings = await defaultApiClient.getSettings();
+      if (!settings?.ok || !settings?.data) {
+        await recordSettingsUnavailable(settings?.error?.message || 'Core settings unavailable');
+        return;
+      }
       const rawExpected =
-        (settings?.data as any)?.accounts?.expected_x_handle ??
-        (settings?.data as any)?.x?.expected_account;
+        (settings.data as any)?.accounts?.expected_x_handle ??
+        (settings.data as any)?.x?.expected_account;
       if (typeof rawExpected === 'string' && rawExpected.trim()) {
         expectedAccount = rawExpected.trim();
       }
-    } catch {
-      // Proceed without expectedAccount if Core settings are unreachable; sync still enforces cookies + pagination.
+    } catch (err: any) {
+      await recordSettingsUnavailable(err?.message || String(err || 'Core settings unavailable'));
+      return;
     }
 
     const result = await syncAccountWatchlist(

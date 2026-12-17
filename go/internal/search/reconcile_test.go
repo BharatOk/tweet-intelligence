@@ -650,3 +650,63 @@ func TestWave69ReconcileTransitiveQuotesAndCleanups(t *testing.T) {
 		t.Fatalf("expected idempotent total_changes=0, got %+v", pass2)
 	}
 }
+
+func TestWave70ReconcileReapsStaleRunningRunsIdempotently(t *testing.T) {
+	dir := t.TempDir()
+	db, err := sqlite.Open(filepath.Join(dir, "ti.sqlite"), false)
+	if err != nil {
+		t.Skipf("sqlite3 unavailable: %v", err)
+	}
+	for _, stmt := range []string{
+		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_id TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, clean_text TEXT, content_state TEXT, reply_to_tweet_id TEXT, quote_tweet_id TEXT, ai_class TEXT, ai_summary TEXT)`,
+		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, linked_tweet_id TEXT, author_handle TEXT)`,
+		`CREATE TABLE authors (author_id TEXT PRIMARY KEY, handle TEXT, name TEXT)`,
+		`CREATE TABLE fts (kind TEXT, ext_id TEXT, title TEXT, author TEXT, body TEXT)`,
+		`CREATE TABLE runs (run_id TEXT PRIMARY KEY, source TEXT, trigger TEXT, status TEXT, started_at TEXT, finished_at TEXT, errors TEXT)`,
+		`INSERT INTO runs VALUES ('run_zombie', 'x', 'scheduled', 'running', '2026-12-17T00:00:00Z', NULL, NULL)`,
+		`INSERT INTO runs VALUES ('run_fresh', 'x', 'scheduled', 'running', '2099-01-01T00:00:00Z', NULL, NULL)`,
+	} {
+		if _, err := db.ExecArgs(stmt); err != nil {
+			db.Close()
+			t.Fatalf("setup %q: %v", stmt, err)
+		}
+	}
+	db.Close()
+
+	dry, err := ReconcileDB(dir, true)
+	if err != nil {
+		t.Fatalf("dry ReconcileDB: %v", err)
+	}
+	if dry["stale_running_runs_reaped"] != int64(1) {
+		t.Fatalf("dry stale_running_runs_reaped=%v want 1", dry["stale_running_runs_reaped"])
+	}
+
+	if _, err := ReconcileDB(dir, false); err != nil {
+		t.Fatalf("live ReconcileDB: %v", err)
+	}
+
+	pass2, err := ReconcileDB(dir, true)
+	if err != nil {
+		t.Fatalf("pass2 dry ReconcileDB: %v", err)
+	}
+	if pass2["total_changes"] != 0 {
+		t.Fatalf("expected idempotent total_changes=0, got %+v", pass2)
+	}
+
+	chk, err := sqlite.Open(filepath.Join(dir, "ti.sqlite"), true)
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	defer chk.Close()
+	got := map[string]string{}
+	_ = chk.Query("SELECT run_id, status || '|' || COALESCE(errors,'') FROM runs", func(st *sqlite.Stmt) error {
+		got[st.ColumnText(0)] = st.ColumnText(1)
+		return nil
+	})
+	if !strings.HasPrefix(got["run_zombie"], "failed|") || !strings.Contains(got["run_zombie"], "STALE_RUNNING_REAPED") {
+		t.Fatalf("run_zombie not reaped cleanly: %q", got["run_zombie"])
+	}
+	if got["run_fresh"] != "running|" {
+		t.Fatalf("run_fresh should remain running, got %q", got["run_fresh"])
+	}
+}
