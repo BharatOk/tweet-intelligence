@@ -455,6 +455,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 	started := time.Now()
 	// Backfill NULL content_kind for already-stored videos so Area D metadata stays clean.
 	_, _ = eng.DB.ExecArgs("UPDATE videos SET content_kind = CASE WHEN url LIKE '%/shorts/%' OR (COALESCE(duration_ms,0) BETWEEN 1 AND 61000) THEN 'short' ELSE 'regular' END WHERE (content_kind IS NULL OR content_kind='') AND (url LIKE '%/shorts/%' OR COALESCE(duration_ms,0) > 0)")
+	_, _ = eng.DB.ExecArgs("ALTER TABLE videos ADD COLUMN retry_after TEXT")
 	globalIncludeShorts := loadIncludeShorts(eng)
 	if !globalIncludeShorts {
 		_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET include_shorts = 0 WHERE COALESCE(include_shorts, 1) != 0")
@@ -497,6 +498,34 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 	_, _ = eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`)
 
 	rid := runID()
+	startedISO := started.UTC().Format(time.RFC3339)
+	_, _ = eng.DB.ExecArgs(
+		"INSERT OR IGNORE INTO runs(run_id, source, trigger, relevant_date, status, started_at) VALUES (?,?,?,?,?,?)",
+		rid, "youtube", trigger, started.Format("2006-01-02"), "running", startedISO)
+	runFinalized := false
+	defer func() {
+		if runFinalized || eng == nil || eng.DB == nil {
+			return
+		}
+		countsJSON, _ := json.Marshal(map[string]any{
+			"channels_synced":       stats["channels_synced"],
+			"new_videos":            stats["new_videos"],
+			"transcripts_completed": stats["transcripts_completed"],
+			"transcripts_failed":    stats["transcripts_failed"],
+			"shorts_skipped":        stats["shorts_skipped"],
+		})
+		var errsVal any
+		if len(errs) > 0 {
+			if eb, merr := json.Marshal(errs); merr == nil {
+				errsVal = string(eb)
+			}
+		} else {
+			errsVal = `[{"source":"youtube","code":"SYNC_INTERRUPTED","message":"youtube sync exited before finalization"}]`
+		}
+		_, _ = eng.DB.ExecArgs(
+			"UPDATE runs SET status='partial', finished_at=?, counts=?, errors=? WHERE run_id=? AND status='running'",
+			nowISO(), string(countsJSON), errsVal, rid)
+	}()
 	type rssFetchRes struct {
 		status int
 		body   []byte
@@ -629,6 +658,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 				recentPremiereCutoff := time.Now().Unix() - 14*86400
 				_ = eng.DB.Query(`SELECT video_id, transcript_status, COALESCE(retry_attempts,0) FROM videos
 					WHERE channel_id=?`+shortFilterSQL+`
+					  AND (COALESCE(retry_after,'') = '' OR retry_after <= ?)
 					  AND (transcript_status='failed'
 					       OR (transcript_status='unavailable' AND COALESCE(transcript_error,'')!=? AND COALESCE(published_ts,0) >= ? AND COALESCE(retry_attempts,0) < 5))
 					ORDER BY last_attempt_at ASC LIMIT ?`, func(st *sqlite.Stmt) error {
@@ -639,7 +669,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 						queuedVideos[vid2] = true
 					}
 					return nil
-				}, ch.id, shortsDisabledErr, recentPremiereCutoff, rem)
+				}, ch.id, now, shortsDisabledErr, recentPremiereCutoff, rem)
 			}
 			langsCopy := append([]string(nil), langs...)
 			for _, vid := range pending {
@@ -683,9 +713,17 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		}
 	}
 
+	trFailed, _ := stats["transcripts_failed"].(int)
+	if trFailed > 0 && len(errs) == 0 {
+		addErr(map[string]any{
+			"source":  "youtube",
+			"code":    "TRANSCRIPT_FETCH_FAILED",
+			"message": fmt.Sprintf("%d transcript(s) failed during youtube sync", trFailed),
+		})
+	}
 	stats["errors"] = errs
 	status := "success"
-	if len(errs) > 0 {
+	if len(errs) > 0 || trFailed > 0 {
 		status = "partial"
 	}
 	countsJSON, _ := json.Marshal(map[string]any{
@@ -702,9 +740,12 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		}
 	}
 	_, _ = eng.DB.ExecArgs(
-		"INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors) VALUES (?,?,?,?,?,?,?,?,?)",
+		`INSERT INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors)
+		 VALUES (?,?,?,?,?,?,?,?,?)
+		 ON CONFLICT(run_id) DO UPDATE SET status=EXCLUDED.status, finished_at=EXCLUDED.finished_at, counts=EXCLUDED.counts, errors=EXCLUDED.errors`,
 		rid, "youtube", trigger, started.Format("2006-01-02"), status,
-		started.UTC().Format(time.RFC3339), nowISO(), string(countsJSON), errsVal)
+		startedISO, nowISO(), string(countsJSON), errsVal)
+	runFinalized = true
 	stats["run_id"] = rid
 	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
 	return stats, nil
@@ -948,8 +989,14 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		return
 	}
 	if res.failStatus != "" {
-		_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1 WHERE video_id=?",
-			res.failStatus, res.failMsg, now, res.videoID)
+		if isUpcomingLiveOrPremiereErr(res.failMsg) {
+			retryAfter := time.Now().UTC().Add(6 * time.Hour).Format(time.RFC3339)
+			_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_after=? WHERE video_id=?",
+				res.failStatus, res.failMsg, now, retryAfter, res.videoID)
+		} else {
+			_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1, retry_after=NULL WHERE video_id=?",
+				res.failStatus, res.failMsg, now, res.videoID)
+		}
 		stats["transcripts_failed"] = stats["transcripts_failed"].(int) + 1
 		return
 	}
@@ -998,7 +1045,7 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 	if res.maxEndMs > 0 && res.maxEndMs <= 61000 {
 		kind = "short"
 	}
-	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, content_kind=COALESCE(NULLIF(content_kind,''), ?), transcript_error='', last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, kind, now, now, res.videoID)
+	_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status='complete', duration_ms=?, content_kind=COALESCE(NULLIF(content_kind,''), ?), transcript_error='', retry_after=NULL, last_attempt_at=?, last_complete_at=? WHERE video_id=?", res.maxEndMs, kind, now, now, res.videoID)
 	// FTS (one row per transcript using canonical youtube:<video_id>:<lang>:<True|False> key)
 	isGenStr := "False"
 	if res.isGen {
@@ -1014,11 +1061,31 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		_, _ = eng.DB.ExecArgs("DELETE FROM fts WHERE rowid=?", oldRid)
 	}
 	var title string
-	_ = eng.DB.Query("SELECT COALESCE(title,'') FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error { title = st.ColumnText(0); return nil }, res.videoID)
+	var pubTS int64
+	_ = eng.DB.Query("SELECT COALESCE(title,''), COALESCE(published_ts,0) FROM videos WHERE video_id=?", func(st *sqlite.Stmt) error {
+		title = st.ColumnText(0)
+		pubTS = st.ColumnInt64(1)
+		return nil
+	}, res.videoID)
+	if pubTS <= 0 {
+		pubTS = fetchedTs
+	}
+	canonAuthorID := ""
+	_ = eng.DB.Query("SELECT COALESCE(author_id,'') FROM youtube_channels WHERE channel_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+		canonAuthorID = strings.TrimSpace(st.ColumnText(0))
+		return nil
+	}, res.channelID)
+	if canonAuthorID == "" {
+		if res.channelID != "" && !strings.HasPrefix(res.channelID, "youtube:") {
+			canonAuthorID = "youtube:" + res.channelID
+		} else {
+			canonAuthorID = res.channelID
+		}
+	}
 	_, _ = eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', ?, ?, ?, ?)", ftsExtID, title, res.handle, cleanText)
 	for _, sv := range embeddedSpans {
 		_, _ = eng.DB.ExecArgs("INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
-			sv.source, "youtube", res.channelID, sv.startS, sv.encoded)
+			sv.source, "youtube", canonAuthorID, pubTS, sv.encoded)
 	}
 	if inTx {
 		if _, cerr := eng.DB.ExecArgs("COMMIT"); cerr != nil {
@@ -1026,6 +1093,13 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 		}
 	}
 	stats["transcripts_completed"] = stats["transcripts_completed"].(int) + 1
+}
+
+func isUpcomingLiveOrPremiereErr(msg string) bool {
+	low := strings.ToLower(msg)
+	return strings.Contains(low, "live_stream_offline") ||
+		strings.Contains(low, "will begin in") ||
+		strings.Contains(low, "premieres in")
 }
 
 func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {

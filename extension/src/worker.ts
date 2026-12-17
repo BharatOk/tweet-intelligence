@@ -12,6 +12,7 @@ import {
   ALARM_SCHEDULE_CHECK,
   ALARM_STATUS_POLL,
   ALARM_PREFLIGHT_RETRY,
+  ALARM_WATCHLIST_SYNC,
   PREFLIGHT_RETRY_INTERVAL_MINUTES,
   MAX_PREFLIGHT_RETRIES,
 } from './alarms';
@@ -21,6 +22,7 @@ import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTI
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
 import { collectXViaDeviceFollow } from './xApiCollector';
+import { syncAccountWatchlist } from './xWatchlistSync';
 import { JournalWriter, openJournalStore, type RunJournalState } from './runJournal';
 
 // Pattern 1 (Area A.1): the journal is the durable record of what a run actually
@@ -1046,6 +1048,21 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
   });
 }
 
+const STARTUP_WATCHLIST_SYNC_DELAY_MS = 15_000;
+let watchlistSyncInFlight: Promise<void> | undefined;
+
+// D-121: Silent single-flight account-level X watchlist sync (zero tabs, zero notifications).
+export function runSilentWatchlistSync(): Promise<void> {
+  if (watchlistSyncInFlight) return watchlistSyncInFlight;
+  watchlistSyncInFlight = syncAccountWatchlist()
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      watchlistSyncInFlight = undefined;
+    });
+  return watchlistSyncInFlight;
+}
+
 if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup) {
   chrome.runtime.onStartup.addListener(async () => {
     try {
@@ -1053,7 +1070,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup) {
         ? await chrome.alarms.getAll()
         : [];
       const names = new Set((existing || []).map((a: any) => a?.name));
-      if (!names.has(ALARM_OUTBOX_REPLAY) || !names.has(ALARM_SCHEDULE_CHECK) || !names.has(ALARM_STATUS_POLL)) {
+      if (
+        !names.has(ALARM_OUTBOX_REPLAY) ||
+        !names.has(ALARM_SCHEDULE_CHECK) ||
+        !names.has(ALARM_STATUS_POLL) ||
+        !names.has(ALARM_WATCHLIST_SYNC)
+      ) {
         await setupAlarms();
       }
     } catch (err: any) {
@@ -1064,6 +1086,10 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup) {
         timestamp: new Date().toISOString(),
       });
     }
+    // D-121: Reconcile phone/other-browser X bell changes silently 15s after startup.
+    setTimeout(() => {
+      void runSilentWatchlistSync();
+    }, STARTUP_WATCHLIST_SYNC_DELAY_MS);
   });
 }
 
@@ -1182,6 +1208,8 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
             last_status_time: Date.now(),
           });
         }
+      } else if (alarm.name === ALARM_WATCHLIST_SYNC) {
+        await runSilentWatchlistSync();
       }
     } catch (err: any) {
       await cacheEmergencyError({

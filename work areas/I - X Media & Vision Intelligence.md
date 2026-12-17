@@ -2,6 +2,13 @@
 
 > **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–58, 2026-12-16). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-114`/`D-119`/`D-120`):**
+> - **Waves 65–66 (`e8361913` → `cb022d5d`):** Added persistent `runs` `retry_after` cooldown (`source='media_vision'`) and `media_vision.go` rate-limit resilience so scheduled `drain-media` stops hammering 429/503 windows; Vision LLM-only strictly enforced (zero OCR per `D-114`).
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Persistent multi-run 15m→120m exponential backoff cooldown + deduped `VISION_RATE_LIMITED` error lifecycle in `go/internal/llm/media_vision.go`, plus `reconcile-db` Pass J/L/M orphan/stale media & `extra_vecs` healing.
+> - **Wave 68:** Vision backlog continues draining autonomously via staggered hourly `\TweetIntelMediaSync` (`sync-media -limit 40` + `drain-media -limit 20`) under `0.0 MiB / 0.0%` idle footprint.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 ### Product Intent

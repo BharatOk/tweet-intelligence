@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -647,18 +648,27 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
 
 	case "compare_experts":
-		defer debug.FreeOSMemory()
+		defer func() {
+			runtime.GC()
+			debug.FreeOSMemory()
+		}()
 		return s.eng.CompareExperts(asString(args["topic"]), strings.Join(asStringSlice(args["authors"]), ","), asInt(args["days"], 0), asInt(args["limit"], 6)), false
 
 	case "playbook_synthesis":
-		defer debug.FreeOSMemory()
+		defer func() {
+			runtime.GC()
+			debug.FreeOSMemory()
+		}()
 		return s.eng.PlaybookSynthesis(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500)), false
 
 	case "trending_topics":
 		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
 
 	case "campaign_diagnose":
-		defer debug.FreeOSMemory()
+		defer func() {
+			runtime.GC()
+			debug.FreeOSMemory()
+		}()
 		sym := strings.TrimSpace(asString(args["symptom"]))
 		if sym == "" {
 			sym = strings.TrimSpace(asString(args["issue"]))

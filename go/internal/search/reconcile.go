@@ -519,6 +519,41 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		func(st *sqlite.Stmt) error { ytMissingAuthorID = st.ColumnInt64(0); return nil })
 	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels y WHERE COALESCE(y.enabled,1)=1 AND NOT EXISTS (SELECT 1 FROM authors a WHERE a.author_id = COALESCE(NULLIF(y.author_id,''), 'youtube:'||y.channel_id))`,
 		func(st *sqlite.Stmt) error { ytMissingAuthorRows = st.ColumnInt64(0); return nil })
+	var strayNonWLTweetIDs []string
+	var orphanVideoIDs []string
+	var staleChunkAuthorIDs int
+	var ytChanCnt int
+	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels`, func(st *sqlite.Stmt) error { ytChanCnt = int(st.ColumnInt64(0)); return nil })
+	if ytChanCnt > 0 {
+		_ = db.Query(`SELECT video_id FROM videos WHERE COALESCE(channel_id,'') != '' AND channel_id NOT IN (SELECT channel_id FROM youtube_channels)`,
+			func(st *sqlite.Stmt) error {
+				orphanVideoIDs = append(orphanVideoIDs, st.ColumnText(0))
+				return nil
+			})
+	}
+	if hasChunkMetaTbl > 0 {
+		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON cm.source = 'tweet:'||t.tweet_id WHERE COALESCE(t.author_id,'') != '' AND COALESCE(cm.author_id,'') != t.author_id`,
+			func(st *sqlite.Stmt) error { staleChunkAuthorIDs = int(st.ColumnInt64(0)); return nil })
+	}
+	var wlCount int64
+	_ = db.Query(`SELECT COUNT(*) FROM watchlist`, func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	if wlCount > 0 {
+		_ = db.Query(`SELECT t.tweet_id FROM tweets t
+			WHERE lower(ltrim(COALESCE(t.author_handle,''),'@')) NOT IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
+			  AND t.tweet_id NOT IN (
+				SELECT DISTINCT quote_tweet_id FROM tweets w
+				WHERE COALESCE(w.quote_tweet_id,'') != ''
+				  AND lower(ltrim(COALESCE(w.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
+			  )
+			  AND t.tweet_id NOT IN (
+				SELECT DISTINCT reply_to_tweet_id FROM tweets w
+				WHERE COALESCE(w.reply_to_tweet_id,'') != ''
+				  AND lower(ltrim(COALESCE(w.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
+			  )`, func(st *sqlite.Stmt) error {
+			strayNonWLTweetIDs = append(strayNonWLTweetIDs, st.ColumnText(0))
+			return nil
+		})
+	}
 
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
@@ -526,7 +561,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		int(orphanedChunks) + int(orphanedExtraVecs) +
 		int(pendingVideosWithTranscript) + int(literalNullReplies) +
 		int(staleErrorsAged) + int(nullFacetsFixed) + int(literalNullRunErrors) +
-		int(legacyYTExtraVecs) + int(ytMissingAuthorID) + int(ytMissingAuthorRows)
+		int(legacyYTExtraVecs) + int(ytMissingAuthorID) + int(ytMissingAuthorRows) +
+		len(strayNonWLTweetIDs) +
+		len(orphanVideoIDs) + staleChunkAuthorIDs
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -802,7 +839,38 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				SELECT COALESCE(NULLIF(author_id,''), 'youtube:'||channel_id), 'youtube', COALESCE(handle,''), COALESCE(NULLIF(name,''), handle, channel_id), '[]', ?, ?
 				FROM youtube_channels WHERE COALESCE(enabled,1)=1`, nowISO, nowISO)
 		}
+		if len(strayNonWLTweetIDs) > 0 {
+			for _, tid := range strayNonWLTweetIDs {
+				_, _ = db.ExecArgs(`DELETE FROM tweets WHERE tweet_id = ?`, tid)
+				_, _ = db.ExecArgs(`DELETE FROM fts WHERE kind = 'tweet' AND ext_id = ?`, tid)
+				_, _ = db.ExecArgs(`DELETE FROM tweet_media WHERE tweet_id = ?`, tid)
+				_, _ = db.ExecArgs(`DELETE FROM tweet_media_fts WHERE tweet_id = ?`, tid)
+				if hasChunkMetaTbl > 0 {
+					_, _ = db.ExecArgs(`DELETE FROM chunk_meta WHERE source = ? OR source = ?`, "tweet:"+tid, "ai|tweet:"+tid)
+				}
+				if hasExtraVecsTbl > 0 {
+					_, _ = db.ExecArgs(`DELETE FROM extra_vecs WHERE kind = 'tweet' AND source = ?`, "tweet:"+tid)
+				}
+			}
+		}
 
+		if len(orphanVideoIDs) > 0 {
+			for _, vid := range orphanVideoIDs {
+				_, _ = db.ExecArgs(`DELETE FROM videos WHERE video_id = ?`, vid)
+				_, _ = db.ExecArgs(`DELETE FROM transcripts WHERE video_id = ?`, vid)
+				_, _ = db.ExecArgs(`DELETE FROM transcript_spans WHERE video_id = ?`, vid)
+				_, _ = db.ExecArgs(`DELETE FROM fts WHERE kind = 'youtube' AND (ext_id = ? OR ext_id LIKE ?)`, vid, vid+":%")
+				if hasChunkMetaTbl > 0 {
+					_, _ = db.ExecArgs(`DELETE FROM chunk_meta WHERE source LIKE ?`, "youtube:"+vid+":%")
+				}
+				if hasExtraVecsTbl > 0 {
+					_, _ = db.ExecArgs(`DELETE FROM extra_vecs WHERE kind = 'youtube' AND source LIKE ?`, "youtube:"+vid+":%")
+				}
+			}
+		}
+		if staleChunkAuthorIDs > 0 && hasChunkMetaTbl > 0 {
+			_, _ = db.ExecArgs(`UPDATE chunk_meta SET author_id = (SELECT t.author_id FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1) WHERE source LIKE 'tweet:%' AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.author_id,'') != '' AND COALESCE(chunk_meta.author_id,'') != t.author_id)`)
+		}
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -835,6 +903,15 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"orphaned_extra_vecs_removed":   orphanedExtraVecs,
 		"videos_transcript_synced":      pendingVideosWithTranscript,
 		"literal_null_replies_fixed":    literalNullReplies,
+		"stale_errors_aged":             staleErrorsAged,
+		"null_facets_fixed":             nullFacetsFixed,
+		"literal_null_run_errors_fixed": literalNullRunErrors,
+		"legacy_yt_extra_vecs_healed":   legacyYTExtraVecs,
+		"yt_missing_author_id_fixed":    ytMissingAuthorID,
+		"yt_missing_author_rows_added":  ytMissingAuthorRows,
+		"stray_non_wl_tweets_removed":   len(strayNonWLTweetIDs),
+		"orphan_videos_removed":         len(orphanVideoIDs),
+		"chunk_meta_author_id_synced":   staleChunkAuthorIDs,
 		"total_changes":                 totalChanges,
 		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),
 	}, nil

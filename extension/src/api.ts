@@ -699,12 +699,46 @@ export class ApiClient {
 
   async postXWatchlist(
     handles: string[],
-    options?: { mode?: 'merge' | 'authoritative'; force?: boolean }
-  ): Promise<ApiResponse<{ handles: string[]; total: number; mode?: 'merge' | 'authoritative'; shrink_guarded?: boolean; dropped?: number; dropped_prevented?: number }>> {
-    const payload: { handles: string[]; mode?: 'merge' | 'authoritative'; force?: boolean } = { handles };
+    options?: {
+      mode?: 'merge' | 'authoritative';
+      force?: boolean;
+      source?: string;
+      complete_pagination?: boolean;
+      total_following?: number;
+    }
+  ): Promise<ApiResponse<{
+    handles: string[];
+    total: number;
+    mode?: 'merge' | 'authoritative';
+    added?: string[];
+    removed?: string[];
+    shrink_guarded?: boolean;
+    dropped?: number;
+    dropped_prevented?: number;
+  }>> {
+    const payload: {
+      handles: string[];
+      mode?: 'merge' | 'authoritative';
+      force?: boolean;
+      source?: string;
+      complete_pagination?: boolean;
+      total_following?: number;
+    } = { handles };
     if (options?.mode) payload.mode = options.mode;
     if (options?.force !== undefined) payload.force = options.force;
-    return this.request<{ handles: string[]; total: number; mode?: 'merge' | 'authoritative'; shrink_guarded?: boolean; dropped?: number; dropped_prevented?: number }>('/v1/x/watchlist', {
+    if (options?.source) payload.source = options.source;
+    if (options?.complete_pagination !== undefined) payload.complete_pagination = options.complete_pagination;
+    if (options?.total_following !== undefined) payload.total_following = options.total_following;
+    return this.request<{
+      handles: string[];
+      total: number;
+      mode?: 'merge' | 'authoritative';
+      added?: string[];
+      removed?: string[];
+      shrink_guarded?: boolean;
+      dropped?: number;
+      dropped_prevented?: number;
+    }>('/v1/x/watchlist', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

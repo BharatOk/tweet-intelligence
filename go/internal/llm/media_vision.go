@@ -313,8 +313,33 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 				`INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, retryable, first_seen_at, last_seen_at, occurrences, stale) VALUES (?, 'system:media', 'media', 'VISION_RATE_LIMITED', ?, 'media_vision', 0, 1, ?, ?, 1, 0)`,
 				rid, reasonStr, nowFin, nowFin)
 		}
-	} else if processed > 0 {
-		_, _ = eng.DB.ExecArgs(`UPDATE errors SET resolved=1 WHERE source='system:media' AND code='VISION_RATE_LIMITED' AND resolved=0`)
+	} else {
+		if processed > 0 {
+			_, _ = eng.DB.ExecArgs(`UPDATE errors SET resolved=1 WHERE source='system:media' AND code='VISION_RATE_LIMITED' AND resolved=0`)
+		}
+		finNow := time.Now().UTC()
+		rid := fmt.Sprintf("run_%s_%03d_vision", finNow.Format("20060102_150405"), finNow.Nanosecond()/1e6)
+		nowFin := finNow.Format(time.RFC3339)
+		runStatus := "success"
+		var errsVal any
+		if failed > 0 {
+			runStatus = "partial"
+			if eb, merr := json.Marshal([]map[string]any{{"source": "media_vision", "code": "VISION_ITEM_FAILED", "failed": failed}}); merr == nil {
+				errsVal = string(eb)
+			}
+		}
+		cntJSON, _ := json.Marshal(map[string]any{
+			"attempted":            len(jobs),
+			"processed":            processed,
+			"vision_llm":           visionOK,
+			"failed":               failed,
+			"skipped_blank_frames": skippedBlankFrames,
+			"remaining_pending":    remaining,
+		})
+		_, _ = eng.DB.ExecArgs(
+			`INSERT OR IGNORE INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors) VALUES (?,?,?,?,?,?,?,?,?)`,
+			rid, "media_vision", "drain", started.UTC().Format("2006-01-02"), runStatus,
+			started.UTC().Format(time.RFC3339), nowFin, string(cntJSON), errsVal)
 	}
 	return out, nil
 }

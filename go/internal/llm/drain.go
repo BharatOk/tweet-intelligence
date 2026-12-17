@@ -1271,7 +1271,7 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 		gen       bool
 	}
 	var cands []cand
-	if qErr := eng.DB.Query("SELECT t.video_id, t.language, t.is_generated FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE (t.topic_boxes IS NULL OR t.topic_boxes='') AND t.content_state='complete' AND COALESCE(y.enabled,1)=1 ORDER BY length(t.text) DESC LIMIT 200",
+	if qErr := eng.DB.Query("SELECT t.video_id, t.language, t.is_generated FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE (t.topic_boxes IS NULL OR t.topic_boxes='') AND t.content_state='complete' AND COALESCE(y.enabled,0)=1 ORDER BY length(t.text) DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
 			cands = append(cands, cand{st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2) != 0})
 			return nil

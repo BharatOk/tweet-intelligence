@@ -27,27 +27,46 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch existing feed from orphan branch (if any)
+      - name: Fetch existing feed and watchlist from orphan branch (if any)
         run: |
           set -euo pipefail
           PREV_RECORDS=0
+          WATCHLIST_PATH="config/x_watchlist.json"
+          HAS_CLOUD_WATCHLIST=0
           if git ls-remote --exit-code --heads origin cloud-x-feed >/dev/null 2>&1; then
             git fetch --depth=1 origin cloud-x-feed
-            git show FETCH_HEAD:feed.json > feed.json
-            PREV_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); print(len(d.get("records") or []))')
+            if git show FETCH_HEAD:feed.json > feed.json 2>/dev/null; then
+              PREV_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); print(len(d.get("records") or []))')
+            else
+              rm -f feed.json
+            fi
+            if git show FETCH_HEAD:watchlist.json > cloud_watchlist.json 2>/dev/null; then
+              if python3 -c 'import json; d=json.load(open("cloud_watchlist.json", encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0'; then
+                WATCHLIST_PATH="cloud_watchlist.json"
+                HAS_CLOUD_WATCHLIST=1
+                cp cloud_watchlist.json "$RUNNER_TEMP/watchlist.json"
+                echo "Using cloud-x-feed:watchlist.json as active watchlist."
+              else
+                echo "::warning::cloud-x-feed:watchlist.json was empty or invalid; falling back to config/x_watchlist.json."
+                rm -f cloud_watchlist.json
+              fi
+            fi
           fi
           echo "PREV_RECORDS=$PREV_RECORDS" >> "$GITHUB_ENV"
+          echo "WATCHLIST_PATH=$WATCHLIST_PATH" >> "$GITHUB_ENV"
+          echo "HAS_CLOUD_WATCHLIST=$HAS_CLOUD_WATCHLIST" >> "$GITHUB_ENV"
 
       - name: Run cloud collector
         run: |
           set -euo pipefail
-          python3 -c 'import json, sys; d=json.load(open("config/x_watchlist.json", encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0, "empty watchlist"'
+          WATCHLIST_FILE="${WATCHLIST_PATH:-config/x_watchlist.json}"
+          python3 -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0, "empty watchlist"' "$WATCHLIST_FILE"
           python3 scripts/x_cloud_collector.py \
-            --watchlist config/x_watchlist.json \
+            --watchlist "$WATCHLIST_FILE" \
             --output feed.json \
             --max-enrich 200
 
-      - name: Publish feed.json to orphan branch cloud-x-feed
+      - name: Publish feed.json (and preserve watchlist.json) to orphan branch cloud-x-feed
         run: |
           set -euo pipefail
           NEW_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); recs=d.get("records"); assert isinstance(recs, list), "records must be a list"; print(len(recs))')
@@ -65,6 +84,10 @@ jobs:
           git clean -fdq
           cp "$RUNNER_TEMP/feed.json" feed.json
           git add feed.json
+          if [ "${HAS_CLOUD_WATCHLIST:-0}" -eq 1 ] && [ -f "$RUNNER_TEMP/watchlist.json" ]; then
+            cp "$RUNNER_TEMP/watchlist.json" watchlist.json
+            git add watchlist.json
+          fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "cloud x feed $(date -u +%FT%TZ)"

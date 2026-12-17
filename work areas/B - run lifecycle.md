@@ -2,6 +2,13 @@
 
 > **Unified Authoritative Work Area Document** (merged from `B - run lifecycle (intelligence).md` + `B - run lifecycle (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-118`/`D-119`/`D-120`/`D-121`):**
+> - **Waves 64–66 (`e53dd5b3` → `cb022d5d`):** Fixed `SyncFromCloud` `runs` schema (`trigger='cloud_sync'`, JSON `counts`), real `scheduled` vs `manual` triggers, Tier-2 watchlist gate in `go/internal/httpapi/runs.go`, and `D-022` immutable terminal runs (`409 RUN_ALREADY_TERMINAL`) with deduped `capture-errors`.
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Honest `collector_status` reporting in `go/internal/httpapi/runs.go` & `extension/src/api.ts`, staggered hidden Windows Scheduled Tasks, and `reconcile-db` Pass J/L/M orphan/stale run & error hygiene.
+> - **Wave 68 (`D-121`):** Adding `ALARM_WATCHLIST_SYNC` (6h) + `chrome.runtime.onStartup` silent watchlist sync in `extension/src/worker.ts` & `alarms.ts` (zero tabs, non-intrusive) and `\TweetIntelEnrichIncomplete` 8th scheduled task.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area B's durable record. Root: `project intelligence.md`. Sibling: `work areas/B - run lifecycle.md`.

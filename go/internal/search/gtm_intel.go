@@ -215,7 +215,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			yArgs = append(yArgs, pat, pat)
 		}
 	}
-	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
+	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,0)=1"
 	if cutoff > 0 {
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
@@ -590,7 +590,7 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 			yArgs = append(yArgs, pat, pat)
 		}
 	}
-	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
+	yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,0)=1"
 	if cutoff > 0 {
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
@@ -869,7 +869,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                FROM videos v
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
                 LEFT JOIN transcripts tr ON tr.video_id=v.video_id
-                WHERE COALESCE(y.enabled,1)=1 AND COALESCE(v.published_ts,0) >= ?
+                WHERE COALESCE(y.enabled,0)=1 AND COALESCE(v.published_ts,0) >= ?
                 GROUP BY v.video_id ORDER BY `+ytOrder+` LIMIT 5`,
 		func(st *sqlite.Stmt) error {
 			_, topDesc := extractTopicBoxStats(st.ColumnText(4))
@@ -1056,7 +1056,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 				yArgs = append(yArgs, pat, pat)
 			}
 		}
-		yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,1)=1"
+		yWhere := "WHERE (" + strings.Join(yConds, " OR ") + ") AND COALESCE(y.enabled,0)=1"
 		if cutoff > 0 {
 			yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 			yArgs = append(yArgs, cutoff)

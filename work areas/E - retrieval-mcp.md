@@ -2,6 +2,13 @@
 
 > **Unified Authoritative Work Area Document** (merged from `E - retrieval-mcp (intelligence).md` + `E - retrieval-mcp (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-118`/`D-119`/`D-120`/`D-121`):**
+> - **Wave 66 (`cb022d5d` / `1caed20b`):** **75× faster `archive_status`**, `< 24 MiB` `ti-mcp.exe` Private RAM, `extra_vecs` YouTube ranking + `DateTS` + author filter + `narrow` cache parity across all 32 MCP tools.
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** `ti-mcp.exe` `14 MiB` soft memory limit + `debug.FreeOSMemory()` (`< 24 MiB` Private RAM), `ArchiveStatus` **0 false missing YT vectors**, `reconcile-db` Pass J/L/M `extra_vecs`/YT-authors heal, clean rebuilt `bin/ti-mcp.exe` (`vcs.modified=false`, `0 net/http`, `0 crypto/*`, `.data < 1 MiB`).
+> - **Wave 68 (`D-121`):** Active monitoring tools (`brief`, `whats_new`, `weekly_pulse`) remain strictly scoped to the live `watchlist` while historical archive search preserves previously captured tweets from bell-OFF/unfollowed accounts.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area E's durable record. Root: `project intelligence.md`. Sibling: `work areas/E - retrieval-mcp.md`.

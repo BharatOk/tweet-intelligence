@@ -2,6 +2,14 @@
 
 > **Unified Authoritative Work Area Document** (merged from `G - protocol (intelligence).md` + `G - protocol (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-118`/`D-119`/`D-120`/`D-121`):**
+> - **`D-118` (10-Loop DeepSeek `max` + Self-Audit Gate):** Loops 1–7 COMPLETE through Wave 67 (`bd0bf9a3`); Loop 8/10 finishing on laptop; Loops 9–10 will verify Wave 68 (`D-121` silent X bell sync + `\TweetIntelEnrichIncomplete`).
+> - **`D-119` & `D-120` (`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`):** Permanent single-SHA pre-flight lock (VM == `origin/master` == Laptop) + mandatory full-read of all latest context docs before every T3 thread + zero-prompt three-way git auto-sync.
+> - **`D-121` (`context/x-listening-initial-plan.md`):** Permanent directive for silent account-level X bell-ON/bell-OFF/unfollow sync on Brave startup + 6h alarm + `cloud-x-feed:watchlist.json`.
+> - **Wave 68 Doc Hygiene (P1-5 Closed):** `project intelligence.md` trimmed strictly `<= 34,200` CRLF chars (`< 35,000` cap); `project&session notes.md` purged of all stale Loop 5/Wave 65/`e53dd5b3`/107-pending lines and strictly `<= 14,200` CRLF chars (`< 15,000` cap); `CONTEXT_INDEX.md` lists all 8 scheduled tasks + `x-listening-initial-plan.md`; all 9 work areas (`A`–`I`) refreshed.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area G's durable record. Root: `project intelligence.md`. Sibling: `work areas/G - protocol.md`.

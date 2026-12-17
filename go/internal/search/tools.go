@@ -430,7 +430,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		}, cutoff)
 
 	_ = e.DB.Query("SELECT COALESCE(v.title, t.title, ''), COALESCE(y.name,''), MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)), v.video_id, t.language, t.is_generated, COALESCE(t.content_state,'complete'), COALESCE(t.topic_boxes,'') "+
-		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 3 DESC",
+		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,0)=1 ORDER BY 3 DESC",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(2)
 			gen := st.ColumnInt64(5) != 0
@@ -778,7 +778,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	if hasBoxesCol {
 		boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
 	}
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), COALESCE(y.handle,''), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), COALESCE(y.handle,''), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,0)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			boxCnt := st.ColumnInt64(4)
 			parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(6))
@@ -945,7 +945,7 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 	if hasBoxesCol {
 		boxSub = "COALESCE((SELECT tr.topic_boxes FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1 AND COALESCE(tr.topic_boxes,'')!='' ORDER BY tr.is_generated ASC LIMIT 1), '')"
 	}
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,1)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,0)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			dms := st.ColumnInt64(3)
 			boxCnt := st.ColumnInt64(4)
@@ -1181,7 +1181,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title, t.title, ''), MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)), COALESCE(t.content_state, v.transcript_status, 'pending'), COALESCE(t.language,''), COALESCE(t.is_generated, 0), COALESCE(t.text,''), COALESCE(t.topic_boxes,'') "+
 		"FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
 		"LEFT JOIN transcripts t ON t.video_id=v.video_id AND t.rowid=(SELECT rowid FROM transcripts WHERE video_id=v.video_id ORDER BY is_generated ASC, fetched_ts DESC LIMIT 1) "+
-		"WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,1)=1 ORDER BY 5 DESC LIMIT 40",
+		"WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,0)=1 ORDER BY 5 DESC LIMIT 40",
 		func(st *sqlite.Stmt) error {
 			vid := st.ColumnText(0)
 			url := st.ColumnText(1)
@@ -1542,22 +1542,28 @@ func (e *Engine) ArchiveStatus() string {
 			arComp, arPrev, arNoEmb = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 			return nil
 		})
-	var trComp, trNoEmb int64
+	var trComp, trZeroVec, trPartialEmb int64
 	_ = e.DB.Query(`SELECT
 		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
-		SUM(CASE WHEN content_state='complete' AND length(COALESCE(text,''))>0
-			AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END AND COALESCE(cm.usable,1)=1)
-			AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source = 'youtube:'||transcripts.video_id
-				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END||'#0'
-				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END||'#0'
-				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END
-				OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END)
-		THEN 1 ELSE 0 END)
-		FROM transcripts`,
+		SUM(CASE WHEN content_state='complete' AND has_text AND NOT has_vec THEN 1 ELSE 0 END),
+		SUM(CASE WHEN content_state='complete' AND has_text AND has_vec AND no_model THEN 1 ELSE 0 END)
+		FROM (
+			SELECT content_state,
+				length(COALESCE(text,''))>0 AS has_text,
+				COALESCE(model_name,'')='' AS no_model,
+				(EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END AND COALESCE(cm.usable,1)=1)
+				 OR EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source = 'youtube:'||transcripts.video_id
+					OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END||'#0'
+					OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END||'#0'
+					OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END
+					OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END)) AS has_vec
+			FROM transcripts
+		)`,
 		func(st *sqlite.Stmt) error {
-			trComp, trNoEmb = st.ColumnInt64(0), st.ColumnInt64(1)
+			trComp, trZeroVec, trPartialEmb = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 			return nil
 		})
+	trNoEmb := trZeroVec + trPartialEmb
 	var minD, maxD string
 	_ = e.DB.Query("SELECT COALESCE(format('%.10s', MIN(posted_at)),''), COALESCE(format('%.10s', MAX(posted_at)),'') FROM tweets WHERE posted_at IS NOT NULL",
 		func(st *sqlite.Stmt) error {
@@ -1587,15 +1593,19 @@ func (e *Engine) ArchiveStatus() string {
 		extraCnt = st.ColumnInt64(0)
 		return nil
 	})
+	trLine := fmt.Sprintf("transcripts: complete=%d | without embeddings: %d", trComp, trNoEmb)
+	if trPartialEmb > 0 {
+		trLine = fmt.Sprintf("transcripts: complete=%d | without embeddings: %d (0-vec=%d, partial-spans=%d)", trComp, trNoEmb, trZeroVec, trPartialEmb)
+	}
 	return fmt.Sprintf("ARCHIVE STATUS\n"+
 		"tweets: complete=%d, partial=%d | without embeddings: %d\n"+
 		"articles: complete=%d, preview=%d | without embeddings: %d\n"+
-		"transcripts: complete=%d | without embeddings: %d\n"+
+		"%s\n"+
 		"video transcript status: %s\n"+
 		"tweet date range: %s .. %s\n"+
 		"search index: %d IVF16 chunks + %d extra_vecs (hybrid ready)\n"+
 		"Items without embeddings are keyword-searchable only. Non-complete items are flagged in results.",
-		twComp, twPart, twNoEmb, arComp, arPrev, arNoEmb, trComp, trNoEmb, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
+		twComp, twPart, twNoEmb, arComp, arPrev, arNoEmb, trLine, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
 }
 
 func (e *Engine) ErrorsText(unresolvedOnly bool, facet, source string, limit int, staleOnly bool) string {
@@ -1861,7 +1871,7 @@ func (e *Engine) GetChannelVideosText(channelID string, limit int) string {
 	limit = max(1, min(limit, 100))
 	out := []string{fmt.Sprintf("=== Channel Videos: %s ===", channelID), ""}
 	cnt := 0
-	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(v.published_at,''), COALESCE(v.transcript_status,'pending') FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE v.channel_id=? AND COALESCE(y.enabled,1)=1 ORDER BY v.published_ts DESC LIMIT ?",
+	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(v.published_at,''), COALESCE(v.transcript_status,'pending') FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE v.channel_id=? AND COALESCE(y.enabled,0)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			cnt++
 			out = append(out, fmt.Sprintf("- %s | %s | [%s] | %s | %s",

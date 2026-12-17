@@ -243,7 +243,7 @@ func isAllDigits(s string) bool {
 	return true
 }
 
-func (e *Engine) buildFilter(kind, authorID string, days int, requireAI int8) (vectors.Filter, bool) {
+func (e *Engine) buildFilter(kind string, authorIDs []string, days int, requireAI int8) (vectors.Filter, bool) {
 	flt := vectors.Filter{
 		MinFloor:  SemanticFloor,
 		MinDateTS: vectors.UnknownDate,
@@ -258,29 +258,64 @@ func (e *Engine) buildFilter(kind, authorID string, days int, requireAI int8) (v
 	case "youtube":
 		flt.KindMask = 1 << vectors.KindYouTube
 	}
-	if authorID != "" {
-		if e.IVF == nil {
-			return flt, false
+	if len(authorIDs) > 0 {
+		allowedIDs := make([]string, 0, len(authorIDs)*2)
+		seenID := make(map[string]bool, len(authorIDs)*2)
+		addID := func(id string) {
+			if id != "" && !seenID[id] {
+				seenID[id] = true
+				allowedIDs = append(allowedIDs, id)
+			}
 		}
-		aidx, ok := e.IVF.Meta.AuthorMap[authorID]
-		if !ok && e.DB != nil {
-			// Map YouTube channel_id / handle to chunk_meta 'youtube:<channel_id>' author_id
-			var ytCID string
-			_ = e.DB.Query(`SELECT channel_id FROM youtube_channels WHERE author_id=? OR channel_id=? OR lower(ltrim(COALESCE(handle,''),'@'))=lower(ltrim(?,'@')) LIMIT 1`,
-				func(st *sqlite.Stmt) error { ytCID = st.ColumnText(0); return nil }, authorID, authorID, strings.TrimPrefix(authorID, "author_"))
-			if ytCID != "" {
-				if idx2, ok2 := e.IVF.Meta.AuthorMap["youtube:"+ytCID]; ok2 {
-					aidx, ok = idx2, true
-				} else if idx3, ok3 := e.IVF.Meta.AuthorMap[ytCID]; ok3 {
-					aidx, ok = idx3, true
+		var aidxs []uint16
+		seenIdx := make(map[uint16]bool, len(authorIDs)*2)
+		addIdx := func(idx uint16) {
+			if !seenIdx[idx] {
+				seenIdx[idx] = true
+				aidxs = append(aidxs, idx)
+			}
+		}
+		for _, aid := range authorIDs {
+			aid = strings.TrimSpace(aid)
+			if aid == "" {
+				continue
+			}
+			addID(aid)
+			if e.IVF != nil {
+				if idx, ok := e.IVF.Meta.AuthorMap[aid]; ok {
+					addIdx(idx)
+				}
+			}
+			if e.DB != nil {
+				var ytCID string
+				_ = e.DB.Query(`SELECT channel_id FROM youtube_channels WHERE author_id=? OR channel_id=? OR lower(ltrim(COALESCE(handle,''),'@'))=lower(ltrim(?,'@')) LIMIT 1`,
+					func(st *sqlite.Stmt) error { ytCID = st.ColumnText(0); return nil }, aid, aid, strings.TrimPrefix(aid, "author_"))
+				if ytCID != "" {
+					addID("youtube:" + ytCID)
+					addID(ytCID)
+					if e.IVF != nil {
+						if idx2, ok2 := e.IVF.Meta.AuthorMap["youtube:"+ytCID]; ok2 {
+							addIdx(idx2)
+						}
+						if idx3, ok3 := e.IVF.Meta.AuthorMap[ytCID]; ok3 {
+							addIdx(idx3)
+						}
+					}
 				}
 			}
 		}
-		if !ok {
+		if len(allowedIDs) == 0 {
 			return flt, false
 		}
 		flt.HasAuthor = true
-		flt.AuthorIdx = aidx
+		flt.AuthorIDs = allowedIDs
+		if len(aidxs) > 0 {
+			flt.AuthorIdx = aidxs[0]
+			flt.AuthorIdxs = aidxs
+		} else {
+			// Sentinel index so IVF returns 0 hits while extra_vecs/lexical still match AuthorIDs.
+			flt.AuthorIdxs = []uint16{0xFFFF}
+		}
 	}
 	if days > 0 {
 		flt.MinDateTS = time.Now().Unix() - int64(days)*86400
@@ -289,7 +324,7 @@ func (e *Engine) buildFilter(kind, authorID string, days int, requireAI int8) (v
 }
 
 // chunkLexicalHits runs FTS5 to shortlist matching source IDs and scores constituent usable chunks via IDF.
-func (e *Engine) chunkLexicalHits(q string, kind, authorID string, days int, excludeSrc string, want int) []uint32 {
+func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, days int, excludeSrc string, want int) []uint32 {
 	if e.DB == nil {
 		return nil
 	}
@@ -389,9 +424,10 @@ func (e *Engine) chunkLexicalHits(q string, kind, authorID string, days int, exc
 		inList := strings.Join(phs, ",")
 		extraWhere := ""
 		var extraArgs []any
-		if authorID != "" {
-			extraWhere += " AND author_id=?"
-			extraArgs = append(extraArgs, authorID)
+		if len(authorIDs) > 0 {
+			clause, nextArgs := appendAuthorInClause("author_id", authorIDs, extraArgs)
+			extraWhere += clause
+			extraArgs = nextArgs
 		}
 		if minTS > vectors.UnknownDate {
 			extraWhere += " AND date_ts >= ?"
@@ -521,7 +557,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	var authorID string
+	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
 		ar := e.ResolveAuthorFilter(p.Author)
 		if ar.Ambiguous {
@@ -533,9 +569,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			res.AuthorNotFound = p.Author
 			return res, nil
 		}
-		authorID = ar.AuthorID
+		authorIDs = ar.AllIDs()
 	}
-	flt, ok := e.buildFilter(wantedKind, authorID, p.Days, 0)
+	flt, ok := e.buildFilter(wantedKind, authorIDs, p.Days, 0)
 	if !ok {
 		return res, nil
 	}
@@ -603,8 +639,8 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 					}
 					return merged[i].GID < merged[j].GID
 				})
-				if len(merged) > 200 {
-					merged = merged[:200]
+				if len(merged) > 260 {
+					merged = merged[:260]
 				}
 			}
 			if len(merged) > 0 {
@@ -616,12 +652,37 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			}
 		}
 		if e.IVF != nil && nChunks > 0 {
-			if lex := e.chunkLexicalHits(q, wantedKind, authorID, p.Days, p.SeedSource, 200); len(lex) > 0 {
+			if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, p.SeedSource, 200); len(lex) > 0 {
 				ranked = append(ranked, lex)
 			}
 		}
+		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
+			qClean := strings.ToLower(strings.TrimSpace(q))
+			if len(qClean) >= 4 {
+				var ytTitleHits []uint32
+				likePat := "%" + qClean + "%"
+				_ = e.DB.Query(
+					"SELECT v.video_id FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?) ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 12",
+					func(st *sqlite.Stmt) error {
+						vid := st.ColumnText(0)
+						var exSrc string
+						_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source LIKE ? LIMIT 1", func(s2 *sqlite.Stmt) error {
+							exSrc = s2.ColumnText(0)
+							return nil
+						}, "youtube:"+vid+":%")
+						if exSrc != "" {
+							ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
+						}
+						return nil
+					}, likePat, qClean,
+				)
+				if len(ytTitleHits) > 0 {
+					ranked = append(ranked, ytTitleHits)
+				}
+			}
+		}
 		if wantedKind == "" || wantedKind == "tweet" {
-			if visTids := e.researchMediaFTSHits(q, authorID, p.Days, p.SeedSource, 60); len(visTids) > 0 {
+			if visTids := e.researchMediaFTSHits(q, authorIDs, p.Days, p.SeedSource, 60); len(visTids) > 0 {
 				vIDs := make([]uint32, 0, len(visTids))
 				for _, tid := range visTids {
 					vIDs = append(vIDs, getSynthGID("tweet:"+tid))
@@ -1224,7 +1285,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var authorID string
+	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
 		ar := e.ResolveAuthorFilter(p.Author)
 		if ar.Ambiguous {
@@ -1233,9 +1294,9 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		if ar.AuthorID == "" {
 			return fmt.Sprintf("Author '%s' is not in the archive. Call list_experts.", p.Author), nil
 		}
-		authorID = ar.AuthorID
+		authorIDs = ar.AllIDs()
 	}
-	flt, ok := e.buildFilter(wantedKind, authorID, p.Days, 0)
+	flt, ok := e.buildFilter(wantedKind, authorIDs, p.Days, 0)
 	if !ok || e.IVF == nil || e.IVF.NVec == 0 {
 		return "SEARCH UNAVAILABLE: archive index is empty.", nil
 	}
@@ -1313,8 +1374,8 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 					}
 					return merged[i].GID < merged[j].GID
 				})
-				if len(merged) > 200 {
-					merged = merged[:200]
+				if len(merged) > 260 {
+					merged = merged[:260]
 				}
 			}
 			ids := make([]uint32, len(merged))
@@ -1323,8 +1384,33 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 			ranked = append(ranked, ids)
 		}
-		if lex := e.chunkLexicalHits(q, wantedKind, authorID, p.Days, "", 200); len(lex) > 0 {
+		if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, "", 200); len(lex) > 0 {
 			ranked = append(ranked, lex)
+		}
+		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
+			qClean := strings.ToLower(strings.TrimSpace(q))
+			if len(qClean) >= 4 {
+				var ytTitleHits []uint32
+				likePat := "%" + qClean + "%"
+				_ = e.DB.Query(
+					"SELECT v.video_id FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?) ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 12",
+					func(st *sqlite.Stmt) error {
+						vid := st.ColumnText(0)
+						var exSrc string
+						_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source LIKE ? LIMIT 1", func(s2 *sqlite.Stmt) error {
+							exSrc = s2.ColumnText(0)
+							return nil
+						}, "youtube:"+vid+":%")
+						if exSrc != "" {
+							ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
+						}
+						return nil
+					}, likePat, qClean,
+				)
+				if len(ytTitleHits) > 0 {
+					ranked = append(ranked, ytTitleHits)
+				}
+			}
 		}
 		fused := make(map[uint32]float64)
 		for li, lst := range ranked {
@@ -1671,7 +1757,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		}
 
 		if wantedKind == "" || wantedKind == "tweet" {
-			mediaItems := e.mediaManifestHits(sq.q, authorID, p.Days, min(rpq, 8))
+			mediaItems := e.mediaManifestHits(sq.q, p.Author, p.Days, min(rpq, 8))
 			if len(mediaItems) > 0 {
 				existing := make(map[string]int, len(items))
 				for idx, it := range items {
@@ -3631,7 +3717,7 @@ func (e *Engine) formatCompactQuotedTweetLine(quoteID string) string {
 
 // researchMediaFTSHits runs a tweet_media_fts lookup for Research, enforcing
 // ai_class NOT IN ('ad','story') and watchlist purity.
-func (e *Engine) researchMediaFTSHits(q, authorID string, days int, excludeSrc string, limit int) []string {
+func (e *Engine) researchMediaFTSHits(q string, authorIDs []string, days int, excludeSrc string, limit int) []string {
 	if e == nil || e.DB == nil || strings.TrimSpace(q) == "" {
 		return nil
 	}
@@ -3655,9 +3741,18 @@ func (e *Engine) researchMediaFTSHits(q, authorID string, days int, excludeSrc s
 	ftsMatch := strings.Join(ftsTokens, " OR ")
 	ftsWhere := "WHERE tweet_media_fts MATCH ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
 	args := []any{ftsMatch}
-	if authorID != "" {
-		ftsWhere += " AND (LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))"
-		args = append(args, authorID, strings.TrimPrefix(authorID, "x:"))
+	if len(authorIDs) > 0 {
+		var conds []string
+		for _, aid := range authorIDs {
+			if aid == "" {
+				continue
+			}
+			conds = append(conds, "(LOWER(COALESCE(t.author_id,''))=LOWER(?) OR LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=LOWER(ltrim(?,'@')))")
+			args = append(args, aid, strings.TrimPrefix(aid, "x:"))
+		}
+		if len(conds) > 0 {
+			ftsWhere += " AND (" + strings.Join(conds, " OR ") + ")"
+		}
 	}
 	if days > 0 {
 		cutoff := time.Now().Unix() - int64(days)*86400
@@ -3854,7 +3949,7 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 				"SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(y.author_id,''), COALESCE(NULLIF(y.name,''), y.handle, 'YouTube'), COALESCE(v.published_at,''), COALESCE(tr.text,'') "+
 					"FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id "+
 					"LEFT JOIN transcripts tr ON tr.video_id=v.video_id "+
-					"WHERE v.video_id IN ("+strings.Join(phs, ",")+") AND COALESCE(y.enabled,1)=1",
+					"WHERE v.video_id IN ("+strings.Join(phs, ",")+") AND COALESCE(y.enabled,0)=1",
 				func(st *sqlite.Stmt) error {
 					vid := st.ColumnText(0)
 					reqs := ytByVid[vid]

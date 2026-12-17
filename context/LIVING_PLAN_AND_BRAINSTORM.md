@@ -3,6 +3,13 @@
 > **Supersede-in-Place Living Document**: Replaces the legacy chronological VM `brain.md`, `x_capture_architecture_options.md`, and `artifacts/planner/task.md`. Lives directly inside the repo (`context/`) so every fresh session, subagent, T3 Code thread, and post-compaction turn inherits 100% of Bharat's intent, active execution state, 30–40× brainstorms, and Do-Not-Revisit disqualifications.
 > **Companion Files**: [`USER_PROMPTS_VERBATIM.md`](USER_PROMPTS_VERBATIM.md) (exact user words, Prompts 1–13) · [`RAM_AND_CPU_PLAN.md`](RAM_AND_CPU_PLAN.md) (8 GB RAM/CPU architecture & proofs) · [`../project intelligence.md`](../project%20intelligence.md) · [`../project&session notes.md`](../project%26session%20notes.md).
 
+<!-- WAVE68_STATUS_START -->
+> **Live Execution Snapshot (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, Loops 1–7 COMPLETE, Loop 8/10 Finishing):**
+> - **Wave 66 (`cb022d5d` / `1caed20b`, Loop 6 COMPLETE):** 75× faster `archive_status`, `< 24 MiB` `ti-mcp.exe` RAM, `extra_vecs` YouTube ranking/DateTS/author/`narrow`, Tier-2 watchlist gate, cloud 403 fallback, `reconcile-db` Pass J/L hygiene, legacy disabled Windows task cleanup.
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`, Loop 7 COMPLETE → Loop 8 Verifying):** `ti-mcp.exe` `14 MiB` + `FreeOSMemory`, `ArchiveStatus` 0 false missing YT vectors, `reconcile-db` Pass J/L/M (orphan/stale/YT-authors/`extra_vecs` heal), honest `collector_status`, staggered hidden tasks, persistent 15m→120m Vision 429 cooldown + deduped `VISION_RATE_LIMITED`, clean rebuilt binaries (`vcs.modified=false`).
+> - **Wave 68 (Active → Loops 9–10):** `D-121` silent account-level X bell-ON/bell-OFF/unfollow sync ([`x-listening-initial-plan.md`](x-listening-initial-plan.md)), 8th scheduled task `\TweetIntelEnrichIncomplete`, and P1-5 root doc CRLF cap + freshness closure across `CONTEXT_INDEX.md`, `project intelligence.md`, `project&session notes.md`, `USER_PROMPTS_VERBATIM.md`, and `work areas/A..I`.
+<!-- WAVE68_STATUS_END -->
+
 ---
 
 ## 1. Intent Compass — What "30–40× Better / Impressive" Means to Bharat

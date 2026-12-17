@@ -1,5 +1,12 @@
 # H — YouTube error surfacing & Channels-tab counts (topic-owning file)
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`):**
+> - **Wave 66 (`cb022d5d`):** Hardened `extension/src/ui/components/DiagnosticsView.tsx`, `extension/src/api.ts`, and `extension/src/content/articles.test.ts` (Vitest **63/63 files** green).
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Honest `collector_status` wired end-to-end (`go/internal/httpapi/runs.go` → `extension/src/api.ts`), deduped `RSS_SYNC_FAILED` + `VISION_RATE_LIMITED` error lifecycle, and `/v1/status`↔`/v1/diagnostics` `0==0` parity maintained.
+> - **Wave 68 (`D-121`):** Surfaces `WATCHLIST_SYNC_DEGRADED` in Diagnostics if X changes `1.1/friends/list.json` availability, while keeping normal silent watchlist sync 100% zero-popup.
+<!-- WAVE68_STATUS_END -->
+
 You are reading the continuation record for the "reveal past+future YouTube transcript-fetch errors in the UI" task. It was extracted at a `<conversation-checkpoint>` from the working session and is the single authoritative home for this task's goals, evidence, decisions and current code state. The two root docs are at their hard ceilings (35,000 / 15,000 chars) so this detail lives here, not there. Read the whole file before continuing. The soak child never touches this file; the main agent owns it.
 
 ## Project Identity

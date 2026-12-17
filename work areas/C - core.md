@@ -2,6 +2,13 @@
 
 > **Unified Authoritative Work Area Document** (merged from `C - core (intelligence).md` + `C - core (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`/`D-121`):**
+> - **Wave 66 (`cb022d5d` / `1caed20b`):** `reconcile-db` Pass J/L hygiene, `engine.go` & `runs.go` hardening, clean post-commit binaries (`vcs.modified=false`, `0 net/http`, `0 crypto/*`, `.data < 1 MiB`).
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** `reconcile-db` Pass J/L/M (orphan + stale + YT-authors + `extra_vecs` self-healing), honest `collector_status`, `ti-core.exe` IDLE `0.0 MiB / 0.0%` & active `< 50 MiB`, `-H=windowsgui` `ti-bridge.exe` live windowless on `:3011`.
+> - **Wave 68 (`D-121`):** Extending `POST /v1/x/watchlist` (`go/internal/httpapi/server.go`) with `complete_pagination` gate, consecutive-scan bulk-prune confirmation, `added`/`removed` diff response, and async windowless `scripts/sync_watchlist_cloud.ps1` spawn to `cloud-x-feed:watchlist.json`.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area C's durable record. Root: `project intelligence.md`. Sibling: `work areas/C - core.md`.

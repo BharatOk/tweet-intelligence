@@ -2,6 +2,13 @@
 
 > **Unified Authoritative Work Area Document** (merged from `D - youtube (intelligence).md` + `D - youtube (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`):**
+> - **Waves 65–66 (`e8361913` → `cb022d5d`):** Deduplicated `RSS_SYNC_FAILED` into one unresolved row per channel (`occurrences++`), real `scheduled`/`manual` triggers, filtered `0:00` unavailable videos from `WeeklyPulse`/`/v1/pulse`, and wired `extra_vecs` YouTube ranking/DateTS/author/`narrow`.
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** `ArchiveStatus` fixed to **0 false missing YouTube vectors**, `reconcile-db` Pass J/L/M heals YouTube author display/canonical rows & `extra_vecs`, and `go/internal/youtube/sync.go` hardened under staggered 2h `\TweetIntelYouTubeSync`.
+> - **Wave 68:** Verified parity across living docs & ready for Loops 9–10 independent DeepSeek `max` audit (`D-118`/`D-119`).
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area D's durable record. Root: `project intelligence.md`. Sibling: `work areas/D - youtube.md`.

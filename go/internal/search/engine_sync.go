@@ -63,6 +63,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	}
 
 	var doc struct {
+		CollectorStatus      string   `json:"collector_status"`
+		ZeroDiscoveryHandles []string `json:"zero_discovery_handles"`
+		Errors               []any    `json:"errors"`
 		Records []struct {
 			Kind             string          `json:"kind"`
 			TweetID          string          `json:"tweet_id"`
@@ -577,21 +580,54 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		return nil, fmt.Errorf("sync-cloud commit failed: %w", cerr)
 	}
 	committed = true
-	// Always record a cloud_sync run row (including zero-change syncs) with ms-precision run_id (Wave 65 P1-e/P2-6).
+	collectorStatus := strings.TrimSpace(doc.CollectorStatus)
+	if collectorStatus == "" {
+		collectorStatus = "ok"
+	}
+	zeroDiscovery := doc.ZeroDiscoveryHandles
+	if zeroDiscovery == nil {
+		zeroDiscovery = []string{}
+	}
+	collectorErrors := doc.Errors
+	if collectorErrors == nil {
+		collectorErrors = []any{}
+	}
+	// Always record a cloud_sync run row (including zero-change syncs) with ms-precision run_id (Wave 65/68 P1-3).
 	{
 		finNow := time.Now().UTC()
 		runID := fmt.Sprintf("run_%s_%03d_cloud", finNow.Format("20060102_150405"), finNow.Nanosecond()/1e6)
 		finISO := finNow.Format(time.RFC3339)
-		countsJSON, _ := json.Marshal(map[string]int{
-			"saved":            saved,
-			"updated":          updated,
-			"articles_saved":   articlesSaved,
-			"articles_updated": articlesUpdated,
-			"skipped":          skipped,
+		runStatus := "success"
+		if !strings.EqualFold(collectorStatus, "ok") {
+			runStatus = "partial"
+		}
+		countsJSON, _ := json.Marshal(map[string]any{
+			"saved":                  saved,
+			"updated":                updated,
+			"articles_saved":         articlesSaved,
+			"articles_updated":       articlesUpdated,
+			"skipped":                skipped,
+			"collector_status":       collectorStatus,
+			"zero_discovery_handles": zeroDiscovery,
 		})
+		var errsVal any
+		if len(collectorErrors) > 0 || runStatus == "partial" {
+			runErrs := collectorErrors
+			if len(runErrs) == 0 {
+				runErrs = []any{map[string]any{
+					"source":                 "cloud_collector",
+					"code":                   "COLLECTOR_DEGRADED",
+					"collector_status":       collectorStatus,
+					"zero_discovery_handles": zeroDiscovery,
+				}}
+			}
+			if eb, merr := json.Marshal(runErrs); merr == nil {
+				errsVal = string(eb)
+			}
+		}
 		if _, rerr := e.DB.ExecArgs(
-			`INSERT OR IGNORE INTO runs(run_id, source, trigger, status, started_at, finished_at, counts) VALUES (?, 'x', 'cloud_sync', 'success', ?, ?, ?)`,
-			runID, nowISO, finISO, string(countsJSON),
+			`INSERT OR IGNORE INTO runs(run_id, source, trigger, status, started_at, finished_at, counts, errors) VALUES (?, 'x', 'cloud_sync', ?, ?, ?, ?, ?)`,
+			runID, runStatus, nowISO, finISO, string(countsJSON), errsVal,
 		); rerr != nil {
 			syncLogf(started, "runs insert warning: %v", rerr)
 		}
@@ -601,19 +637,22 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	}
 	syncLogf(started, "committed saved=%d updated=%d skipped=%d articlesSaved=%d mediaUpserted=%d", saved, updated, skipped, articlesSaved, mediaUpserted)
 	return map[string]any{
-		"fetched":               fetchedCount,
-		"skipped_existing":      skipped,
-		"skipped_non_watchlist": skippedNonWatchlist,
-		"saved":                 saved,
-		"updated":               updated,
-		"articles_saved":        articlesSaved,
-		"articles_updated":      articlesUpdated,
-		"articles_skipped":      articlesSkipped,
-		"media_upserted":        mediaUpserted,
-		"embeds_done":           embedCalls,
-		"embeds_deferred":       embedsDeferred,
-		"elapsed_ms":            float64(time.Since(started).Milliseconds()),
-		"source_url":            srcLabel,
+		"fetched":                fetchedCount,
+		"skipped_existing":       skipped,
+		"skipped_non_watchlist":  skippedNonWatchlist,
+		"saved":                  saved,
+		"updated":                updated,
+		"articles_saved":         articlesSaved,
+		"articles_updated":       articlesUpdated,
+		"articles_skipped":       articlesSkipped,
+		"media_upserted":         mediaUpserted,
+		"embeds_done":            embedCalls,
+		"embeds_deferred":        embedsDeferred,
+		"collector_status":       collectorStatus,
+		"zero_discovery_handles": zeroDiscovery,
+		"collector_errors":       collectorErrors,
+		"elapsed_ms":             float64(time.Since(started).Milliseconds()),
+		"source_url":             srcLabel,
 	}, nil
 }
 

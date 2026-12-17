@@ -31,6 +31,8 @@ param(
 if (-not $ConfigRelPath) {
     if (Test-Path -LiteralPath (Join-Path $RepoRoot "data/x_watchlist.json")) {
         $ConfigRelPath = "data/x_watchlist.json"
+    } elseif (Test-Path -LiteralPath (Join-Path $RepoRoot "config/x_watchlist.json")) {
+        $ConfigRelPath = "config/x_watchlist.json"
     } else {
         $ConfigRelPath = $RemoteConfigRelPath
     }
@@ -53,15 +55,25 @@ if (-not (Test-Path -LiteralPath $localPath)) { throw "Local config not found: $
 $localText = Get-Content -LiteralPath $localPath -Raw -Encoding UTF8
 $localSet = Read-HandleSet $localText
 
+$remoteExists = $false
 Push-Location $RepoRoot
 try {
     if (-not $NoFetch) {
         git fetch origin $Branch --quiet 2>$null
         if ($LASTEXITCODE -ne 0) { Write-Host "[warn] git fetch failed; using existing origin/$Branch ref." -ForegroundColor Yellow }
     }
+    git rev-parse --verify "origin/${Branch}" 1>$null 2>$null
+    if ($LASTEXITCODE -ne 0) { throw "Remote branch origin/${Branch} not found; aborting (no writes)." }
     $remoteText = git show "origin/${Branch}:${RemoteConfigRelPath}" 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $remoteText) { throw "Could not read origin/${Branch}:${RemoteConfigRelPath}; aborting (no writes)." }
-    $remoteSet = Read-HandleSet ($remoteText -join "`n")
+    if ($LASTEXITCODE -eq 0 -and $remoteText) {
+        $remoteExists = $true
+        $remoteSet = Read-HandleSet ($remoteText -join "`n")
+    } elseif ($Branch -eq "cloud-x-feed") {
+        Write-Host "[info] origin/${Branch}:${RemoteConfigRelPath} does not exist yet; will create on publish." -ForegroundColor Cyan
+        $remoteSet = New-Object 'System.Collections.Generic.HashSet[string]'
+    } else {
+        throw "Could not read origin/${Branch}:${RemoteConfigRelPath}; aborting (no writes)."
+    }
 } finally {
     Pop-Location
 }
@@ -86,7 +98,8 @@ if ($added.Count -eq 0 -and $removed.Count -eq 0) {
 }
 
 if ($DryRun) {
-    Write-Host "[DRY-RUN] Would publish updated config/x_watchlist.json to origin/${Branch} via Contents API. No changes made."
+    $dryAction = if ($remoteExists) { "update" } else { "create" }
+    Write-Host "[DRY-RUN] Would $dryAction ${RemoteConfigRelPath} on origin/${Branch} via Contents API. No changes made."
     exit 0
 }
 
@@ -103,17 +116,23 @@ foreach ($line in $credLines) { if ($line -like "password=*") { $token = $line.S
 if (-not $token) { throw "git credential fill returned no password for github.com; aborting." }
 
 $apiBase = "https://api.github.com/repos/$slug/contents/$RemoteConfigRelPath"
+$sha = $null
 $getOut = & curl.exe -fsSL --ssl-no-revoke --max-time 30 -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" "${apiBase}?ref=$Branch" 2>$null
-if ($LASTEXITCODE -ne 0) { throw "Contents API GET failed for $slug/$RemoteConfigRelPath@$Branch" }
-$sha = ($getOut | ConvertFrom-Json).sha
-if (-not $sha) { throw "Contents API GET returned no sha; aborting." }
+if ($LASTEXITCODE -eq 0 -and $getOut) {
+    $sha = ($getOut | ConvertFrom-Json).sha
+} elseif ($remoteExists) {
+    throw "Contents API GET failed for $slug/$RemoteConfigRelPath@$Branch"
+}
+if ($remoteExists -and -not $sha) { throw "Contents API GET returned no sha; aborting." }
 
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($localText))
 $bodyObj = @{
     message = "sync x watchlist from device_follow authoritative set ($($localSet.Count) handles)"
     content = $b64
-    sha     = $sha
     branch  = $Branch
+}
+if ($sha) {
+    $bodyObj["sha"] = $sha
 }
 $bodyJson = $bodyObj | ConvertTo-Json -Compress
 $tmpBody = Join-Path $env:TEMP ("ti-watchlist-" + [guid]::NewGuid().ToString("N") + ".json")
@@ -122,7 +141,7 @@ try {
     $putOut = & curl.exe -fsSL --ssl-no-revoke --max-time 30 -X PUT -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" --data "@$tmpBody" $apiBase 2>$null
     if ($LASTEXITCODE -ne 0) { throw "Contents API PUT failed for $slug/$RemoteConfigRelPath@$Branch" }
     $commit = ($putOut | ConvertFrom-Json).commit
-    Write-Host "[PASS] Published config/x_watchlist.json to origin/$Branch (commit $($commit.sha))."
+    Write-Host "[PASS] Published ${RemoteConfigRelPath} to origin/$Branch (commit $($commit.sha))."
 } finally {
     Remove-Item -LiteralPath $tmpBody -ErrorAction SilentlyContinue
 }

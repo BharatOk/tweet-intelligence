@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Idempotently registers or updates all 7 \TweetIntel* Windows Scheduled Tasks.
+    Idempotently registers or updates all 8 \TweetIntel* Windows Scheduled Tasks.
 
 .DESCRIPTION
     Deterministically configures every production Tweet Intelligence Scheduled Task
@@ -18,7 +18,8 @@
       4. \TweetIntelLLMDrain    - Every 30m (ti-core.exe drain-llm -limit 40)
       5. \TweetIntelYouTubeSync - Every 2h  (ti-core.exe sync-youtube -limit 25)
       6. \TweetIntelMediaSync   - Hourly    (ti-core.exe sync-media -limit 40; drain-media -limit 20)
-      7. \TweetIntelDailyBackup - Daily 3:30 AM (ti-core.exe backup -no-register-task)
+      7. \TweetIntelDailyBackup     - Daily 3:30 AM (ti-core.exe backup -no-register-task)
+      8. \TweetIntelEnrichIncomplete - Every 6h  (ti-core.exe enrich-incomplete -limit 60)
 #>
 [CmdletBinding()]
 param(
@@ -138,6 +139,12 @@ $taskSpecs = @(
     PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' reconcile-db -data-dir '$escapedDataDir'; & '$escapedCoreExe' backup -data-dir '$escapedDataDir' -no-register-task`""
     Trigger   = New-ScheduledTaskTrigger -Daily -At '03:30'
     TimeLimit = New-TimeSpan -Minutes 15
+  },
+  @{
+    Name      = 'TweetIntelEnrichIncomplete'
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' enrich-incomplete -data-dir '$escapedDataDir' -limit 60`""
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 6) -StartAt $startAt.AddMinutes(17)
+    TimeLimit = New-TimeSpan -Minutes 20
   }
 )
 
@@ -160,7 +167,7 @@ foreach ($spec in $taskSpecs) {
   }
 }
 
-# Verification summary table for all 7 tasks
+# Verification summary table for all 8 tasks
 $summary = foreach ($spec in $taskSpecs) {
   $task = Get-ScheduledTask -TaskPath '\' -TaskName $spec.Name
   $info = Get-ScheduledTaskInfo -TaskPath '\' -TaskName $spec.Name

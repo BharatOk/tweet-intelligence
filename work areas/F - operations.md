@@ -2,6 +2,13 @@
 
 > **Unified Authoritative Work Area Document** (merged from `F - operations (intelligence).md` + `F - operations (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`/`D-121`):**
+> - **Wave 66 (`cb022d5d`):** `scripts/install-all-tasks.ps1` automatically unregisters orphaned disabled legacy `Tweet Intelligence *` tasks; `.bridge_token` gitignored; `scripts/build-go.ps1` enforces `vcs.modified=false`.
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Staggered trigger offsets across all hidden battery-safe `\TweetIntel*` tasks so jobs never collide on 8 GB laptop; `ti-bridge.exe` (`-H=windowsgui`) live windowless on `:3011`; `/v1/backups` 7/7 `.sqlite` verified; IDLE `ti-core.exe` = `0.0 MiB / 0.0%`.
+> - **Wave 68:** Registers 8th hidden battery-safe task `\TweetIntelEnrichIncomplete` (periodic partial X enrichment) and updates `scripts/sync_watchlist_cloud.ps1` to push `cloud-x-feed:watchlist.json` silently (`D-121`, zero `master` dirtying). Open loop: retired `638.26 MiB` `data/tweet_intelligence.duckdb` awaiting Bharat's delete approval.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area F's durable record. Root: `project intelligence.md`. Sibling: `work areas/F - operations.md`.

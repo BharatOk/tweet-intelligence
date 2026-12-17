@@ -2,6 +2,13 @@
 
 > **Unified Authoritative Work Area Document** (merged from `A - X capture (intelligence).md` + `A - X capture (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
+<!-- WAVE68_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`/`D-121`):**
+> - **Wave 66 (`cb022d5d`):** Added Tier-2 watchlist gate in `runs.go` + cloud 403 fallback & watchlist revalidation in `scripts/x_cloud_collector.py` / `.github/workflows/x-cloud-collector.yml`.
+> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Hardened `x_cloud_collector.py` + `x-cloud-collector.yml` resilience and `reconcile-db` Pass J/L/M orphan/stale healing; clean Go binaries (`vcs.modified=false`).
+> - **Wave 68 (`D-121`):** Implementing silent account-level X bell-ON, bell-OFF, and unfollow sync across Brave, Chrome, and phone (`extension/src/xWatchlistSync.ts` on `chrome.runtime.onStartup` + 6h `ALARM_WATCHLIST_SYNC` → `POST /v1/x/watchlist` with `complete_pagination` & zero-wipe guardrails → windowless `scripts/sync_watchlist_cloud.ps1` → `cloud-x-feed:watchlist.json`; zero tabs/popups/master-dirtying). Full plan: [`context/x-listening-initial-plan.md`](../context/x-listening-initial-plan.md). Plus `\TweetIntelEnrichIncomplete` 8th task for periodic partial X enrichment.
+<!-- WAVE68_STATUS_END -->
+
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
 Owning file for Area A's durable record. Root: `project intelligence.md` (global registers, index).

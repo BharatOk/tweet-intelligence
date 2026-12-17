@@ -91,13 +91,15 @@ func OpenMeta(path string) (*MetaStore, error) {
 
 // Filter restricts vector scoring without touching SQLite.
 type Filter struct {
-	KindMask  uint8  // bitmask: 1<<KindTweet | 1<<KindArticle | 1<<KindYouTube; 0 = all
-	AuthorIdx uint16 // >0 restricts to exact AuthorIdx
-	HasAuthor bool
-	MinDateTS int64 // > UnknownDate restricts chunks to DateTS >= MinDateTS
-	RequireAI int8  // 0=any, 1=only non-AI, 2=only AI
-	MinFloor  float64
-	NProbe    int
+	KindMask   uint8    // bitmask: 1<<KindTweet | 1<<KindArticle | 1<<KindYouTube; 0 = all
+	AuthorIdx  uint16   // >0 restricts to exact AuthorIdx (single-author compat)
+	AuthorIdxs []uint16 // multi-author IN (...) restriction (cross-platform X + YouTube)
+	AuthorIDs  []string // raw author_id allowlist for extra_vecs scanning
+	HasAuthor  bool
+	MinDateTS  int64 // > UnknownDate restricts chunks to DateTS >= MinDateTS
+	RequireAI  int8  // 0=any, 1=only non-AI, 2=only AI
+	MinFloor   float64
+	NProbe     int
 }
 
 func (f *Filter) Matches(m ChunkMeta) bool {
@@ -107,8 +109,21 @@ func (f *Filter) Matches(m ChunkMeta) bool {
 	if f.KindMask != 0 && (f.KindMask&(1<<m.KindCode)) == 0 {
 		return false
 	}
-	if f.HasAuthor && m.AuthorIdx != f.AuthorIdx {
-		return false
+	if f.HasAuthor {
+		if len(f.AuthorIdxs) > 0 {
+			matched := false
+			for _, idx := range f.AuthorIdxs {
+				if m.AuthorIdx == idx {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				return false
+			}
+		} else if m.AuthorIdx != f.AuthorIdx {
+			return false
+		}
 	}
 	if f.MinDateTS > UnknownDate {
 		if m.DateTS == UnknownDate || m.DateTS < f.MinDateTS {

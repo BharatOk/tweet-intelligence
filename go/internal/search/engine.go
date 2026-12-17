@@ -448,9 +448,20 @@ func (e *Engine) LoadAuthorWeights() map[string]float64 {
 // AuthorResolution captures resolve_author_filter result including cross-platform disambiguation.
 type AuthorResolution struct {
 	AuthorID        string
+	AuthorIDs       []string
 	Ambiguous       bool
 	Candidates      []string
 	AmbiguousDetail string
+}
+
+func (ar AuthorResolution) AllIDs() []string {
+	if len(ar.AuthorIDs) > 0 {
+		return ar.AuthorIDs
+	}
+	if ar.AuthorID != "" {
+		return []string{ar.AuthorID}
+	}
+	return nil
 }
 
 func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
@@ -504,7 +515,7 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 		return AuthorResolution{}
 	}
 	if len(matches) == 1 {
-		return AuthorResolution{AuthorID: matches[0].id}
+		return AuthorResolution{AuthorID: matches[0].id, AuthorIDs: []string{matches[0].id}}
 	}
 	// Wave 64: if all matches belong to the same (platform, canonical handle) — e.g.
 	// legacy author_<handle> + numeric X author_id — resolve to the row with the most items
@@ -546,7 +557,7 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 		for _, c := range matches {
 			var cnt int64
 			if c.platform == "youtube" {
-				_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=? AND COALESCE(y.enabled,1)=1",
+				_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=? AND COALESCE(y.enabled,0)=1",
 					func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
 			} else {
 				_ = e.DB.Query("SELECT count(*) FROM tweets WHERE author_id=?",
@@ -557,7 +568,15 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 				bestID = c.id
 			}
 		}
-		return AuthorResolution{AuthorID: bestID}
+		allIDs := make([]string, 0, len(matches))
+		seenIDs := make(map[string]bool, len(matches))
+		for _, c := range matches {
+			if c.id != "" && !seenIDs[c.id] {
+				seenIDs[c.id] = true
+				allIDs = append(allIDs, c.id)
+			}
+		}
+		return AuthorResolution{AuthorID: bestID, AuthorIDs: allIDs}
 	}
 	cands := make([]string, 0, len(matches))
 	details := make([]string, 0, len(matches))
@@ -572,7 +591,7 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 		cands = append(cands, label)
 		var cnt int64
 		if c.platform == "youtube" {
-			_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=? AND COALESCE(y.enabled,1)=1",
+			_ = e.DB.Query("SELECT count(*) FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE y.author_id=? AND COALESCE(y.enabled,0)=1",
 				func(st *sqlite.Stmt) error { cnt = st.ColumnInt64(0); return nil }, c.id)
 		} else {
 			_ = e.DB.Query("SELECT count(*) FROM tweets WHERE author_id=?",
@@ -702,7 +721,7 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 
 	qTrim := strings.TrimSpace(p.Query)
 	if qTrim == "" {
-		return e.emptyQueryBrowse(p, wantedKind, resAuth.AuthorID)
+		return e.emptyQueryBrowseMulti(p, wantedKind, resAuth.AllIDs())
 	}
 
 	// Build vector filter (base non-AI chunks for REST content items, just like search.py)
@@ -720,10 +739,21 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 	case "youtube":
 		flt.KindMask = 1 << vectors.KindYouTube
 	}
-	if resAuth.AuthorID != "" && e.IVF != nil {
-		if aidx, ok := e.IVF.Meta.AuthorMap[resAuth.AuthorID]; ok {
-			flt.HasAuthor = true
-			flt.AuthorIdx = aidx
+	authIDs := resAuth.AllIDs()
+	if len(authIDs) > 0 {
+		flt.AuthorIDs = authIDs
+		if e.IVF != nil {
+			var aidxs []uint16
+			for _, aid := range authIDs {
+				if aidx, ok := e.IVF.Meta.AuthorMap[aid]; ok {
+					aidxs = append(aidxs, aidx)
+				}
+			}
+			if len(aidxs) > 0 {
+				flt.HasAuthor = true
+				flt.AuthorIdx = aidxs[0]
+				flt.AuthorIdxs = aidxs
+			}
 		}
 		// An author with no IVF chunks (FTS/extra_vecs-only, e.g. never embedded
 		// into chunk_meta) must not zero the search: the keyword and
@@ -855,7 +885,7 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 	for k := range unionKeys {
 		sourcesList = append(sourcesList, k)
 	}
-	hydrated := e.hydrateSources(sourcesList, wantedKind, resAuth.AuthorID, p.Days, p.CaptureStatus)
+	hydrated := e.hydrateSourcesMulti(sourcesList, wantedKind, resAuth.AllIDs(), p.Days, p.CaptureStatus)
 
 	nowSec := float64(time.Now().Unix())
 	type rankedItem struct {
@@ -1053,6 +1083,20 @@ type hydratedSource struct {
 }
 
 func (e *Engine) hydrateSources(sources []string, kindFilter, authorIDFilter string, days int, captureStatus string) map[string]*hydratedSource {
+	var ids []string
+	if authorIDFilter != "" {
+		ids = []string{authorIDFilter}
+	}
+	return e.hydrateSourcesMulti(sources, kindFilter, ids, days, captureStatus)
+}
+
+func (e *Engine) hydrateSourcesMulti(sources []string, kindFilter string, authorIDFilters []string, days int, captureStatus string) map[string]*hydratedSource {
+	authorAllowed := make(map[string]bool, len(authorIDFilters))
+	for _, id := range authorIDFilters {
+		if id != "" {
+			authorAllowed[id] = true
+		}
+	}
 	out := make(map[string]*hydratedSource, len(sources))
 	var tweetIDs, articleIDs, ytSources []string
 	for _, s := range sources {
@@ -1084,7 +1128,7 @@ func (e *Engine) hydrateSources(sources []string, kindFilter, authorIDFilter str
 			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 				tid := st.ColumnText(0)
 				aid := st.ColumnText(2)
-				if authorIDFilter != "" && aid != authorIDFilter {
+				if len(authorAllowed) > 0 && !authorAllowed[aid] {
 					return nil
 				}
 				pts := st.ColumnInt64(5)
@@ -1140,7 +1184,7 @@ func (e *Engine) hydrateSources(sources []string, kindFilter, authorIDFilter str
 			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 				id := st.ColumnText(0)
 				aid := st.ColumnText(2)
-				if authorIDFilter != "" && aid != authorIDFilter {
+				if len(authorAllowed) > 0 && !authorAllowed[aid] {
 					return nil
 				}
 				pts := st.ColumnInt64(6)
@@ -1188,10 +1232,10 @@ func (e *Engine) hydrateSources(sources []string, kindFilter, authorIDFilter str
 				"COALESCE(v.published_ts, t.fetched_ts, -4611686018427387904), COALESCE(t.content_state,'complete'), " +
 				"COALESCE(t.text,'') FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id " +
 				"LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id " +
-				"WHERE t.video_id=? AND t.language=? AND t.is_generated=? AND COALESCE(y.enabled,1)=1 LIMIT 1"
+				"WHERE t.video_id=? AND t.language=? AND t.is_generated=? AND COALESCE(y.enabled,0)=1 LIMIT 1"
 			_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 				aid := st.ColumnText(2)
-				if authorIDFilter != "" && aid != authorIDFilter {
+				if len(authorAllowed) > 0 && !authorAllowed[aid] {
 					return nil
 				}
 				pts := st.ColumnInt64(5)
@@ -1234,6 +1278,29 @@ func (e *Engine) bestChunkSnippet(source string, idx int32) string {
 }
 
 func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (*SearchResult, error) {
+	var ids []string
+	if authorID != "" {
+		ids = []string{authorID}
+	}
+	return e.emptyQueryBrowseMulti(p, wantedKind, ids)
+}
+
+func appendAuthorInClause(col string, authorIDs []string, args []any) (string, []any) {
+	if len(authorIDs) == 0 {
+		return "", args
+	}
+	if len(authorIDs) == 1 {
+		return " AND " + col + "=?", append(args, authorIDs[0])
+	}
+	phs := make([]string, len(authorIDs))
+	for i, id := range authorIDs {
+		phs[i] = "?"
+		args = append(args, id)
+	}
+	return " AND " + col + " IN (" + strings.Join(phs, ",") + ")", args
+}
+
+func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, authorIDs []string) (*SearchResult, error) {
 	// Empty-query browse (Library chips with no text): one newest-first page
 	// per kind with TRUE totals (COUNT(*), not len(page)). The mixed-kind
 	// browse fetches offset+limit newest per kind and merges by date; a
@@ -1263,13 +1330,14 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 		var wargs []any
 		if p.WatchlistOnly {
 			where += " AND COALESCE(ai_class,'keep') != 'ad'"
-			if authorID == "" {
+			if len(authorIDs) == 0 {
 				where += e.watchlistSQL("")
 			}
 		}
-		if authorID != "" {
-			where += " AND author_id=?"
-			wargs = append(wargs, authorID)
+		if len(authorIDs) > 0 {
+			clause, nextArgs := appendAuthorInClause("author_id", authorIDs, wargs)
+			where += clause
+			wargs = nextArgs
 		}
 		if p.Days > 0 {
 			where += " AND posted_ts >= ?"
@@ -1325,12 +1393,13 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 	if !p.HasMedia && (wantedKind == "" || wantedKind == "article") {
 		where := "FROM articles WHERE 1=1"
 		var wargs []any
-		if p.WatchlistOnly && authorID == "" {
+		if p.WatchlistOnly && len(authorIDs) == 0 {
 			where += e.watchlistSQL("")
 		}
-		if authorID != "" {
-			where += " AND author_id=?"
-			wargs = append(wargs, authorID)
+		if len(authorIDs) > 0 {
+			clause, nextArgs := appendAuthorInClause("author_id", authorIDs, wargs)
+			where += clause
+			wargs = nextArgs
 		}
 		if p.Days > 0 {
 			where += " AND COALESCE(published_ts,0) >= ?"
@@ -1379,11 +1448,12 @@ func (e *Engine) emptyQueryBrowse(p SearchParams, wantedKind, authorID string) (
 	}
 
 	if !p.HasMedia && (wantedKind == "" || wantedKind == "youtube") {
-		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,1)=1"
+		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1"
 		var wargs []any
-		if authorID != "" {
-			where += " AND y.author_id=?"
-			wargs = append(wargs, authorID)
+		if len(authorIDs) > 0 {
+			clause, nextArgs := appendAuthorInClause("y.author_id", authorIDs, wargs)
+			where += clause
+			wargs = nextArgs
 		}
 		if p.Days > 0 {
 			where += " AND COALESCE(v.published_ts,0) >= ?"
@@ -1529,7 +1599,18 @@ func (e *Engine) scoreExtraVecs(q []float32, flt vectors.Filter, cb func(source 
 			k := st.ColumnText(1)
 			aid := st.ColumnText(2)
 			dts := st.ColumnInt64(3)
-			if flt.HasAuthor {
+			if len(flt.AuthorIDs) > 0 {
+				matched := false
+				for _, allowed := range flt.AuthorIDs {
+					if aid == allowed {
+						matched = true
+						break
+					}
+				}
+				if !matched {
+					return nil
+				}
+			} else if flt.HasAuthor {
 				if e.IVF != nil && flt.AuthorIdx < uint16(len(e.IVF.Meta.Authors)) && e.IVF.Meta.Authors[flt.AuthorIdx] != aid {
 					return nil
 				}

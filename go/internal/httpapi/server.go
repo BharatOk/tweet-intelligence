@@ -5,16 +5,19 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"math"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	"tweet-intelligence/internal/mcp"
@@ -504,7 +507,28 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	if s.eng.IVF != nil {
 		chunks = s.eng.IVF.NVec
 	}
+	cloudCollectorStatus := "unknown"
+	cloudZeroDiscovery := []string{}
+	_ = s.eng.DB.Query(`SELECT COALESCE(counts,'{}') FROM runs WHERE source='x' AND trigger='cloud_sync' ORDER BY started_at DESC LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			var cm map[string]any
+			if json.Unmarshal([]byte(st.ColumnText(0)), &cm) == nil {
+				if cs, ok := cm["collector_status"].(string); ok && strings.TrimSpace(cs) != "" {
+					cloudCollectorStatus = strings.TrimSpace(cs)
+				}
+				if zd, ok := cm["zero_discovery_handles"].([]any); ok {
+					for _, h := range zd {
+						if hs, ok := h.(string); ok && strings.TrimSpace(hs) != "" {
+							cloudZeroDiscovery = append(cloudZeroDiscovery, strings.TrimSpace(hs))
+						}
+					}
+				}
+			}
+			return nil
+		})
 	writeSuccess(w, map[string]any{
+		"cloud_collector_status":       cloudCollectorStatus,
+		"cloud_zero_discovery_handles": cloudZeroDiscovery,
 		"service":        "tweet-intelligence-core-go",
 		"version":        "2.0.0-go",
 		"timestamp":      time.Now().UTC().Format(time.RFC3339),
@@ -1043,6 +1067,32 @@ func ensureWatchlistSchema(db *sqlite.DB) {
 	}
 }
 
+var triggerWatchlistCloudSync = defaultTriggerWatchlistCloudSync
+
+func defaultTriggerWatchlistCloudSync(dataDir string) {
+	if flag.Lookup("test.v") != nil || os.Getenv("TI_DISABLE_CLOUD_WATCHLIST_SYNC") == "1" {
+		return
+	}
+	repoRoot := filepath.Dir(filepath.Clean(dataDir))
+	scriptPath := filepath.Join(repoRoot, "scripts", "sync_watchlist_cloud.ps1")
+	if st, err := os.Stat(scriptPath); err != nil || st.IsDir() {
+		return
+	}
+	go func(psPath, root string) {
+		cmd := exec.Command("powershell.exe",
+			"-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+			"-ExecutionPolicy", "Bypass",
+			"-File", psPath,
+			"-RepoRoot", root,
+			"-Branch", "cloud-x-feed",
+			"-RemoteConfigRelPath", "watchlist.json",
+		)
+		cmd.Dir = root
+		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
+		_ = cmd.Run()
+	}(scriptPath, repoRoot)
+}
+
 // handleWatchlist: GET returns the tracked set; POST is an AUTHORITATIVE sync
 // of the current device_follow timeline-author set. Handles absent from a
 // non-empty payload are dropped (notifications turned OFF), each present
@@ -1065,9 +1115,11 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 	}
 	if r.Method == httpMethodPost {
 		var body struct {
-			Handles []string `json:"handles"`
-			Force   bool     `json:"force"`
-			Mode    string   `json:"mode"`
+			Handles            []string `json:"handles"`
+			Force              bool     `json:"force"`
+			Mode               string   `json:"mode"`
+			CompletePagination bool     `json:"complete_pagination"`
+			Source             string   `json:"source"`
 		}
 		if err := json.Unmarshal(r.Body, &body); err != nil {
 			writeError(w, 400, "INVALID_JSON", err.Error(), nil)
@@ -1091,21 +1143,31 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		nowISO := time.Now().UTC().Format(time.RFC3339)
 		beforeList := loadList()
 		before := len(beforeList)
+		beforeSet := make(map[string]bool, before)
+		for _, h := range beforeList {
+			nh := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(h), "@")))
+			if nh != "" {
+				beforeSet[nh] = true
+			}
+		}
 
 		reqMode := strings.ToLower(strings.TrimSpace(body.Mode))
-		mergeOnly := reqMode == "merge" || (!body.Force && reqMode != "authoritative" && len(clean) < before)
+		reqSource := strings.ToLower(strings.TrimSpace(body.Source))
+		// D-121: x_friends_notifications_sync requires complete_pagination or force for authoritative drops.
+		incompletePagination := reqSource == "x_friends_notifications_sync" && !body.CompletePagination && !body.Force
+		authoritativePagination := reqSource == "x_friends_notifications_sync" && body.CompletePagination
+		mergeOnly := reqMode == "merge" || incompletePagination || (!body.Force && reqMode != "authoritative" && !authoritativePagination && len(clean) < before)
 		effectiveMode := "authoritative"
 		if mergeOnly {
 			effectiveMode = "merge"
 		}
 
 		// Wave 32 / Wave 61 shrinkage guard: strictly for explicit mode:"authoritative"
-		// calls that unexpectedly drop >4 handles or >20% (of >=10) without force:true.
-		// Explicit mode:"merge" (or implicit non-authoritative smaller payloads) perform
-		// merge-only cleanly with zero stderr shrink warning.
+		// (or complete_pagination notifications sync) calls that unexpectedly drop >4
+		// handles or >20% (of >=10) without force:true.
 		shrinkGuarded := false
 		droppedPrevented := 0
-		if !mergeOnly && !body.Force && reqMode == "authoritative" && before > 0 {
+		if !mergeOnly && !body.Force && (reqMode == "authoritative" || authoritativePagination) && before > 0 {
 			droppedCount := 0
 			for _, h := range beforeList {
 				nh := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(h), "@")))
@@ -1138,19 +1200,49 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			_, _ = s.eng.DB.ExecArgs("DELETE FROM watchlist WHERE handle NOT IN ("+strings.Join(ph, ",")+")", args...)
 		}
 		handles := loadList()
-		dropped := before - len(handles)
-		if dropped < 0 {
-			dropped = 0
+		afterSet := make(map[string]bool, len(handles))
+		for _, h := range handles {
+			nh := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(h), "@")))
+			if nh != "" {
+				afterSet[nh] = true
+			}
 		}
+		added := []string{}
+		for h := range afterSet {
+			if !beforeSet[h] {
+				added = append(added, h)
+			}
+		}
+		sort.Strings(added)
+		removed := []string{}
+		for h := range beforeSet {
+			if !afterSet[h] {
+				removed = append(removed, h)
+			}
+		}
+		sort.Strings(removed)
+		dropped := len(removed)
 		if b, err := json.MarshalIndent(map[string]any{
 			"generated_from": "ti-core handleWatchlist " + effectiveMode + " sync " + nowISO + " (device_follow timeline authors only)",
 			"handles":        handles,
 		}, "", "  "); err == nil {
 			_ = os.WriteFile(wlPath, b, 0o644)
 		}
-		// Wave 27 P1-2: Do NOT mutate tracked config/x_watchlist.json at runtime;
-		// scripts/sync_watchlist_cloud.ps1 promotes data/x_watchlist.json to master cleanly.
-		writeSuccess(w, map[string]any{"handles": handles, "total": len(handles), "dropped": dropped, "synced_at": nowISO, "mode": effectiveMode, "shrink_guarded": shrinkGuarded, "dropped_prevented": droppedPrevented})
+		// D-121: asynchronously push changed watchlist to cloud-x-feed/watchlist.json (windowless, test-guarded).
+		if (len(added) > 0 || len(removed) > 0) && triggerWatchlistCloudSync != nil {
+			triggerWatchlistCloudSync(s.eng.DataDir)
+		}
+		writeSuccess(w, map[string]any{
+			"handles":           handles,
+			"total":             len(handles),
+			"added":             added,
+			"removed":           removed,
+			"dropped":           dropped,
+			"synced_at":         nowISO,
+			"mode":              effectiveMode,
+			"shrink_guarded":    shrinkGuarded,
+			"dropped_prevented": droppedPrevented,
+		})
 		return
 	}
 	handles := loadList()

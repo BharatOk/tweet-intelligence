@@ -46,7 +46,7 @@ func resolveDataDir(explicit string) string {
 func main() {
 	// Same strict memory discipline as ti-core (24 MiB soft limit, GC 15):
 	// without it the Go heap arena commits far more than the live data needs.
-	debug.SetMemoryLimit(14 << 20)
+	debug.SetMemoryLimit(11 << 20)
 	debug.SetGCPercent(10)
 
 	defaultIdle := 30 * time.Minute

@@ -357,3 +357,15 @@ This failure or any unrelated failure should never occur again.
 
 Thank you.
 ```
+---
+
+### 2026-12-17 — Account-Level Silent X Notification/Follow Listening & Uninterrupted Completion to Final Audit (D-121)
+
+```text
+Account-level X notification/follow listening directive (2026-12-17):
+- Bharat follows/unfollows X accounts and toggles post notifications (bell ON / bell OFF) across Brave, Chrome, and his phone (X mobile app), including newly followed experts added over the last few days.
+- Listening must be account-level (authoritative server-side X bell state across all devices/browsers), with ZERO screen bugging (no tabs opened, no focus theft, no debugger attach, no UI/prompts).
+- Whenever Brave opens, a silent background listener must reconcile bell-ON additions, bell-OFF removals, and unfollows automatically, and keep syncing silently in the background to both local SQLite and the 24/7 cloud collector.
+- Document the initial architecture plan in x-listening-initial-plan.md and implement it cleanly in Wave 68.
+- Verbatim completion mandate: "continue till everything's perfectly done till the last audit, don't stop for me"
+```
