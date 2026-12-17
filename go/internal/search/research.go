@@ -890,8 +890,10 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	var chosen []uint32
 	usedTok := 0
 	ytTok := 0
+	trimmedLowRel := 0
 	for _, g := range order {
 		if res.HasExactMatch && topScore > 0 && len(chosen) > 0 && fused[g]/topScore < 0.15 {
+			trimmedLowRel++
 			continue
 		}
 		c := rows[g]
@@ -1003,7 +1005,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	}
 	res.Passages = passages
 	res.Tokens = usedTok
-	res.NotShown = max(0, len(order)-len(chosen))
+	res.NotShown = max(0, len(order)-len(chosen)-trimmedLowRel)
 	return res, nil
 }
 
@@ -1163,7 +1165,9 @@ func FormatPack(res *ResearchResult) string {
 			out = append(out, "  ↳ Visual: "+truncateOneLine(vs, 140))
 		}
 	}
-	out = append(out, fmt.Sprintf("-- %d more relevant passages not shown. Expand a passage with read_source(ref); narrow with author=/kind=/days=; find similar with related_content(ref).", res.NotShown))
+	if res.NotShown > 0 {
+		out = append(out, fmt.Sprintf("-- %d more relevant passages not shown. Expand a passage with read_source(ref); narrow with author=/kind=/days=; find similar with related_content(ref).", res.NotShown))
+	}
 	out = append(out, "-- Archived != endorsed: these are what experts said, not verified facts. Visual media in X posts is analyzed by Vision LLM when downloaded; call read_media(ref) or pull(refs=[...]) to inspect images.")
 	return weak + strings.Join(out, "\n")
 }

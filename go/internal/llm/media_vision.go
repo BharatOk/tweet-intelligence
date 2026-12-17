@@ -55,9 +55,24 @@ func drainMediaBudget() time.Duration {
 	return d
 }
 
+// visionMaxWorkers caps DrainMedia concurrency to 1 worker in CLI subprocess
+// mode (nil/empty/agy/opencode, ~85-100 MB per opencode.exe) so 8 GB laptops
+// never spawn 3x parallel CLI workers; pure HTTP providers keep 3 workers.
+func visionMaxWorkers(cfg *Config) int {
+	if cfg == nil {
+		return 1
+	}
+	prov := strings.ToLower(strings.TrimSpace(cfg.Provider))
+	if prov == "" || prov == "agy" || prov == "opencode" {
+		return 1
+	}
+	return 3
+}
+
 // DrainMedia processes up to `limit` downloaded X images in tweet_media where processed_at IS NULL,
 // extracting vision_summary and verbatim text via Multimodal Vision LLM ONLY (Gemini HTTP inlineData or AGY adapter --image;
-// OCR fallback permanently removed per D-113) using a bounded 3-worker pool for 3x throughput, and indexes into FTS5 + extra_vecs.
+// OCR fallback permanently removed per D-114) using a bounded worker pool (1 worker in CLI subprocess mode for 8 GB RAM safety,
+// 3 workers for pure HTTP), and indexes into FTS5 + extra_vecs.
 func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	started := time.Now()
 	if limit <= 0 {
@@ -149,7 +164,8 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	runDeadline := started.Add(runBudget)
 	runCtx, runCancel := context.WithDeadline(context.Background(), runDeadline)
 	defer runCancel()
-	const maxWorkers = 3
+	// Wave 71: Cap CLI subprocess mode (agy/opencode) to 1 worker to prevent 3x opencode.exe RAM spikes.
+	maxWorkers := visionMaxWorkers(cfg)
 	workerCount := maxWorkers
 	if len(jobs) < workerCount {
 		workerCount = len(jobs)

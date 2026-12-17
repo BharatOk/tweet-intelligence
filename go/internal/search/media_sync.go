@@ -78,21 +78,23 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 		}
 	}
 
-	// Pass 2: If fewer pending downloads than limit, discover media URLs for recent
-	// tweets with unread_media > 0 that have no tweet_media row yet (bounded FxEmbed probe).
-	var pendingBefore int64
-	_ = db.Query("SELECT COUNT(*) FROM tweet_media WHERE COALESCE(local_path,'')='' AND COALESCE(error,'')=''", func(st *sqlite.Stmt) error {
-		pendingBefore = st.ColumnInt64(0)
-		return nil
-	})
-	discoveredFx := 0
-	probedFx := 0
+	// Pass 2: If fewer watchlist-eligible pending downloads than limit, discover media URLs
+	// for recent tweets with unread_media > 0 that have no tweet_media row yet (bounded FxEmbed probe).
 	var wlCount int64
 	_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	wlCond := ""
 	if wlCount > 0 {
 		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 	}
+	var pendingBefore int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(m.local_path,'')='' AND COALESCE(m.remote_url,'')!='' AND COALESCE(m.error,'')='' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+		pendingBefore = st.ColumnInt64(0)
+		return nil
+	})
+	discoveredFx := 0
+	probedFx := 0
 	if int(pendingBefore) < limit {
 		probeBudget := min(limit-int(pendingBefore), 150)
 		var probeIDs []string

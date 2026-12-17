@@ -3,8 +3,8 @@
 Cold-start orientation map for the entire living context system. Read this first (takes ~60 seconds), then jump to the active layer or work area you need.
 
 ## 1. Root Entry Points (Always Read First)
-- [`project intelligence.md`](project%20intelligence.md) — Durable intent compass, product definition (`D-059`), 8 GB hardware & Go binary invariants, Fixed-ID Imperative Directive Register (`D-001`–`D-124`), tacit context, and work-area Done/Standards map (`<= 35,000` CRLF chars).
-- [`project&session notes.md`](project%26session%20notes.md) — Current live empirical snapshot (Mega-Wave 69 `e721c11` Loop 10/10 Audit → Mega-Wave 70, `D-123`/`D-124`), Goals Register, Active Wave & Multi-Agent Tracker, and per-work-area live status & open loops (`<= 15,000` CRLF chars).
+- [`project intelligence.md`](project%20intelligence.md) — Durable intent compass, product definition (`D-059`), 8 GB hardware & Go binary invariants, Fixed-ID Imperative Directive Register (`D-001`–`D-125`), tacit context, and work-area Done/Standards map (`<= 35,000` CRLF chars).
+- [`project&session notes.md`](project%26session%20notes.md) — Current live empirical snapshot (Loop 11 Post-Mega-Wave 70 `abe600d6`, all 9 areas 0 P0s → Wave 71, `D-123`–`D-125`), Goals Register, Active Wave & Multi-Agent Tracker, and per-work-area live status & open loops (`<= 15,000` CRLF chars).
 - [`INSTRUCTIONS.md`](INSTRUCTIONS.md) — Repo operating contract and setup/build/verification commands.
 - [`AGENTS.md`](AGENTS.md) — Project-level agent rules (SQLite sole-owner rules, Go binary invariants, `ObservedFailures.md` edit-in-place discipline).
 - [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](docs/T3-SYNC-AND-AUDIT-PROTOCOL.md) — **MANDATORY** Three-Way Auto-Sync (`D-120`) & Single-SHA Pre-Flight Lock + Full-Context Audit Rule (`D-119`) for every T3 Code thread.
@@ -37,17 +37,18 @@ Every work area has **one unified authoritative document** (merged from the lega
 - [`considerations.md`](considerations.md) — Durable design considerations & resolutions.
 - `docs/PRODUCT-INTENT-MCP.md`, `docs/BHARAT-ASKS-PACKET.md`, `docs/WORKING-PROTOCOL.md`, `docs/EXIT-EVIDENCE-STATUS.md` — Core product specs and exit evidence.
 
-## 5. Live System Anchors (Mega-Wave 69 `e721c11` Loop 10 → Mega-Wave 70)
+## 5. Live System Anchors (Loop 11 @ `abe600d6`, All 9 Areas 0 P0s → Wave 71)
 - **Active Git Branch**: `master` (`soak/detail-tab-load-budget-180s` consolidated into `master` & retired per `D-117`; `cloud-x-feed` remains rolling feed + `watchlist.json` orphan branch).
-- **Local Go Binaries**: `bin/ti-core.exe` (HTTP API + `D-122` stateless Streamable HTTP `POST /mcp`, sync, enrich, media, drain, reconcile-db, backup; IDLE **`0.0 MiB / 0.0%`**, active Peak WS `25.59 MiB` / Private `28.56 MiB`), `bin/ti-mcp.exe` (stdio fallback MCP server, **32 tools**, `11 MiB` soft limit + `FreeOSMemory`, Peak WS **`18.47 MiB`** / Peak Private **`21.79 MiB`**, `0.005s` EOF exit), `bin/ti-bridge.exe` (`-H=windowsgui` Tailscale wake proxy on `:3011` + `--exec-hidden` zero-window Job Object runner per `D-123`, **`2.00–4.88 MiB`** WS idle). All 3 built with `0 net/http`, `0 crypto/*`, PE `.data < 1 MiB` (`0.1421 / 0.1299 / 0.0728 MiB`), `vcs.modified=false`.
+- **Local Go Binaries**: `bin/ti-core.exe` (HTTP API + `D-122` stateless Streamable HTTP `POST /mcp`, sync, enrich, media, drain, reconcile-db, backup; IDLE **`0.0 MiB / 0.0%`**, active `< 50 MiB`), `bin/ti-mcp.exe` (stdio fallback MCP server, **32 tools**, `11 MiB` soft limit + `FreeOSMemory`, Peak WS **`18.39 MiB`** / Peak Private **`21.89 MiB`**, `< 24 MiB`), `bin/ti-bridge.exe` (`-H=windowsgui` wake proxy on `:3011` + `--exec-hidden` zero-window Job Object runner per `D-123`, **`2.27–4.45 MiB`** IDLE WS, `HWND=0`, PE `.data` **`76,800 B` / `0.0732 MiB`**). All 3 built with `0 net/http`, `0 crypto/*`, PE `.data < 1 MiB`, `vcs.modified=false`.
+- **8 GB CLI Concurrency Cap (`D-125`)**: Wave 71 caps CLI subprocess workers (`agy`/`opencode`) to **`1`** in `drainShortConcurrency(cfg)` (`drain.go`) and `visionMaxWorkers(cfg)` (`media_vision.go`), eliminating 3× parallel `opencode.exe` transient RAM/CPU spikes while preserving `3` workers for pure HTTP providers.
 - **Primary Store**: `data/ti.sqlite` (SQLite WAL + FTS5 + `extra_vecs` + `tweet_media` + `tweet_media_fts`), `data/vectors.ivf16`, `data/models/minilm_l6_int8.bin`, and `data/media/x/` local image cache.
-- **24/7 Cloud Pipeline**: Cloudflare Worker `ti-x-cloud-cron` → GitHub Actions (`master` `scripts/x_cloud_collector.py`, reading `cloud-x-feed:watchlist.json` with `config/x_watchlist.json` fallback per `D-121`; path unified in Mega-Wave 70 for `handles_polled=31`) → `cloud-x-feed` orphan branch `feed.json`.
+- **24/7 Cloud Pipeline**: Cloudflare Worker `ti-x-cloud-cron` → GitHub Actions (`master` `scripts/x_cloud_collector.py`, reading `cloud-x-feed:watchlist.json` = **32 handles** incl. `@maxmaxionlabs`, matching SQLite & `data/x_watchlist.json`) → `cloud-x-feed:feed.json` (`handles_polled=32, collector_status=ok, records=777, errors=[]` at 19:19:24Z; honest `degraded_partial` during external FxEmbed 403 waves).
 - **Windows Scheduled Tasks (8 staggered, zero-window native `D-123`, battery-safe, zero idle footprint)**:
-  1. `\TweetIntelBridge` (At logon, native `-H=windowsgui` `bin\ti-bridge.exe` direct with `RestartOnFailure` — **NO `powershell.exe`**, **NO `PT1M` repeating trigger**, `:3011`)
-  2. `\TweetIntelCloudSync` (30m, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `sync-cloud` + `backfill-vectors -limit 60`)
-  3. `\TweetIntelCloudTrigger` (1h, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `scripts/cloud_dispatch_trigger.ps1`)
-  4. `\TweetIntelLLMDrain` (30m, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `drain-llm -limit 40`)
-  5. `\TweetIntelYouTubeSync` (2h, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `sync-youtube -limit 25`)
-  6. `\TweetIntelMediaSync` (1h, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE` + hard timeout, `sync-media -limit 40` + `drain-media -limit 20`)
-  7. `\TweetIntelDailyBackup` (03:30 daily, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `reconcile-db` + `backup -no-register-task`)
-  8. `\TweetIntelEnrichIncomplete` (6h, via `bin\ti-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, periodic `enrich-incomplete` with `runs` telemetry & log capture)
+  1. `\TweetIntelBridge` (At logon, native `-H=windowsgui` `bin	i-bridge.exe` direct with `RestartOnFailure=999` — **NO `powershell.exe`**, **NO `PT1M` repeating trigger**, `:3011`; Wave 71 stops out-of-band listeners and asserts Task Scheduler `State -eq 'Running'`)
+  2. `\TweetIntelCloudSync` (30m, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `sync-cloud` + `backfill-vectors -limit 60`)
+  3. `\TweetIntelCloudTrigger` (1h, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `scripts/cloud_dispatch_trigger.ps1`)
+  4. `\TweetIntelLLMDrain` (30m, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `drain-llm -limit 40`)
+  5. `\TweetIntelYouTubeSync` (2h, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `sync-youtube -limit 25`)
+  6. `\TweetIntelMediaSync` (1h, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE` + hard timeout, `sync-media -limit 40` + `drain-media -limit 20`)
+  7. `\TweetIntelDailyBackup` (03:30 daily, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, `reconcile-db` + `backup -no-register-task`)
+  8. `\TweetIntelEnrichIncomplete` (6h, via `bin	i-bridge.exe --exec-hidden` + Job Object `KILL_ON_JOB_CLOSE`, periodic `enrich-incomplete` with `runs` telemetry & log capture)

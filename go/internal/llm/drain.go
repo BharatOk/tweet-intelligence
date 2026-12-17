@@ -965,6 +965,20 @@ type spanRef struct {
 	EndMs   int64  `json:"end_ms"`
 }
 
+// drainShortConcurrency caps short-tweet classification workers to 1 in CLI
+// subprocess mode (agy/opencode, ~85-100 MB per opencode.exe) so 8 GB laptops
+// never hit a 3x parallel RAM/CPU spike; pure HTTP providers keep 3 workers.
+func drainShortConcurrency(cfg *Config) int {
+	if cfg == nil {
+		return 1
+	}
+	prov := strings.ToLower(strings.TrimSpace(cfg.Provider))
+	if prov == "agy" || prov == "opencode" {
+		return 1
+	}
+	return 3
+}
+
 // boxReserveFor guarantees a small topic-box slice in every drain run so
 // boxes advance continuously instead of starving behind the tweet backlog.
 func boxReserveFor(limit int) int {
@@ -1049,7 +1063,8 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 				errMsg string
 			}
 			results := make([]chunkRes, len(chunks))
-			sem := make(chan struct{}, 3)
+			maxConc := drainShortConcurrency(cfg)
+			sem := make(chan struct{}, maxConc)
 			var wg sync.WaitGroup
 			for ci, ch := range chunks {
 				wg.Add(1)

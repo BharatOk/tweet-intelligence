@@ -1,6 +1,6 @@
 # X Account-Level Notification & Follow Listening — Initial Architecture Plan (`D-121`)
 
-**Status:** Implemented in Wave 68 (`edeeee2`), hardened in Mega-Wave 69 (`e721c11`), and closing Loop 10 cloud-path / ≥30m window / fail-closed / ledger gaps in Mega-Wave 70
+**Status:** Implemented in Wave 68 (`edeeee2`), hardened in Mega-Wave 69–70 (`abe600d6`, Loop 11 Area A `8.3/10`, 0 P0s, `handles_polled=32`), and closing explicit refspec/`FETCH_HEAD` diffing in Wave 71
 **Date:** 2026-12-17
 **Owner:** Tweet Intelligence (`Area A — X Capture & Cloud Collector`)
 
@@ -92,7 +92,7 @@ Runs 100% invisibly inside the Manifest V3 Service Worker using existing `cookie
 |---|---|
 | X rate-limits (`HTTP 429`) mid-pagination | Abort authoritative replace immediately; never drop handles; retry after `x-rate-limit-reset` or next 6h alarm. |
 | Brave opened while logged out of X or wrong X account | `twid` missing or mismatch against `expectedAccount` → skip silently; no changes to watchlist. |
-| X changes `1.1/friends/list.json` availability | Detect non-200 / missing `notifications` field, fall back safely to `device_follow.json` `mode: "merge"`, and surface `WATCHLIST_SYNC_DEGRADED` in Diagnostics (never silently break or wipe). |
+| X changes `1.1/friends/list.json` availability | Detect non-200 / missing `notifications` field, fall back safely to `device_follow.json` `mode: "merge"`, persist `WATCHLIST_SYNC_DEGRADED` in Chrome `storage.local` (`ti_watchlist_sync_health`), and surface `watchlist-sync-degraded-banner` in `OverviewTab.tsx` (never silently break or wipe). |
 | User adds expert on phone, opens Brave 2 days later | `chrome.runtime.onStartup` runs 15s after launch → detects new `notifications: true` handle → updates local DB + `cloud-x-feed:watchlist.json` + triggers immediate Tier-2 catch-up. |
 | User turns OFF bell on phone (still following) | Next Brave startup / 6h alarm sees `notifications: false` → removes from `watchlist` + syncs `cloud-x-feed:watchlist.json` → stops future collection while preserving historical archive. |
 | Laptop offline when Brave starts | Extension queues watchlist sync or retries on next alarm; `ti-core` retries `cloud-x-feed` sync on next `TweetIntelCloudSync` tick if `data/x_watchlist.json` hash differs from last pushed hash. |
@@ -109,8 +109,9 @@ Runs 100% invisibly inside the Manifest V3 Service Worker using existing `cookie
 2. **Mega-Wave 69 (`70a38df` / `e721c11`, Verified in Loop 10 — Partial Closure):**
    - Verified in code + `dist/worker.js`: `expectedAccount` verification via `account/settings.json`, `onInstalled` trigger, `WATCHLIST_SYNC_DEGRADED` status/emergency error emission, `effectiveMode` reporting on `shrink_guarded`, and PS 5.1 dry-run create path in `scripts/sync_watchlist_cloud.ps1`.
    - **Loop 10 Empirical Gaps Surfaced:** (a) `sync_watchlist_cloud.ps1` defaults still targeted `master:config/x_watchlist.json` while the workflow reads/preserves only `cloud-x-feed:watchlist.json` (causing workflow overwrite and live `watchlist.json` HTTP 404 / `handles_polled=30`); (b) `handleWatchlist` consecutive-scan confirmation ignored persisted `recorded_at` (missing ≥30m window); (c) `WATCHLIST_CLOUD_SYNC_FAILED` logged only to stderr/`TI_HTTP_LOG=1` (not DB `errors` ledger) and `WATCHLIST_SYNC_DEGRADED` / `ti_watchlist_sync_status` lacked Core ledger + dedicated UI Diagnostics surfacing; (d) `worker.ts` caught `getSettings()` failure and proceeded without `expectedAccount` (fail-open).
-3. **Mega-Wave 70 (Closing All Loop 10 Gaps for Final Live Proof):**
-   - Unify `sync_watchlist_cloud.ps1` defaults, Go trigger, and `.github/workflows/x-cloud-collector.yml` strictly on `cloud-x-feed:watchlist.json`, publish the 31-handle watchlist, and verify raw URL **HTTP 200** + live workflow **`handles_polled=31`**.
-   - Enforce persisted `recorded_at` **≥30m** elapsed window in `handleWatchlist` consecutive-scan bulk-prune confirmation (+ unit tests).
-   - Make `expectedAccount` fail-closed on settings fetch failure; wire `WATCHLIST_CLOUD_SYNC_FAILED` and `WATCHLIST_SYNC_DEGRADED` into the Core SQLite `errors` ledger + UI Diagnostics (`ti_watchlist_sync_status`).
-   - Confirm live authoritative `friends/list.json` `notifications: true` scan on Bharat's Brave session with zero tabs/popups and `ti-core.exe` IDLE `0.0 MiB / 0.0%`.
+3. **Mega-Wave 70 (`abe600d6`, Verified in Loop 11 — Area A `8.3/10`, 0 P0s):**
+   - Unified `cloud-x-feed:watchlist.json` (**32 handles** incl. `@maxmaxionlabs`, matching SQLite & `data/x_watchlist.json`); live `feed.json` proved `handles_polled=32, collector_status=ok, records=777, errors=[]` at `19:19:24Z` (with honest `degraded_partial` telemetry during external FxEmbed 403 waves).
+   - Enforced persisted `recorded_at` **≥30m** elapsed window in `handleWatchlist` consecutive-scan bulk-prune confirmation and fail-closed `expectedAccount` on `getSettings()` failure.
+   - Persisted `WATCHLIST_SYNC_DEGRADED` in Chrome `storage.local` (`ti_watchlist_sync_health`) and surfaced `watchlist-sync-degraded-banner` in `OverviewTab.tsx`, while `go/internal/httpapi/server.go` writes `WATCHLIST_CLOUD_SYNC_FAILED` to SQLite `errors`.
+4. **Wave 71 (Active — Area A P1 Refspec Hygiene):**
+   - `scripts/sync_watchlist_cloud.ps1` uses explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `FETCH_HEAD` diffing so stale local `origin/cloud-x-feed` refs can never silently skip removal-only syncs.

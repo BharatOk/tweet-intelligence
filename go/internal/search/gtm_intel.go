@@ -1105,14 +1105,17 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		if hasBoxes {
 			boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
 		}
+		// Wave 71: enforce whole-output max 3 rows per author across Section 5 (YouTube)
+		// too, unifying YouTube channel handles with X handles via CuratedXForYT.
 		type ytDiag struct {
-			line  string
-			score int
-			ts    int64
+			line      string
+			authorKey string
+			score     int
+			ts        int64
 		}
 		var ytDiags []ytDiag
 		_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
-		                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(MAX(tr.text),'')
+		                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(MAX(tr.text),''), COALESCE(y.handle,'')
 		                FROM videos v
 		                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
 		                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
@@ -1128,11 +1131,29 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 				if bestDesc != "" {
 					suffix = " — [Topic: " + truncateOneLine(bestDesc, 120) + "]"
 				}
+				dispName := strings.TrimSpace(st.ColumnText(1))
+				ytHandle := strings.TrimSpace(st.ColumnText(6))
+				ak := ""
+				if mappedX, _, ok := CuratedXForYT(ytHandle); ok && mappedX != "" {
+					ak = "@" + strings.ToLower(strings.TrimPrefix(mappedX, "@"))
+				} else if ytHandle == "" {
+					if mappedX, _, ok := CuratedXForYT(dispName); ok && mappedX != "" {
+						ak = "@" + strings.ToLower(strings.TrimPrefix(mappedX, "@"))
+					}
+				}
+				if ak == "" {
+					if ytHandle != "" {
+						ak = "@" + strings.ToLower(strings.TrimPrefix(ytHandle, "@"))
+					} else if dispName != "" {
+						ak = strings.ToLower(dispName)
+					}
+				}
 				ytDiags = append(ytDiags, ytDiag{
 					line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
-						st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(title, 160), suffix, st.ColumnText(0)),
-					score: sc,
-					ts:    st.ColumnInt64(2),
+						dispName, formatDay(st.ColumnInt64(2)), truncateOneLine(title, 160), suffix, st.ColumnText(0)),
+					authorKey: ak,
+					score:     sc,
+					ts:        st.ColumnInt64(2),
 				})
 				return nil
 			}, yArgs...)
@@ -1142,11 +1163,24 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			}
 			return ytDiags[i].ts > ytDiags[j].ts
 		})
-		if len(ytDiags) > 0 {
+		var ytPicked []ytDiag
+		for _, yd := range ytDiags {
+			if len(ytPicked) >= 3 {
+				break
+			}
+			if yd.authorKey != "" && authorCap[yd.authorKey] >= 3 {
+				continue
+			}
+			if yd.authorKey != "" {
+				authorCap[yd.authorKey]++
+			}
+			ytPicked = append(ytPicked, yd)
+		}
+		if len(ytPicked) > 0 {
 			b.WriteString("\n== 5. YouTube Diagnostic Breakdowns (Topic Boxes) ==\n")
-			for i := 0; i < len(ytDiags) && i < 3; i++ {
+			for _, yd := range ytPicked {
 				totalHits++
-				b.WriteString(ytDiags[i].line)
+				b.WriteString(yd.line)
 			}
 		}
 	}

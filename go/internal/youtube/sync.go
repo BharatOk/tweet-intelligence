@@ -504,27 +504,10 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		rid, "youtube", trigger, started.Format("2006-01-02"), "running", startedISO)
 	runFinalized := false
 	defer func() {
-		if runFinalized || eng == nil || eng.DB == nil {
+		if runFinalized {
 			return
 		}
-		countsJSON, _ := json.Marshal(map[string]any{
-			"channels_synced":       stats["channels_synced"],
-			"new_videos":            stats["new_videos"],
-			"transcripts_completed": stats["transcripts_completed"],
-			"transcripts_failed":    stats["transcripts_failed"],
-			"shorts_skipped":        stats["shorts_skipped"],
-		})
-		var errsVal any
-		if len(errs) > 0 {
-			if eb, merr := json.Marshal(errs); merr == nil {
-				errsVal = string(eb)
-			}
-		} else {
-			errsVal = `[{"source":"youtube","code":"SYNC_INTERRUPTED","message":"youtube sync exited before finalization"}]`
-		}
-		_, _ = eng.DB.ExecArgs(
-			"UPDATE runs SET status='partial', finished_at=?, counts=?, errors=? WHERE run_id=? AND status='running'",
-			nowISO(), string(countsJSON), errsVal, rid)
+		finalizeInterruptedSyncRun(eng, rid, stats, errs)
 	}()
 	type rssFetchRes struct {
 		status int
@@ -719,13 +702,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 	}
 
 	trFailed, _ := stats["transcripts_failed"].(int)
-	if trFailed > 0 && len(errs) == 0 {
-		addErr(map[string]any{
-			"source":  "youtube",
-			"code":    "TRANSCRIPT_FETCH_FAILED",
-			"message": fmt.Sprintf("%d transcript(s) failed during youtube sync", trFailed),
-		})
-	}
+	errs = appendTranscriptFailureError(errs, trFailed)
 	stats["errors"] = errs
 	chSynced, _ := stats["channels_synced"].(int)
 	newVids, _ := stats["new_videos"].(int)
@@ -761,6 +738,45 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 	stats["run_id"] = rid
 	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
 	return stats, nil
+}
+
+// finalizeInterruptedSyncRun marks a still-running YouTube sync run as partial
+// with SYNC_INTERRUPTED if SyncYouTubeWithTrigger exits before finalization.
+func finalizeInterruptedSyncRun(eng *search.Engine, rid string, stats map[string]any, errs []any) {
+	if eng == nil || eng.DB == nil {
+		return
+	}
+	countsJSON, _ := json.Marshal(map[string]any{
+		"channels_synced":       stats["channels_synced"],
+		"new_videos":            stats["new_videos"],
+		"transcripts_completed": stats["transcripts_completed"],
+		"transcripts_failed":    stats["transcripts_failed"],
+		"shorts_skipped":        stats["shorts_skipped"],
+	})
+	var errsVal any
+	if len(errs) > 0 {
+		if eb, merr := json.Marshal(errs); merr == nil {
+			errsVal = string(eb)
+		}
+	} else {
+		errsVal = `[{"source":"youtube","code":"SYNC_INTERRUPTED","message":"youtube sync exited before finalization"}]`
+	}
+	_, _ = eng.DB.ExecArgs(
+		"UPDATE runs SET status='partial', finished_at=?, counts=?, errors=? WHERE run_id=? AND status='running'",
+		nowISO(), string(countsJSON), errsVal, rid)
+}
+
+// appendTranscriptFailureError records a structured TRANSCRIPT_FETCH_FAILED entry
+// when one or more transcripts failed and no higher-level sync error was recorded.
+func appendTranscriptFailureError(errs []any, trFailed int) []any {
+	if trFailed > 0 && len(errs) == 0 {
+		errs = append(errs, map[string]any{
+			"source":  "youtube",
+			"code":    "TRANSCRIPT_FETCH_FAILED",
+			"message": fmt.Sprintf("%d transcript(s) failed during youtube sync", trFailed),
+		})
+	}
+	return errs
 }
 
 var innertubeKeyRe = regexp.MustCompile(`"INNERTUBE_API_KEY":\s*"([A-Za-z0-9_-]+)"`)

@@ -652,6 +652,10 @@ func isRetweetText(s string) bool {
 	return len(t) >= 4 && strings.EqualFold(t[:4], "RT @")
 }
 
+func isRawRetweet(s string) bool {
+	return isRetweetText(s)
+}
+
 func isLowSignalVisionSummary(s string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
 	if low == "" {
@@ -1159,6 +1163,9 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			ts := st.ColumnInt64(3)
 			txt := st.ColumnText(6)
 			body := st.ColumnText(5)
+			if isRawRetweet(txt) || isRawRetweet(body) {
+				return nil
+			}
 			if body == "" {
 				body = txt
 			}
@@ -1197,6 +1204,9 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			body := st.ColumnText(5)
 			if body == "" && len(mems) > 0 {
 				body = mems[0].Text
+			}
+			if isRawRetweet(body) || (len(mems) > 0 && isRawRetweet(mems[0].Text)) {
+				return nil
 			}
 			root := st.ColumnText(0)
 			url := st.ColumnText(1)
@@ -1257,10 +1267,13 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		}, cutoff)
 
 	var rawBriefVis []visualHighlightRow
-	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(t.url,''), COALESCE(t.posted_ts,0), COALESCE(tm.local_path,'') "+
+	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(t.url,''), COALESCE(t.posted_ts,0), COALESCE(tm.local_path,''), COALESCE(NULLIF(t.clean_text,''), t.raw_text, '') "+
 		"FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
 		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!=''"+wlFilterT+" ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT 60",
 		func(st *sqlite.Stmt) error {
+			if isRawRetweet(st.ColumnText(6)) {
+				return nil
+			}
 			twID := st.ColumnText(0)
 			who := strings.TrimSpace(st.ColumnText(1))
 			if who != "" && !strings.HasPrefix(who, "@") {
@@ -1307,7 +1320,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 	}
 	totalArticles, totalPosts, totalQuick, totalThreads, totalVideos, totalVisuals := len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals)
 	var totalTweetsInWindow int64
-	_ = e.DB.Query("SELECT COUNT(*) FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id)) AND COALESCE(ai_class,'keep')='keep'"+wlFilter, func(st *sqlite.Stmt) error { totalTweetsInWindow = st.ColumnInt64(0); return nil }, cutoff)
+	_ = e.DB.Query("SELECT COUNT(*) FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id)) AND COALESCE(ai_class,'keep')='keep' AND UPPER(LTRIM(COALESCE(NULLIF(clean_text,''), raw_text, ''))) NOT LIKE 'RT @%'"+wlFilter, func(st *sqlite.Stmt) error { totalTweetsInWindow = st.ColumnInt64(0); return nil }, cutoff)
 	articles = rankCap(articles, 6)
 	posts = rankCap(posts, 8)
 	quick = rankCap(quick, 8)

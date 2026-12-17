@@ -34,7 +34,7 @@ var hopHeaders = map[string]bool{
 	"transfer-encoding":   true,
 	"upgrade":             true,
 	"host":                true,
-	"origin":              true,
+	// Wave 71: preserve caller Origin header so upstream sees caller's Origin when provided.
 	"authorization":       true,
 }
 
@@ -302,7 +302,16 @@ func (b *bridge) handleConn(client net.Conn) {
 	var hdrBuf bytes.Buffer
 	fmt.Fprintf(&hdrBuf, "%s %s %s\r\n", method, target, proto)
 	fmt.Fprintf(&hdrBuf, "Host: %s\r\n", b.upstreamHost)
-	fmt.Fprintf(&hdrBuf, "Origin: %s\r\n", b.upstreamBase)
+	hasOrigin := false
+	for _, h := range headers {
+		if strings.EqualFold(h.k, "origin") {
+			hasOrigin = true
+			break
+		}
+	}
+	if !hasOrigin {
+		fmt.Fprintf(&hdrBuf, "Origin: %s\r\n", b.upstreamBase)
+	}
 	if !chunkedReq {
 		fmt.Fprintf(&hdrBuf, "Connection: close\r\n")
 	}

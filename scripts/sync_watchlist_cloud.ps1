@@ -65,7 +65,7 @@ try {
     # "Continue" around git probes and rely on $LASTEXITCODE explicitly.
     $ErrorActionPreference = "Continue"
     if (-not $NoFetch) {
-        git fetch origin $Branch --quiet 2>$null
+        git fetch origin "+refs/heads/${Branch}:refs/remotes/origin/${Branch}" --quiet 2>$null
         if ($LASTEXITCODE -ne 0) { Write-Host "[warn] git fetch failed; using existing origin/$Branch ref." -ForegroundColor Yellow }
     }
     git rev-parse --verify "origin/${Branch}" 1>$null 2>$null

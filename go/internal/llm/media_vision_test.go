@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"tweet-intelligence/internal/search"
@@ -210,5 +211,100 @@ func TestWave54_IsTransientVisionErr(t *testing.T) {
 		if got := isTransientVisionErr(tc.msg); got != tc.want {
 			t.Errorf("isTransientVisionErr(%q) = %v, want %v", tc.msg, got, tc.want)
 		}
+	}
+}
+
+func TestWave71VisionItemFailedAndSingleWorkerForAgy(t *testing.T) {
+	// 1. Verify CLI subprocess providers (agy/opencode/nil/empty) cap concurrency to 1,
+	//    while pure HTTP providers keep 3 workers.
+	if got := visionMaxWorkers(nil); got != 1 {
+		t.Fatalf("visionMaxWorkers(nil)=%d want 1", got)
+	}
+	for _, prov := range []string{"", "agy", "AGY", "opencode", " OpenCode "} {
+		if got := visionMaxWorkers(&Config{Provider: prov}); got != 1 {
+			t.Fatalf("visionMaxWorkers(%q)=%d want 1", prov, got)
+		}
+	}
+	for _, prov := range []string{"http", "gemini", "openai"} {
+		if got := visionMaxWorkers(&Config{Provider: prov}); got != 3 {
+			t.Fatalf("visionMaxWorkers(%q)=%d want 3", prov, got)
+		}
+	}
+	for _, prov := range []string{"agy", "AGY", "opencode"} {
+		if got := drainShortConcurrency(&Config{Provider: prov}); got != 1 {
+			t.Fatalf("drainShortConcurrency(%q)=%d want 1", prov, got)
+		}
+	}
+	if got := drainShortConcurrency(&Config{Provider: "http"}); got != 3 {
+		t.Fatalf("drainShortConcurrency(http)=%d want 3", got)
+	}
+
+	// 2. Verify DrainMedia records VISION_ITEM_FAILED in the runs ledger when an item fails.
+	dir := t.TempDir()
+	db, err := sqlite.Open(filepath.Join(dir, "w71_vis.sqlite"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	stmts := []string{
+		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY)`,
+		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, author_handle TEXT, author_id TEXT, clean_text TEXT, posted_ts INTEGER, likes INTEGER DEFAULT 0, reposts INTEGER DEFAULT 0, ai_class TEXT)`,
+		`CREATE TABLE runs (run_id TEXT PRIMARY KEY, source TEXT, trigger TEXT, relevant_date TEXT, status TEXT, started_at TEXT, finished_at TEXT, counts TEXT, stop_reason TEXT, retry_after TEXT, errors TEXT)`,
+		`CREATE TABLE errors (id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, source TEXT, facet TEXT, code TEXT, message TEXT, item_id TEXT, resolved INTEGER DEFAULT 0, retryable INTEGER DEFAULT 1, first_seen_at TEXT, last_seen_at TEXT, occurrences INTEGER DEFAULT 1, stale INTEGER DEFAULT 0)`,
+		`CREATE VIRTUAL TABLE fts USING fts5(kind, ext_id, title, author, body, tokenize='unicode61')`,
+	}
+	for _, s := range stmts {
+		if err := db.Exec(s); err != nil {
+			t.Fatalf("schema failed: %v", err)
+		}
+	}
+	search.EnsureMediaSchema(db)
+
+	mediaDir := filepath.Join(dir, "media", "x")
+	if err := os.MkdirAll(mediaDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 64; x++ {
+			if (x/8+y/8)%2 == 0 {
+				img.Set(x, y, color.RGBA{20, 30, 40, 255})
+			} else {
+				img.Set(x, y, color.RGBA{235, 235, 235, 255})
+			}
+		}
+	}
+	relPath := filepath.Join("media", "x", "chart_fail.png")
+	writeTestPNG(t, filepath.Join(dir, relPath), img)
+
+	_, _ = db.ExecArgs(`INSERT INTO watchlist(handle) VALUES ('deanfiacco')`)
+	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, author_handle, author_id, clean_text, posted_ts, ai_class) VALUES ('2001', '@DeanFiacco', 'u1', 'Chart tweet', 1765800000, 'keep')`)
+	_, _ = db.ExecArgs(`INSERT INTO tweet_media(tweet_id, media_index, media_type, remote_url, local_path, mime_type) VALUES ('2001', 0, 'photo', 'https://pbs.twimg.com/media/2001.png', ?, 'image/png')`, relPath)
+
+	eng := &search.Engine{DB: db, DataDir: dir}
+	// Passing cfg=nil forces "no vision provider configured" -> failed=1, processed=0 -> VISION_ITEM_FAILED.
+	stats, err := DrainMedia(eng, nil, 10)
+	if err != nil {
+		t.Fatalf("DrainMedia failed: %v", err)
+	}
+	if got := stats["failed"]; got != 1 {
+		t.Fatalf("stats[failed]=%v want 1 (stats=%+v)", got, stats)
+	}
+
+	var runStatus, runErrors string
+	err = db.Query(`SELECT COALESCE(status,''), COALESCE(errors,'') FROM runs WHERE source='media_vision' ORDER BY started_at DESC LIMIT 1`, func(st *sqlite.Stmt) error {
+		runStatus = st.ColumnText(0)
+		runErrors = st.ColumnText(1)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("query runs: %v", err)
+	}
+	if runStatus != "failed" {
+		t.Fatalf("runs.status=%q want failed", runStatus)
+	}
+	if !strings.Contains(runErrors, "VISION_ITEM_FAILED") {
+		t.Fatalf("runs.errors=%q missing VISION_ITEM_FAILED", runErrors)
 	}
 }
