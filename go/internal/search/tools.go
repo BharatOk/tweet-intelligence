@@ -184,7 +184,7 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 	default: // youtube
 		vid := pr.parts[0]
 		sqlStr := "SELECT t.language, t.is_generated, COALESCE(t.content_state,'complete'), t.cues_z, COALESCE(t.chunk_spans,'[]'), COALESCE(t.topic_boxes,''), COALESCE(v.title, t.title, ''), COALESCE(v.url,''), COALESCE(v.published_at,''), COALESCE(y.name,'') " +
-			"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE t.video_id=?"
+			"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE t.video_id=? AND COALESCE(y.enabled,0)=1"
 		args := []any{vid}
 		if len(pr.parts) > 2 {
 			gen := 0
@@ -343,7 +343,7 @@ func (e *Engine) ListExperts(limit int) string {
 	out = append(out, "YOUTUBE CHANNELS (name | handle | transcripts complete/discovered | latest | tracking)")
 	ytCnt := 0
 	_ = e.DB.Query("SELECT y.name, COALESCE(y.handle,''), SUM(CASE WHEN v.transcript_status='complete' THEN 1 ELSE 0 END) AS comp, COUNT(v.video_id), COALESCE(MAX(v.published_at),''), y.enabled "+
-		"FROM youtube_channels y LEFT JOIN videos v ON v.channel_id=y.channel_id WHERE COALESCE(y.enabled,1)=1 GROUP BY y.channel_id, y.name, y.handle, y.enabled ORDER BY comp DESC LIMIT ?",
+		"FROM youtube_channels y LEFT JOIN videos v ON v.channel_id=y.channel_id WHERE COALESCE(y.enabled,0)=1 GROUP BY y.channel_id, y.name, y.handle, y.enabled ORDER BY comp DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			ytCnt++
 			trk := "off"
@@ -647,6 +647,33 @@ func clampPulseParams(days, limit int) (int, int) {
 	return days, limit
 }
 
+func isRetweetText(s string) bool {
+	t := strings.TrimSpace(s)
+	return len(t) >= 4 && strings.EqualFold(t[:4], "RT @")
+}
+
+func isLowSignalVisionSummary(s string) bool {
+	low := strings.ToLower(strings.TrimSpace(s))
+	if low == "" {
+		return true
+	}
+	for _, pat := range []string{
+		"blurry",
+		"heavily blurred",
+		"overexposed",
+		"unreadable",
+		"mock fallback",
+		"plain, neutral-colored surface",
+		"blank frame",
+		"no readable text",
+	} {
+		if strings.Contains(low, pat) {
+			return true
+		}
+	}
+	return false
+}
+
 func (e *Engine) WeeklyPulse(days, limit int) string {
 	days, limit = clampPulseParams(days, limit)
 	cutoff := time.Now().Unix() - int64(days)*86400
@@ -682,13 +709,17 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	var experts []*expert
 	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(posted_ts,0) FROM tweets WHERE posted_ts >= ? AND (ai_class IS NULL OR ai_class='keep')"+wlFilter+" ORDER BY posted_ts DESC LIMIT 500",
 		func(st *sqlite.Stmt) error {
+			txt := st.ColumnText(1)
+			if isRetweetText(txt) || strings.Contains(strings.ToLower(txt), "mock fallback") {
+				return nil
+			}
 			norm := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(st.ColumnText(0), "@")))
 			if norm == "" {
 				return nil
 			}
 			ex, ok := expByNorm[norm]
 			if !ok {
-				ex = &expert{handle: displayHandle(st.ColumnText(0)), snippet: clipWords(strings.Join(strings.Fields(st.ColumnText(1)), " "), 140)}
+				ex = &expert{handle: displayHandle(st.ColumnText(0)), snippet: clipWords(strings.Join(strings.Fields(txt), " "), 140)}
 				expByNorm[norm] = ex
 				experts = append(experts, ex)
 			}
@@ -750,6 +781,9 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 			summary := strings.TrimSpace(st.ColumnText(2))
 			if summary == "" {
 				summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
+			}
+			if isLowSignalVisionSummary(summary) {
+				return nil
 			}
 			rawVis = append(rawVis, visualHighlightRow{
 				TweetID: st.ColumnText(0),
@@ -1515,7 +1549,14 @@ func minFloat(a, b float64) float64 {
 }
 
 func (e *Engine) ArchiveStatus() string {
-	var twComp, twPart, twNoEmb int64
+	hasWatchlist := false
+	if err := e.DB.Query("SELECT 1 FROM watchlist LIMIT 1", func(st *sqlite.Stmt) error {
+		hasWatchlist = true
+		return nil
+	}); err != nil {
+		hasWatchlist = false
+	}
+	var twComp, twPart, twNoEmb, twWlNoEmb int64
 	_ = e.DB.Query(`SELECT
 		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
 		SUM(CASE WHEN content_state='partial' THEN 1 ELSE 0 END),
@@ -1529,7 +1570,19 @@ func (e *Engine) ArchiveStatus() string {
 			twComp, twPart, twNoEmb = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 			return nil
 		})
-	var arComp, arPrev, arNoEmb int64
+	if hasWatchlist {
+		_ = e.DB.Query(`SELECT COUNT(*) FROM tweets
+			WHERE length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0
+				AND COALESCE(ai_class,'keep') NOT IN ('ad','story')
+				AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
+				AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1)
+				AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='tweet:'||tweets.tweet_id)`,
+			func(st *sqlite.Stmt) error {
+				twWlNoEmb = st.ColumnInt64(0)
+				return nil
+			})
+	}
+	var arComp, arPrev, arNoEmb, arWlNoEmb int64
 	_ = e.DB.Query(`SELECT
 		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
 		SUM(CASE WHEN content_state='preview' THEN 1 ELSE 0 END),
@@ -1542,6 +1595,17 @@ func (e *Engine) ArchiveStatus() string {
 			arComp, arPrev, arNoEmb = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2)
 			return nil
 		})
+	if hasWatchlist {
+		_ = e.DB.Query(`SELECT COUNT(*) FROM articles
+			WHERE length(COALESCE(NULLIF(text,''), raw_text, ''))>0
+				AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
+				AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='article:'||articles.article_id AND COALESCE(cm.usable,1)=1)
+				AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='article:'||articles.article_id)`,
+			func(st *sqlite.Stmt) error {
+				arWlNoEmb = st.ColumnInt64(0)
+				return nil
+			})
+	}
 	var trComp, trZeroVec, trPartialEmb int64
 	_ = e.DB.Query(`SELECT
 		SUM(CASE WHEN content_state='complete' THEN 1 ELSE 0 END),
@@ -1597,15 +1661,23 @@ func (e *Engine) ArchiveStatus() string {
 	if trPartialEmb > 0 {
 		trLine = fmt.Sprintf("transcripts: complete=%d | without embeddings: %d (0-vec=%d, partial-spans=%d)", trComp, trNoEmb, trZeroVec, trPartialEmb)
 	}
+	twOtherNoEmb := twNoEmb - twWlNoEmb
+	if twOtherNoEmb < 0 {
+		twOtherNoEmb = 0
+	}
+	arOtherNoEmb := arNoEmb - arWlNoEmb
+	if arOtherNoEmb < 0 {
+		arOtherNoEmb = 0
+	}
 	return fmt.Sprintf("ARCHIVE STATUS\n"+
-		"tweets: complete=%d, partial=%d | without embeddings: %d\n"+
-		"articles: complete=%d, preview=%d | without embeddings: %d\n"+
+		"tweets: complete=%d, partial=%d | without embeddings: %d (watchlist=%d, other=%d)\n"+
+		"articles: complete=%d, preview=%d | without embeddings: %d (watchlist=%d, other=%d)\n"+
 		"%s\n"+
 		"video transcript status: %s\n"+
 		"tweet date range: %s .. %s\n"+
 		"search index: %d IVF16 chunks + %d extra_vecs (hybrid ready)\n"+
 		"Items without embeddings are keyword-searchable only. Non-complete items are flagged in results.",
-		twComp, twPart, twNoEmb, arComp, arPrev, arNoEmb, trLine, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
+		twComp, twPart, twNoEmb, twWlNoEmb, twOtherNoEmb, arComp, arPrev, arNoEmb, arWlNoEmb, arOtherNoEmb, trLine, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
 }
 
 func (e *Engine) ErrorsText(unresolvedOnly bool, facet, source string, limit int, staleOnly bool) string {

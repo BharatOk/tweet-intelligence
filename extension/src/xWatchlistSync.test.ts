@@ -3,6 +3,8 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ACCOUNT_SETTINGS_URL,
+  WATCHLIST_SYNC_DEGRADED,
   WATCHLIST_SYNC_SOURCE,
   buildFriendsListUrl,
   syncAccountWatchlist,
@@ -320,5 +322,105 @@ describe('syncAccountWatchlist (D-121)', () => {
     expect(res.reason).toBe('missing_twid');
     expect(fetchFn).not.toHaveBeenCalled();
     expect(postWatchlist).not.toHaveBeenCalled();
+  });
+
+  it('verifies expectedAccount when configured and aborts on wrong account without calling POST', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url === ACCOUNT_SETTINGS_URL) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ screen_name: 'WrongOtherAccount' }),
+        };
+      }
+      return okPage([{ id_str: '1', screen_name: 'ExpertOne', notifications: true }], '0');
+    });
+    const postWatchlist = vi.fn();
+
+    const res = await syncAccountWatchlist(
+      { chromeApi: defaultChrome(), fetchFn, postWatchlist },
+      { expectedAccount: '@BharatExpected' },
+    );
+
+    expect(res.ok).toBe(false);
+    expect(res.aborted).toBe(true);
+    expect(res.reason).toBe('wrong_account');
+    expect(res.diagnosticCode).toBe(WATCHLIST_SYNC_DEGRADED);
+    expect(res.expectedAccount).toBe('bharatexpected');
+    expect(res.actualAccount).toBe('wrongotheraccount');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(fetchFn).toHaveBeenCalledWith(ACCOUNT_SETTINGS_URL, expect.any(Object));
+    expect(postWatchlist).not.toHaveBeenCalled();
+  });
+
+  it('proceeds with pagination when expectedAccount matches signed-in X account', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      if (url === ACCOUNT_SETTINGS_URL) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ screen_name: 'BharatExpected' }),
+        };
+      }
+      return okPage([{ id_str: '1', screen_name: 'ExpertOne', notifications: true }], '0');
+    });
+    const postWatchlist = vi.fn(async () => ({ ok: true, data: { total: 1 } }));
+
+    const res = await syncAccountWatchlist(
+      { chromeApi: defaultChrome(), fetchFn, postWatchlist },
+      { expectedAccount: '@bharatexpected' },
+    );
+
+    expect(res.ok).toBe(true);
+    expect(res.aborted).toBe(false);
+    expect(res.diagnosticCode).toBeUndefined();
+    expect(res.handles).toEqual(['@expertone']);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(postWatchlist).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts with WATCHLIST_SYNC_DEGRADED when expectedAccount verification fails', async () => {
+    const fetchFn = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }));
+    const postWatchlist = vi.fn();
+
+    const res = await syncAccountWatchlist(
+      { chromeApi: defaultChrome(), fetchFn, postWatchlist },
+      { expectedAccount: '@BharatExpected' },
+    );
+
+    expect(res.ok).toBe(false);
+    expect(res.aborted).toBe(true);
+    expect(res.reason).toBe('account_verification_failed');
+    expect(res.diagnosticCode).toBe(WATCHLIST_SYNC_DEGRADED);
+    expect(res.httpStatus).toBe(401);
+    expect(postWatchlist).not.toHaveBeenCalled();
+  });
+
+  it('surfaces shrink_guarded responses with WATCHLIST_SYNC_DEGRADED and droppedPrevented', async () => {
+    const fetchFn = vi.fn(async () =>
+      okPage([{ id_str: '1', screen_name: 'KeptExpert', notifications: true }], '0'),
+    );
+    const postWatchlist = vi.fn(async () => ({
+      ok: true,
+      data: {
+        handles: ['@keptexpert'],
+        total: 30,
+        shrink_guarded: true,
+        dropped_prevented: 29,
+      },
+    }));
+
+    const res = await syncAccountWatchlist({
+      chromeApi: defaultChrome(),
+      fetchFn,
+      postWatchlist,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.aborted).toBe(false);
+    expect(res.shrinkGuarded).toBe(true);
+    expect(res.droppedPrevented).toBe(29);
+    expect(res.reason).toBe('shrink_guarded');
+    expect(res.diagnosticCode).toBe(WATCHLIST_SYNC_DEGRADED);
   });
 });

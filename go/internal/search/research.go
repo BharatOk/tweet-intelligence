@@ -56,6 +56,7 @@ type ResearchResult struct {
 	MaxTokens       int               `json:"max_tokens"`
 	BestSem         float64           `json:"best_sem"`
 	HasBestSem      bool              `json:"-"`
+	HasExactMatch   bool              `json:"-"`
 	Ambiguous       []string          `json:"ambiguous,omitempty"`
 	AmbiguousDetail string            `json:"ambiguous_detail,omitempty"`
 	AuthorNotFound  string            `json:"author_not_found,omitempty"`
@@ -592,6 +593,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	}
 
 	var ranked [][]uint32
+	exactResearchGIDs := make(map[uint32]bool)
 	for _, q := range qs {
 		var qVec []float32
 		qVec, _ = e.EmbedCached(q)
@@ -657,46 +659,12 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			}
 		}
 		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
-			qClean := strings.ToLower(strings.TrimSpace(q))
-			if len(qClean) >= 4 {
-				var matchedVids []string
-				likePat := "%" + qClean + "%"
-				_ = e.DB.Query(
-					"SELECT v.video_id FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?) ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 12",
-					func(st *sqlite.Stmt) error {
-						if vid := strings.TrimSpace(st.ColumnText(0)); vid != "" {
-							matchedVids = append(matchedVids, vid)
-						}
-						return nil
-					}, likePat, qClean,
-				)
-				var ytTitleHits []uint32
-				for _, vid := range matchedVids {
-					var exSrc string
-					prefix := "youtube:" + vid + ":"
-					_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source >= ? AND source < ? LIMIT 1", func(s2 *sqlite.Stmt) error {
-						exSrc = s2.ColumnText(0)
-						return nil
-					}, prefix, "youtube:"+vid+";")
-					if exSrc != "" {
-						ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
-					} else {
-						// Fallback when video is only in chunk_meta / transcripts without extra_vecs
-						var trLang string
-						var trGen int64
-						_ = e.DB.Query("SELECT language, is_generated FROM transcripts WHERE video_id=? AND COALESCE(content_state,'complete')='complete' LIMIT 1", func(s3 *sqlite.Stmt) error {
-							trLang = s3.ColumnText(0)
-							trGen = s3.ColumnInt64(1)
-							return nil
-						}, vid)
-						if trLang != "" {
-							ytTitleHits = append(ytTitleHits, getSynthGID(fmt.Sprintf("youtube:%s:%s:%v", vid, trLang, trGen != 0)))
-						}
-					}
-				}
-				if len(ytTitleHits) > 0 {
-					ranked = append(ranked, ytTitleHits)
-				}
+			ytTitleHits, ytExactHits := e.queryYTTitleHits(q, authorIDs, getSynthGID)
+			if len(ytTitleHits) > 0 {
+				ranked = append(ranked, ytTitleHits)
+			}
+			for _, eg := range ytExactHits {
+				exactResearchGIDs[eg] = true
 			}
 		}
 		if wantedKind == "" || wantedKind == "tweet" {
@@ -838,6 +806,21 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 				if w != 1.0 {
 					fused[gid] *= w
 				}
+			}
+		}
+	}
+
+	if len(exactResearchGIDs) > 0 {
+		maxScore := 0.0
+		for _, sc := range fused {
+			if sc > maxScore {
+				maxScore = sc
+			}
+		}
+		for eg := range exactResearchGIDs {
+			if _, ok := fused[eg]; ok {
+				fused[eg] = maxScore*10.0 + 1.0
+				res.HasExactMatch = true
 			}
 		}
 	}
@@ -1021,6 +1004,87 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	return res, nil
 }
 
+// queryYTTitleHits finds enabled YouTube videos whose title or video_id matches q,
+// scoped to authorIDs when an author filter is active, and distinguishes exact
+// video_id or full normalized title matches so callers can pin them to rank #1.
+// Collects rows into a slice before follow-up DB lookups to avoid mutex re-entrancy.
+func (e *Engine) queryYTTitleHits(q string, authorIDs []string, getSynthGID func(string) uint32) ([]uint32, []uint32) {
+	if e.DB == nil {
+		return nil, nil
+	}
+	qClean := strings.ToLower(strings.TrimSpace(q))
+	if len(qClean) < 4 {
+		return nil, nil
+	}
+	normQ := strings.Join(strings.Fields(qClean), " ")
+	type ytVidMatch struct {
+		vid   string
+		exact bool
+	}
+	var matched []ytVidMatch
+	likePat := "%" + qClean + "%"
+	sqlStr := "SELECT v.video_id, COALESCE(v.title,'') FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?)"
+	args := []any{likePat, qClean}
+	if len(authorIDs) > 0 {
+		ph := make([]string, len(authorIDs))
+		for i := range authorIDs {
+			ph[i] = "?"
+		}
+		inClause := strings.Join(ph, ",")
+		sqlStr += " AND (y.author_id IN (" + inClause + ") OR ('youtube:' || y.channel_id) IN (" + inClause + "))"
+		for _, aid := range authorIDs {
+			args = append(args, aid)
+		}
+		for _, aid := range authorIDs {
+			args = append(args, aid)
+		}
+	}
+	sqlStr += " ORDER BY CASE WHEN LOWER(v.video_id) = ? THEN 0 WHEN LOWER(TRIM(COALESCE(v.title,''))) = ? THEN 1 ELSE 2 END, COALESCE(v.published_ts,0) DESC LIMIT 12"
+	args = append(args, qClean, qClean)
+	_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+		vid := strings.TrimSpace(st.ColumnText(0))
+		if vid == "" {
+			return nil
+		}
+		title := strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(st.ColumnText(1)))), " ")
+		isExact := strings.EqualFold(vid, qClean) || (title != "" && title == normQ) || (len(normQ) >= 20 && title != "" && strings.Contains(title, normQ))
+		matched = append(matched, ytVidMatch{vid: vid, exact: isExact})
+		return nil
+	}, args...)
+
+	var ytTitleHits, ytExactHits []uint32
+	for _, m := range matched {
+		var exSrc string
+		prefix := "youtube:" + m.vid + ":"
+		_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source >= ? AND source < ? LIMIT 1", func(s2 *sqlite.Stmt) error {
+			exSrc = s2.ColumnText(0)
+			return nil
+		}, prefix, "youtube:"+m.vid+";")
+		var gid uint32
+		if exSrc != "" {
+			gid = getSynthGID(exSrc)
+		} else {
+			var trLang string
+			var trGen int64
+			_ = e.DB.Query("SELECT language, is_generated FROM transcripts WHERE video_id=? AND COALESCE(content_state,'complete')='complete' LIMIT 1", func(s3 *sqlite.Stmt) error {
+				trLang = s3.ColumnText(0)
+				trGen = s3.ColumnInt64(1)
+				return nil
+			}, m.vid)
+			if trLang != "" {
+				gid = getSynthGID(fmt.Sprintf("youtube:%s:%s:%v", m.vid, trLang, trGen != 0))
+			}
+		}
+		if gid != 0 {
+			ytTitleHits = append(ytTitleHits, gid)
+			if m.exact {
+				ytExactHits = append(ytExactHits, gid)
+			}
+		}
+	}
+	return ytTitleHits, ytExactHits
+}
+
 // FormatPack formats a ResearchResult into the agent-facing Evidence Pack text.
 func FormatPack(res *ResearchResult) string {
 	if len(res.Ambiguous) > 0 {
@@ -1049,7 +1113,7 @@ func FormatPack(res *ResearchResult) string {
 		auths[p.Author] = true
 	}
 	var weak string
-	if len(res.Queries) > 0 && !res.Degraded && res.HasBestSem && res.BestSem < WeakCovSim {
+	if len(res.Queries) > 0 && !res.Degraded && res.HasBestSem && res.BestSem < WeakCovSim && !res.HasExactMatch {
 		weak = fmt.Sprintf("WEAK COVERAGE: best semantic similarity %.2f is below %.2f - rel is rank within query, not match quality; reword before trusting these passages.\n",
 			res.BestSem, WeakCovSim)
 	}
@@ -1320,11 +1384,12 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	}
 
 	type scoredQuery struct {
-		q       string
-		fused   map[uint32]float64
-		order   []uint32
-		deg     bool
-		bestSim *float64
+		q             string
+		fused         map[uint32]float64
+		order         []uint32
+		deg           bool
+		bestSim       *float64
+		hasExactMatch bool
 	}
 	const synthGIDBase uint32 = 0x80000000
 	synthGIDBySrc := make(map[string]uint32)
@@ -1405,47 +1470,15 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, "", 200); len(lex) > 0 {
 			ranked = append(ranked, lex)
 		}
+		exactGIDs := make(map[uint32]bool)
+		hasExactMatch := false
 		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
-			qClean := strings.ToLower(strings.TrimSpace(q))
-			if len(qClean) >= 4 {
-				var matchedVids []string
-				likePat := "%" + qClean + "%"
-				_ = e.DB.Query(
-					"SELECT v.video_id FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?) ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 12",
-					func(st *sqlite.Stmt) error {
-						if vid := strings.TrimSpace(st.ColumnText(0)); vid != "" {
-							matchedVids = append(matchedVids, vid)
-						}
-						return nil
-					}, likePat, qClean,
-				)
-				var ytTitleHits []uint32
-				for _, vid := range matchedVids {
-					var exSrc string
-					prefix := "youtube:" + vid + ":"
-					_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source >= ? AND source < ? LIMIT 1", func(s2 *sqlite.Stmt) error {
-						exSrc = s2.ColumnText(0)
-						return nil
-					}, prefix, "youtube:"+vid+";")
-					if exSrc != "" {
-						ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
-					} else {
-						// Fallback when video is only in chunk_meta / transcripts without extra_vecs
-						var trLang string
-						var trGen int64
-						_ = e.DB.Query("SELECT language, is_generated FROM transcripts WHERE video_id=? AND COALESCE(content_state,'complete')='complete' LIMIT 1", func(s3 *sqlite.Stmt) error {
-							trLang = s3.ColumnText(0)
-							trGen = s3.ColumnInt64(1)
-							return nil
-						}, vid)
-						if trLang != "" {
-							ytTitleHits = append(ytTitleHits, getSynthGID(fmt.Sprintf("youtube:%s:%s:%v", vid, trLang, trGen != 0)))
-						}
-					}
-				}
-				if len(ytTitleHits) > 0 {
-					ranked = append(ranked, ytTitleHits)
-				}
+			ytTitleHits, ytExactHits := e.queryYTTitleHits(q, authorIDs, getSynthGID)
+			if len(ytTitleHits) > 0 {
+				ranked = append(ranked, ytTitleHits)
+			}
+			for _, eg := range ytExactHits {
+				exactGIDs[eg] = true
 			}
 		}
 		fused := make(map[uint32]float64)
@@ -1520,6 +1553,20 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				}
 			}
 		}
+		if len(exactGIDs) > 0 {
+			maxScore := 0.0
+			for _, sc := range fused {
+				if sc > maxScore {
+					maxScore = sc
+				}
+			}
+			for eg := range exactGIDs {
+				if _, ok := fused[eg]; ok {
+					fused[eg] = maxScore*10.0 + 1.0
+					hasExactMatch = true
+				}
+			}
+		}
 		// chunk_order: head 80 + 25 per family
 		baseOrder := make([]uint32, 0, len(fused))
 		for g := range fused {
@@ -1564,7 +1611,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				neededGIDs[g] = true
 			}
 		}
-		allScored = append(allScored, scoredQuery{q: q, fused: fused, order: order, deg: deg, bestSim: bestSim})
+		allScored = append(allScored, scoredQuery{q: q, fused: fused, order: order, deg: deg, bestSim: bestSim, hasExactMatch: hasExactMatch})
 	}
 
 	gidsList := make([]uint32, 0, len(neededGIDs))
@@ -1905,7 +1952,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			visNote = " | [vision match]"
 		}
 		out = append(out, fmt.Sprintf("\nQUERY %d/%d: %q | %d rows%s%s%s%s", qn+1, len(qs), sq.q, len(items), qual, visNote, degNote, dropNote))
-		if sq.bestSim != nil && *sq.bestSim < WeakCovSim && !hasStrongVision {
+		if sq.bestSim != nil && *sq.bestSim < WeakCovSim && !hasStrongVision && !sq.hasExactMatch {
 			out = append(out, fmt.Sprintf("  WEAK COVERAGE: best semantic similarity %.2f is below %.2f - rel is rank within this query, not match quality; reword before trusting these rows.",
 				*sq.bestSim, WeakCovSim))
 		}
@@ -3014,7 +3061,7 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 	default: // youtube
 		vid := pr.parts[0]
 		sqlStr := "SELECT t.language, t.is_generated, COALESCE(t.chunk_spans,'[]'), COALESCE(t.topic_boxes,''), t.box_valid, COALESCE(v.title, t.title, ''), COALESCE(v.url,''), COALESCE(y.name,''), COALESCE(v.published_at,''), length(COALESCE(t.text,'')) " +
-			"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE t.video_id=?"
+			"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE t.video_id=? AND COALESCE(y.enabled,0)=1"
 		args := []any{vid}
 		if len(pr.parts) > 2 {
 			sqlStr += " AND t.language=? AND t.is_generated=?"
@@ -3218,7 +3265,7 @@ func (e *Engine) ListBoxes(videoID string) string {
 	}
 	_ = e.DB.Query("SELECT t.language, t.is_generated, COALESCE(t.topic_boxes,''), t.box_valid, COALESCE(v.title, t.title, ''), COALESCE(y.name,''), "+urlCol+" "+
 		"FROM transcripts t LEFT JOIN videos v ON v.video_id=t.video_id LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
-		"WHERE t.video_id=? ORDER BY t.is_generated, t.fetched_at DESC LIMIT 1",
+		"WHERE t.video_id=? AND COALESCE(y.enabled,0)=1 ORDER BY t.is_generated, t.fetched_at DESC LIMIT 1",
 		func(st *sqlite.Stmt) error {
 			found = true
 			lang = st.ColumnText(0)

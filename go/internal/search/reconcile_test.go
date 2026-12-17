@@ -577,3 +577,76 @@ func TestWave62MediaStatsExcludesSkippedPolicyClass(t *testing.T) {
 		t.Fatalf("MediaStats processed = %v, want 3", st["processed"])
 	}
 }
+
+func TestWave69ReconcileTransitiveQuotesAndCleanups(t *testing.T) {
+	dir := t.TempDir()
+	db := setupReconcileTestDB(t, dir)
+	for _, ddl := range []string{
+		`CREATE TABLE youtube_channels (channel_id TEXT PRIMARY KEY, author_id TEXT, handle TEXT, name TEXT, enabled INTEGER DEFAULT 1)`,
+		`CREATE TABLE videos (video_id TEXT PRIMARY KEY, channel_id TEXT, title TEXT, published_ts INTEGER, transcript_status TEXT, transcript_error TEXT, retry_attempts INTEGER DEFAULT 0, retry_after TEXT)`,
+		`CREATE TABLE extra_vecs (source TEXT PRIMARY KEY, kind TEXT NOT NULL, author_id TEXT, date_ts INTEGER, vec BLOB NOT NULL)`,
+		`CREATE TABLE errors (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, facet TEXT, resolved INTEGER DEFAULT 0, first_seen_at TEXT, last_seen_at TEXT, stale INTEGER DEFAULT 0)`,
+		`CREATE TABLE runs (run_id TEXT PRIMARY KEY, errors TEXT)`,
+	} {
+		if err := db.Exec(ddl); err != nil {
+			t.Fatalf("extra ddl: %v", err)
+		}
+	}
+
+	_, _ = db.ExecArgs(`INSERT INTO watchlist(handle) VALUES ('tayloraharen')`)
+	// Watchlist tweet -> quotes q1 -> quotes q2 (2-hop transitive quote chain MUST be preserved!).
+	// Unreachable stray tweet (ai_class NULL) MUST be removed.
+	// Historical removed-expert tweet (ai_class='keep') MUST be preserved (D-121).
+	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, author_id, author_handle, author_name, clean_text, raw_text, quote_tweet_id, reply_to_tweet_id, content_state, ai_class, ai_summary, ai_done_at) VALUES
+		('w1', 'youtube:UCMVj6aJIWiGMO4r5Ls6X0uw', '@TaylorAHaren', 'Taylor Haren', 'Watchlist tweet', 'Watchlist tweet', 'q1', 'null', 'complete', 'keep', 'mock fallback proof description', '2026-12-16T00:00:00Z'),
+		('q1', 'u_q1', '@quoted1', 'Q1', 'Direct quote parent', 'Direct quote parent', 'q2', NULL, 'complete', NULL, NULL, NULL),
+		('q2', 'u_q2', '@quoted2', 'Q2', 'Nested 2-hop quote parent', 'Nested 2-hop quote parent', NULL, NULL, 'complete', NULL, NULL, NULL),
+		('hist1', 'u_hist', '@formerexpert', 'Former', 'Historical expert tweet', 'Historical expert tweet', NULL, NULL, 'complete', 'keep', 'Real summary', '2026-12-15T00:00:00Z'),
+		('stray1', 'u_stray', '@randomstray', 'Stray', 'Unreachable stray tweet', 'Unreachable stray tweet', NULL, NULL, 'complete', NULL, NULL, NULL)`)
+	for _, id := range []string{"w1", "q1", "q2", "hist1", "stray1"} {
+		_, _ = db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', '@a', 'body')`, id)
+	}
+	// Enabled YT channel with stuck LIVE_STREAM_OFFLINE video + orphan ai|youtube chunk_meta and orphan YT FTS.
+	_, _ = db.ExecArgs(`INSERT INTO youtube_channels(channel_id, author_id, handle, name, enabled) VALUES ('UC_ok', 'youtube:UC_ok', '@okch', 'OK', 1)`)
+	_, _ = db.ExecArgs(`INSERT INTO authors(author_id, platform, handle, name, aliases, first_seen_at, last_seen_at) VALUES ('youtube:UC_ok', 'youtube', '@okch', 'OK', '[]', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`)
+	_, _ = db.ExecArgs(`INSERT INTO videos(video_id, channel_id, title, published_ts, transcript_status, transcript_error, retry_attempts, retry_after) VALUES ('WkU5lOl1GqU', 'UC_ok', 'Live', 1765800000, 'unavailable', 'playability LIVE_STREAM_OFFLINE: will begin in 45 hours', 5, NULL)`)
+	_, _ = db.ExecArgs(`INSERT INTO chunk_meta(gid, source, idx, kind, ref, author_id, author) VALUES (10, 'ai|youtube:KVDs3-zuTyo:en:True', 0, 'youtube', 'yt:KVDs3-zuTyo#0', 'youtube:UC_orphan', '@huberman')`)
+	_, _ = db.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('youtube', 'youtube:KVDs3-zuTyo:en:True', 'Huberman', '@huberman', 'body')`)
+	db.Close()
+
+	dry, err := ReconcileDB(dir, true)
+	if err != nil {
+		t.Fatalf("dry ReconcileDB: %v", err)
+	}
+	if dry["stray_non_wl_tweets_removed"] != 1 {
+		t.Fatalf("stray_non_wl_tweets_removed=%v want 1 (q1/q2/hist1 preserved)", dry["stray_non_wl_tweets_removed"])
+	}
+	if dry["literal_null_replies_fixed"] != int64(1) {
+		t.Fatalf("literal_null_replies_fixed=%v want 1", dry["literal_null_replies_fixed"])
+	}
+	if dry["mock_summaries_scrubbed"] != int64(1) {
+		t.Fatalf("mock_summaries_scrubbed=%v want 1", dry["mock_summaries_scrubbed"])
+	}
+	if dry["yt_tweet_author_ids_fixed"] != 1 {
+		t.Fatalf("yt_tweet_author_ids_fixed=%v want 1", dry["yt_tweet_author_ids_fixed"])
+	}
+	if dry["stuck_live_videos_reset"] != int64(1) {
+		t.Fatalf("stuck_live_videos_reset=%v want 1", dry["stuck_live_videos_reset"])
+	}
+	if dry["orphan_yt_chunks_removed"] != 1 || dry["orphan_yt_fts_removed"] != 1 {
+		t.Fatalf("orphan yt cleanup mismatch: chunks=%v fts=%v", dry["orphan_yt_chunks_removed"], dry["orphan_yt_fts_removed"])
+	}
+
+	// Apply live pass
+	if _, err := ReconcileDB(dir, false); err != nil {
+		t.Fatalf("live ReconcileDB: %v", err)
+	}
+	// Second dry-run MUST converge to total_changes == 0
+	pass2, err := ReconcileDB(dir, true)
+	if err != nil {
+		t.Fatalf("pass2 dry ReconcileDB: %v", err)
+	}
+	if pass2["total_changes"] != 0 {
+		t.Fatalf("expected idempotent total_changes=0, got %+v", pass2)
+	}
+}

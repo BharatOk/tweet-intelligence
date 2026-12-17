@@ -669,7 +669,7 @@ func (e *Engine) upsertCloudAuthor(aid, canonH, authorName, nowISO string) strin
 		return aid
 	}
 	var existingID, existingName string
-	_ = e.DB.Query("SELECT author_id, COALESCE(name,'') FROM authors WHERE LOWER(LTRIM(handle,'@'))=? ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC LIMIT 1",
+	_ = e.DB.Query("SELECT author_id, COALESCE(name,'') FROM authors WHERE LOWER(LTRIM(handle,'@'))=? AND COALESCE(platform,'') != 'youtube' AND COALESCE(author_id,'') NOT LIKE 'youtube:%' ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC LIMIT 1",
 		func(st *sqlite.Stmt) error {
 			existingID = st.ColumnText(0)
 			existingName = st.ColumnText(1)

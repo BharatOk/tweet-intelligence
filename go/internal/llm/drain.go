@@ -1308,7 +1308,7 @@ func buildBoxes(eng *search.Engine, cfg *Config, budget int, nowISO string, stat
 			continue
 		}
 		var title, channel string
-		_ = eng.DB.Query("SELECT COALESCE(v.title,''), COALESCE(y.name, y.handle, '') FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE v.video_id=?",
+		_ = eng.DB.Query("SELECT COALESCE(v.title,''), COALESCE(y.name, y.handle, '') FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE v.video_id=? AND COALESCE(y.enabled,0)=1",
 			func(st *sqlite.Stmt) error { title, channel = st.ColumnText(0), st.ColumnText(1); return nil }, c.vid)
 		windows := topicBoxWindows(len(spans), 120)
 		var allBoxes []topicBox

@@ -77,3 +77,16 @@ func TestFlexIDUnmarshal(t *testing.T) {
 		t.Fatalf("string id = %q", p.Tweet.Author.ID)
 	}
 }
+
+func TestFlexIDUnmarshalNull(t *testing.T) {
+	var p struct {
+		A flexID `json:"a"`
+		B flexID `json:"b"`
+	}
+	if err := json.Unmarshal([]byte(`{"a":null,"b":"null"}`), &p); err != nil {
+		t.Fatal(err)
+	}
+	if string(p.A) != "" || string(p.B) != "" {
+		t.Fatalf("expected empty strings for null flexID, got a=%q b=%q", p.A, p.B)
+	}
+}

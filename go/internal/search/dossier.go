@@ -33,7 +33,11 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	clean := strings.ToLower(strings.TrimPrefix(raw, "@"))
 	like := "%" + clean + "%"
 	xLookup := clean
-	if mappedX, _, ok := CuratedXForYT(clean); ok {
+	ytCurated := ""
+	if cx, cyt, ok := curatedHandlesByDisplayName(clean); ok {
+		xLookup = cx
+		ytCurated = cyt
+	} else if mappedX, _, ok := CuratedXForYT(clean); ok {
 		xLookup = mappedX
 	}
 	xLike := "%" + xLookup + "%"
@@ -76,6 +80,9 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	var ytChannelID, ytName string
 	var ytVideos, ytBoxes int64
 	ytExact := clean
+	if ytCurated != "" {
+		ytExact = ytCurated
+	}
 	ytMatch := like
 	if mappedYT, mappedName, ok := CuratedYTForX(checkHandle); ok {
 		ytExact = mappedYT
@@ -91,7 +98,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		        (SELECT COUNT(*) FROM videos v WHERE v.channel_id=y.channel_id),
 		        (SELECT COUNT(*) FROM transcripts tr JOIN videos v2 ON v2.video_id=tr.video_id WHERE v2.channel_id=y.channel_id AND tr.box_valid=1)
 		 FROM youtube_channels y
-		 WHERE COALESCE(y.enabled,1)=1 AND (LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?)
+		 WHERE COALESCE(y.enabled,0)=1 AND (LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.handle,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ? OR LOWER(COALESCE(y.name,'')) LIKE ?)
 		 ORDER BY (CASE WHEN LOWER(LTRIM(COALESCE(y.handle,''),'@')) = ? THEN 0 ELSE 1 END), (SELECT COUNT(*) FROM videos v3 WHERE v3.channel_id=y.channel_id) DESC
 		 LIMIT 1`,
 		func(st *sqlite.Stmt) error {

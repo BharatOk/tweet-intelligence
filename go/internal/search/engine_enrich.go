@@ -5,6 +5,7 @@ package search
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -27,7 +28,15 @@ type flexID string
 
 func (f *flexID) UnmarshalJSON(b []byte) error {
 	s := strings.TrimSpace(string(b))
+	if s == "" || s == "null" {
+		*f = ""
+		return nil
+	}
 	s = strings.Trim(s, "\"")
+	if strings.EqualFold(strings.TrimSpace(s), "null") {
+		*f = ""
+		return nil
+	}
 	*f = flexID(s)
 	return nil
 }
@@ -220,12 +229,12 @@ func reconcileExtraVecs(db *sqlite.DB) (int64, int64) {
 	before := count(`SELECT
 		(SELECT COUNT(*) FROM extra_vecs v JOIN tweets t ON v.source='tweet:'||t.tweet_id WHERE v.author_id IS NOT t.author_id)
 		+ (SELECT COUNT(*) FROM extra_vecs v JOIN articles a ON v.source='article:'||a.article_id WHERE v.author_id IS NOT a.author_id)`)
-	n1, _ := db.ExecArgs(`UPDATE extra_vecs SET author_id=(SELECT author_id FROM tweets WHERE source='tweet:'||tweet_id)
-		WHERE kind='tweet' AND EXISTS (SELECT 1 FROM tweets WHERE source='tweet:'||tweet_id)
-		AND author_id IS NOT (SELECT author_id FROM tweets WHERE source='tweet:'||tweet_id)`)
-	n2, _ := db.ExecArgs(`UPDATE extra_vecs SET author_id=(SELECT author_id FROM articles WHERE source='article:'||article_id)
-		WHERE kind='article' AND EXISTS (SELECT 1 FROM articles WHERE source='article:'||article_id)
-		AND author_id IS NOT (SELECT author_id FROM articles WHERE source='article:'||article_id)`)
+	n1, _ := db.ExecArgs(`UPDATE extra_vecs SET author_id=(SELECT t.author_id FROM tweets t WHERE extra_vecs.source='tweet:'||t.tweet_id)
+		WHERE kind='tweet' AND EXISTS (SELECT 1 FROM tweets t WHERE extra_vecs.source='tweet:'||t.tweet_id)
+		AND author_id IS NOT (SELECT t.author_id FROM tweets t WHERE extra_vecs.source='tweet:'||t.tweet_id)`)
+	n2, _ := db.ExecArgs(`UPDATE extra_vecs SET author_id=(SELECT a.author_id FROM articles a WHERE extra_vecs.source='article:'||a.article_id)
+		WHERE kind='article' AND EXISTS (SELECT 1 FROM articles a WHERE extra_vecs.source='article:'||a.article_id)
+		AND author_id IS NOT (SELECT a.author_id FROM articles a WHERE extra_vecs.source='article:'||a.article_id)`)
 	return before, n1 + n2
 }
 
@@ -235,11 +244,23 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 	if limit <= 0 {
 		limit = 20
 	}
-	db, err := sqlite.Open(filepath.Join(dataDir, "ti.sqlite"), false)
-	if err != nil {
-		return nil, err
+	dbPath := filepath.Join(dataDir, "ti.sqlite")
+	var db *sqlite.DB
+	var err error
+	backoffs := []time.Duration{500 * time.Millisecond, 1 * time.Second, 2 * time.Second, 3 * time.Second, 4 * time.Second}
+	for attempt := 0; attempt <= len(backoffs); attempt++ {
+		db, err = sqlite.Open(dbPath, false)
+		if err == nil {
+			break
+		}
+		low := strings.ToLower(err.Error())
+		if attempt == len(backoffs) || (!strings.Contains(low, "busy") && !strings.Contains(low, "locked")) {
+			return nil, err
+		}
+		time.Sleep(backoffs[attempt])
 	}
 	defer db.Close()
+	_ = db.Exec("PRAGMA busy_timeout=15000")
 	eng := &Engine{DB: db}
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 
@@ -258,26 +279,35 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 		seenCand[kind+":"+id] = true
 		cands = append(cands, candidate{id, kind})
 	}
-	// 1) Dangling quote parents first.
+	var wlCount int64
+	_ = db.Query(`SELECT COUNT(*) FROM watchlist`, func(st *sqlite.Stmt) error {
+		wlCount = st.ColumnInt64(0)
+		return nil
+	})
+	wlGate := ""
+	if wlCount > 0 {
+		wlGate = " AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+	// 1) Dangling quote parents first (strictly gated to watchlist tweets so non-WL chains never pull strays).
 	_ = db.Query(`SELECT DISTINCT quote_tweet_id FROM tweets
-		WHERE quote_tweet_id IS NOT NULL AND quote_tweet_id != ''
-		AND quote_tweet_id NOT IN (SELECT tweet_id FROM tweets)
+		WHERE quote_tweet_id IS NOT NULL AND trim(quote_tweet_id) != '' AND lower(trim(quote_tweet_id)) != 'null'
+		AND quote_tweet_id NOT IN (SELECT tweet_id FROM tweets)`+wlGate+`
 		ORDER BY quote_tweet_id DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "quote")
 		return nil
 	})
-	// 2) Truncated / partial tweets (content_state='partial', or ellipsis + trailing t.co near-280 compat text).
+	// 2) Truncated / partial watchlist tweets (content_state='partial', or ellipsis + trailing t.co near-280 compat text).
 	_ = db.Query(`SELECT tweet_id FROM tweets
-		WHERE content_state = 'partial'
-		   OR (clean_text LIKE '%…%' AND clean_text LIKE '%https://t.co/%' AND length(clean_text) >= 250)
+		WHERE (content_state = 'partial'
+		   OR (clean_text LIKE '%…%' AND clean_text LIKE '%https://t.co/%' AND length(clean_text) >= 250))`+wlGate+`
 		ORDER BY posted_ts DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "tweet")
 		return nil
 	})
-	// 3) Article-link-only tweets with no article row yet.
+	// 3) Article-link-only watchlist tweets with no article row yet.
 	_ = db.Query(`SELECT tweet_id FROM tweets
 		WHERE clean_text LIKE 'https://x.com/i/article/%'
-		AND NOT EXISTS (SELECT 1 FROM articles WHERE linked_tweet_id=tweets.tweet_id)
+		AND NOT EXISTS (SELECT 1 FROM articles WHERE linked_tweet_id=tweets.tweet_id)`+wlGate+`
 		ORDER BY posted_ts DESC`, func(st *sqlite.Stmt) error {
 		addCand(st.ColumnText(0), "tweet")
 		return nil
@@ -489,5 +519,29 @@ func EnrichIncomplete(dataDir string, limit int) (map[string]any, error) {
 	stats["vec_mismatches_after"] = mismatchAfter
 	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
 	stats["source"] = "fxtwitter"
+
+	// Record runs row for enrich_incomplete observability (Wave 69 P1-2).
+	finNow := time.Now().UTC()
+	rid := fmt.Sprintf("run_%s_%03d_enrich", finNow.Format("20060102_150405"), finNow.Nanosecond()/1e6)
+	fetchedOK, _ := stats["fetched_ok"].(int)
+	fetchFailed, _ := stats["fetch_failed"].(int)
+	runStatus := "success"
+	var errsVal any
+	if fetchFailed > 0 {
+		if fetchedOK == 0 {
+			runStatus = "failed"
+		} else {
+			runStatus = "partial"
+		}
+		if eb, merr := json.Marshal([]map[string]any{{"source": "enrich_incomplete", "code": "ENRICH_FETCH_FAILED", "failed": fetchFailed}}); merr == nil {
+			errsVal = string(eb)
+		}
+	}
+	cntJSON, _ := json.Marshal(stats)
+	_, _ = db.ExecArgs(
+		`INSERT OR IGNORE INTO runs(run_id, source, trigger, relevant_date, status, started_at, finished_at, counts, errors) VALUES (?,?,?,?,?,?,?,?,?)`,
+		rid, "x", "enrich_incomplete", started.UTC().Format("2006-01-02"), runStatus,
+		started.UTC().Format(time.RFC3339), finNow.Format(time.RFC3339), string(cntJSON), errsVal)
+	stats["run_id"] = rid
 	return stats, nil
 }

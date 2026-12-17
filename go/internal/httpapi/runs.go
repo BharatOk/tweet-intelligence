@@ -939,7 +939,7 @@ func (s *Server) llmQueueCounts() map[string]any {
 	minBoxMs := llm.BoxMinDurationMs(s.eng.DataDir)
 	var bP, bD, bN int64
 	_ = s.eng.DB.Query(`SELECT
-		COALESCE(SUM(CASE WHEN t.box_valid=0 AND t.content_state='complete' AND COALESCE(v.duration_ms,0) >= ? AND COALESCE(y.enabled,1)=1 THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN t.box_valid=0 AND t.content_state='complete' AND COALESCE(v.duration_ms,0) >= ? AND COALESCE(y.enabled,0)=1 THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN t.box_valid=1 THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN t.box_valid=0 AND t.topic_boxes IS NOT NULL AND length(t.topic_boxes)>2 THEN 1 ELSE 0 END),0)
 		FROM transcripts t
@@ -1373,7 +1373,7 @@ func (s *Server) handleDailyStats(w *Response, r *Request) {
 		`SELECT CASE WHEN COALESCE(v.published_ts,0) > 0 THEN date(v.published_ts, 'unixepoch') ELSE date(COALESCE(NULLIF(v.published_at,''), v.discovered_at)) END AS d, COUNT(*)
 		 FROM videos v
 		 INNER JOIN youtube_channels y ON y.channel_id = v.channel_id
-		 WHERE COALESCE(y.enabled, 1) != 0
+		 WHERE COALESCE(y.enabled, 0) = 1
 		   AND (COALESCE(v.published_ts,0) >= ? OR (COALESCE(v.published_ts,0) = 0 AND date(COALESCE(NULLIF(v.published_at,''), v.discovered_at)) >= ?))
 		 GROUP BY d`,
 		func(st *sqlite.Stmt) error {

@@ -702,10 +702,13 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                WHERE COALESCE(posted_ts,0) >= ? AND COALESCE(ai_class,'keep') NOT IN ('ad','story')`+wlSQL+`
 	                ORDER BY COALESCE(likes,0) DESC, COALESCE(posted_ts,0) DESC LIMIT 300`,
 		func(st *sqlite.Stmt) error {
+			txt := st.ColumnText(4)
+			if isRetweetText(txt) || strings.Contains(strings.ToLower(txt), "mock fallback") {
+				return nil
+			}
 			totalRecent++
 			author := "@" + st.ColumnText(1)
 			authorCounts[author]++
-			txt := st.ColumnText(4)
 			likes := st.ColumnInt64(3)
 			unigrams, bigrams := extractTrendingTokens(txt)
 			for _, tok := range unigrams {
@@ -840,13 +843,17 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 			if len(visLines) >= 5 {
 				return nil
 			}
+			visSummary := st.ColumnText(3)
+			if isLowSignalVisionSummary(visSummary) {
+				return nil
+			}
 			tid := st.ColumnText(0)
 			if seenVis[tid] {
 				return nil
 			}
 			seenVis[tid] = true
 			visLines = append(visLines, fmt.Sprintf("- [@%s | %s] %s | ref: tweet:%s\n",
-				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 180), tid))
+				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(visSummary, 180), tid))
 			return nil
 		}, cutoff)
 	if len(visLines) > 0 {
@@ -967,6 +974,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 	b.WriteString(fmt.Sprintf("%s | window: %s\n", hdr, win))
 
 	usedRefs := make(map[string]bool)
+	authorCap := make(map[string]int)
 	totalHits := 0
 	for _, dim := range dims {
 		var conds []string
@@ -1023,11 +1031,23 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			b.WriteString("- (no watched-expert matches in window)\n")
 			continue
 		}
-		for i := 0; i < len(cands) && i < 4; i++ {
-			c := cands[i]
+		picked := 0
+		for _, c := range cands {
+			if picked >= 4 {
+				break
+			}
+			ak := strings.ToLower(strings.TrimSpace(c.author))
+			if authorCap[ak] >= 3 {
+				continue
+			}
+			authorCap[ak]++
 			usedRefs[c.ref] = true
 			totalHits++
+			picked++
 			b.WriteString(fmt.Sprintf("- [%s | %s | %d likes] %s | ref: %s\n", c.author, c.date, c.likes, c.text, c.ref))
+		}
+		if picked == 0 {
+			b.WriteString("- (no additional diverse watched-expert matches in window)\n")
 		}
 	}
 

@@ -18,9 +18,12 @@ import { defaultApiClient, type ApiResponse } from './api';
 import { X_WEB_BEARER, parseTwidUserId } from './xApiCollector';
 
 const FRIENDS_LIST_URL = 'https://x.com/i/api/1.1/friends/list.json';
+export const ACCOUNT_SETTINGS_URL = 'https://x.com/i/api/1.1/account/settings.json';
 const DEFAULT_PAGE_COUNT = 200;
 const DEFAULT_MAX_PAGES = 25;
 export const WATCHLIST_SYNC_SOURCE = 'x_friends_notifications_sync';
+export const WATCHLIST_SYNC_DEGRADED = 'WATCHLIST_SYNC_DEGRADED';
+export const WATCHLIST_SYNC_STATUS_KEY = 'ti_watchlist_sync_status';
 
 export interface WatchlistSyncPayloadOptions {
   mode: 'authoritative';
@@ -41,17 +44,24 @@ export interface WatchlistSyncDeps {
 export interface WatchlistSyncOptions {
   maxPages?: number;
   pageCount?: number;
+  expectedAccount?: string;
 }
 
 export interface WatchlistSyncResult {
   ok: boolean;
   aborted: boolean;
   reason?: string;
+  diagnosticCode?: typeof WATCHLIST_SYNC_DEGRADED;
   httpStatus?: number;
+  expectedAccount?: string;
+  actualAccount?: string;
+  shrinkGuarded?: boolean;
+  droppedPrevented?: number;
   handles: string[];
   totalFollowing: number;
   pagesFetched: number;
   completePagination: boolean;
+  timestamp?: string;
   response?: ApiResponse<any>;
 }
 
@@ -85,6 +95,7 @@ export async function syncAccountWatchlist(
       ok: false,
       aborted: true,
       reason: 'cookies_api_unavailable',
+      diagnosticCode: WATCHLIST_SYNC_DEGRADED,
       handles: [],
       totalFollowing: 0,
       pagesFetched: 0,
@@ -104,6 +115,7 @@ export async function syncAccountWatchlist(
       ok: false,
       aborted: true,
       reason: 'missing_twid',
+      diagnosticCode: WATCHLIST_SYNC_DEGRADED,
       handles: [],
       totalFollowing: 0,
       pagesFetched: 0,
@@ -118,6 +130,7 @@ export async function syncAccountWatchlist(
       ok: false,
       aborted: true,
       reason: 'missing_cookies',
+      diagnosticCode: WATCHLIST_SYNC_DEGRADED,
       handles: [],
       totalFollowing: 0,
       pagesFetched: 0,
@@ -136,6 +149,94 @@ export async function syncAccountWatchlist(
     'x-twitter-active-user': 'yes',
   };
 
+  // Verify signed-in X account matches expectedAccount when configured, preventing wrong-account wipe.
+  const expectedHandle = normalizeHandle(opts.expectedAccount);
+  if (expectedHandle) {
+    let acctRes: any;
+    try {
+      acctRes = await fetchFn(ACCOUNT_SETTINGS_URL, {
+        headers,
+        credentials: 'include',
+      });
+    } catch {
+      return {
+        ok: false,
+        aborted: true,
+        reason: 'account_verification_failed',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        expectedAccount: expectedHandle,
+        handles: [],
+        totalFollowing: 0,
+        pagesFetched: 0,
+        completePagination: false,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    const acctStatus = typeof acctRes?.status === 'number' ? acctRes.status : (acctRes?.ok ? 200 : 0);
+    if (!acctRes?.ok || acctStatus !== 200) {
+      return {
+        ok: false,
+        aborted: true,
+        reason: 'account_verification_failed',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        httpStatus: acctStatus || undefined,
+        expectedAccount: expectedHandle,
+        handles: [],
+        totalFollowing: 0,
+        pagesFetched: 0,
+        completePagination: false,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    let acctPayload: any;
+    try {
+      acctPayload = await acctRes.json();
+    } catch {
+      return {
+        ok: false,
+        aborted: true,
+        reason: 'account_verification_failed',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        expectedAccount: expectedHandle,
+        handles: [],
+        totalFollowing: 0,
+        pagesFetched: 0,
+        completePagination: false,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    const actualHandle = normalizeHandle(acctPayload?.screen_name);
+    if (!actualHandle) {
+      return {
+        ok: false,
+        aborted: true,
+        reason: 'account_verification_failed',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        expectedAccount: expectedHandle,
+        handles: [],
+        totalFollowing: 0,
+        pagesFetched: 0,
+        completePagination: false,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    if (actualHandle !== expectedHandle) {
+      return {
+        ok: false,
+        aborted: true,
+        reason: 'wrong_account',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        expectedAccount: expectedHandle,
+        actualAccount: actualHandle,
+        handles: [],
+        totalFollowing: 0,
+        pagesFetched: 0,
+        completePagination: false,
+        timestamp: new Date().toISOString(),
+      };
+    }
+  }
+
   const bellOnHandles = new Set<string>();
   const seenFollowingKeys = new Set<string>();
   const seenCursors = new Set<string>();
@@ -149,6 +250,7 @@ export async function syncAccountWatchlist(
         ok: false,
         aborted: true,
         reason: 'cursor_loop',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
         handles: [],
         totalFollowing: seenFollowingKeys.size,
         pagesFetched,
@@ -168,6 +270,7 @@ export async function syncAccountWatchlist(
         ok: false,
         aborted: true,
         reason: 'fetch_error',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
         handles: [],
         totalFollowing: seenFollowingKeys.size,
         pagesFetched,
@@ -181,6 +284,7 @@ export async function syncAccountWatchlist(
         ok: false,
         aborted: true,
         reason: status === 429 ? 'rate_limited' : 'http_error',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
         httpStatus: status || undefined,
         handles: [],
         totalFollowing: seenFollowingKeys.size,
@@ -197,6 +301,7 @@ export async function syncAccountWatchlist(
         ok: false,
         aborted: true,
         reason: 'invalid_json',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
         handles: [],
         totalFollowing: seenFollowingKeys.size,
         pagesFetched,
@@ -209,6 +314,7 @@ export async function syncAccountWatchlist(
         ok: false,
         aborted: true,
         reason: 'invalid_payload',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
         handles: [],
         totalFollowing: seenFollowingKeys.size,
         pagesFetched,
@@ -243,6 +349,7 @@ export async function syncAccountWatchlist(
         ok: false,
         aborted: true,
         reason: 'missing_next_cursor',
+        diagnosticCode: WATCHLIST_SYNC_DEGRADED,
         handles: [],
         totalFollowing: seenFollowingKeys.size,
         pagesFetched,
@@ -257,6 +364,7 @@ export async function syncAccountWatchlist(
       ok: false,
       aborted: true,
       reason: 'pagination_incomplete',
+      diagnosticCode: WATCHLIST_SYNC_DEGRADED,
       handles: [],
       totalFollowing: seenFollowingKeys.size,
       pagesFetched,
@@ -272,6 +380,7 @@ export async function syncAccountWatchlist(
       ok: false,
       aborted: true,
       reason: 'empty_notified_handles',
+      diagnosticCode: WATCHLIST_SYNC_DEGRADED,
       handles: [],
       totalFollowing,
       pagesFetched,
@@ -291,14 +400,34 @@ export async function syncAccountWatchlist(
     total_following: totalFollowing,
   });
 
+  const shrinkGuarded = Boolean(response?.data?.shrink_guarded);
+  const droppedPrevented =
+    typeof response?.data?.dropped_prevented === 'number'
+      ? response.data.dropped_prevented
+      : undefined;
+  const ok = Boolean(response?.ok);
+
   return {
-    ok: Boolean(response?.ok),
+    ok,
     aborted: false,
-    ...(response?.ok ? {} : { reason: response?.error?.code || 'post_failed' }),
+    ...(!ok
+      ? {
+          reason: response?.error?.code || 'post_failed',
+          diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+        }
+      : shrinkGuarded
+        ? {
+            reason: 'shrink_guarded',
+            diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+          }
+        : {}),
+    ...(shrinkGuarded ? { shrinkGuarded: true } : {}),
+    ...(droppedPrevented !== undefined ? { droppedPrevented } : {}),
     handles,
     totalFollowing,
     pagesFetched,
     completePagination: true,
+    timestamp: new Date().toISOString(),
     response,
   };
 }

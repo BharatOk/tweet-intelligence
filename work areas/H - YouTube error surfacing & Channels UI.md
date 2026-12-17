@@ -1,11 +1,11 @@
 # H — YouTube error surfacing & Channels-tab counts (topic-owning file)
 
-<!-- WAVE68_STATUS_START -->
-> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`):**
-> - **Wave 66 (`cb022d5d`):** Hardened `extension/src/ui/components/DiagnosticsView.tsx`, `extension/src/api.ts`, and `extension/src/content/articles.test.ts` (Vitest **63/63 files** green).
-> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Honest `collector_status` wired end-to-end (`go/internal/httpapi/runs.go` → `extension/src/api.ts`), deduped `RSS_SYNC_FAILED` + `VISION_RATE_LIMITED` error lifecycle, and `/v1/status`↔`/v1/diagnostics` `0==0` parity maintained.
-> - **Wave 68 (`D-121`):** Surfaces `WATCHLIST_SYNC_DEGRADED` in Diagnostics if X changes `1.1/friends/list.json` availability, while keeping normal silent watchlist sync 100% zero-popup.
-<!-- WAVE68_STATUS_END -->
+<!-- WAVE69_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 68.1 `644b438` Loop 9 `8.1/10` → Mega-Wave 69 → Loop 10/10 Gate, `D-119`/`D-120`/`D-121`):**
+> - **Waves 66–67 (`cb022d5d` → `bd0bf9a3`):** Honest `collector_status` wired end-to-end, deduped `RSS_SYNC_FAILED` + `VISION_RATE_LIMITED` lifecycle, `/v1/status`↔`/v1/diagnostics` `0==0` parity.
+> - **Waves 68–68.1 (`edeeee2` / `644b438`, Loop 9):** **0 orphan YouTube videos**, **18/18 enabled channels** truthful in `/v1/channels` & `/v1/status`, `ChannelsTab.tsx` error surfacing verified live, Vitest **64/64 files (780/780 tests) PASS**.
+> - **Mega-Wave 69 (Closing Loop 9 P1/P2s):** Replaces the remaining 12 fail-open `COALESCE(y.enabled,1)`/`COALESCE(enabled,1)` sites with `COALESCE(y.enabled,0)=1` (+ regression test); implements `WATCHLIST_SYNC_DEGRADED` end-to-end from `xWatchlistSync.ts` → `worker.ts` → Diagnostics/errors ledger (closing Loop 9's false-claim finding); exposes `retry_after` in `/v1/channels/{id}/videos` & `ChannelsTab`; aligns `/v1/errors` vs `/v1/diagnostics` stale naming.
+<!-- WAVE69_STATUS_END -->
 
 You are reading the continuation record for the "reveal past+future YouTube transcript-fetch errors in the UI" task. It was extracted at a `<conversation-checkpoint>` from the working session and is the single authoritative home for this task's goals, evidence, decisions and current code state. The two root docs are at their hard ceilings (35,000 / 15,000 chars) so this detail lives here, not there. Read the whole file before continuing. The soak child never touches this file; the main agent owns it.
 
@@ -96,8 +96,8 @@ Tweet Intelligence = local-first archive of Bharat's followed X accounts + track
 
 Class-level not one-off; no fabrication; prove-don't-declare; truthful counts; generic error rendering for future-proofing; no browser/DB/Core disruption to the soak; no Core restart while a run is active; concise evidence-led reporting; preserve NOTRUN/gated honestly. See root `project intelligence.md` D-002/D-003/D-028/D-062/D-079/D-080 for global standards.
 - **2026-12-16 (Waves 55–57 `25e0963`/`d140d35`/`97315a8`, live-verified):** `DiagnosticsView.tsx` expanded error filters to `All/X/YouTube/LLM/Media/Core` + `'cancelled'` terminal state; `/v1/diagnostics` `need_attention` achieved 100% parity with `/v1/status` (`0 == 0`; `87–133 ms` vs `77–82 ms`).
-- **2026-12-16 (Mega-Wave 58, authored & deploying):** Extension UI & error surfacing (`api.ts`, `app.tsx`, `state.ts`, `OverviewTab.tsx`, `DiagnosticsView.tsx`, `ErrorsView.tsx`, `LlmSettingsCard.tsx`): eliminated phantom Errors badge via `errors_need_attention` vs `llm_needs_attention`, fixed `DiagnosticsView` `LLM`/`Media`/`Core` facet filters, surfaced `media.failed` + health badges (`backup.stale`, `disk_space.status==='low'`, `embed_ready===false`), and fixed `LlmSettingsCard` `tweets` double-counting & `agy` provider display.
+- **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Extension UI & error surfacing (`api.ts`, `app.tsx`, `state.ts`, `OverviewTab.tsx`, `DiagnosticsView.tsx`, `ErrorsView.tsx`, `LlmSettingsCard.tsx`): eliminated phantom Errors badge via `errors_need_attention` vs `llm_needs_attention`, fixed `DiagnosticsView` `LLM`/`Media`/`Core` facet filters, surfaced `media.failed` + health badges (`backup.stale`, `disk_space.status==='low'`, `embed_ready===false`), and fixed `LlmSettingsCard` `tweets` double-counting & `agy` provider display.
 
-## Live State Snapshot (2026-12-17 — Wave 64 @ `e53dd5b3` & Wave 65)
-- **Tests:** `src/library.test.tsx:34` fixed in Wave 64 -> **63/63 Vitest files, 773/773 tests 100% PASS**.
-- **Diagnostics & Error Ledger:** Wave 64 added `/v1/diagnostics` `data/errors.log` fallback; Wave 65 deduplicates YouTube `RSS_SYNC_FAILED` rows (`occurrences++`) and records real `scheduled` vs `manual` triggers.
+## Live State Snapshot (2026-12-17 — Wave 68.1 @ `644b438` & Mega-Wave 69)
+- **Channels Purity & Tests (Loop 9 Live):** **18/18 enabled channels**, **0 orphan videos**, `/v1/status`↔`/v1/diagnostics` `need_attention` **`0 == 0`**, **64/64 Vitest files, 780/780 tests 100% PASS**.
+- **Mega-Wave 69 Closures:** Fixes all 12 remaining fail-open `COALESCE(y.enabled,1)` sites to `COALESCE(y.enabled,0)=1`, wires `WATCHLIST_SYNC_DEGRADED` end-to-end into Diagnostics/errors ledger, exposes `retry_after` for `LIVE_STREAM_OFFLINE` items in `/v1/channels/{id}/videos` & `ChannelsTab`, and aligns error-ledger stale field naming.

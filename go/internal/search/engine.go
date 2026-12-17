@@ -464,10 +464,43 @@ func (ar AuthorResolution) AllIDs() []string {
 	return nil
 }
 
+// curatedHandlesByDisplayName inverts curatedXToYT by display name so full-name
+// queries like "Christian Bonnier" or "Christian Plascencia" resolve both X and
+// YouTube identities cleanly without cross-contaminating creators who share a first name.
+func curatedHandlesByDisplayName(q string) (xHandle string, ytHandle string, ok bool) {
+	qn := strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(q))), " ")
+	if qn == "" {
+		return "", "", false
+	}
+	for xh, pair := range curatedXToYT {
+		if strings.Join(strings.Fields(strings.ToLower(pair[1])), " ") == qn {
+			return xh, pair[0], true
+		}
+	}
+	return "", "", false
+}
+
 func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 	q := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(filter, "@")))
 	if q == "" || e.DB == nil {
 		return AuthorResolution{}
+	}
+	targetHandles := make(map[string]bool)
+	hasCuratedIdentity := false
+	if cx, cyt, ok := curatedHandlesByDisplayName(q); ok {
+		targetHandles[cx] = true
+		targetHandles[cyt] = true
+		hasCuratedIdentity = true
+	}
+	if cyt, _, ok := CuratedYTForX(q); ok {
+		targetHandles[q] = true
+		targetHandles[cyt] = true
+		hasCuratedIdentity = true
+	}
+	if cx, _, ok := CuratedXForYT(q); ok {
+		targetHandles[cx] = true
+		targetHandles[q] = true
+		hasCuratedIdentity = true
 	}
 	type cand struct {
 		id       string
@@ -490,12 +523,13 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 			nh := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.handle), "@"))
 			nn := strings.ToLower(strings.TrimSpace(c.name))
 			nid := strings.ToLower(strings.TrimSpace(c.id))
-			if q == nid || q == nh || q == nn {
+			if q == nid || q == nh || q == nn || (nh != "" && targetHandles[nh]) {
 				exact = append(exact, c)
 				return nil
 			}
 			for _, al := range aliases {
-				if strings.ToLower(strings.TrimPrefix(strings.TrimSpace(al), "@")) == q {
+				nal := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(al), "@"))
+				if nal == q || (nal != "" && targetHandles[nal]) {
 					exact = append(exact, c)
 					return nil
 				}
@@ -534,6 +568,19 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 				sameIdentity = false
 				break
 			}
+		}
+	}
+	if !sameIdentity && hasCuratedIdentity {
+		allInCurated := true
+		for _, c := range matches {
+			nh := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.handle), "@"))
+			if !targetHandles[nh] && strings.ToLower(strings.TrimSpace(c.name)) != q {
+				allInCurated = false
+				break
+			}
+		}
+		if allInCurated {
+			sameIdentity = true
 		}
 	}
 	if !sameIdentity {

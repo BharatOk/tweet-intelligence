@@ -29,6 +29,17 @@ func setupBackfillVectorsDB(t *testing.T) (string, *sqlite.DB) {
 			ai_class TEXT,
 			model_name TEXT
 		)`,
+		`CREATE TABLE articles (
+			article_id TEXT PRIMARY KEY,
+			author_id TEXT,
+			author_handle TEXT,
+			title TEXT,
+			text TEXT,
+			raw_text TEXT,
+			published_ts INTEGER,
+			content_state TEXT,
+			model_name TEXT
+		)`,
 		`CREATE TABLE youtube_channels (
 			channel_id TEXT PRIMARY KEY,
 			author_id TEXT,
@@ -188,5 +199,57 @@ func TestBackfillVectorsDryRunAndBoundedEmbed(t *testing.T) {
 		if len(dec) != embed.Dim {
 			t.Fatalf("extra_vecs %s decoded len=%d want %d", src, len(dec), embed.Dim)
 		}
+	}
+}
+
+func TestBackfillVectorsArticlesAndFailClosedYT(t *testing.T) {
+	dir, db := setupBackfillVectorsDB(t)
+
+	_, _ = db.ExecArgs(`INSERT INTO watchlist(handle) VALUES ('alice')`)
+	_, _ = db.ExecArgs(`INSERT INTO articles(article_id, author_id, author_handle, title, text, raw_text, published_ts, content_state, model_name) VALUES
+		('a1', 'u_alice', '@alice', 'Cold Email Playbook', 'Full article text here', '', 1765800300, 'complete', NULL),
+		('a2', 'u_alice', '@alice', 'Fallback Raw Text', '', 'Raw body only', 1765800250, 'complete', NULL),
+		('a3', 'u_alice', '@alice', 'Already Embedded', 'Embedded body', '', 1765800200, 'complete', 'all-MiniLM-L6-v2'),
+		('a4', 'u_alice', '@alice', 'Preview Only', 'Preview body', '', 1765800150, 'preview', NULL),
+		('a5', 'u_bob', '@bob', 'Non Watchlist Article', 'Ignored body', '', 1765800100, 'complete', NULL)`)
+	_, _ = db.ExecArgs(`INSERT INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES ('article:a3', 'article', 'u_alice', 1765800200, ?)`, embed.EncodeVec(makeNormVec(9)))
+
+	// YouTube channel with enabled=NULL must be excluded (fail-closed COALESCE(y.enabled,0)=1).
+	_, _ = db.ExecArgs(`INSERT INTO youtube_channels(channel_id, author_id, handle, name, enabled) VALUES ('UC_null', 'youtube:UC_null', '@nullch', 'Null Channel', NULL)`)
+	_, _ = db.ExecArgs(`INSERT INTO videos(video_id, channel_id, published_ts) VALUES ('vid_null', 'UC_null', 1765800202)`)
+	_, _ = db.ExecArgs(`INSERT INTO transcripts(video_id, language, is_generated, text, chunk_spans, fetched_ts, content_state, model_name) VALUES
+		('vid_null', 'en', 0, 'Null enabled channel transcript', '[{"chunk_index":0,"text":"Should be skipped"}]', 1765800202, 'complete', NULL)`)
+	db.Close()
+
+	dry, err := BackfillVectors(dir, 50, true)
+	if err != nil {
+		t.Fatalf("dry-run articles failed: %v", err)
+	}
+	if dry["missing_articles"] != 2 {
+		t.Fatalf("missing_articles=%v want 2", dry["missing_articles"])
+	}
+	if dry["missing_youtube_videos"] != 0 {
+		t.Fatalf("missing_youtube_videos=%v want 0 for NULL-enabled channel", dry["missing_youtube_videos"])
+	}
+
+	callCount := 0
+	fakeEmbed := func(txt string) ([]float32, bool) {
+		callCount++
+		return makeNormVec(float32(callCount + 10)), true
+	}
+	run, err := backfillVectorsWithEmbedder(dir, 50, false, fakeEmbed)
+	if err != nil {
+		t.Fatalf("live articles backfill failed: %v", err)
+	}
+	if run["embedded_articles"] != 2 || run["remaining_articles"] != 0 {
+		t.Fatalf("unexpected article backfill stats: %+v", run)
+	}
+
+	dry2, err := BackfillVectors(dir, 50, true)
+	if err != nil {
+		t.Fatalf("second dry-run failed: %v", err)
+	}
+	if dry2["missing_articles"] != 0 {
+		t.Fatalf("second dry-run missing_articles=%v want 0", dry2["missing_articles"])
 	}
 }

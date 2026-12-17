@@ -22,7 +22,7 @@ import { ExtensionMessage, ExtensionResponse, EmergencyErrorPayload, X_LIVE_ACTI
 import { DetailDispatchError, detailDispatchFailure, normalizeDetailExtractionResponse } from './detailResponse';
 import { XBackgroundFocus } from './xBackgroundFocus';
 import { collectXViaDeviceFollow } from './xApiCollector';
-import { syncAccountWatchlist } from './xWatchlistSync';
+import { syncAccountWatchlist, WATCHLIST_SYNC_DEGRADED, WATCHLIST_SYNC_STATUS_KEY } from './xWatchlistSync';
 import { JournalWriter, openJournalStore, type RunJournalState } from './runJournal';
 
 // Pattern 1 (Area A.1): the journal is the durable record of what a run actually
@@ -1037,6 +1037,8 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
       if (details?.reason === 'install') {
         await chrome.tabs.create({ url: chrome.runtime.getURL('app.html?setup=1#/settings') });
       }
+      // D-121: Reconcile watchlist immediately on install/reload as well as onStartup + 6h alarm.
+      void runSilentWatchlistSync();
     } catch (err: any) {
       await cacheEmergencyError({
         message: `Failed to setup alarms: ${err?.message}`,
@@ -1052,11 +1054,87 @@ const STARTUP_WATCHLIST_SYNC_DELAY_MS = 15_000;
 let watchlistSyncInFlight: Promise<void> | undefined;
 
 // D-121: Silent single-flight account-level X watchlist sync (zero tabs, zero notifications).
+// Verifies expectedAccount when configured, persists last sync diagnostics to chrome.storage.local,
+// and surfaces WATCHLIST_SYNC_DEGRADED in emergency diagnostics instead of swallowing errors.
 export function runSilentWatchlistSync(): Promise<void> {
   if (watchlistSyncInFlight) return watchlistSyncInFlight;
-  watchlistSyncInFlight = syncAccountWatchlist()
-    .then(() => undefined)
-    .catch(() => undefined)
+  watchlistSyncInFlight = (async () => {
+    let expectedAccount: string | undefined;
+    try {
+      const settings = await defaultApiClient.getSettings();
+      const rawExpected =
+        (settings?.data as any)?.accounts?.expected_x_handle ??
+        (settings?.data as any)?.x?.expected_account;
+      if (typeof rawExpected === 'string' && rawExpected.trim()) {
+        expectedAccount = rawExpected.trim();
+      }
+    } catch {
+      // Proceed without expectedAccount if Core settings are unreachable; sync still enforces cookies + pagination.
+    }
+
+    const result = await syncAccountWatchlist(
+      {},
+      expectedAccount ? { expectedAccount } : {},
+    );
+    const timestamp = result.timestamp || new Date().toISOString();
+    const statusRecord = {
+      ok: result.ok,
+      aborted: result.aborted,
+      reason: result.reason,
+      diagnosticCode: result.diagnosticCode,
+      httpStatus: result.httpStatus,
+      shrinkGuarded: Boolean(result.shrinkGuarded),
+      droppedPrevented: result.droppedPrevented,
+      handlesCount: result.handles.length,
+      totalFollowing: result.totalFollowing,
+      pagesFetched: result.pagesFetched,
+      completePagination: result.completePagination,
+      timestamp,
+    };
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage?.local?.set) {
+        await chrome.storage.local.set({ [WATCHLIST_SYNC_STATUS_KEY]: statusRecord });
+      }
+    } catch {
+      // Best-effort diagnostics storage
+    }
+    if (!result.ok || result.aborted || result.shrinkGuarded || result.diagnosticCode === WATCHLIST_SYNC_DEGRADED) {
+      const detail = result.shrinkGuarded
+        ? `shrink_guarded (prevented dropping ${result.droppedPrevented ?? 'multiple'} handles)`
+        : `${result.reason || 'unknown'}${result.httpStatus ? ` (HTTP ${result.httpStatus})` : ''}`;
+      await cacheEmergencyError({
+        message: `${WATCHLIST_SYNC_DEGRADED}: Watchlist sync degraded — ${detail}`,
+        source: 'worker',
+        timestamp,
+      });
+    }
+  })()
+    .catch(async (err: any) => {
+      const timestamp = new Date().toISOString();
+      const message = err?.message || String(err || 'unknown error');
+      try {
+        if (typeof chrome !== 'undefined' && chrome.storage?.local?.set) {
+          await chrome.storage.local.set({
+            [WATCHLIST_SYNC_STATUS_KEY]: {
+              ok: false,
+              aborted: true,
+              reason: 'exception',
+              diagnosticCode: WATCHLIST_SYNC_DEGRADED,
+              error: message,
+              timestamp,
+            },
+          });
+        }
+      } catch {
+        // Best-effort diagnostics storage
+      }
+      await cacheEmergencyError({
+        message: `${WATCHLIST_SYNC_DEGRADED}: Watchlist sync threw — ${message}`,
+        stack: err?.stack,
+        source: 'worker',
+        timestamp,
+      });
+    })
     .finally(() => {
       watchlistSyncInFlight = undefined;
     });

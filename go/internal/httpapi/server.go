@@ -170,7 +170,7 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 	}
 	w.SetHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 	w.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
-	if r.Method == httpMethodOptions {
+	if r.Method == httpMethodOptions && r.Path != "/mcp" {
 		w.WriteStatus(204)
 		return
 	}
@@ -286,7 +286,7 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		case httpMethodOptions:
 			w.SetHeader("Allow", "POST, DELETE, OPTIONS")
 			w.SetHeader("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS")
-			w.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, MCP-Protocol-Version")
+			w.SetHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version")
 			w.WriteStatus(204)
 			return
 		case httpMethodGet:
@@ -597,8 +597,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			if wlTotal > 0 {
 				_ = s.eng.DB.Query("SELECT COUNT(DISTINCT lower(ltrim(author_handle,'@'))) FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)", func(st *sqlite.Stmt) error { wlActive = st.ColumnInt64(0); return nil })
 			}
-			_ = s.eng.DB.Query("SELECT COUNT(*) FROM youtube_channels WHERE COALESCE(enabled,1)=1", func(st *sqlite.Stmt) error { ytTracked = st.ColumnInt64(0); return nil })
-			_ = s.eng.DB.Query("SELECT COUNT(DISTINCT channel_id) FROM videos WHERE channel_id IN (SELECT channel_id FROM youtube_channels WHERE COALESCE(enabled,1)=1)", func(st *sqlite.Stmt) error { ytWithVideos = st.ColumnInt64(0); return nil })
+			_ = s.eng.DB.Query("SELECT COUNT(*) FROM youtube_channels WHERE COALESCE(enabled,0)=1", func(st *sqlite.Stmt) error { ytTracked = st.ColumnInt64(0); return nil })
+			_ = s.eng.DB.Query("SELECT COUNT(DISTINCT channel_id) FROM videos WHERE channel_id IN (SELECT channel_id FROM youtube_channels WHERE COALESCE(enabled,0)=1)", func(st *sqlite.Stmt) error { ytWithVideos = st.ColumnInt64(0); return nil })
 			var xCoverage, ytCoverage any
 			if wlTotal > 0 {
 				xCoverage = fmt.Sprintf("%d/%d watched handles · Cloud + Local", wlActive, wlTotal)
@@ -1111,7 +1111,15 @@ func defaultTriggerWatchlistCloudSync(dataDir string) {
 		)
 		cmd.Dir = root
 		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
-		_ = cmd.Run()
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			msg := strings.TrimSpace(string(out))
+			if len(msg) > 400 {
+				msg = msg[:400]
+			}
+			fmt.Fprintf(os.Stderr, "ERROR sync_watchlist_cloud failed: %v output=%q\n", err, msg)
+			httpLogf("WATCHLIST_CLOUD_SYNC_FAILED err=%v output=%q", err, msg)
+		}
 	}(scriptPath, repoRoot)
 }
 
@@ -1139,8 +1147,10 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 		var body struct {
 			Handles            []string `json:"handles"`
 			Force              bool     `json:"force"`
+			ConfirmBulkPrune   bool     `json:"confirm_bulk_prune"`
 			Mode               string   `json:"mode"`
 			CompletePagination bool     `json:"complete_pagination"`
+			TotalFollowing     int      `json:"total_following"`
 			Source             string   `json:"source"`
 		}
 		if err := json.Unmarshal(r.Body, &body); err != nil {
@@ -1184,12 +1194,15 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			effectiveMode = "merge"
 		}
 
-		// Wave 32 / Wave 61 shrinkage guard: strictly for explicit mode:"authoritative"
-		// (or complete_pagination notifications sync) calls that unexpectedly drop >4
-		// handles or >20% (of >=10) without force:true.
+		// Wave 32 / Wave 61 / Wave 69 shrinkage guard with consecutive-scan confirmation:
+		// for explicit mode:"authoritative" (or complete_pagination notifications sync)
+		// calls that drop >=5 handles or >20% (of >=10), require either force:true,
+		// confirm_bulk_prune:true, or two consecutive identical scans before applying drops.
 		shrinkGuarded := false
 		droppedPrevented := 0
-		if !mergeOnly && !body.Force && (reqMode == "authoritative" || authoritativePagination) && before > 0 {
+		pendingPrunePath := filepath.Join(s.eng.DataDir, "watchlist_pending_prune.json")
+		cleanSig := strings.Join(clean, ",")
+		if !mergeOnly && (reqMode == "authoritative" || authoritativePagination) && before > 0 {
 			droppedCount := 0
 			for _, h := range beforeList {
 				nh := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(h), "@")))
@@ -1197,14 +1210,36 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 					droppedCount++
 				}
 			}
-			// Trigger: >4 handles dropped, or >20% of a non-trivial (>=10) set.
-			// Tiny sets stay authoritative (turning one notification off must work).
-			if droppedCount > 4 || (before >= 10 && float64(droppedCount)/float64(before) > 0.20) {
-				shrinkGuarded = true
-				droppedPrevented = droppedCount
-				fmt.Fprintf(os.Stderr, "WARNING watchlist shrink guarded: incoming %d handles would drop %d of %d existing (force not set); merge-only sync applied\n", len(clean), droppedCount, before)
-				httpLogf("%s WATCHLIST_SHRINK_GUARDED before=%d incoming=%d dropped_prevented=%d", nowISO, before, len(clean), droppedCount)
+			wouldBulkPrune := droppedCount >= 5 || (before >= 10 && float64(droppedCount)/float64(before) > 0.20)
+			if wouldBulkPrune {
+				confirmed := body.Force || body.ConfirmBulkPrune
+				if !confirmed {
+					if pb, perr := os.ReadFile(pendingPrunePath); perr == nil {
+						var prev struct {
+							Sig string `json:"sig"`
+						}
+						if json.Unmarshal(pb, &prev) == nil && prev.Sig == cleanSig && cleanSig != "" {
+							confirmed = true
+						}
+					}
+				}
+				if confirmed {
+					_ = os.Remove(pendingPrunePath)
+				} else {
+					shrinkGuarded = true
+					droppedPrevented = droppedCount
+					effectiveMode = "merge"
+					if pb, merr := json.Marshal(map[string]any{"sig": cleanSig, "recorded_at": nowISO}); merr == nil {
+						_ = os.WriteFile(pendingPrunePath, pb, 0o644)
+					}
+					fmt.Fprintf(os.Stderr, "WARNING watchlist shrink guarded: incoming %d handles would drop %d of %d existing (awaiting consecutive confirmation or confirm_bulk_prune); merge-only sync applied\n", len(clean), droppedCount, before)
+					httpLogf("%s WATCHLIST_SHRINK_GUARDED before=%d incoming=%d dropped_prevented=%d", nowISO, before, len(clean), droppedCount)
+				}
+			} else {
+				_ = os.Remove(pendingPrunePath)
 			}
+		} else {
+			_ = os.Remove(pendingPrunePath)
 		}
 		for _, h := range clean {
 			_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO watchlist(handle,last_seen_at) VALUES (?,?)", h, nowISO)
@@ -1255,15 +1290,17 @@ func (s *Server) handleWatchlist(w *Response, r *Request) {
 			triggerWatchlistCloudSync(s.eng.DataDir)
 		}
 		writeSuccess(w, map[string]any{
-			"handles":           handles,
-			"total":             len(handles),
-			"added":             added,
-			"removed":           removed,
-			"dropped":           dropped,
-			"synced_at":         nowISO,
-			"mode":              effectiveMode,
-			"shrink_guarded":    shrinkGuarded,
-			"dropped_prevented": droppedPrevented,
+			"handles":             handles,
+			"total":               len(handles),
+			"added":               added,
+			"removed":             removed,
+			"dropped":             dropped,
+			"synced_at":           nowISO,
+			"mode":                effectiveMode,
+			"complete_pagination": body.CompletePagination,
+			"total_following":     body.TotalFollowing,
+			"shrink_guarded":      shrinkGuarded,
+			"dropped_prevented":   droppedPrevented,
 		})
 		return
 	}

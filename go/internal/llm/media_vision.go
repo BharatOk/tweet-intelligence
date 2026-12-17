@@ -323,7 +323,11 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		runStatus := "success"
 		var errsVal any
 		if failed > 0 {
-			runStatus = "partial"
+			if processed == 0 {
+				runStatus = "failed"
+			} else {
+				runStatus = "partial"
+			}
 			if eb, merr := json.Marshal([]map[string]any{{"source": "media_vision", "code": "VISION_ITEM_FAILED", "failed": failed}}); merr == nil {
 				errsVal = string(eb)
 			}

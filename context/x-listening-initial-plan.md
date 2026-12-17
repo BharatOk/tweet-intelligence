@@ -1,6 +1,6 @@
 # X Account-Level Notification & Follow Listening — Initial Architecture Plan (`D-121`)
 
-**Status:** Initial Plan & Brainstorm (ready for Wave 68 implementation + live verification in Loops 9–10)
+**Status:** Implemented in Wave 68 (`edeeee2`) + Guardrails & Cloud-Publish Hardened in Mega-Wave 69 (for Loop 10/10 Final Live Proof)
 **Date:** 2026-12-17
 **Owner:** Tweet Intelligence (`Area A — X Capture & Cloud Collector`)
 
@@ -101,13 +101,15 @@ Runs 100% invisibly inside the Manifest V3 Service Worker using existing `cookie
 
 ## 5. Rollout & Verification Checklist
 
-1. **Wave 68 (Core Implementation):**
-   - Add `context/x-listening-initial-plan.md` & register directive `D-121` in `project intelligence.md` + `CONTEXT_INDEX.md` + `context/USER_PROMPTS_VERBATIM.md`.
-   - Implement `extension/src/xWatchlistSync.ts` + full Vitest unit tests (adds, bell-off removals, unfollows, partial-pagination abort, 429 safety, wrong-account abort).
-   - Wire `chrome.runtime.onStartup` + `ALARM_WATCHLIST_SYNC` (6h) in `extension/src/worker.ts` & `extension/src/alarms.ts`.
-   - Update `go/internal/httpapi/server.go` (`handleWatchlist` `complete_pagination` + `added`/`removed` diff response + async windowless `sync_watchlist_cloud.ps1` trigger) + Go unit tests.
-   - Update `.github/workflows/x-cloud-collector.yml` to prefer `cloud-x-feed:watchlist.json` with fallback to `config/x_watchlist.json`, and update `scripts/sync_watchlist_cloud.ps1` to publish to `cloud-x-feed:watchlist.json`.
-2. **Loops 9–10 (Live Empirical Verification):**
-   - Verify live `friends/list.json` response shape & `notifications: true` count on Bharat's Brave session (zero tabs opened!).
-   - Verify newly followed experts from the last few days are automatically discovered and synced to both SQLite and `cloud-x-feed:watchlist.json`.
-   - Verify `ti-core.exe` IDLE stays `0.0 MiB / 0.0%` and zero windows/prompts appear.
+1. **Wave 68 (`edeeee2` / `644b438`, Shipped & Unit-Tested):**
+   - Added `context/x-listening-initial-plan.md` & registered directive `D-121` in `project intelligence.md`, `CONTEXT_INDEX.md`, and `context/USER_PROMPTS_VERBATIM.md`.
+   - Implemented `extension/src/xWatchlistSync.ts` + 7/7 Vitest unit tests (`extension/src/xWatchlistSync.test.ts`; full suite 64/64 files, 780/780 tests PASS; built into root `dist/worker.js`).
+   - Wired `chrome.runtime.onStartup` + 6h `ALARM_WATCHLIST_SYNC` in `extension/src/worker.ts` & `extension/src/alarms.ts`.
+   - Updated `go/internal/httpapi/server.go` (`handleWatchlist` `complete_pagination` gate + `added`/`removed` diff + windowless `sync_watchlist_cloud.ps1` trigger) and `.github/workflows/x-cloud-collector.yml` (prefers `cloud-x-feed:watchlist.json` with `config/x_watchlist.json` fallback).
+2. **Mega-Wave 69 (Closing Loop 9 P1 Gaps):**
+   - Fix `scripts/sync_watchlist_cloud.ps1` Windows PowerShell 5.1 `NativeCommandError` on initial create (`git show origin/cloud-x-feed:watchlist.json` under `$ErrorActionPreference='Stop'`) + surface trigger failures in `errors` ledger (`WATCHLIST_CLOUD_SYNC_FAILED`).
+   - Implement `expectedAccount` verification + `onInstalled` trigger + `WATCHLIST_SYNC_DEGRADED` diagnostics emission on abort/non-200/429.
+   - Implement consecutive-scan bulk-prune confirmation (persisted reduced hash + >=30m window) and truthful `mode` reporting when `shrink_guarded=true` in `handleWatchlist`.
+3. **Loop 10/10 Final Live Empirical Proof:**
+   - Confirm `cloud-x-feed:watchlist.json` HTTP 200 (replacing 404) and GitHub Actions workflow polling all **31** handles (`handles_polled=31`).
+   - Confirm live authoritative `friends/list.json` `notifications: true` scan on Bharat's Brave session with zero tabs/popups and `ti-core.exe` IDLE `0.0 MiB / 0.0%`.

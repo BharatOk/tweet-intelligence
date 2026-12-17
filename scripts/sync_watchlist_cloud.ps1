@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Syncs config/x_watchlist.json to origin/master via the GitHub Contents API.
+    Syncs local x_watchlist.json to origin/cloud-x-feed:watchlist.json (or origin/master) via the GitHub Contents API.
 
 .DESCRIPTION
     Tier-2 (device_follow) discovers watchlist handles locally and ti-core's
@@ -57,15 +57,25 @@ $localSet = Read-HandleSet $localText
 
 $remoteExists = $false
 Push-Location $RepoRoot
+$prevEap = $ErrorActionPreference
 try {
+    # PowerShell 5.1 treats native command stderr as a terminating NativeCommandError
+    # when $ErrorActionPreference = "Stop", even with 2>$null. Temporarily relax to
+    # "Continue" around git probes and rely on $LASTEXITCODE explicitly.
+    $ErrorActionPreference = "Continue"
     if (-not $NoFetch) {
         git fetch origin $Branch --quiet 2>$null
         if ($LASTEXITCODE -ne 0) { Write-Host "[warn] git fetch failed; using existing origin/$Branch ref." -ForegroundColor Yellow }
     }
     git rev-parse --verify "origin/${Branch}" 1>$null 2>$null
     if ($LASTEXITCODE -ne 0) { throw "Remote branch origin/${Branch} not found; aborting (no writes)." }
-    $remoteText = git show "origin/${Branch}:${RemoteConfigRelPath}" 2>$null
-    if ($LASTEXITCODE -eq 0 -and $remoteText) {
+    $lsTreeOut = git ls-tree --name-only "origin/${Branch}" -- "${RemoteConfigRelPath}" 2>$null
+    $pathInTree = ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace(($lsTreeOut -join "")))
+    $remoteText = $null
+    if ($pathInTree) {
+        $remoteText = git show "origin/${Branch}:${RemoteConfigRelPath}" 2>$null
+    }
+    if ($pathInTree -and $LASTEXITCODE -eq 0 -and $remoteText) {
         $remoteExists = $true
         $remoteSet = Read-HandleSet ($remoteText -join "`n")
     } elseif ($Branch -eq "cloud-x-feed") {
@@ -75,6 +85,7 @@ try {
         throw "Could not read origin/${Branch}:${RemoteConfigRelPath}; aborting (no writes)."
     }
 } finally {
+    $ErrorActionPreference = $prevEap
     Pop-Location
 }
 
@@ -117,8 +128,15 @@ if (-not $token) { throw "git credential fill returned no password for github.co
 
 $apiBase = "https://api.github.com/repos/$slug/contents/$RemoteConfigRelPath"
 $sha = $null
-$getOut = & curl.exe -fsSL --ssl-no-revoke --max-time 30 -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" "${apiBase}?ref=$Branch" 2>$null
-if ($LASTEXITCODE -eq 0 -and $getOut) {
+$prevCurlEap = $ErrorActionPreference
+try {
+    $ErrorActionPreference = "Continue"
+    $getOut = & curl.exe -fsSL --ssl-no-revoke --max-time 30 -H "Authorization: Bearer $token" -H "Accept: application/vnd.github+json" "${apiBase}?ref=$Branch" 2>$null
+    $getExit = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = $prevCurlEap
+}
+if ($getExit -eq 0 -and $getOut) {
     $sha = ($getOut | ConvertFrom-Json).sha
 } elseif ($remoteExists) {
     throw "Contents API GET failed for $slug/$RemoteConfigRelPath@$Branch"

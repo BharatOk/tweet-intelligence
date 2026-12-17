@@ -119,8 +119,8 @@ func (e *Engine) PinItem(ref, note, tag string) (*PinRecord, error) {
 	case "youtube":
 		_ = e.DB.Query(
 			`SELECT COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title,'')
-			 FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
-			 WHERE v.video_id=? LIMIT 1`,
+			 FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id
+			 WHERE v.video_id=? AND COALESCE(y.enabled,0)=1 LIMIT 1`,
 			func(st *sqlite.Stmt) error {
 				author = st.ColumnText(0)
 				title = truncateOneLine(st.ColumnText(1), 160)

@@ -628,3 +628,82 @@ func TestLlmStatusRequeueStatusBrief(t *testing.T) {
 		t.Fatalf("brief sections.posts = %v, want 1 item", posts)
 	}
 }
+
+func TestWave69MCPOptionsAndWatchlistConsecutiveBulkPrune(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+
+	// 1) OPTIONS /mcp must return 204 with MCP-specific Allow and CORS headers (not shadowed by global OPTIONS).
+	wOpt := newBufferedResponse(nil)
+	srv.ServeRequest(wOpt, &Request{
+		Method: "OPTIONS",
+		Path:   "/mcp",
+		Header: map[string]string{"origin": "http://127.0.0.1:3011"},
+	})
+	if wOpt.Status != 204 {
+		t.Fatalf("OPTIONS /mcp status = %d, want 204", wOpt.Status)
+	}
+	if wOpt.Header["Allow"] != "POST, DELETE, OPTIONS" {
+		t.Fatalf("OPTIONS /mcp Allow = %q, want POST, DELETE, OPTIONS", wOpt.Header["Allow"])
+	}
+	allowHdrs := wOpt.Header["Access-Control-Allow-Headers"]
+	for _, want := range []string{"Authorization", "Content-Type", "Mcp-Session-Id", "MCP-Protocol-Version"} {
+		if !strings.Contains(allowHdrs, want) {
+			t.Fatalf("OPTIONS /mcp Access-Control-Allow-Headers = %q, missing %q", allowHdrs, want)
+		}
+	}
+
+	// 2) Watchlist consecutive-scan bulk-prune confirmation + effectiveMode + echoed fields.
+	all30 := make([]string, 30)
+	for i := range all30 {
+		all30[i] = "expert_" + string(rune('a'+(i/10))) + string(rune('0'+(i%10)))
+	}
+	mkBody := func(handles []string, confirm bool) string {
+		b, _ := json.Marshal(map[string]any{
+			"handles":             handles,
+			"mode":                "authoritative",
+			"source":              "x_friends_notifications_sync",
+			"complete_pagination": true,
+			"total_following":     250,
+			"confirm_bulk_prune":  confirm,
+		})
+		return string(b)
+	}
+
+	code, _ := doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30, false))
+	if code != 200 {
+		t.Fatalf("seed 30 = %d", code)
+	}
+
+	// First bulk prune scan (30 -> 22): shrink_guarded=true, mode="merge", echoes complete_pagination & total_following.
+	code, doc := doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], false))
+	if code != 200 {
+		t.Fatalf("first prune scan = %d doc=%v", code, doc)
+	}
+	data := doc["data"].(map[string]any)
+	if data["shrink_guarded"] != true || data["mode"] != "merge" || data["total"] != float64(30) || data["dropped_prevented"] != float64(8) {
+		t.Fatalf("first bulk prune unexpected: %v", data)
+	}
+	if data["complete_pagination"] != true || data["total_following"] != float64(250) {
+		t.Fatalf("expected echoed complete_pagination=true total_following=250, got %v", data)
+	}
+
+	// Second consecutive matching scan (30 -> 22): confirmed automatically -> mode="authoritative", total=22, dropped=8.
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:22], false))
+	if code != 200 {
+		t.Fatalf("second prune scan = %d doc=%v", code, doc)
+	}
+	data = doc["data"].(map[string]any)
+	if data["shrink_guarded"] != false || data["mode"] != "authoritative" || data["total"] != float64(22) || data["dropped"] != float64(8) {
+		t.Fatalf("second consecutive bulk prune unexpected: %v", data)
+	}
+
+	// Explicit confirm_bulk_prune=true applies immediately on first scan (22 -> 14).
+	code, doc = doReq(t, srv, "POST", "/v1/x/watchlist", mkBody(all30[:14], true))
+	if code != 200 {
+		t.Fatalf("explicit confirm prune = %d doc=%v", code, doc)
+	}
+	data = doc["data"].(map[string]any)
+	if data["shrink_guarded"] != false || data["mode"] != "authoritative" || data["total"] != float64(14) || data["dropped"] != float64(8) {
+		t.Fatalf("explicit confirm_bulk_prune unexpected: %v", data)
+	}
+}

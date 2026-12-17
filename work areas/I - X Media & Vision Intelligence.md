@@ -1,13 +1,13 @@
 # Work Area I — X Media & Vision Intelligence
 
-> **Authoritative Work Area Document** (created Wave 28, updated in place for Waves 39–58, 2026-12-16). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
+> **Authoritative Work Area Document** (created Wave 28, updated in place through Wave 68.1 & Mega-Wave 69, 2026-12-17). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** extraction (**zero OCR fallback per D-114**), `tweet_media_fts` FTS5 fast-path indexing, HTTP serving (`ETag`/`304`), Dashboard lightbox previews, and multimodal delivery to desktop agents via MCP.
 
-<!-- WAVE68_STATUS_START -->
-> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-114`/`D-119`/`D-120`):**
-> - **Waves 65–66 (`e8361913` → `cb022d5d`):** Added persistent `runs` `retry_after` cooldown (`source='media_vision'`) and `media_vision.go` rate-limit resilience so scheduled `drain-media` stops hammering 429/503 windows; Vision LLM-only strictly enforced (zero OCR per `D-114`).
-> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Persistent multi-run 15m→120m exponential backoff cooldown + deduped `VISION_RATE_LIMITED` error lifecycle in `go/internal/llm/media_vision.go`, plus `reconcile-db` Pass J/L/M orphan/stale media & `extra_vecs` healing.
-> - **Wave 68:** Vision backlog continues draining autonomously via staggered hourly `\TweetIntelMediaSync` (`sync-media -limit 40` + `drain-media -limit 20`) under `0.0 MiB / 0.0%` idle footprint.
-<!-- WAVE68_STATUS_END -->
+<!-- WAVE69_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 68.1 `644b438` Loop 9 `8.0/10` → Mega-Wave 69 → Loop 10/10 Gate, `D-114`/`D-119`/`D-120`):**
+> - **Waves 65–67 (`e8361913` → `bd0bf9a3`):** Persistent multi-run 15m→120m Vision 429 cooldown + deduped `VISION_RATE_LIMITED` lifecycle; Vision LLM-only strictly enforced (`0` OCR engine code/deps anywhere per `D-114`).
+> - **Waves 68–68.1 (`edeeee2` / `644b438`, Loop 9):** Normal `drain-media` runs recorded live in `runs` (`media_vision/drain`, 2/2 success); `tweet_media` = **1,164** total, **1,086** downloaded (`0` missing files on disk), **1,002** processed, **586** `vision_summary` == **586** `tweet_media_fts` (1:1 parity); **`pending_vision` burned down to 34** (all `keep`/503, **0 unclassified**); 3-image `pull(include_images=true)` over `D-122` Streamable HTTP in **`95.4 ms`**.
+> - **Mega-Wave 69:** Clears `A30 unregistered=1` for newly added `@danielfazio` via `sync-media`, fixes zero-success `failed` status in `media_vision.go`, and eliminates all stale backlog/doc references across living docs.
+<!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
@@ -47,15 +47,11 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (Waves 39–58, 2026-12-16)
-- **Media Inventory & Vision Smart Queue (Mega-Wave 58, authored & deploying):** **`A30 unregistered_media_tweets = 0`**. Smart Vision queue (`media_vision.go`, `media_sync.go`, `media.go`) hard-excludes `ai_class IN ('ad','story')` (eliminating **425/985 = 43.1%** wasted Vision quota), adds 6-tier priority (`error=''` → `keep` → `photo` → 30d → engagement → newest), enforces `MediaStats` 1:1 parity with `DrainMedia`, and adds `ReadMedia` tweet header + quoted-tweet media fallback; `ti-core reconcile-db` prunes **73** orphaned `tweet_media` rows.
-- **Vision LLM Pipeline (D-114, Waves 46–55):** 3-worker Vision LLM pool + 2-tier failover (zero OCR fallback) with streaming `io.Copy` drain, 429 error-ledger hygiene, 503 backoff, `FallbackAPIKey` symmetry, poison-pill elimination, `ReconcileMediaFTS` (healed **74/74** drifted rows live; `Peak WS 30.71 MiB`), `SyncCloud` `TweetMediaFTSText` preservation, and `ExtractMediaFromJSON` Tier-2 `[]string` URL support; `GET /v1/media/x/{filename}` serves `ETag` + `304 Not Modified`.
-- **MCP & Runtime Footprint**: **32 MCP tools** on `bin/ti-mcp.exe` (**14.93 MiB Peak WS**), `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0` `net/http`, `0` `crypto/*`, `.data < 1 MiB`.
-- **Scheduled Task**: `\TweetIntelMediaSync` registered (hourly, hidden, battery-safe, `StartWhenAvailable=True`, `0.0 MiB / 0.0%` idle).
+### Current Live State (Wave 68.1 @ `644b438` & Mega-Wave 69, 2026-12-17)
+- **Media Inventory & Vision Smart Queue (Loop 9 Live):** `tweet_media` = **1,164** total, **1,086** downloaded (`0` missing files on disk), **1,002** processed, **586** `vision_summary` == **586** `tweet_media_fts` (1:1 parity), **`pending_vision = 34`** (all `keep`/503, **0 unclassified**), `pending_download = 0` (watchlist-eligible). Smart Vision queue hard-excludes `ai_class IN ('ad','story')` (`410` skipped_policy_class), uses 6-tier priority, and records normal `media_vision/drain` runs in `runs` (2/2 live `success`).
+- **Vision LLM-Only Purity (`D-114`):** Automated codebase scan confirms **0 OCR engine code/deps/fallbacks** (`runWindowsOCR` permanently removed; legacy `ocr_text` remains only as DB/JSON column storing Vision-LLM verbatim text). Persistent 15m→120m 429 cooldown + deduped `VISION_RATE_LIMITED` lifecycle (`0` active rate-limit errors).
+- **MCP & Runtime Footprint (`D-122`):** **32 MCP tools** via primary Streamable HTTP `POST /mcp` (`pull(include_images=true)` 3 images in **`95.4 ms`**; `read_media` in `2.7 ms`) + stdio fallback `bin/ti-mcp.exe` (Peak WS **`18.32 MiB`** / Peak Private **`21.76 MiB`**); `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**, `0 net/http`, `0 crypto/*`, `.data < 0.15 MiB`.
+- **Scheduled Task:** `\TweetIntelMediaSync` (hourly, hidden, battery-safe, `LastResult=0`, `0.0 MiB / 0.0%` idle).
 
 ### Open Loops
-- Drain the remaining **`keep`/unclassified Vision media backlog (~383 `keep` + ~104 unclassified** after skipping 425 `ad`/`story` & pruning 73 orphans) autonomously via hourly `\TweetIntelMediaSync` (smart 6-tier priority + 2-tier Vision LLM failover, zero OCR per D-114). (`A30 unregistered_media_tweets = 0` — CLOSED in Wave 45.)
-
-## Live State Snapshot (2026-12-17 — Wave 64 @ `e53dd5b3` & Wave 65)
-- **Vision Queue (Vision LLM Only, D-114):** Burned down from 338 -> ~170 pending `keep`/unclassified images.
-- **Wave 65 Resilience:** Adds persistent `runs` table `retry_after` cooldown (`source='media_vision'`, `status='rate_limited'`, 120–900s bounded delay) so scheduled `drain-media` stops hammering Gemini 429/503 during rate-limit windows.
+- Continue autonomous burn-down of the remaining **34 `pending_vision`** (`keep`/503) items via hourly `\TweetIntelMediaSync` (Vision LLM-only, `D-114`) and register `A30 unregistered_media_tweets = 1` for newly added `@danielfazio` on the next `sync-media` tick.

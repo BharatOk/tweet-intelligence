@@ -103,6 +103,34 @@ func unescapeHTMLEntitiesFully(s string) string {
 	return cur
 }
 
+// extractYTVideoIDFromKey extracts the YouTube video ID from canonical chunk_meta,
+// extra_vecs, or fts keys such as "youtube:<vid>:en:True", "ai|youtube:<vid>:en:True",
+// "youtube:<vid>:en:true#0", or "yt:<vid>#0".
+func extractYTVideoIDFromKey(key string) (string, bool) {
+	k := strings.TrimSpace(key)
+	if k == "" {
+		return "", false
+	}
+	k = strings.TrimPrefix(k, "ai|")
+	var rest string
+	switch {
+	case strings.HasPrefix(k, "youtube:"):
+		rest = k[len("youtube:"):]
+	case strings.HasPrefix(k, "yt:"):
+		rest = k[len("yt:"):]
+	default:
+		return "", false
+	}
+	if idx := strings.IndexAny(rest, ":#@"); idx >= 0 {
+		rest = rest[:idx]
+	}
+	rest = strings.TrimSpace(rest)
+	if rest == "" {
+		return "", false
+	}
+	return rest, true
+}
+
 // ReconcileDB performs idempotent self-healing passes directly against
 // <dataDir>/ti.sqlite without loading IVF or MiniLM:
 //   - Downgrades strictly truncated stubs from content_state='complete' to 'partial'.
@@ -493,7 +521,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			pendingVideosWithTranscript = st.ColumnInt64(0)
 			return nil
 		})
-	_ = db.Query(`SELECT COUNT(*) FROM tweets WHERE lower(trim(COALESCE(reply_to_tweet_id,''))) = 'null'`,
+	_ = db.Query(`SELECT COUNT(*) FROM tweets WHERE lower(trim(COALESCE(reply_to_tweet_id,''))) = 'null' OR lower(trim(COALESCE(quote_tweet_id,''))) = 'null'`,
 		func(st *sqlite.Stmt) error {
 			literalNullReplies = st.ColumnInt64(0)
 			return nil
@@ -515,21 +543,66 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		_ = db.Query(`SELECT COUNT(*) FROM extra_vecs WHERE kind='youtube' AND (COALESCE(date_ts,0) < 1000000000 OR COALESCE(author_id,'') NOT LIKE 'youtube:%')`,
 			func(st *sqlite.Stmt) error { legacyYTExtraVecs = st.ColumnInt64(0); return nil })
 	}
-	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels WHERE COALESCE(enabled,1)=1 AND COALESCE(author_id,'') = ''`,
+	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels WHERE COALESCE(enabled,0)=1 AND COALESCE(author_id,'') = ''`,
 		func(st *sqlite.Stmt) error { ytMissingAuthorID = st.ColumnInt64(0); return nil })
-	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels y WHERE COALESCE(y.enabled,1)=1 AND NOT EXISTS (SELECT 1 FROM authors a WHERE a.author_id = COALESCE(NULLIF(y.author_id,''), 'youtube:'||y.channel_id))`,
+	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels y WHERE COALESCE(y.enabled,0)=1 AND NOT EXISTS (SELECT 1 FROM authors a WHERE a.author_id = COALESCE(NULLIF(y.author_id,''), 'youtube:'||y.channel_id))`,
 		func(st *sqlite.Stmt) error { ytMissingAuthorRows = st.ColumnInt64(0); return nil })
 	var strayNonWLTweetIDs []string
 	var orphanVideoIDs []string
+	var orphanYTChunkGIDs []int64
+	var orphanYTFTSRowIDs []int64
+	var orphanYTExtraVecSources []string
 	var staleChunkAuthorIDs int
 	var ytChanCnt int
 	_ = db.Query(`SELECT COUNT(*) FROM youtube_channels`, func(st *sqlite.Stmt) error { ytChanCnt = int(st.ColumnInt64(0)); return nil })
+	enabledVideoIDs := make(map[string]bool)
 	if ytChanCnt > 0 {
 		_ = db.Query(`SELECT video_id FROM videos WHERE COALESCE(channel_id,'') != '' AND channel_id NOT IN (SELECT channel_id FROM youtube_channels)`,
 			func(st *sqlite.Stmt) error {
 				orphanVideoIDs = append(orphanVideoIDs, st.ColumnText(0))
 				return nil
 			})
+		_ = db.Query(`SELECT v.video_id FROM videos v
+			JOIN youtube_channels y ON y.channel_id = v.channel_id
+			WHERE COALESCE(y.enabled,0) = 1`, func(st *sqlite.Stmt) error {
+			if vid := strings.TrimSpace(st.ColumnText(0)); vid != "" {
+				enabledVideoIDs[vid] = true
+			}
+			return nil
+		})
+		if hasChunkMetaTbl > 0 {
+			_ = db.Query(`SELECT gid, COALESCE(source,'') FROM chunk_meta
+				WHERE kind = 'youtube' OR source LIKE 'youtube:%' OR source LIKE 'ai|youtube:%' OR source LIKE 'yt:%' OR source LIKE 'ai|yt:%'`,
+				func(st *sqlite.Stmt) error {
+					if vid, ok := extractYTVideoIDFromKey(st.ColumnText(1)); ok && !enabledVideoIDs[vid] {
+						orphanYTChunkGIDs = append(orphanYTChunkGIDs, st.ColumnInt64(0))
+					}
+					return nil
+				})
+		}
+		_ = db.Query(`SELECT rowid, COALESCE(ext_id,'') FROM fts WHERE kind = 'youtube'`,
+			func(st *sqlite.Stmt) error {
+				extID := strings.TrimSpace(st.ColumnText(1))
+				vid, ok := extractYTVideoIDFromKey(extID)
+				if !ok && extID != "" {
+					vid = strings.SplitN(extID, ":", 2)[0]
+					ok = vid != ""
+				}
+				if ok && !enabledVideoIDs[vid] {
+					orphanYTFTSRowIDs = append(orphanYTFTSRowIDs, st.ColumnInt64(0))
+				}
+				return nil
+			})
+		if hasExtraVecsTbl > 0 {
+			_ = db.Query(`SELECT COALESCE(source,'') FROM extra_vecs WHERE kind = 'youtube'`,
+				func(st *sqlite.Stmt) error {
+					src := st.ColumnText(0)
+					if vid, ok := extractYTVideoIDFromKey(src); ok && !enabledVideoIDs[vid] {
+						orphanYTExtraVecSources = append(orphanYTExtraVecSources, src)
+					}
+					return nil
+				})
+		}
 	}
 	if hasChunkMetaTbl > 0 {
 		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON cm.source = 'tweet:'||t.tweet_id WHERE COALESCE(t.author_id,'') != '' AND COALESCE(cm.author_id,'') != t.author_id`,
@@ -538,21 +611,70 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 	var wlCount int64
 	_ = db.Query(`SELECT COUNT(*) FROM watchlist`, func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	if wlCount > 0 {
-		_ = db.Query(`SELECT t.tweet_id FROM tweets t
-			WHERE lower(ltrim(COALESCE(t.author_handle,''),'@')) NOT IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
-			  AND t.tweet_id NOT IN (
-				SELECT DISTINCT quote_tweet_id FROM tweets w
-				WHERE COALESCE(w.quote_tweet_id,'') != ''
-				  AND lower(ltrim(COALESCE(w.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
-			  )
-			  AND t.tweet_id NOT IN (
-				SELECT DISTINCT reply_to_tweet_id FROM tweets w
-				WHERE COALESCE(w.reply_to_tweet_id,'') != ''
-				  AND lower(ltrim(COALESCE(w.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
-			  )`, func(st *sqlite.Stmt) error {
+		// Wave 69 P0-1: Transitive quote/reply preservation + D-121 historical expert retention.
+		// Never delete watchlist tweets, already-classified historical expert tweets (ai_class != ''),
+		// or any tweet transitively reachable via quote_tweet_id or reply_to_tweet_id.
+		_ = db.Query(`WITH RECURSIVE kept(tid) AS (
+			SELECT tweet_id FROM tweets
+			WHERE lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
+			   OR COALESCE(ai_class,'') != ''
+			UNION
+			SELECT p.tweet_id
+			FROM kept k
+			JOIN tweets t ON t.tweet_id = k.tid
+			JOIN tweets p ON (lower(trim(COALESCE(t.quote_tweet_id,''))) NOT IN ('', 'null') AND p.tweet_id = t.quote_tweet_id)
+			              OR (lower(trim(COALESCE(t.reply_to_tweet_id,''))) NOT IN ('', 'null') AND p.tweet_id = t.reply_to_tweet_id)
+		)
+		SELECT t.tweet_id FROM tweets t
+		WHERE t.tweet_id NOT IN (SELECT tid FROM kept)`, func(st *sqlite.Stmt) error {
 			strayNonWLTweetIDs = append(strayNonWLTweetIDs, st.ColumnText(0))
 			return nil
 		})
+	}
+
+	// --- Pass N (Wave 69): Scrub mock fallback summaries, heal youtube:* tweet author_ids, reset stuck LIVE_STREAM_OFFLINE ---
+	var mockTweetSummaries, mockMediaSummaries int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweets WHERE lower(trim(COALESCE(ai_summary,''))) LIKE 'mock fallback%'`,
+		func(st *sqlite.Stmt) error { mockTweetSummaries = st.ColumnInt64(0); return nil })
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media WHERE lower(trim(COALESCE(vision_summary,''))) LIKE 'mock fallback%'`,
+		func(st *sqlite.Stmt) error { mockMediaSummaries = st.ColumnInt64(0); return nil })
+	mockSummariesScrubbed := mockTweetSummaries + mockMediaSummaries
+
+	type ytAuthorTweet struct {
+		tweetID      string
+		authorHandle string
+		authorName   string
+	}
+	var ytAuthorTweets []ytAuthorTweet
+	_ = db.Query(`SELECT tweet_id, COALESCE(author_handle,''), COALESCE(author_name,'') FROM tweets
+		WHERE COALESCE(author_id,'') LIKE 'youtube:%' AND trim(COALESCE(author_handle,'')) != ''`,
+		func(st *sqlite.Stmt) error {
+			ytAuthorTweets = append(ytAuthorTweets, ytAuthorTweet{
+				tweetID:      st.ColumnText(0),
+				authorHandle: st.ColumnText(1),
+				authorName:   st.ColumnText(2),
+			})
+			return nil
+		})
+
+	var hasVideosRetryAfter bool
+	_ = db.Query(`PRAGMA table_info(videos)`, func(st *sqlite.Stmt) error {
+		if st.ColumnText(1) == "retry_after" {
+			hasVideosRetryAfter = true
+		}
+		return nil
+	})
+	var stuckLiveVideos int64
+	if ytChanCnt > 0 && hasVideosRetryAfter {
+		_ = db.Query(`SELECT COUNT(*) FROM videos v
+			JOIN youtube_channels y ON y.channel_id = v.channel_id
+			WHERE COALESCE(y.enabled,0) = 1
+			  AND COALESCE(v.transcript_status,'') != 'complete'
+			  AND (lower(COALESCE(v.transcript_error,'')) LIKE '%live_stream_offline%'
+			    OR lower(COALESCE(v.transcript_error,'')) LIKE '%will begin in%'
+			    OR lower(COALESCE(v.transcript_error,'')) LIKE '%premieres in%')
+			  AND (COALESCE(v.retry_attempts,0) > 0 OR COALESCE(v.retry_after,'') = '')`,
+			func(st *sqlite.Stmt) error { stuckLiveVideos = st.ColumnInt64(0); return nil })
 	}
 
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
@@ -563,7 +685,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		int(staleErrorsAged) + int(nullFacetsFixed) + int(literalNullRunErrors) +
 		int(legacyYTExtraVecs) + int(ytMissingAuthorID) + int(ytMissingAuthorRows) +
 		len(strayNonWLTweetIDs) +
-		len(orphanVideoIDs) + staleChunkAuthorIDs
+		len(orphanVideoIDs) + len(orphanYTChunkGIDs) + len(orphanYTFTSRowIDs) + len(orphanYTExtraVecSources) +
+		staleChunkAuthorIDs +
+		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -799,6 +923,10 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				WHERE lower(trim(COALESCE(reply_to_tweet_id,''))) = 'null'`); err != nil {
 				return nil, fmt.Errorf("reconcile-db normalize literal null reply_to_tweet_id: %w", err)
 			}
+			if _, err := db.ExecArgs(`UPDATE tweets SET quote_tweet_id = NULL
+				WHERE lower(trim(COALESCE(quote_tweet_id,''))) = 'null'`); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize literal null quote_tweet_id: %w", err)
+			}
 		}
 		// Apply Pass L: auto-age stale (>72h or NULL-timestamp) unresolved errors with stale=1, backfill NULL facet, clean literal 'null' runs.errors.
 		if staleErrorsAged > 0 {
@@ -831,13 +959,13 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				WHERE kind='youtube' AND (COALESCE(date_ts,0) < 1000000000 OR COALESCE(author_id,'') NOT LIKE 'youtube:%')`)
 		}
 		if ytMissingAuthorID > 0 {
-			_, _ = db.ExecArgs(`UPDATE youtube_channels SET author_id = 'youtube:'||channel_id WHERE COALESCE(enabled,1)=1 AND COALESCE(author_id,'') = ''`)
+			_, _ = db.ExecArgs(`UPDATE youtube_channels SET author_id = 'youtube:'||channel_id WHERE COALESCE(enabled,0)=1 AND COALESCE(author_id,'') = ''`)
 		}
 		if ytMissingAuthorRows > 0 {
 			nowISO := time.Now().UTC().Format(time.RFC3339)
 			_, _ = db.ExecArgs(`INSERT OR IGNORE INTO authors(author_id, platform, handle, name, aliases, first_seen_at, last_seen_at)
 				SELECT COALESCE(NULLIF(author_id,''), 'youtube:'||channel_id), 'youtube', COALESCE(handle,''), COALESCE(NULLIF(name,''), handle, channel_id), '[]', ?, ?
-				FROM youtube_channels WHERE COALESCE(enabled,1)=1`, nowISO, nowISO)
+				FROM youtube_channels WHERE COALESCE(enabled,0)=1`, nowISO, nowISO)
 		}
 		if len(strayNonWLTweetIDs) > 0 {
 			for _, tid := range strayNonWLTweetIDs {
@@ -859,13 +987,90 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				_, _ = db.ExecArgs(`DELETE FROM videos WHERE video_id = ?`, vid)
 				_, _ = db.ExecArgs(`DELETE FROM transcripts WHERE video_id = ?`, vid)
 				_, _ = db.ExecArgs(`DELETE FROM transcript_spans WHERE video_id = ?`, vid)
-				_, _ = db.ExecArgs(`DELETE FROM fts WHERE kind = 'youtube' AND (ext_id = ? OR ext_id LIKE ?)`, vid, vid+":%")
+				_, _ = db.ExecArgs(`DELETE FROM fts WHERE kind = 'youtube' AND (ext_id = ? OR ext_id LIKE ? OR ext_id LIKE ?)`, vid, vid+":%", "youtube:"+vid+":%")
 				if hasChunkMetaTbl > 0 {
-					_, _ = db.ExecArgs(`DELETE FROM chunk_meta WHERE source LIKE ?`, "youtube:"+vid+":%")
+					_, _ = db.ExecArgs(`DELETE FROM chunk_meta WHERE source LIKE ? OR source LIKE ? OR source LIKE ?`, "youtube:"+vid+":%", "ai|youtube:"+vid+":%", "yt:"+vid+"%")
 				}
 				if hasExtraVecsTbl > 0 {
-					_, _ = db.ExecArgs(`DELETE FROM extra_vecs WHERE kind = 'youtube' AND source LIKE ?`, "youtube:"+vid+":%")
+					_, _ = db.ExecArgs(`DELETE FROM extra_vecs WHERE kind = 'youtube' AND (source LIKE ? OR source LIKE ?)`, "youtube:"+vid+":%", "yt:"+vid+"%")
 				}
+			}
+		}
+		if len(orphanYTChunkGIDs) > 0 && hasChunkMetaTbl > 0 {
+			for _, gid := range orphanYTChunkGIDs {
+				_, _ = db.ExecArgs(`DELETE FROM chunk_meta WHERE gid = ?`, gid)
+			}
+		}
+		if len(orphanYTFTSRowIDs) > 0 {
+			for _, rid := range orphanYTFTSRowIDs {
+				_, _ = db.ExecArgs(`DELETE FROM fts WHERE rowid = ?`, rid)
+			}
+		}
+		if len(orphanYTExtraVecSources) > 0 && hasExtraVecsTbl > 0 {
+			for _, src := range orphanYTExtraVecSources {
+				_, _ = db.ExecArgs(`DELETE FROM extra_vecs WHERE kind = 'youtube' AND source = ?`, src)
+			}
+		}
+		if mockTweetSummaries > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweets SET ai_summary = NULL, ai_done_at = NULL WHERE lower(trim(COALESCE(ai_summary,''))) LIKE 'mock fallback%'`); err != nil {
+				return nil, fmt.Errorf("reconcile-db scrub mock tweet summaries: %w", err)
+			}
+		}
+		if mockMediaSummaries > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweet_media SET vision_summary = NULL, processed_at = NULL, error = '' WHERE lower(trim(COALESCE(vision_summary,''))) LIKE 'mock fallback%'`); err != nil {
+				return nil, fmt.Errorf("reconcile-db scrub mock media summaries: %w", err)
+			}
+		}
+		if len(ytAuthorTweets) > 0 {
+			nowISO := time.Now().UTC().Format(time.RFC3339)
+			resolvedXAuthor := make(map[string]string)
+			for _, yt := range ytAuthorTweets {
+				normH := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(yt.authorHandle), "@"))
+				if normH == "" {
+					continue
+				}
+				canonAID, ok := resolvedXAuthor[normH]
+				if !ok {
+					_ = db.Query(`SELECT author_id FROM authors
+						WHERE LOWER(LTRIM(handle,'@')) = ?
+						  AND COALESCE(platform,'') != 'youtube'
+						  AND COALESCE(author_id,'') NOT LIKE 'youtube:%'
+						ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC LIMIT 1`,
+						func(st *sqlite.Stmt) error {
+							canonAID = st.ColumnText(0)
+							return nil
+						}, normH)
+					if canonAID == "" {
+						canonAID = "x:" + normH
+						canonH := CanonicalHandle(yt.authorHandle)
+						_, _ = db.ExecArgs(`INSERT OR IGNORE INTO authors(author_id, platform, handle, name, aliases, first_seen_at, last_seen_at) VALUES (?, 'x', ?, ?, '[]', ?, ?)`,
+							canonAID, canonH, yt.authorName, nowISO, nowISO)
+					}
+					resolvedXAuthor[normH] = canonAID
+				}
+				_, _ = db.ExecArgs(`UPDATE tweets SET author_id = ? WHERE tweet_id = ?`, canonAID, yt.tweetID)
+				if hasChunkMetaTbl > 0 {
+					_, _ = db.ExecArgs(`UPDATE chunk_meta SET author_id = ? WHERE source = ? OR source = ?`, canonAID, "tweet:"+yt.tweetID, "ai|tweet:"+yt.tweetID)
+				}
+				if hasExtraVecsTbl > 0 {
+					_, _ = db.ExecArgs(`UPDATE extra_vecs SET author_id = ? WHERE kind = 'tweet' AND source = ?`, canonAID, "tweet:"+yt.tweetID)
+				}
+			}
+		}
+		if stuckLiveVideos > 0 && hasVideosRetryAfter {
+			nowISO := time.Now().UTC().Format(time.RFC3339)
+			if _, err := db.ExecArgs(`UPDATE videos SET retry_attempts = 0, retry_after = ?
+				WHERE video_id IN (
+					SELECT v.video_id FROM videos v
+					JOIN youtube_channels y ON y.channel_id = v.channel_id
+					WHERE COALESCE(y.enabled,0) = 1
+					  AND COALESCE(v.transcript_status,'') != 'complete'
+					  AND (lower(COALESCE(v.transcript_error,'')) LIKE '%live_stream_offline%'
+					    OR lower(COALESCE(v.transcript_error,'')) LIKE '%will begin in%'
+					    OR lower(COALESCE(v.transcript_error,'')) LIKE '%premieres in%')
+					  AND (COALESCE(v.retry_attempts,0) > 0 OR COALESCE(v.retry_after,'') = '')
+				)`, nowISO); err != nil {
+				return nil, fmt.Errorf("reconcile-db reset stuck live videos: %w", err)
 			}
 		}
 		if staleChunkAuthorIDs > 0 && hasChunkMetaTbl > 0 {
@@ -911,6 +1116,12 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"yt_missing_author_rows_added":  ytMissingAuthorRows,
 		"stray_non_wl_tweets_removed":   len(strayNonWLTweetIDs),
 		"orphan_videos_removed":         len(orphanVideoIDs),
+		"orphan_yt_chunks_removed":      len(orphanYTChunkGIDs),
+		"orphan_yt_fts_removed":         len(orphanYTFTSRowIDs),
+		"orphan_yt_extra_vecs_removed":  len(orphanYTExtraVecSources),
+		"mock_summaries_scrubbed":       mockSummariesScrubbed,
+		"yt_tweet_author_ids_fixed":     len(ytAuthorTweets),
+		"stuck_live_videos_reset":       stuckLiveVideos,
 		"chunk_meta_author_id_synced":   staleChunkAuthorIDs,
 		"total_changes":                 totalChanges,
 		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),

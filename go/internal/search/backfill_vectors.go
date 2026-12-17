@@ -114,7 +114,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		extraTweetGuard = " AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.kind='tweet' AND ev.source = 'tweet:' || t.tweet_id)"
 	}
 	var missingTweets []missingTweetRow
-	_ = db.Query(`SELECT t.tweet_id, COALESCE(t.author_id,''), COALESCE(t.posted_ts,0),
+	if qErr := db.Query(`SELECT t.tweet_id, COALESCE(t.author_id,''), COALESCE(t.posted_ts,0),
 			COALESCE(NULLIF(t.clean_text,''), t.raw_text, '')
 		FROM tweets t
 		WHERE t.content_state='complete'
@@ -128,7 +128,9 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 			text:     st.ColumnText(3),
 		})
 		return nil
-	})
+	}); qErr != nil {
+		return nil, fmt.Errorf("query missing tweets: %w", qErr)
+	}
 
 	// 2. Find complete enabled YouTube transcripts whose spans are missing from
 	// BOTH chunk_meta (kind='youtube') and extra_vecs (kind='youtube').
@@ -160,13 +162,13 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 
 	var missingYTVideos []missingYTVideo
 	totalMissingYTSpans := 0
-	_ = db.Query(`SELECT t.video_id, t.language, t.is_generated, COALESCE(t.chunk_spans,''), COALESCE(t.text,''),
+	if qErr := db.Query(`SELECT t.video_id, t.language, t.is_generated, COALESCE(t.chunk_spans,''), COALESCE(t.text,''),
 			COALESCE(NULLIF(y.author_id,''), v.channel_id, ''), COALESCE(v.published_ts, t.fetched_ts, 0)
 		FROM transcripts t
 		JOIN videos v ON v.video_id = t.video_id
 		JOIN youtube_channels y ON y.channel_id = v.channel_id
 		WHERE COALESCE(t.content_state,'complete')='complete'
-		  AND COALESCE(y.enabled, 1) = 1
+		  AND COALESCE(y.enabled, 0) = 1
 		ORDER BY COALESCE(v.published_ts, t.fetched_ts, 0) DESC, t.video_id ASC`, func(st *sqlite.Stmt) error {
 		vid := st.ColumnText(0)
 		lang := st.ColumnText(1)
@@ -221,7 +223,9 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 			totalMissingYTSpans += len(miss)
 		}
 		return nil
-	})
+	}); qErr != nil {
+		return nil, fmt.Errorf("query missing youtube transcripts: %w", qErr)
+	}
 
 	// 3. Find complete articles missing vectors from BOTH chunk_meta and extra_vecs.
 	var missingArticles []missingArticleRow
@@ -241,20 +245,29 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	if wlCount > 0 {
 		artWlCond = " AND lower(ltrim(COALESCE(a.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 	}
-	_ = db.Query(`SELECT a.article_id, COALESCE(a.author_id,''), COALESCE(a.posted_ts,0),
-			trim(COALESCE(a.title,'') || char(10) || COALESCE(a.body,''))
-		FROM articles a
-		WHERE COALESCE(a.content_state,'complete')='complete'
-		  AND length(trim(COALESCE(NULLIF(a.body,''), a.title, ''))) > 0`+artWlCond+artChunkGuard+artExtraGuard+`
-		ORDER BY COALESCE(a.posted_ts,0) DESC, a.article_id DESC`, func(st *sqlite.Stmt) error {
-		missingArticles = append(missingArticles, missingArticleRow{
-			articleID: st.ColumnText(0),
-			authorID:  st.ColumnText(1),
-			dateTS:    st.ColumnInt64(2),
-			text:      st.ColumnText(3),
-		})
+	hasArticles := false
+	_ = db.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='articles' LIMIT 1", func(st *sqlite.Stmt) error {
+		hasArticles = true
 		return nil
 	})
+	if hasArticles {
+		if qErr := db.Query(`SELECT a.article_id, COALESCE(a.author_id,''), COALESCE(a.published_ts,0),
+				trim(COALESCE(a.title,'') || char(10) || COALESCE(NULLIF(a.text,''), NULLIF(a.raw_text,''), ''))
+			FROM articles a
+			WHERE COALESCE(a.content_state,'complete')='complete'
+			  AND length(trim(COALESCE(NULLIF(a.text,''), NULLIF(a.raw_text,''), a.title, ''))) > 0`+artWlCond+artChunkGuard+artExtraGuard+`
+			ORDER BY COALESCE(a.published_ts,0) DESC, a.article_id DESC`, func(st *sqlite.Stmt) error {
+			missingArticles = append(missingArticles, missingArticleRow{
+				articleID: st.ColumnText(0),
+				authorID:  st.ColumnText(1),
+				dateTS:    st.ColumnInt64(2),
+				text:      st.ColumnText(3),
+			})
+			return nil
+		}); qErr != nil {
+			return nil, fmt.Errorf("query missing articles: %w", qErr)
+		}
+	}
 
 	if dryRun {
 		return map[string]any{

@@ -656,14 +656,19 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 			}, ch.id, rem)
 			if len(pending) < rem {
 				recentPremiereCutoff := time.Now().Unix() - 14*86400
-				_ = eng.DB.Query(`SELECT video_id, transcript_status, COALESCE(retry_attempts,0) FROM videos
+				_ = eng.DB.Query(`SELECT video_id, transcript_status, COALESCE(retry_attempts,0), COALESCE(transcript_error,'') FROM videos
 					WHERE channel_id=?`+shortFilterSQL+`
 					  AND (COALESCE(retry_after,'') = '' OR retry_after <= ?)
 					  AND (transcript_status='failed'
-					       OR (transcript_status='unavailable' AND COALESCE(transcript_error,'')!=? AND COALESCE(published_ts,0) >= ? AND COALESCE(retry_attempts,0) < 5))
+					       OR (transcript_status='unavailable' AND COALESCE(transcript_error,'')!=?
+					           AND (lower(COALESCE(transcript_error,'')) LIKE '%live_stream_offline%'
+					             OR lower(COALESCE(transcript_error,'')) LIKE '%will begin in%'
+					             OR lower(COALESCE(transcript_error,'')) LIKE '%premieres in%'
+					             OR COALESCE(published_ts,0) >= ?)
+					           AND COALESCE(retry_attempts,0) < 5))
 					ORDER BY last_attempt_at ASC LIMIT ?`, func(st *sqlite.Stmt) error {
-					vid2, stName, att := st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2)
-					eligible := (stName == "unavailable" && att < 5) || retryEligible(stName, att)
+					vid2, stName, att, terr := st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), st.ColumnText(3)
+					eligible := (stName == "unavailable" && (att < 5 || isUpcomingLiveOrPremiereErr(terr))) || retryEligible(stName, att)
 					if !queuedVideos[vid2] && eligible && len(pending) < rem {
 						pending = append(pending, vid2)
 						queuedVideos[vid2] = true
@@ -722,9 +727,16 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		})
 	}
 	stats["errors"] = errs
+	chSynced, _ := stats["channels_synced"].(int)
+	newVids, _ := stats["new_videos"].(int)
+	trCompleted, _ := stats["transcripts_completed"].(int)
 	status := "success"
 	if len(errs) > 0 || trFailed > 0 {
-		status = "partial"
+		if chSynced == 0 && newVids == 0 && trCompleted == 0 {
+			status = "failed"
+		} else {
+			status = "partial"
+		}
 	}
 	countsJSON, _ := json.Marshal(map[string]any{
 		"channels_synced":       stats["channels_synced"],

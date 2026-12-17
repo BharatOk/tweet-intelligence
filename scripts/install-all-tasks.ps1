@@ -83,6 +83,7 @@ function New-RepeatingTrigger {
   return New-ScheduledTaskTrigger -Once -At $StartAt -RepetitionInterval $Interval
 }
 
+$escapedRepoRoot = Escape-PsSingleQuote $RepoRoot
 $escapedBridgeExe = Escape-PsSingleQuote $bridgeExe
 $escapedCoreExe = Escape-PsSingleQuote $coreExe
 $escapedDataDir = Escape-PsSingleQuote $DataDir
@@ -100,9 +101,9 @@ $bridgeTrigger = @(
 $taskSpecs = @(
   @{
     Name      = 'TweetIntelBridge'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"if (-not (Get-Process -Name 'ti-bridge' -ErrorAction SilentlyContinue)) { & '$escapedBridgeExe' --listen 127.0.0.1:3011 --upstream 127.0.0.1:3010 --core-idle-timeout 60s }`""
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"`$up = `$false; try { `$c = New-Object System.Net.Sockets.TcpClient; `$ar = `$c.BeginConnect('127.0.0.1', 3011, `$null, `$null); if (`$ar.AsyncWaitHandle.WaitOne(500, `$false) -and `$c.Connected) { `$c.EndConnect(`$ar); `$up = `$true }; `$c.Close() } catch {}; if (-not `$up) { Get-Process -Name 'ti-bridge' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Process -FilePath '$escapedBridgeExe' -ArgumentList '--listen','127.0.0.1:3011','--upstream','127.0.0.1:3010','--core-idle-timeout','60s' -WorkingDirectory '$escapedRepoRoot' -WindowStyle Hidden }`""
     Trigger   = $bridgeTrigger
-    TimeLimit = [TimeSpan]::Zero
+    TimeLimit = New-TimeSpan -Minutes 2
   },
   @{
     Name      = 'TweetIntelCloudSync'
@@ -142,8 +143,8 @@ $taskSpecs = @(
   },
   @{
     Name      = 'TweetIntelEnrichIncomplete'
-    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$escapedCoreExe' enrich-incomplete -data-dir '$escapedDataDir' -limit 60`""
-    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 6) -StartAt $startAt.AddMinutes(17)
+    PsArgs    = "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"`$logDir = Join-Path '$escapedDataDir' 'task-logs'; if (-not (Test-Path -LiteralPath `$logDir)) { New-Item -ItemType Directory -Path `$logDir -Force | Out-Null }; & '$escapedCoreExe' enrich-incomplete -data-dir '$escapedDataDir' -limit 60 *>> (Join-Path `$logDir 'enrich.log'); exit `$LASTEXITCODE`""
+    Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 6) -StartAt $startAt.AddMinutes(25)
     TimeLimit = New-TimeSpan -Minutes 20
   }
 )

@@ -2,12 +2,12 @@
 
 > **Unified Authoritative Work Area Document** (merged from `B - run lifecycle (intelligence).md` + `B - run lifecycle (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
-<!-- WAVE68_STATUS_START -->
-> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-118`/`D-119`/`D-120`/`D-121`):**
-> - **Waves 64–66 (`e53dd5b3` → `cb022d5d`):** Fixed `SyncFromCloud` `runs` schema (`trigger='cloud_sync'`, JSON `counts`), real `scheduled` vs `manual` triggers, Tier-2 watchlist gate in `go/internal/httpapi/runs.go`, and `D-022` immutable terminal runs (`409 RUN_ALREADY_TERMINAL`) with deduped `capture-errors`.
-> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Honest `collector_status` reporting in `go/internal/httpapi/runs.go` & `extension/src/api.ts`, staggered hidden Windows Scheduled Tasks, and `reconcile-db` Pass J/L/M orphan/stale run & error hygiene.
-> - **Wave 68 (`D-121`):** Adding `ALARM_WATCHLIST_SYNC` (6h) + `chrome.runtime.onStartup` silent watchlist sync in `extension/src/worker.ts` & `alarms.ts` (zero tabs, non-intrusive) and `\TweetIntelEnrichIncomplete` 8th scheduled task.
-<!-- WAVE68_STATUS_END -->
+<!-- WAVE69_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 68.1 `644b438` Loop 9 `8.9/10` → Mega-Wave 69 → Loop 10/10 Gate, `D-118`/`D-119`/`D-120`/`D-121`):**
+> - **Waves 64–67 (`e53dd5b3` → `bd0bf9a3`):** Fixed `SyncFromCloud` `runs` schema, real `scheduled`/`manual` triggers, Tier-2 watchlist gate, `D-022` immutable terminal runs (`409`), deduped `capture-errors`, and honest `collector_status`.
+> - **Waves 68–68.1 (`edeeee2` / `644b438`, Loop 9):** **0 zombie `running` runs**; last 48h `74 success / 10 partial / 1 failed`; live `media_vision/drain` normal runs recorded; `youtube/sync.go` defer crash finalizer + `partial` on transcript failures; `SyncCloud` honest `collector_status` + `zero_discovery_handles`.
+> - **Mega-Wave 69 (Closing Loop 9 P1/P2s):** Instruments `enrich-incomplete` with a `runs` row + log capture + watchlist-scoped candidates (fixing `reconcileExtraVecs` SQL & `LastTaskResult=1`); fixes zero-success `failed` vs `partial` status semantics in `youtube/sync.go` & `media_vision.go`; adds unit tests for `SYNC_INTERRUPTED` defer finalizer & `TRANSCRIPT_FETCH_FAILED`.
+<!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
@@ -284,3 +284,7 @@ He returns after days away and reads one line. He cares whether the record match
 
 The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
 - **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `runs.go` enforces D-022 terminal run immutability (`409 RUN_ALREADY_TERMINAL`) and skips duplicate `capture-errors` inserts (incrementing `occurrences`); `DiagnosticsView.tsx` treats `'cancelled'` as terminal; `/v1/status` derives live `x_state`/`youtube_state` via `deriveSourceState`.
+
+## Live State Snapshot (2026-12-17 — Wave 68.1 @ `644b438` & Mega-Wave 69)
+- **Run Lifecycle Health (Loop 9 Live):** `SELECT COUNT(*) FROM runs WHERE status='running'` = **0**; last 48h distribution = **74 success, 10 partial, 1 failed**; `media_vision` drain runs (`run_20261217_015616_125_vision`, `011734_557_vision`) and `cloud_sync` `partial` runs with `collector_status` + `zero_discovery_handles` verified live.
+- **Mega-Wave 69 Closures:** Adds `runs` telemetry, log capture, and watchlist candidate scoping to `enrich-incomplete` (`\TweetIntelEnrichIncomplete`); enforces Area B zero-success → `failed` semantics (instead of `partial`) when 0 channels/items succeed; adds unit tests for YT defer crash finalizer and partial failure paths.

@@ -2,12 +2,12 @@
 
 > **Unified Authoritative Work Area Document** (merged from `F - operations (intelligence).md` + `F - operations (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
-<!-- WAVE68_STATUS_START -->
-> **Live Status (2026-12-17 — Wave 67 `bd0bf9a3` → Wave 68, `D-119`/`D-120`/`D-121`):**
-> - **Wave 66 (`cb022d5d`):** `scripts/install-all-tasks.ps1` automatically unregisters orphaned disabled legacy `Tweet Intelligence *` tasks; `.bridge_token` gitignored; `scripts/build-go.ps1` enforces `vcs.modified=false`.
-> - **Wave 67 (`7ddf9e6e` / `bd0bf9a3`):** Staggered trigger offsets across all hidden battery-safe `\TweetIntel*` tasks so jobs never collide on 8 GB laptop; `ti-bridge.exe` (`-H=windowsgui`) live windowless on `:3011`; `/v1/backups` 7/7 `.sqlite` verified; IDLE `ti-core.exe` = `0.0 MiB / 0.0%`.
-> - **Wave 68:** Registers 8th hidden battery-safe task `\TweetIntelEnrichIncomplete` (periodic partial X enrichment) and updates `scripts/sync_watchlist_cloud.ps1` to push `cloud-x-feed:watchlist.json` silently (`D-121`, zero `master` dirtying). Open loop: retired `638.26 MiB` `data/tweet_intelligence.duckdb` awaiting Bharat's delete approval.
-<!-- WAVE68_STATUS_END -->
+<!-- WAVE69_STATUS_START -->
+> **Live Status (2026-12-17 — Wave 68.1 `644b438` Loop 9 `8.2/10` → Mega-Wave 69 → Loop 10/10 Gate, `D-119`/`D-120`/`D-121`/`D-122`):**
+> - **Waves 66–67 (`cb022d5d` → `bd0bf9a3`):** Unregistered legacy disabled `Tweet Intelligence *` tasks (`0` remaining), gitignored `.bridge_token`, staggered hidden battery-safe `\TweetIntel*` tasks, `vcs.modified=false` binaries.
+> - **Waves 68–68.1 (`edeeee2` / `644b438`, Loop 9):** **8 staggered hidden battery-safe `\TweetIntel*` tasks** live; `ti-bridge.exe` (`-H=windowsgui`, HWND=0) **`3.95–6.07 MiB`** WS on `:3011`; `ti-core.exe` IDLE **`0.0 MiB / 0.0%`** (~62s auto-exit); `ti-mcp.exe` **`18.32 / 21.76 MiB`** WS/Priv; `/v1/backups` 7/7 `.sqlite` restore-verified (`quick_check=ok`, 12/12 table counts match receipt); disk free **`25.17 GiB`**; Go **8/8** + Vitest **64/64 (780/780)**.
+> - **Mega-Wave 69 (Closing Loop 9 P1/P2s):** Eliminates `\TweetIntelEnrichIncomplete` (`:55`) vs `\TweetIntelMediaSync` (`:52`) overlap + adds run logging (`LastResult=0`); fixes `scripts/sync_watchlist_cloud.ps1` PS 5.1 create path so `cloud-x-feed:watchlist.json` publishes; cleans backup `-shm/-wal` sidecars; refreshes all living docs. Open loop: retired `638.26 MiB` `data/tweet_intelligence.duckdb` awaiting Bharat's delete approval.
+<!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
 
@@ -273,9 +273,9 @@ Read-only only: no reboot, no install, no browser, no backup creation, no config
 
 Supersedes the older 14.09 GB / `484.7 / 488.2 MiB` live values in §3/§7. No verification in this pass was inferred from a file alone where a live observation was required, and no test was reported PASS without running it.
 - **2026-12-16 (Waves 55–57 `25e0963`/`d140d35`/`97315a8` + Live Ops Repair, live-verified):** `backup.go` verifies live-vs-backup row counts, cleans partial/journal sidecars on failure, and schedules `\TweetIntelDailyBackup` with `-WindowStyle Hidden`; all 7 `\TweetIntel*` tasks set `DisallowStartIfOnBatteries=False` / `StopIfGoingOnBatteries=False`; corrupt 6.21 MiB partial backup deleted; `bin/ti-bridge.exe` rebuilt with `-H=windowsgui` (PE `WINDOWS_GUI`, `MainWindowHandle == 0`, zero console popup without elevated Task Scheduler) + `scripts/install-bridge-task.ps1`; `/v1/diagnostics` `need_attention` 100% parity with `/v1/status` (`0 == 0`; `87–133 ms` vs `77–82 ms`).
-- **2026-12-16 (Mega-Wave 58, authored & deploying):** Cleaned duplicate `dist/extension/` & added `package.ps1` assertions (`config/vite.config.ts`, `scripts/package.ps1`).
-- **Open Loop — Retired DuckDB Cleanup:** Retired `data\tweet_intelligence.duckdb` (**638.26 MiB** + 39 KB WAL; 0 live Go/extension runtime refs; `16.06 GiB` free on C:) awaiting Bharat's go-ahead to delete after cleaning stale `install-contract.ps1`/`install.ps1` checks.
+- **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Cleaned duplicate `dist/extension/` & added `package.ps1` assertions (`config/vite.config.ts`, `scripts/package.ps1`).
+- **Open Loop — Retired DuckDB Cleanup:** Retired `data\tweet_intelligence.duckdb` (**638.26 MiB** + 39 KB WAL; 0 live Go/extension runtime refs; `25.17 GiB` free on C:) awaiting Bharat's go-ahead to delete after cleaning stale `install-contract.ps1`/`install.ps1` checks.
 
-## Live State Snapshot (2026-12-17 — Wave 64 @ `e53dd5b3` & Wave 65)
-- **Windows Tasks & Bridge (Live-Verified):** All 7 `\TweetIntel*` tasks registered elevated via `install-all-tasks.ps1` (`-WindowStyle Hidden`, battery-safe, `TweetIntelCloudSync` chains `backfill-vectors -limit 60`, `TweetIntelMediaSync` checks both exit codes); `ti-bridge.exe` LIVE windowless (`MainWindowHandle=0`, `:3011` returns `401`); `windowless_run.py` logs tails to rotating `data/task-logs/windowless.log`.
-- **Tests & Hygiene:** Go **8/8 PASS**, Vitest **63/63 files, 773/773 tests 100% PASS**. Wave 65 adds `.bridge_token` to `.gitignore` so repo-root `.bridge_token` never dirties git.
+## Live State Snapshot (2026-12-17 — Wave 68.1 @ `644b438` & Mega-Wave 69)
+- **Windows Tasks, Bridge & Resources (Loop 9 Live):** **8** staggered hidden battery-safe `\TweetIntel*` tasks (`Bridge`, `CloudSync`, `CloudTrigger`, `DailyBackup`, `EnrichIncomplete`, `LLMDrain`, `MediaSync`, `YouTubeSync`; `0` legacy tasks). `ti-bridge.exe` LIVE windowless (`HWND=0`, WS **`3.95–6.07 MiB`**, Priv `13.34–13.68 MiB`, `:3011` returns `401` unauth); `ti-core.exe` IDLE **`0.0 MiB / 0.0%`** (~62s); `ti-mcp.exe` Peak WS **`18.32 MiB`** / Priv **`21.76 MiB`**; disk free **`25.17 GiB`**; `/v1/backups` 7/7 `.sqlite` restore-verified (`quick_check=ok`).
+- **Tests & Mega-Wave 69 Closures:** Go **8/8 PASS**, Vitest **64/64 files, 780/780 tests 100% PASS**, `.bridge_token` gitignored. Mega-Wave 69 fixes `\TweetIntelEnrichIncomplete` overlap with `\TweetIntelMediaSync` + adds log/run capture, fixes `sync_watchlist_cloud.ps1` PS 5.1 create path, cleans backup sidecars, and clears all stale doc references.

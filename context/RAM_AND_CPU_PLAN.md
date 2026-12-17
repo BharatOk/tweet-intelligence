@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v2.7 - 2026-12-16, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Wave 45 (`83f3cb4`) + Mega-Wave 46–48 (`e58c60e`); Mega-Wave 49–50 deploying next**)
+> **Status**: Living Architecture Plan (v3.0 - 2026-12-17, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Wave 68.1 (`644b438`, Loop 9) + Mega-Wave 69**)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -126,7 +126,7 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 ### Waves 45–50 RAM, Concurrency & Durability Hardening (2026-12-16)
 - **Wave 45 (`83f3cb4`, Audit #25 `P0 × 0 | P1 × 0 | P2 × 1`) — PROVEN LIVE:** 4-worker `sync-youtube` **4.65s** (7.5× faster than 34.7s, 17/17 channels, `errors: null`, **14.15 MiB Peak WS**); `ti-mcp.exe` **14.93 MiB Peak WS**; `ti-core.exe` IDLE **`0.0 MiB / 0.0%`**; 0 `net/http`, 0 `crypto/*`, `.data < 1 MiB`.
 - **Mega-Wave 46–48 (`e58c60e`) — SHIPPED:** Single-pass `BriefBundle(hours)`, 3-worker YouTube transcripts, idle-safe `GET /v1/stats/daily?days=30` probe (never resets 60s idle timer), and streaming `io.Copy` Vision LLM drain (bounded memory, zero OCR per D-114).
-- **Mega-Wave 49–50 (Deploying Next):**
+- **Mega-Wave 49–50 (`0f88d59`, PROVEN LIVE):**
   - **Orphan-free `ti-mcp.exe`:** 5s parent-PID watchdog + 30m idle self-exit + ctx-cancel/broken-pipe stdio (eliminates multi-session orphan `ti-mcp.exe` RAM accumulation).
   - **Bounded SQLite WAL & `ti-core.exe` ownership:** `wal_autocheckpoint=1000` + `journal_size_limit=8MiB` + `busy_timeout=15000ms` + `Close()` WAL truncate + C API order fix; exclusive `serve` lockfile + graceful 5s drain.
   - **MiniLM8 & IVF16:** ~6× lower GC churn + panic-free `EmbedSafe()` + `IVF16.Search` bounded pruning + `ReleaseEmbedder()`.
@@ -135,13 +135,15 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 ## 7. Open Engineering Questions & Iterations
 - [x] ~~GitHub Actions `schedule` cron~~ — **SOLVED (Wave 20)**: Cloudflare Worker `ti-x-cloud-cron` (`infra/cloudflare-cron/`) triggers `workflow_dispatch` every 15 min (`8/8+` consecutive green autonomous runs with laptop off).
 - [x] ~~Extension popup-open auto-wake~~ — **SOLVED (Wave 11)**: One-shot `START_BACKEND` on UI mount (`extension/src/ui/shell.ts`, 15s cooldown; live proof Connected in 2.3s).
-- [x] ~~Brave extension background-tab polling (`shell.ts`)~~ — **SOLVED (Mega-Wave 49–50, deploying next)**: `shell.ts` `document.hidden` timer guards + remaining UI view race guards.
-- [x] ~~Orphan `ti-mcp.exe` accumulation across agent sessions~~ — **SOLVED (Mega-Wave 49–50, deploying next)**: 5s parent-PID watchdog + 30m idle self-exit + ctx-cancel/broken-pipe stdio.
+- [x] ~~Brave extension background-tab polling (`shell.ts`)~~ — **SOLVED (Mega-Wave 49–50, `0f88d59`)**: `shell.ts` `document.hidden` timer guards + remaining UI view race guards.
+- [x] ~~Orphan `ti-mcp.exe` accumulation across agent sessions~~ — **SOLVED (Mega-Wave 49–50, `0f88d59`)**: 5s parent-PID watchdog + 30m idle self-exit + ctx-cancel/broken-pipe stdio.
 - [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` after Mega-Wave 49–50 `IVF16.Search` bounded pruning lands.
 - [ ] Legacy Python rollback (`-LegacyPython`) retirement date: keep until one full unattended week on the Go core, then archive `backend/` DuckDB path.
 
 
-## Wave 64–65 Verified Live Footprint & Hardening (2026-12-16/17)
-- `bin/ti-core.exe`: **0.0 MiB RAM / 0.0% CPU** at idle (on-demand wake + 60s idle auto-exit); **24–27 MiB** Peak WS active (`sync-cloud`, `reconcile-db`); `backfill-vectors -limit 100` **48.44 MiB** Peak WS (`< 50 MiB` budget).
-- `bin/ti-mcp.exe`: Wave 65 sets `debug.SetMemoryLimit(18<<20)` + `debug.SetGCPercent(10)` to keep both Peak WS and Peak Private `< 24 MiB` (Loop 5 @ Wave 64 measured Peak WS `19.22–23.89 MiB` PASS, Peak Private `22.68–26.53 MiB` -> tightened in Wave 65).
-- `bin/ti-bridge.exe`: `2.78 MiB` GUI subsystem binary, `0 net/http`, `0 crypto/*`, PE `.data 0.0728 MiB`; Wave 65 fixes `\TweetIntelBridge` scheduled task with separate `-AtLogOn` + 1-minute repeating watchdog trigger so it auto-restarts within 60s.
+## Wave 68.1 (`644b438`, Loop 9) & Mega-Wave 69 Verified Live Footprint (`D-110` + `D-122`)
+
+- **`D-122` Stateless Streamable HTTP (`POST http://127.0.0.1:3011/mcp`, Primary Transport):** Serves MCP (`MCP-Protocol-Version: 2025-03-26` + `2024-11-05` compat, `GET /mcp -> 405`, `DELETE /mcp -> 200`, `OPTIONS /mcp -> 204`, **32 tools**) statelessly through `ti-bridge.exe` → `ti-core.exe`. Eliminates idle SSE streams and multi-session stdio `ti-mcp.exe` RAM accumulation so `ti-core.exe` always sleeps back to `0.0 MiB` idle.
+- **`bin/ti-core.exe`:** IDLE **`0.0 MiB RAM / 0.0% CPU`** (controlled Loop 9 proof: auto-exited ~62s after last request, 0 processes, 0 port 3010 listeners); active `/mcp` session Peak WS **`30.61 MiB`** / Peak Private **`33.84 MiB`** (`< 50 MiB` budget PASS); PE `.data` **`0.1421 MiB`**, `0 net/http`, `0 crypto/*`, `vcs.modified=false`.
+- **`bin/ti-mcp.exe` (stdio fallback):** Runs `debug.SetMemoryLimit(11 << 20)` + `debug.FreeOSMemory()` (tightened from 18→14→11 MiB in Waves 65–68); Loop 9 live measured Peak WS **`18.32 MiB`** / Peak Private **`21.76 MiB`** (`< 24 MiB` target PASS), clean stdin EOF exit in **`0.007s`** (`rc=0`); PE `.data` **`0.1299 MiB`**, `0 net/http`, `0 crypto/*`.
+- **`bin/ti-bridge.exe` (`:3011` wake proxy):** `-H=windowsgui` (HWND=0, zero console window), live idle WS **`3.95–6.07 MiB`** (Private `13.34–13.68 MiB`; session peak WS `9.04 MiB` / Private `14.10 MiB`), PE `.data` **`0.0728 MiB`**; `\TweetIntelBridge` `-AtLogOn` + 1m repeating watchdog.
