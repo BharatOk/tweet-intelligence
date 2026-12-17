@@ -18,7 +18,7 @@ import (
 func TestInitializeAndToolsList(t *testing.T) {
 	srv := NewServer(&search.Engine{}, nil)
 
-	initReq := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","clientInfo":{"name":"test"}}}`
+	initReq := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","clientInfo":{"name":"test"}}}`
 	resp, ok := srv.HandleJSONRPC([]byte(initReq))
 	if !ok {
 		t.Fatalf("expected initialize response")

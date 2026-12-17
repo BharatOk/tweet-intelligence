@@ -659,23 +659,41 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
 			qClean := strings.ToLower(strings.TrimSpace(q))
 			if len(qClean) >= 4 {
-				var ytTitleHits []uint32
+				var matchedVids []string
 				likePat := "%" + qClean + "%"
 				_ = e.DB.Query(
 					"SELECT v.video_id FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?) ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 12",
 					func(st *sqlite.Stmt) error {
-						vid := st.ColumnText(0)
-						var exSrc string
-						_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source LIKE ? LIMIT 1", func(s2 *sqlite.Stmt) error {
-							exSrc = s2.ColumnText(0)
-							return nil
-						}, "youtube:"+vid+":%")
-						if exSrc != "" {
-							ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
+						if vid := strings.TrimSpace(st.ColumnText(0)); vid != "" {
+							matchedVids = append(matchedVids, vid)
 						}
 						return nil
 					}, likePat, qClean,
 				)
+				var ytTitleHits []uint32
+				for _, vid := range matchedVids {
+					var exSrc string
+					prefix := "youtube:" + vid + ":"
+					_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source >= ? AND source < ? LIMIT 1", func(s2 *sqlite.Stmt) error {
+						exSrc = s2.ColumnText(0)
+						return nil
+					}, prefix, "youtube:"+vid+";")
+					if exSrc != "" {
+						ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
+					} else {
+						// Fallback when video is only in chunk_meta / transcripts without extra_vecs
+						var trLang string
+						var trGen int64
+						_ = e.DB.Query("SELECT language, is_generated FROM transcripts WHERE video_id=? AND COALESCE(content_state,'complete')='complete' LIMIT 1", func(s3 *sqlite.Stmt) error {
+							trLang = s3.ColumnText(0)
+							trGen = s3.ColumnInt64(1)
+							return nil
+						}, vid)
+						if trLang != "" {
+							ytTitleHits = append(ytTitleHits, getSynthGID(fmt.Sprintf("youtube:%s:%s:%v", vid, trLang, trGen != 0)))
+						}
+					}
+				}
 				if len(ytTitleHits) > 0 {
 					ranked = append(ranked, ytTitleHits)
 				}
@@ -1390,23 +1408,41 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
 			qClean := strings.ToLower(strings.TrimSpace(q))
 			if len(qClean) >= 4 {
-				var ytTitleHits []uint32
+				var matchedVids []string
 				likePat := "%" + qClean + "%"
 				_ = e.DB.Query(
 					"SELECT v.video_id FROM videos v JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1 AND (LOWER(COALESCE(v.title,'')) LIKE ? OR LOWER(v.video_id) = ?) ORDER BY COALESCE(v.published_ts,0) DESC LIMIT 12",
 					func(st *sqlite.Stmt) error {
-						vid := st.ColumnText(0)
-						var exSrc string
-						_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source LIKE ? LIMIT 1", func(s2 *sqlite.Stmt) error {
-							exSrc = s2.ColumnText(0)
-							return nil
-						}, "youtube:"+vid+":%")
-						if exSrc != "" {
-							ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
+						if vid := strings.TrimSpace(st.ColumnText(0)); vid != "" {
+							matchedVids = append(matchedVids, vid)
 						}
 						return nil
 					}, likePat, qClean,
 				)
+				var ytTitleHits []uint32
+				for _, vid := range matchedVids {
+					var exSrc string
+					prefix := "youtube:" + vid + ":"
+					_ = e.DB.Query("SELECT source FROM extra_vecs WHERE kind='youtube' AND source >= ? AND source < ? LIMIT 1", func(s2 *sqlite.Stmt) error {
+						exSrc = s2.ColumnText(0)
+						return nil
+					}, prefix, "youtube:"+vid+";")
+					if exSrc != "" {
+						ytTitleHits = append(ytTitleHits, getSynthGID(exSrc))
+					} else {
+						// Fallback when video is only in chunk_meta / transcripts without extra_vecs
+						var trLang string
+						var trGen int64
+						_ = e.DB.Query("SELECT language, is_generated FROM transcripts WHERE video_id=? AND COALESCE(content_state,'complete')='complete' LIMIT 1", func(s3 *sqlite.Stmt) error {
+							trLang = s3.ColumnText(0)
+							trGen = s3.ColumnInt64(1)
+							return nil
+						}, vid)
+						if trLang != "" {
+							ytTitleHits = append(ytTitleHits, getSynthGID(fmt.Sprintf("youtube:%s:%s:%v", vid, trLang, trGen != 0)))
+						}
+					}
+				}
 				if len(ytTitleHits) > 0 {
 					ranked = append(ranked, ytTitleHits)
 				}

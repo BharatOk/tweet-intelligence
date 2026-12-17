@@ -278,17 +278,39 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		w.WriteStatus(code)
 		_, _ = w.Write(body)
 	case p == "/mcp":
-		if r.Method == httpMethodGet {
-			if err := w.StartStream(200, "text/event-stream"); err != nil {
-				return
-			}
-			s.mcpSrv.ServeSSEStream(r.Ctx, w.WriteStreamChunk)
-			return
+		w.SetHeader("MCP-Protocol-Version", "2025-03-26")
+		if sid := strings.TrimSpace(r.Header["mcp-session-id"]); sid != "" {
+			w.SetHeader("Mcp-Session-Id", sid)
 		}
-		code, body := s.mcpSrv.HandleMCPPost(r.Body)
-		w.WriteStatus(code)
-		if body != nil {
-			_, _ = w.Write(body)
+		switch r.Method {
+		case httpMethodOptions:
+			w.SetHeader("Allow", "POST, DELETE, OPTIONS")
+			w.SetHeader("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS")
+			w.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id, MCP-Protocol-Version")
+			w.WriteStatus(204)
+			return
+		case httpMethodGet:
+			// D-122: Stateless Streamable HTTP (MCP 2025-03-26) returns 405 on GET /mcp so
+			// clients do not hold idle SSE streams that pin ti-core.exe in RAM. Legacy SSE
+			// remains available at /sse + /messages.
+			w.SetHeader("Allow", "POST, DELETE, OPTIONS")
+			writeError(w, 405, "METHOD_NOT_ALLOWED", "GET /mcp SSE stream disabled in stateless Streamable HTTP mode; use POST /mcp (or legacy /sse).", nil)
+			return
+		case "DELETE":
+			w.SetHeader("Content-Type", "application/json")
+			w.WriteStatus(200)
+			_, _ = w.Write([]byte(`{"ok":true}`))
+			return
+		case httpMethodPost:
+			w.SetHeader("Content-Type", "application/json")
+			code, body := s.mcpSrv.HandleMCPPost(r.Body)
+			w.WriteStatus(code)
+			if body != nil {
+				_, _ = w.Write(body)
+			}
+		default:
+			w.SetHeader("Allow", "POST, DELETE, OPTIONS")
+			writeError(w, 405, "METHOD_NOT_ALLOWED", "Unsupported method for /mcp; use POST.", nil)
 		}
 	default:
 		writeError(w, 404, "NOT_FOUND", "Endpoint not found: "+p, nil)

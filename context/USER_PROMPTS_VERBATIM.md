@@ -369,3 +369,5 @@ Account-level X notification/follow listening directive (2026-12-17):
 - Document the initial architecture plan in x-listening-initial-plan.md and implement it cleanly in Wave 68.
 - Verbatim completion mandate: "continue till everything's perfectly done till the last audit, don't stop for me"
 ```
+
+- **2026-12-17 (Streamable HTTP MCP Transport — D-122):** `"The sub-agent has been having problems with the thread because the MCP file is running and hanging. My suspicion is because of stdio transport hangs in Windows. We need to actually transfer this transport over to SSE or streamable HTTP, whatever is best for our architecture and minimal RAM."`

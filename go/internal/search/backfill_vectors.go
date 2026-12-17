@@ -27,6 +27,13 @@ type missingTweetRow struct {
 	text     string
 }
 
+type missingArticleRow struct {
+	articleID string
+	authorID  string
+	dateTS    int64
+	text      string
+}
+
 type missingYTVideo struct {
 	videoID      string
 	language     string
@@ -216,32 +223,71 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		return nil
 	})
 
+	// 3. Find complete articles missing vectors from BOTH chunk_meta and extra_vecs.
+	var missingArticles []missingArticleRow
+	artChunkGuard := ""
+	if hasChunkMeta {
+		if hasChunkUsable {
+			artChunkGuard = " AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.kind='article' AND cm.source = 'article:' || a.article_id AND COALESCE(cm.usable,1)=1)"
+		} else {
+			artChunkGuard = " AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.kind='article' AND cm.source = 'article:' || a.article_id)"
+		}
+	}
+	artExtraGuard := ""
+	if hasExtraVecs {
+		artExtraGuard = " AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.kind='article' AND ev.source = 'article:' || a.article_id)"
+	}
+	artWlCond := ""
+	if wlCount > 0 {
+		artWlCond = " AND lower(ltrim(COALESCE(a.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+	}
+	_ = db.Query(`SELECT a.article_id, COALESCE(a.author_id,''), COALESCE(a.posted_ts,0),
+			trim(COALESCE(a.title,'') || char(10) || COALESCE(a.body,''))
+		FROM articles a
+		WHERE COALESCE(a.content_state,'complete')='complete'
+		  AND length(trim(COALESCE(NULLIF(a.body,''), a.title, ''))) > 0`+artWlCond+artChunkGuard+artExtraGuard+`
+		ORDER BY COALESCE(a.posted_ts,0) DESC, a.article_id DESC`, func(st *sqlite.Stmt) error {
+		missingArticles = append(missingArticles, missingArticleRow{
+			articleID: st.ColumnText(0),
+			authorID:  st.ColumnText(1),
+			dateTS:    st.ColumnInt64(2),
+			text:      st.ColumnText(3),
+		})
+		return nil
+	})
+
 	if dryRun {
 		return map[string]any{
 			"dry_run":                  true,
 			"limit":                    limit,
 			"missing_tweets":           len(missingTweets),
+			"missing_articles":         len(missingArticles),
 			"missing_youtube_videos":   len(missingYTVideos),
 			"missing_youtube_spans":    totalMissingYTSpans,
 			"embedded_tweets":          0,
+			"embedded_articles":        0,
 			"embedded_youtube_spans":   0,
 			"remaining_tweets":         len(missingTweets),
+			"remaining_articles":       len(missingArticles),
 			"remaining_youtube_videos": len(missingYTVideos),
 			"remaining_youtube_spans":  totalMissingYTSpans,
 			"elapsed_ms":               float64(time.Since(started).Milliseconds()),
 		}, nil
 	}
 
-	if len(missingTweets) == 0 && totalMissingYTSpans == 0 {
+	if len(missingTweets) == 0 && len(missingArticles) == 0 && totalMissingYTSpans == 0 {
 		return map[string]any{
 			"dry_run":                  false,
 			"limit":                    limit,
 			"missing_tweets":           0,
+			"missing_articles":         0,
 			"missing_youtube_videos":   0,
 			"missing_youtube_spans":    0,
 			"embedded_tweets":          0,
+			"embedded_articles":        0,
 			"embedded_youtube_spans":   0,
 			"remaining_tweets":         0,
+			"remaining_articles":       0,
 			"remaining_youtube_videos": 0,
 			"remaining_youtube_spans":  0,
 			"elapsed_ms":               float64(time.Since(started).Milliseconds()),
@@ -353,7 +399,34 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		}
 	}
 
+	// Embed missing articles with remaining budget.
+	embeddedArticles := 0
+	for _, art := range missingArticles {
+		if budget <= 0 {
+			break
+		}
+		txt := strings.TrimSpace(art.text)
+		vec, ok := embedFn(txt)
+		if !ok || len(vec) != embed.Dim {
+			continue
+		}
+		var pts any
+		if art.dateTS > 0 {
+			pts = art.dateTS
+		}
+		if _, werr := db.ExecArgs(
+			"INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?,?,?,?,?)",
+			"article:"+art.articleID, "article", art.authorID, pts, embed.EncodeVec(vec),
+		); werr != nil {
+			continue
+		}
+		_, _ = db.ExecArgs("UPDATE articles SET model_name='all-MiniLM-L6-v2' WHERE article_id=?", art.articleID)
+		embeddedArticles++
+		budget--
+	}
+
 	remainingTweets := len(missingTweets) - embeddedTweets
+	remainingArticles := len(missingArticles) - embeddedArticles
 	remainingYTVideos := len(missingYTVideos) - completedYTVideos
 	remainingYTSpans := totalMissingYTSpans - embeddedYTSpans
 
@@ -361,11 +434,14 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		"dry_run":                  false,
 		"limit":                    limit,
 		"missing_tweets":           len(missingTweets),
+		"missing_articles":         len(missingArticles),
 		"missing_youtube_videos":   len(missingYTVideos),
 		"missing_youtube_spans":    totalMissingYTSpans,
 		"embedded_tweets":          embeddedTweets,
+		"embedded_articles":        embeddedArticles,
 		"embedded_youtube_spans":   embeddedYTSpans,
 		"remaining_tweets":         remainingTweets,
+		"remaining_articles":       remainingArticles,
 		"remaining_youtube_videos": remainingYTVideos,
 		"remaining_youtube_spans":  remainingYTSpans,
 		"elapsed_ms":               float64(time.Since(started).Milliseconds()),

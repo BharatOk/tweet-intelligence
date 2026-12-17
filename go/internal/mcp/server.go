@@ -17,7 +17,7 @@ import (
 	"tweet-intelligence/internal/search"
 )
 
-const ProtocolVersion = "2024-11-05"
+const ProtocolVersion = "2025-03-26"
 
 type Server struct {
 	eng        *search.Engine
@@ -417,8 +417,18 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
 
 	switch req.Method {
 	case "initialize":
+		proto := ProtocolVersion
+		var initParams struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		}
+		if len(req.Params) > 0 && json.Unmarshal(req.Params, &initParams) == nil {
+			switch strings.TrimSpace(initParams.ProtocolVersion) {
+			case "2024-11-05", "2025-03-26":
+				proto = strings.TrimSpace(initParams.ProtocolVersion)
+			}
+		}
 		return reply(map[string]any{
-			"protocolVersion": ProtocolVersion,
+			"protocolVersion": proto,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
 			"serverInfo":      map[string]any{"name": "Tweet Intelligence", "version": "2.0.0-go"},
 		})

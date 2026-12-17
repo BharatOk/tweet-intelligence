@@ -5,6 +5,7 @@ package httpapi
 import (
 	"reflect"
 	"sync/atomic"
+	"strings"
 	"testing"
 )
 
@@ -116,5 +117,40 @@ func TestWave68StatusCloudCollectorFields(t *testing.T) {
 	}
 	if !reflect.DeepEqual(toStrSlice(data["cloud_zero_discovery_handles"]), []string{"@ghost1", "@ghost2"}) {
 		t.Fatalf("cloud_zero_discovery_handles=%v want [@ghost1 @ghost2]", data["cloud_zero_discovery_handles"])
+	}
+}
+
+func TestWave68_1_StreamableHTTPMCP(t *testing.T) {
+	srv, _, _ := newTestServer(t)
+	invoke := func(method, body string) *Response {
+		w := newBufferedResponse(nil)
+		srv.ServeRequest(w, &Request{
+			Method: method,
+			Path:   "/mcp",
+			Header: map[string]string{"Content-Type": "application/json"},
+			Body:   []byte(body),
+		})
+		return w
+	}
+	// GET /mcp -> 405 (stateless Streamable HTTP so ti-core never stays pinned in RAM)
+	wGet := invoke("GET", "")
+	if wGet.Status != 405 {
+		t.Fatalf("GET /mcp status = %d, want 405", wGet.Status)
+	}
+	if wGet.Header["Allow"] != "POST, DELETE, OPTIONS" {
+		t.Fatalf("GET /mcp Allow = %q", wGet.Header["Allow"])
+	}
+	// DELETE /mcp -> 200
+	wDel := invoke("DELETE", "")
+	if wDel.Status != 200 {
+		t.Fatalf("DELETE /mcp status = %d, want 200", wDel.Status)
+	}
+	// POST /mcp initialize -> 200 with 2025-03-26 protocolVersion
+	wPost := invoke("POST", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}`)
+	if wPost.Status != 200 {
+		t.Fatalf("POST /mcp status = %d, want 200", wPost.Status)
+	}
+	if !strings.Contains(wPost.Body.String(), `"protocolVersion":"2025-03-26"`) {
+		t.Fatalf("POST /mcp initialize body = %s", wPost.Body.String())
 	}
 }
