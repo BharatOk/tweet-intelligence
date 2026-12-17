@@ -29,18 +29,18 @@ type ResearchParams struct {
 }
 
 type ResearchPassage struct {
-	Ref     string  `json:"ref"`
-	Source  string  `json:"source"`
-	Kind    string  `json:"kind"`
-	Author  string  `json:"author"`
-	Date    string  `json:"date"`
-	Title   string  `json:"title"`
-	URL     string  `json:"url"`
-	Text    string  `json:"text"`
-	StartMS int64   `json:"start_ms"`
-	State   string  `json:"state"`
-	Thread  string  `json:"thread,omitempty"`
-	Score   float64 `json:"score"`
+	Ref           string  `json:"ref"`
+	Source        string  `json:"source"`
+	Kind          string  `json:"kind"`
+	Author        string  `json:"author"`
+	Date          string  `json:"date"`
+	Title         string  `json:"title"`
+	URL           string  `json:"url"`
+	Text          string  `json:"text"`
+	StartMS       int64   `json:"start_ms"`
+	State         string  `json:"state"`
+	Thread        string  `json:"thread,omitempty"`
+	Score         float64 `json:"score"`
 	Cluster       string  `json:"cluster,omitempty"`
 	Badges        string  `json:"badges,omitempty"`
 	VisionSummary string  `json:"vision_summary,omitempty"`
@@ -615,7 +615,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			// Bounded extra_vecs cosine scan merged with IVF hits before RRF.
 			var extraHits []vectors.ScoredHit
 			e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
-				if p.SeedSource != "" && (src == p.SeedSource || strings.HasPrefix(src, p.SeedSource+":")) {
+				if p.SeedSource != "" && (strings.EqualFold(src, p.SeedSource) || strings.HasPrefix(strings.ToLower(src), strings.ToLower(p.SeedSource)+":") || strings.HasPrefix(strings.ToLower(src), strings.ToLower(p.SeedSource)+"#")) {
 					return
 				}
 				if !res.HasBestSem || sim > res.BestSem {
@@ -681,27 +681,28 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	var seedGIDs []uint32
 	seedExcluded := make(map[uint32]bool)
 	if p.SeedSource != "" {
-		_ = e.DB.Query("SELECT gid FROM chunk_meta WHERE source=? OR source LIKE ? ORDER BY idx LIMIT 12", func(st *sqlite.Stmt) error {
+		_ = e.DB.Query("SELECT gid FROM chunk_meta WHERE lower(source)=lower(?) OR lower(source) LIKE lower(?) OR lower(source) LIKE lower(?) ORDER BY idx LIMIT 12", func(st *sqlite.Stmt) error {
 			g := uint32(st.ColumnInt64(0))
 			seedGIDs = append(seedGIDs, g)
 			seedExcluded[g] = true
 			return nil
-		}, p.SeedSource, p.SeedSource+":%")
+		}, p.SeedSource, p.SeedSource+":%", p.SeedSource+"#%")
 		var seedVecs [][]float32
 		for i := 0; i < len(seedGIDs) && i < 6; i++ {
 			if sv := e.IVF.ReadVector(seedGIDs[i]); sv != nil {
 				seedVecs = append(seedVecs, sv)
 			}
 		}
-		// Wave 64: fallback to extra_vecs when SeedSource is only indexed in extra_vecs
+		// Wave 64 + Wave 72 P1-3: fallback to extra_vecs when SeedSource is only indexed in extra_vecs
+		// including bare youtube:<vid> matching youtube:<vid>:en:true#0.
 		if len(seedVecs) == 0 {
-			_ = e.DB.Query("SELECT vec FROM extra_vecs WHERE lower(source)=lower(?) OR lower(source) LIKE lower(?) LIMIT 6", func(st *sqlite.Stmt) error {
+			_ = e.DB.Query("SELECT vec FROM extra_vecs WHERE lower(source)=lower(?) OR lower(source) LIKE lower(?) OR lower(source) LIKE lower(?) OR lower(source) LIKE lower(?) LIMIT 6", func(st *sqlite.Stmt) error {
 				sv := make([]float32, embed.Dim)
 				if embed.DecodeVecInto(st.ColumnBlobCopy(0), sv) {
 					seedVecs = append(seedVecs, sv)
 				}
 				return nil
-			}, p.SeedSource, p.SeedSource+"#%")
+			}, p.SeedSource, p.SeedSource+"#%", p.SeedSource+":%", p.SeedSource+":%#%")
 		}
 		for _, sv := range seedVecs {
 			sflt := flt
@@ -716,7 +717,8 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 				}
 			}
 			e.scoreExtraVecs(sv, sflt, func(src string, sim float64) {
-				if src == p.SeedSource || strings.HasPrefix(src, p.SeedSource+":") || strings.HasPrefix(src, p.SeedSource+"#") {
+				lowSrc, lowSeed := strings.ToLower(src), strings.ToLower(p.SeedSource)
+				if lowSrc == lowSeed || strings.HasPrefix(lowSrc, lowSeed+":") || strings.HasPrefix(lowSrc, lowSeed+"#") {
 					return
 				}
 				merged = append(merged, vectors.ScoredHit{GID: getSynthGID(src), Score: sim})
@@ -910,7 +912,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		if g >= synthGIDBase && perSrcCnt[c.Source] > 0 {
 			continue
 		}
-		if p.SeedSource != "" && (c.Source == p.SeedSource || strings.HasPrefix(c.Source, p.SeedSource+":")) {
+		if p.SeedSource != "" && (strings.EqualFold(c.Source, p.SeedSource) || strings.HasPrefix(strings.ToLower(c.Source), strings.ToLower(p.SeedSource)+":") || strings.HasPrefix(strings.ToLower(c.Source), strings.ToLower(p.SeedSource)+"#")) {
 			continue
 		}
 		cost := estTokens(c.Text) + 45
@@ -2015,7 +2017,46 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	return strings.Join(out, "\n"), nil
 }
 
+func isVisionManifestRow(it *manifestRow) bool {
+	if it == nil {
+		return false
+	}
+	return it.Prov == "vision" || strings.HasPrefix(it.Desc, "[vision]")
+}
+
 func selectBalancedManifest(items []*manifestRow, k int) []*manifestRow {
+	if k <= 0 {
+		return nil
+	}
+	// Wave 72 Area E P1-1: Cap [vision] hits to at most min(3, 40% of limit) whenever
+	// non-vision text/tweet/YT hits are available so broad GTM queries never return 8/8 [vision].
+	nonVisionCount := 0
+	for _, it := range items {
+		if !isVisionManifestRow(it) {
+			nonVisionCount++
+		}
+	}
+	if nonVisionCount > 0 {
+		visionCap := (k * 40) / 100
+		if visionCap < 1 {
+			visionCap = 1
+		}
+		if visionCap > 3 {
+			visionCap = 3
+		}
+		filtered := make([]*manifestRow, 0, len(items))
+		visTaken := 0
+		for _, it := range items {
+			if isVisionManifestRow(it) {
+				if visTaken >= visionCap {
+					continue
+				}
+				visTaken++
+			}
+			filtered = append(filtered, it)
+		}
+		items = filtered
+	}
 	if len(items) <= k {
 		return items
 	}
@@ -2159,9 +2200,25 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		if len(tokens) >= 2 && matched < 2 {
 			return nil
 		}
-		sc := float64(matched) / float64(len(tokens))
+		// Wave 72 Area E P1-1: Compute real normalized relevance in [0.40, 0.95] from
+		// token coverage + FTS5 bm25(tweet_media_fts) rank instead of saturated 1.00.
+		tokRatio := float64(matched) / float64(len(tokens))
+		bm25Norm := 0.25
+		if rawRank := strings.TrimSpace(st.ColumnText(7)); rawRank != "" {
+			if rv, perr := strconv.ParseFloat(rawRank, 64); perr == nil && rv < 0 {
+				absR := -rv
+				bm25Norm = absR / (absR + 6.0)
+			}
+		}
+		sc := 0.40 + 0.35*tokRatio + 0.15*bm25Norm
 		if strings.Contains(blob, strings.ToLower(strings.TrimSpace(q))) {
-			sc += 0.25
+			sc += 0.05
+		}
+		if sc < 0.40 {
+			sc = 0.40
+		}
+		if sc > 0.95 {
+			sc = 0.95
 		}
 		if prev, ok := bestByTweet[tid]; !ok || sc > prev.score {
 			bestByTweet[tid] = &hit{
@@ -2193,7 +2250,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		}
 		ftsArgs = append(ftsArgs, max(250, limit*20))
 		ftsSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
-		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
+		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,''), CAST(bm25(tweet_media_fts) AS TEXT)
 		           FROM tweet_media_fts f
 		           JOIN tweet_media m ON m.tweet_id=f.tweet_id AND m.media_index=f.media_index
 		           JOIN tweets t ON t.tweet_id=m.tweet_id ` + ftsWhere + ` ORDER BY bm25(tweet_media_fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ?`
@@ -2201,7 +2258,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 	}
 	if len(bestByTweet) == 0 {
 		qSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
-		                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,'')
+		                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,''), ''
 		         FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id ` + where + ` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`
 		_ = e.DB.Query(qSQL, scoreRow, args...)
 	}
@@ -2240,7 +2297,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 			snip = h.alt
 		}
 		desc := truncateOneLine("[vision] "+snip, DescMax)
-		rel := math.Min(1.0, math.Round(h.score*100)/100)
+		rel := math.Min(0.95, math.Max(0.40, math.Round(h.score*100)/100))
 		toks := max(40, int(float64(len(h.text)+len(h.vis)+len(h.ocr))/CharsPerToken))
 		out = append(out, &manifestRow{
 			Ref:    "tweet:" + h.tweetID,
@@ -4029,7 +4086,7 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 						GID: g, Source: src, Kind: "article", Ref: src,
 						AuthorID: st.ColumnText(2), Author: st.ColumnText(3),
 						Title: sanitizeArticleTitle(st.ColumnText(4), txt),
-						URL: st.ColumnText(1), DateTS: dts, State: st.ColumnText(6),
+						URL:   st.ColumnText(1), DateTS: dts, State: st.ColumnText(6),
 						StartMS: -1, EndMS: -1, Usable: true, Text: txt,
 						Tokens: TokenSet(txt), Vec: vecsBySrc[src],
 					}

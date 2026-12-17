@@ -153,6 +153,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		return nil, fmt.Errorf("open sqlite %s: %w", dbPath, err)
 	}
 	defer db.Close()
+	if !dryRun {
+		EnsureWave72Schema(db)
+	}
 
 	// --- Pass A: Truncated stubs (complete -> partial) ---
 	var stubIDs []string
@@ -610,14 +613,25 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 	}
 	var wlCount int64
 	_ = db.Query(`SELECT COUNT(*) FROM watchlist`, func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
+	var hasIsBookmarkedCol bool
+	_ = db.Query(`PRAGMA table_info(tweets)`, func(st *sqlite.Stmt) error {
+		if st.ColumnText(1) == "is_bookmarked" {
+			hasIsBookmarkedCol = true
+		}
+		return nil
+	})
 	if wlCount > 0 {
-		// Wave 69 P0-1: Transitive quote/reply preservation + D-121 historical expert retention.
-		// Never delete watchlist tweets, already-classified historical expert tweets (ai_class != ''),
-		// or any tweet transitively reachable via quote_tweet_id or reply_to_tweet_id.
+		// Wave 69 P0-1 + Wave 72 D-128: Transitive quote/reply preservation + historical expert & bookmark retention.
+		// Never delete watchlist tweets, bookmarked tweets (is_bookmarked=1), already-classified historical
+		// expert tweets (ai_class != ''), or any tweet transitively reachable via quote_tweet_id or reply_to_tweet_id.
+		bookmarkClause := ""
+		if hasIsBookmarkedCol {
+			bookmarkClause = " OR COALESCE(is_bookmarked, 0) = 1"
+		}
 		_ = db.Query(`WITH RECURSIVE kept(tid) AS (
 			SELECT tweet_id FROM tweets
 			WHERE lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)
-			   OR COALESCE(ai_class,'') != ''
+			   OR COALESCE(ai_class,'') != ''`+bookmarkClause+`
 			UNION
 			SELECT p.tweet_id
 			FROM kept k
@@ -677,8 +691,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			func(st *sqlite.Stmt) error { stuckLiveVideos = st.ColumnInt64(0); return nil })
 	}
 
-	// --- Pass O (Wave 70): Reap stale zombie 'running' runs older than 20 minutes ---
-	var hasRunsStatus, hasRunsStartedAt, hasRunsFinishedAt bool
+	// --- Pass O (Wave 70 + Wave 72 Area A P1-1): Reap stale zombie 'running' runs ---
+	// Reaps general running runs > 20m AND x/scheduled running runs > 5m with saved == 0.
+	var hasRunsStatus, hasRunsStartedAt, hasRunsFinishedAt, hasRunsSource, hasRunsTrigger, hasRunsCounts bool
 	_ = db.Query(`PRAGMA table_info(runs)`, func(st *sqlite.Stmt) error {
 		switch st.ColumnText(1) {
 		case "status":
@@ -687,15 +702,69 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			hasRunsStartedAt = true
 		case "finished_at":
 			hasRunsFinishedAt = true
+		case "source":
+			hasRunsSource = true
+		case "trigger":
+			hasRunsTrigger = true
+		case "counts":
+			hasRunsCounts = true
 		}
 		return nil
 	})
 	staleRunCutoff := time.Now().UTC().Add(-20 * time.Minute).Format(time.RFC3339)
+	staleXSchedCutoff := time.Now().UTC().Add(-5 * time.Minute).Format(time.RFC3339)
 	var staleRunningReaped int64
+	var staleXSchedRunIDs []string
 	if hasRunsStatus && hasRunsStartedAt {
 		_ = db.Query(`SELECT COUNT(*) FROM runs WHERE status = 'running' AND COALESCE(started_at,'') != '' AND started_at < ?`,
 			func(st *sqlite.Stmt) error { staleRunningReaped = st.ColumnInt64(0); return nil }, staleRunCutoff)
+		if hasRunsSource && hasRunsTrigger {
+			countsExpr := "''"
+			if hasRunsCounts {
+				countsExpr = "COALESCE(counts,'')"
+			}
+			_ = db.Query(`SELECT run_id, `+countsExpr+` FROM runs
+				WHERE status = 'running' AND source = 'x' AND trigger = 'scheduled'
+				  AND COALESCE(started_at,'') != '' AND started_at < ? AND started_at >= ?`,
+				func(st *sqlite.Stmt) error {
+					rid := st.ColumnText(0)
+					rawCounts := strings.TrimSpace(st.ColumnText(1))
+					savedVal := 0
+					if rawCounts != "" {
+						var cm map[string]any
+						if json.Unmarshal([]byte(rawCounts), &cm) == nil {
+							if v, ok := cm["saved"].(float64); ok {
+								savedVal = int(v)
+							}
+						}
+					}
+					if savedVal == 0 {
+						staleXSchedRunIDs = append(staleXSchedRunIDs, rid)
+					}
+					return nil
+				}, staleXSchedCutoff, staleRunCutoff)
+		}
 	}
+
+	// --- Pass P (Wave 72 Area B/I P2-7): Clear stale non-NULL error on processed tweet_media with vision_summary ---
+	var staleMediaErrorsCleared int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media
+		WHERE COALESCE(processed_at,'') != ''
+		  AND trim(COALESCE(vision_summary,'')) != ''
+		  AND COALESCE(error,'') != ''`,
+		func(st *sqlite.Stmt) error { staleMediaErrorsCleared = st.ColumnInt64(0); return nil })
+
+	// --- Pass Q (Wave 72 Area E P1-2): Reclassify stale ai_class IS NULL rejection-rationale tweets ---
+	var rejectionRationaleIDs []string
+	_ = db.Query(`SELECT tweet_id, COALESCE(ai_summary,'') FROM tweets
+		WHERE (ai_class IS NULL OR trim(ai_class) = '')
+		  AND trim(COALESCE(ai_summary,'')) != ''`,
+		func(st *sqlite.Stmt) error {
+			if isRejectionRationaleSummary(st.ColumnText(1)) {
+				rejectionRationaleIDs = append(rejectionRationaleIDs, st.ColumnText(0))
+			}
+			return nil
+		})
 
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
@@ -707,7 +776,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		len(strayNonWLTweetIDs) +
 		len(orphanVideoIDs) + len(orphanYTChunkGIDs) + len(orphanYTFTSRowIDs) + len(orphanYTExtraVecSources) +
 		staleChunkAuthorIDs +
-		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) + int(staleRunningReaped)
+		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) +
+		int(staleRunningReaped) + len(staleXSchedRunIDs) +
+		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -1111,6 +1182,38 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				return nil, fmt.Errorf("reconcile-db reap stale running runs: %w", rerr)
 			}
 		}
+		if len(staleXSchedRunIDs) > 0 && hasRunsStatus && hasRunsStartedAt {
+			nowISO := time.Now().UTC().Format(time.RFC3339)
+			reapErr := `[{"source":"reconcile","code":"STALE_X_SCHEDULED_REAPED","message":"Reaped x/scheduled run stuck in running > 5 minutes with saved=0"}]`
+			for _, rid := range staleXSchedRunIDs {
+				var rerr error
+				if hasRunsFinishedAt {
+					_, rerr = db.ExecArgs(`UPDATE runs SET status = 'failed', finished_at = COALESCE(NULLIF(finished_at,''), ?), errors = ? WHERE run_id = ?`,
+						nowISO, reapErr, rid)
+				} else {
+					_, rerr = db.ExecArgs(`UPDATE runs SET status = 'failed', errors = ? WHERE run_id = ?`,
+						reapErr, rid)
+				}
+				if rerr != nil {
+					return nil, fmt.Errorf("reconcile-db reap stale x/scheduled run %s: %w", rid, rerr)
+				}
+			}
+		}
+		if staleMediaErrorsCleared > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweet_media SET error = ''
+				WHERE COALESCE(processed_at,'') != ''
+				  AND trim(COALESCE(vision_summary,'')) != ''
+				  AND COALESCE(error,'') != ''`); err != nil {
+				return nil, fmt.Errorf("reconcile-db clear stale media errors: %w", err)
+			}
+		}
+		if len(rejectionRationaleIDs) > 0 {
+			for _, tid := range rejectionRationaleIDs {
+				if _, err := db.ExecArgs(`UPDATE tweets SET ai_class = 'story' WHERE tweet_id = ?`, tid); err != nil {
+					return nil, fmt.Errorf("reconcile-db reclassify rejection rationale tweet %s: %w", tid, err)
+				}
+			}
+		}
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -1124,42 +1227,45 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 	}
 
 	return map[string]any{
-		"dry_run":                       dryRun,
-		"stubs_downgraded":              len(stubIDs),
-		"html_entities_fixed":           len(entityUpdates),
-		"handles_normalized":            handlesTotal,
-		"handles_normalized_tweets":     len(tweetHandles),
-		"handles_normalized_articles":   len(articleHandles),
-		"handles_normalized_authors":    len(authorHandles),
-		"handles_normalized_chunk_meta": len(chunkMetaHandles),
-		"fts_author_resynced":           ftsAuthorResynced,
-		"orphaned_media_removed":        orphanedMedia,
-		"fts_tweets_backfilled":         len(missingFTSTweets),
-		"fts_vision_resynced":           len(visionResyncIDs),
-		"fts_youtube_keys_normalized":   len(bareYouTubeFTS),
-		"transcript_entities_fixed":     len(transcriptEntityUpdates),
-		"ad_story_media_skipped":        adStoryMediaSkipped,
-		"orphaned_chunks_removed":       orphanedChunks,
-		"orphaned_extra_vecs_removed":   orphanedExtraVecs,
-		"videos_transcript_synced":      pendingVideosWithTranscript,
-		"literal_null_replies_fixed":    literalNullReplies,
-		"stale_errors_aged":             staleErrorsAged,
-		"null_facets_fixed":             nullFacetsFixed,
-		"literal_null_run_errors_fixed": literalNullRunErrors,
-		"legacy_yt_extra_vecs_healed":   legacyYTExtraVecs,
-		"yt_missing_author_id_fixed":    ytMissingAuthorID,
-		"yt_missing_author_rows_added":  ytMissingAuthorRows,
-		"stray_non_wl_tweets_removed":   len(strayNonWLTweetIDs),
-		"orphan_videos_removed":         len(orphanVideoIDs),
-		"orphan_yt_chunks_removed":      len(orphanYTChunkGIDs),
-		"orphan_yt_fts_removed":         len(orphanYTFTSRowIDs),
-		"orphan_yt_extra_vecs_removed":  len(orphanYTExtraVecSources),
-		"mock_summaries_scrubbed":       mockSummariesScrubbed,
-		"yt_tweet_author_ids_fixed":     len(ytAuthorTweets),
-		"stuck_live_videos_reset":       stuckLiveVideos,
-		"chunk_meta_author_id_synced":   staleChunkAuthorIDs,
-		"stale_running_runs_reaped":     staleRunningReaped,
-		"total_changes":                 totalChanges,
-		"elapsed_ms":                    float64(time.Since(started).Milliseconds()),
+		"dry_run":                          dryRun,
+		"stubs_downgraded":                 len(stubIDs),
+		"html_entities_fixed":              len(entityUpdates),
+		"handles_normalized":               handlesTotal,
+		"handles_normalized_tweets":        len(tweetHandles),
+		"handles_normalized_articles":      len(articleHandles),
+		"handles_normalized_authors":       len(authorHandles),
+		"handles_normalized_chunk_meta":    len(chunkMetaHandles),
+		"fts_author_resynced":              ftsAuthorResynced,
+		"orphaned_media_removed":           orphanedMedia,
+		"fts_tweets_backfilled":            len(missingFTSTweets),
+		"fts_vision_resynced":              len(visionResyncIDs),
+		"fts_youtube_keys_normalized":      len(bareYouTubeFTS),
+		"transcript_entities_fixed":        len(transcriptEntityUpdates),
+		"ad_story_media_skipped":           adStoryMediaSkipped,
+		"orphaned_chunks_removed":          orphanedChunks,
+		"orphaned_extra_vecs_removed":      orphanedExtraVecs,
+		"videos_transcript_synced":         pendingVideosWithTranscript,
+		"literal_null_replies_fixed":       literalNullReplies,
+		"stale_errors_aged":                staleErrorsAged,
+		"null_facets_fixed":                nullFacetsFixed,
+		"literal_null_run_errors_fixed":    literalNullRunErrors,
+		"legacy_yt_extra_vecs_healed":      legacyYTExtraVecs,
+		"yt_missing_author_id_fixed":       ytMissingAuthorID,
+		"yt_missing_author_rows_added":     ytMissingAuthorRows,
+		"stray_non_wl_tweets_removed":      len(strayNonWLTweetIDs),
+		"orphan_videos_removed":            len(orphanVideoIDs),
+		"orphan_yt_chunks_removed":         len(orphanYTChunkGIDs),
+		"orphan_yt_fts_removed":            len(orphanYTFTSRowIDs),
+		"orphan_yt_extra_vecs_removed":     len(orphanYTExtraVecSources),
+		"mock_summaries_scrubbed":          mockSummariesScrubbed,
+		"yt_tweet_author_ids_fixed":        len(ytAuthorTweets),
+		"stuck_live_videos_reset":          stuckLiveVideos,
+		"chunk_meta_author_id_synced":      staleChunkAuthorIDs,
+		"stale_running_runs_reaped":        staleRunningReaped + int64(len(staleXSchedRunIDs)),
+		"stale_x_scheduled_runs_reaped":    len(staleXSchedRunIDs),
+		"stale_media_errors_cleared":       staleMediaErrorsCleared,
+		"rejection_rationale_reclassified": len(rejectionRationaleIDs),
+		"total_changes":                    totalChanges,
+		"elapsed_ms":                       float64(time.Since(started).Milliseconds()),
 	}, nil
 }

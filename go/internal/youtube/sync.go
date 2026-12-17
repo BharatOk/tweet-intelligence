@@ -910,18 +910,18 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 }
 
 type transcriptFetchResult struct {
-	channelID   string
-	handle      string
-	videoID     string
-	publishDate string
-	failStatus  string
-	failMsg     string
-	language    string
-	isGen       bool
-	text        string
-	spans       []span
-	spansJSON   string
-	cuesZ       []byte
+	channelID    string
+	handle       string
+	videoID      string
+	publishDate  string
+	failStatus   string
+	failMsg      string
+	language     string
+	isGen        bool
+	text         string
+	spans        []span
+	spansJSON    string
+	cuesZ        []byte
 	sha          string
 	maxEndMs     int64
 	skippedShort bool

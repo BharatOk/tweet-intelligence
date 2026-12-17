@@ -45,11 +45,11 @@ func TestWave41_FinishRunAutoResolvesXErrorsOnSuccess(t *testing.T) {
 	s := &Server{eng: &search.Engine{DB: db}}
 	w := newBufferedResponse(nil)
 	r := &Request{
-		Method:  "POST",
-		Path:    "/v1/runs/run_x_1/finish",
-		Header:  map[string]string{},
-		Query:   url.Values{},
-		Body:    []byte(`{"status":"completed","counts":{"saved":5,"failed":0}}`),
+		Method: "POST",
+		Path:   "/v1/runs/run_x_1/finish",
+		Header: map[string]string{},
+		Query:  url.Values{},
+		Body:   []byte(`{"status":"completed","counts":{"saved":5,"failed":0}}`),
 	}
 	runObj, _ := s.fetchRunByID("run_x_1")
 	s.handleFinishRun(w, r, "run_x_1", runObj)

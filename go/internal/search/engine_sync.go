@@ -8,6 +8,7 @@ import (
 	"html"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -66,7 +67,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		CollectorStatus      string   `json:"collector_status"`
 		ZeroDiscoveryHandles []string `json:"zero_discovery_handles"`
 		Errors               []any    `json:"errors"`
-		Records []struct {
+		Records              []struct {
 			Kind             string          `json:"kind"`
 			TweetID          string          `json:"tweet_id"`
 			ID               string          `json:"id"`
@@ -160,6 +161,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 		vec BLOB NOT NULL
 	)`)
 	EnsureMediaSchema(e.DB)
+	EnsureWave72Schema(e.DB)
 
 	type existingTweet struct {
 		cleanLen int
@@ -635,24 +637,35 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	if embedCalls > 0 {
 		e.ReleaseEmbedder()
 	}
+	// Wave 72 D-128 & D-129: Optional sibling bookmarks_feed.json and linkedin_feed.json sync
+	// (gracefully ignored when either file does not yet exist on cloud-x-feed).
+	bmURL, bmPath := deriveSiblingFeed(feedURL, feedPath, "bookmarks_feed.json", DefaultBookmarksFeed)
+	bmStats := e.SyncBookmarksFeed(bmURL, bmPath)
+	liURL, liPath := deriveSiblingFeed(feedURL, feedPath, "linkedin_feed.json", DefaultLinkedInFeed)
+	liStats := e.SyncLinkedInFeed(liURL, liPath)
+
 	syncLogf(started, "committed saved=%d updated=%d skipped=%d articlesSaved=%d mediaUpserted=%d", saved, updated, skipped, articlesSaved, mediaUpserted)
 	return map[string]any{
-		"fetched":                fetchedCount,
-		"skipped_existing":       skipped,
-		"skipped_non_watchlist":  skippedNonWatchlist,
-		"saved":                  saved,
-		"updated":                updated,
-		"articles_saved":         articlesSaved,
-		"articles_updated":       articlesUpdated,
-		"articles_skipped":       articlesSkipped,
-		"media_upserted":         mediaUpserted,
-		"embeds_done":            embedCalls,
-		"embeds_deferred":        embedsDeferred,
-		"collector_status":       collectorStatus,
-		"zero_discovery_handles": zeroDiscovery,
-		"collector_errors":       collectorErrors,
-		"elapsed_ms":             float64(time.Since(started).Milliseconds()),
-		"source_url":             srcLabel,
+		"fetched":                 fetchedCount,
+		"skipped_existing":        skipped,
+		"skipped_non_watchlist":   skippedNonWatchlist,
+		"saved":                   saved,
+		"updated":                 updated,
+		"articles_saved":          articlesSaved,
+		"articles_updated":        articlesUpdated,
+		"articles_skipped":        articlesSkipped,
+		"media_upserted":          mediaUpserted,
+		"bookmarks_saved":         bmStats["saved"],
+		"bookmarks_updated":       bmStats["updated"],
+		"linkedin_posts_saved":    liStats["saved"],
+		"linkedin_media_upserted": liStats["media_upserted"],
+		"embeds_done":             embedCalls,
+		"embeds_deferred":         embedsDeferred,
+		"collector_status":        collectorStatus,
+		"zero_discovery_handles":  zeroDiscovery,
+		"collector_errors":        collectorErrors,
+		"elapsed_ms":              float64(time.Since(started).Milliseconds()),
+		"source_url":              srcLabel,
 	}, nil
 }
 
@@ -710,4 +723,292 @@ func isTruncatedTweetStub(txt string) bool {
 		return true
 	}
 	return false
+}
+
+func deriveSiblingFeed(feedURL, feedPath, filename, defaultURL string) (string, string) {
+	if feedPath != "" {
+		cand := filepath.Join(filepath.Dir(feedPath), filename)
+		return "", cand
+	}
+	if feedURL != "" {
+		if idx := strings.LastIndex(feedURL, "/"); idx > 0 {
+			return feedURL[:idx+1] + filename, ""
+		}
+	}
+	return defaultURL, ""
+}
+
+func fetchOptionalFeedJSON(feedURL, feedPath string) ([]byte, string, bool) {
+	if feedPath != "" {
+		raw, err := os.ReadFile(feedPath)
+		if err != nil {
+			return nil, feedPath, false
+		}
+		return raw, feedPath, true
+	}
+	if feedURL == "" {
+		return nil, "", false
+	}
+	cmd := exec.Command("curl.exe", "-fsSL", "--max-time", "20", "-A", "tweet-intelligence-core/2.0-go", feedURL)
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
+	raw, err := cmd.Output()
+	if err != nil || len(raw) == 0 {
+		return nil, feedURL, false
+	}
+	return raw, feedURL, true
+}
+
+// SyncBookmarksFeed ingests optional cloud-x-feed bookmarks_feed.json into tweets
+// with is_bookmarked=1 + bookmarked_at (bypassing watchlist pruning) and upserts media.
+func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
+	started := time.Now()
+	if e == nil || e.DB == nil {
+		return map[string]any{"fetched": 0, "saved": 0, "updated": 0, "media_upserted": 0}
+	}
+	EnsureMediaSchema(e.DB)
+	EnsureWave72Schema(e.DB)
+	if feedURL == "" && feedPath == "" {
+		feedURL = DefaultBookmarksFeed
+	}
+	raw, srcLabel, ok := fetchOptionalFeedJSON(feedURL, feedPath)
+	if !ok {
+		return map[string]any{"fetched": 0, "saved": 0, "updated": 0, "media_upserted": 0, "missing_optional": true, "source_url": srcLabel}
+	}
+	type bmRec struct {
+		TweetID      string          `json:"tweet_id"`
+		ID           string          `json:"id"`
+		URL          string          `json:"url"`
+		AuthorID     string          `json:"author_id"`
+		AuthorHandle string          `json:"author_handle"`
+		AuthorName   string          `json:"author_name"`
+		Text         string          `json:"text"`
+		CleanText    string          `json:"clean_text"`
+		RawText      string          `json:"raw_text"`
+		PostedAt     string          `json:"posted_at"`
+		BookmarkedAt string          `json:"bookmarked_at"`
+		Likes        int64           `json:"likes"`
+		Replies      int64           `json:"replies"`
+		Reposts      int64           `json:"reposts"`
+		Media        json.RawMessage `json:"media"`
+		MediaCount   int64           `json:"media_count"`
+	}
+	var records []bmRec
+	var wrapper struct {
+		Records   []bmRec `json:"records"`
+		Bookmarks []bmRec `json:"bookmarks"`
+	}
+	if json.Unmarshal(raw, &wrapper) == nil && (len(wrapper.Records) > 0 || len(wrapper.Bookmarks) > 0) {
+		records = append(wrapper.Records, wrapper.Bookmarks...)
+	} else {
+		_ = json.Unmarshal(raw, &records)
+	}
+	nowISO := time.Now().UTC().Format(time.RFC3339)
+	saved, updated, mediaUpserted := 0, 0, 0
+	for _, rec := range records {
+		tid := strings.TrimSpace(rec.TweetID)
+		if tid == "" {
+			tid = strings.TrimSpace(rec.ID)
+		}
+		if tid == "" {
+			continue
+		}
+		bmAt := strings.TrimSpace(rec.BookmarkedAt)
+		if bmAt == "" {
+			bmAt = nowISO
+		}
+		mediaItems := ExtractMediaFromJSON(rec.Media)
+		var exists int64
+		_ = e.DB.Query(`SELECT COUNT(*) FROM tweets WHERE tweet_id = ?`, func(st *sqlite.Stmt) error {
+			exists = st.ColumnInt64(0)
+			return nil
+		}, tid)
+		if exists > 0 {
+			_, _ = e.DB.ExecArgs(`UPDATE tweets SET is_bookmarked = 1, bookmarked_at = COALESCE(NULLIF(bookmarked_at,''), ?) WHERE tweet_id = ?`, bmAt, tid)
+			if len(mediaItems) > 0 {
+				mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
+			}
+			updated++
+			continue
+		}
+		txt := strings.TrimSpace(rec.CleanText)
+		if txt == "" {
+			txt = strings.TrimSpace(rec.Text)
+		}
+		if txt == "" {
+			txt = strings.TrimSpace(rec.RawText)
+		}
+		txt = html.UnescapeString(txt)
+		rawTxt := strings.TrimSpace(rec.RawText)
+		if rawTxt == "" {
+			rawTxt = txt
+		}
+		authorHandle := CanonicalHandle(rec.AuthorHandle)
+		aid := e.upsertCloudAuthor(rec.AuthorID, authorHandle, rec.AuthorName, nowISO)
+		var pts any
+		postedAt := strings.TrimSpace(rec.PostedAt)
+		if postedAt != "" {
+			if tm, perr := time.Parse(time.RFC3339, postedAt); perr == nil {
+				pts = tm.Unix()
+			}
+		}
+		if pts == nil {
+			if tm, ok := SnowflakeTime(tid); ok {
+				pts = tm.Unix()
+				if postedAt == "" {
+					postedAt = tm.UTC().Format(time.RFC3339)
+				}
+			}
+		}
+		mCnt := rec.MediaCount
+		if int64(len(mediaItems)) > mCnt {
+			mCnt = int64(len(mediaItems))
+		}
+		_, err := e.DB.ExecArgs(
+			`INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,content_state,unread_media,is_bookmarked,bookmarked_at)
+			 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'complete',?,1,?)`,
+			tid, rec.URL, aid, authorHandle, rec.AuthorName, rawTxt, txt, postedAt, pts, nowISO,
+			rec.Likes, rec.Replies, rec.Reposts, mCnt, bmAt,
+		)
+		if err == nil {
+			if txt != "" {
+				_, _ = e.DB.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)`, tid, authorHandle, txt)
+			}
+			if len(mediaItems) > 0 {
+				mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
+			}
+			saved++
+		}
+	}
+	return map[string]any{
+		"fetched":        len(records),
+		"saved":          saved,
+		"updated":        updated,
+		"media_upserted": mediaUpserted,
+		"elapsed_ms":     float64(time.Since(started).Milliseconds()),
+		"source_url":     srcLabel,
+	}
+}
+
+// SyncLinkedInFeed ingests optional cloud-x-feed linkedin_feed.json into
+// linkedin_posts, linkedin_media, and linkedin_posts_fts.
+func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
+	started := time.Now()
+	if e == nil || e.DB == nil {
+		return map[string]any{"fetched": 0, "saved": 0, "media_upserted": 0}
+	}
+	EnsureWave72Schema(e.DB)
+	if feedURL == "" && feedPath == "" {
+		feedURL = DefaultLinkedInFeed
+	}
+	raw, srcLabel, ok := fetchOptionalFeedJSON(feedURL, feedPath)
+	if !ok {
+		return map[string]any{"fetched": 0, "saved": 0, "media_upserted": 0, "missing_optional": true, "source_url": srcLabel}
+	}
+	type liFeedMedia struct {
+		MediaIndex    int    `json:"media_index"`
+		MediaType     string `json:"media_type"`
+		Type          string `json:"type"`
+		URL           string `json:"url"`
+		LocalPath     string `json:"local_path"`
+		VisionSummary string `json:"vision_summary"`
+	}
+	type liFeedPost struct {
+		PostID       string        `json:"post_id"`
+		ID           string        `json:"id"`
+		AuthorHandle string        `json:"author_handle"`
+		Handle       string        `json:"handle"`
+		AuthorName   string        `json:"author_name"`
+		PostURL      string        `json:"post_url"`
+		URL          string        `json:"url"`
+		Text         string        `json:"text"`
+		PostedAt     string        `json:"posted_at"`
+		Likes        int64         `json:"likes"`
+		Comments     int64         `json:"comments"`
+		Reposts      int64         `json:"reposts"`
+		MediaCount   int64         `json:"media_count"`
+		Media        []liFeedMedia `json:"media"`
+	}
+	var records []liFeedPost
+	var wrapper struct {
+		Posts   []liFeedPost `json:"posts"`
+		Records []liFeedPost `json:"records"`
+	}
+	if json.Unmarshal(raw, &wrapper) == nil && (len(wrapper.Posts) > 0 || len(wrapper.Records) > 0) {
+		records = append(wrapper.Posts, wrapper.Records...)
+	} else {
+		_ = json.Unmarshal(raw, &records)
+	}
+	nowISO := time.Now().UTC().Format(time.RFC3339)
+	saved, mediaUpserted := 0, 0
+	syncedHandles := make(map[string]bool)
+	for _, rec := range records {
+		pid := strings.TrimSpace(rec.PostID)
+		if pid == "" {
+			pid = strings.TrimSpace(rec.ID)
+		}
+		handle := strings.TrimSpace(rec.AuthorHandle)
+		if handle == "" {
+			handle = strings.TrimSpace(rec.Handle)
+		}
+		postURL := strings.TrimSpace(rec.PostURL)
+		if postURL == "" {
+			postURL = strings.TrimSpace(rec.URL)
+		}
+		if pid == "" || strings.TrimSpace(rec.Text) == "" {
+			continue
+		}
+		media := make([]LinkedInMedia, 0, len(rec.Media))
+		for idx, m := range rec.Media {
+			mType := strings.TrimSpace(m.MediaType)
+			if mType == "" {
+				mType = strings.TrimSpace(m.Type)
+			}
+			if mType == "" {
+				mType = "image"
+			}
+			mIdx := m.MediaIndex
+			if mIdx == 0 && idx > 0 {
+				mIdx = idx
+			}
+			media = append(media, LinkedInMedia{
+				PostID:        pid,
+				MediaIndex:    mIdx,
+				MediaType:     mType,
+				URL:           m.URL,
+				LocalPath:     m.LocalPath,
+				VisionSummary: m.VisionSummary,
+			})
+		}
+		okUp, mCnt := UpsertLinkedInPost(e.DB, LinkedInPost{
+			PostID:       pid,
+			AuthorHandle: handle,
+			AuthorName:   rec.AuthorName,
+			PostURL:      postURL,
+			Text:         rec.Text,
+			PostedAt:     rec.PostedAt,
+			Likes:        rec.Likes,
+			Comments:     rec.Comments,
+			Reposts:      rec.Reposts,
+			MediaCount:   rec.MediaCount,
+			FetchedAt:    nowISO,
+			Media:        media,
+		})
+		if okUp {
+			saved++
+			mediaUpserted += mCnt
+			if slug, _, okSlug := NormalizeLinkedInHandle(handle); okSlug {
+				syncedHandles[slug] = true
+			}
+		}
+	}
+	for slug := range syncedHandles {
+		_, _ = e.DB.ExecArgs(`UPDATE linkedin_experts SET last_synced_at = ?, last_error = NULL WHERE handle = ?`, nowISO, slug)
+	}
+	return map[string]any{
+		"fetched":        len(records),
+		"saved":          saved,
+		"media_upserted": mediaUpserted,
+		"elapsed_ms":     float64(time.Since(started).Milliseconds()),
+		"source_url":     srcLabel,
+	}
 }

@@ -43,6 +43,14 @@ function transcriptStatusLabel(status: string): string {
   return labels[status.toLowerCase()] || status.replace(/_/g, ' ');
 }
 
+function formatRetryAfterLabel(retryAfter: string): string {
+  const parsed = Date.parse(retryAfter);
+  if (!Number.isNaN(parsed) && parsed <= Date.now()) {
+    return 'Retry due (next sync)';
+  }
+  return `Next retry: ${formatFriendlyDate(retryAfter)}`;
+}
+
 function summarizeVideos(info: ChannelVideoInfo | undefined) {
   if (!info) return null;
   let stored = 0;
@@ -460,7 +468,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                                 <strong>{v.title || v.video_id}</strong> — {transcriptStatusLabel(v.transcript_status)}
                                 {v.retry_after && (
                                   <div style={{ color: 'var(--text-muted)' }}>
-                                    Next retry: {formatFriendlyDate(v.retry_after)}
+                                    {formatRetryAfterLabel(v.retry_after)}
                                   </div>
                                 )}
                                 {v.transcript_error && <div style={{ color: '#F87171' }}>{v.transcript_error}</div>}
@@ -484,7 +492,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
                               <div key={v.video_id} style={{ fontSize: '11px', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
                                 <strong>{v.title || v.video_id}</strong>
                                 {v.transcript_error && <> — Last attempt: {v.transcript_error}</>}
-                                {v.retry_after && <div>Next retry: {formatFriendlyDate(v.retry_after)}</div>}
+                                {v.retry_after && <div>{formatRetryAfterLabel(v.retry_after)}</div>}
                               </div>
                             ))}
                           </div>

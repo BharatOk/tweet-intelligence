@@ -18,6 +18,7 @@ const ROUTES: Array<{ route: string; label: string }> = [
   { route: 'overview', label: 'Go to Overview' },
   { route: 'library', label: 'Go to Library' },
   { route: 'channels', label: 'Go to Channels' },
+  { route: 'linkedin', label: 'Go to LinkedIn' },
   { route: 'rejected', label: 'Go to Rejected' },
   { route: 'settings', label: 'Open Settings' },
   { route: 'diagnostics', label: 'Go to Diagnostics' },

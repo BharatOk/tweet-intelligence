@@ -25,29 +25,29 @@ const (
 )
 
 var (
-	dllMu            sync.Mutex
-	dllLoaded        bool
-	sqliteDLL        *syscall.LazyDLL
-	procOpenV2       *syscall.LazyProc
-	procCloseV2      *syscall.LazyProc
-	procBusyTimeout  *syscall.LazyProc
-	procExec         *syscall.LazyProc
-	procPrepareV2    *syscall.LazyProc
-	procBindNull     *syscall.LazyProc
-	procBindText     *syscall.LazyProc
-	procBindInt64    *syscall.LazyProc
-	procBindBlob     *syscall.LazyProc
-	procStep         *syscall.LazyProc
-	procReset        *syscall.LazyProc
-	procClearBind    *syscall.LazyProc
-	procColumnType   *syscall.LazyProc
-	procColumnText   *syscall.LazyProc
-	procColumnInt64  *syscall.LazyProc
-	procColumnBlob   *syscall.LazyProc
-	procColumnBytes  *syscall.LazyProc
-	procFinalize     *syscall.LazyProc
-	procErrmsg       *syscall.LazyProc
-	procChanges      *syscall.LazyProc
+	dllMu           sync.Mutex
+	dllLoaded       bool
+	sqliteDLL       *syscall.LazyDLL
+	procOpenV2      *syscall.LazyProc
+	procCloseV2     *syscall.LazyProc
+	procBusyTimeout *syscall.LazyProc
+	procExec        *syscall.LazyProc
+	procPrepareV2   *syscall.LazyProc
+	procBindNull    *syscall.LazyProc
+	procBindText    *syscall.LazyProc
+	procBindInt64   *syscall.LazyProc
+	procBindBlob    *syscall.LazyProc
+	procStep        *syscall.LazyProc
+	procReset       *syscall.LazyProc
+	procClearBind   *syscall.LazyProc
+	procColumnType  *syscall.LazyProc
+	procColumnText  *syscall.LazyProc
+	procColumnInt64 *syscall.LazyProc
+	procColumnBlob  *syscall.LazyProc
+	procColumnBytes *syscall.LazyProc
+	procFinalize    *syscall.LazyProc
+	procErrmsg      *syscall.LazyProc
+	procChanges     *syscall.LazyProc
 )
 
 // ResolveDLLPath locates sqlite3.dll via env var, executable folder, or repo bin/.

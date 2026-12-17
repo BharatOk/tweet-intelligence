@@ -1,0 +1,107 @@
+name: x-bookmarks-collector
+
+# D-128: Remote 24/7 X Account Bookmarks collector (zero Brave dependency).
+# Uses curl_cffi Chrome impersonation with encrypted GitHub Secrets (X_AUTH_TOKEN,
+# X_CT0) and publishes bookmarks_feed.json to orphan branch `cloud-x-feed` while
+# strictly preserving all sibling files (feed.json, watchlist.json,
+# linkedin_feed.json, linkedin_watchlist.json).
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloud-x-feed
+  cancel-in-progress: false
+
+jobs:
+  collect-bookmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check secret configuration
+        id: check_secret
+        env:
+          HAS_X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN != '' }}
+        run: |
+          if [ "$HAS_X_AUTH_TOKEN" != "true" ]; then
+            echo "::notice::X_AUTH_TOKEN secret is not configured yet. Add X_AUTH_TOKEN (and optionally X_CT0) in Repository Settings -> Secrets and variables -> Actions to activate remote X Bookmarks syncing. Skipping gracefully."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out code branch
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python and install curl_cffi
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet curl_cffi
+
+      - name: Fetch existing cloud-x-feed files (preserving sibling artifacts)
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cloud_preserve"
+          if git ls-remote --exit-code --heads origin cloud-x-feed >/dev/null 2>&1; then
+            git fetch --depth=1 origin cloud-x-feed
+            for fname in feed.json watchlist.json bookmarks_feed.json linkedin_feed.json linkedin_watchlist.json; do
+              if git show "FETCH_HEAD:$fname" > "$RUNNER_TEMP/cloud_preserve/$fname" 2>/dev/null; then
+                echo "Preserved $fname from cloud-x-feed."
+              else
+                rm -f "$RUNNER_TEMP/cloud_preserve/$fname"
+              fi
+            done
+          fi
+
+      - name: Run X Bookmarks collector
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN }}
+          X_CT0: ${{ secrets.X_CT0 }}
+        run: |
+          set -euo pipefail
+          EXISTING_ARG=()
+          if [ -f "$RUNNER_TEMP/cloud_preserve/bookmarks_feed.json" ]; then
+            EXISTING_ARG=(--existing "$RUNNER_TEMP/cloud_preserve/bookmarks_feed.json")
+          fi
+          python3 scripts/x_bookmarks_collector.py \
+            "${EXISTING_ARG[@]}" \
+            --output bookmarks_feed.json \
+            --count 20
+
+      - name: Publish bookmarks_feed.json (and preserve sibling files) to cloud-x-feed
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          STATUS=$(python3 -c 'import json; d=json.load(open("bookmarks_feed.json", encoding="utf-8")); assert isinstance(d.get("records"), list); print(d.get("collector_status","ok"))')
+          if [ "$STATUS" = "BOOKMARKS_AUTH_EXPIRED" ]; then
+            echo "::warning::BOOKMARKS_AUTH_EXPIRED: X cookies expired. Refresh X_AUTH_TOKEN / X_CT0 secrets. Preserving prior bookmarks and publishing alert status."
+          elif [ "$STATUS" != "ok" ]; then
+            echo "::warning::x_bookmarks_collector status=$STATUS (preserving prior records)."
+          fi
+          cp bookmarks_feed.json "$RUNNER_TEMP/bookmarks_feed.json"
+          git checkout --orphan cloud-x-feed
+          git rm -rf . --quiet || true
+          git clean -fdq
+          cp "$RUNNER_TEMP/bookmarks_feed.json" bookmarks_feed.json
+          git add bookmarks_feed.json
+          for fname in feed.json watchlist.json linkedin_feed.json linkedin_watchlist.json; do
+            if [ -f "$RUNNER_TEMP/cloud_preserve/$fname" ]; then
+              cp "$RUNNER_TEMP/cloud_preserve/$fname" "$fname"
+              git add "$fname"
+            fi
+          done
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "cloud x bookmarks $(date -u +%FT%TZ)"
+          git push -f origin cloud-x-feed || (sleep 3 && git push -f origin cloud-x-feed)

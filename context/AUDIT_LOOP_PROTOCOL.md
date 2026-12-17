@@ -1,0 +1,133 @@
+# Mandatory Audit Loop Protocol (`D-126`) & 2× Consecutive Honest 10/10 Release Gate (`D-127`)
+
+**Version:** `v1.0`  
+**Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat, 2026-12-18)  
+**Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`DeepSeek 4.1 Flash`, `max` effort)  
+**Companion Docs:** [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md) (permanent ledger & streak counter), [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](../docs/T3-SYNC-AND-AUDIT-PROTOCOL.md) (`D-119`/`D-120` 3-way SHA lock), [`project intelligence.md`](../project%20intelligence.md) (`D-118`, `D-119`, `D-124`, `D-126`, `D-127`).
+
+> **Invocation Rule:** Read and execute this protocol **BEFORE EVERY SINGLE AUDIT ROUND** without miss, exception, or shortcut. Skipping any rule below invalidates the audit round and resets affected streaks to `0/2`.
+
+---
+
+## 1. The Four Mandatory Audit Loop Rules (`D-126`)
+
+### Rule 1 — Latest Product + Latest Full Context Lock (`D-119` + `D-120`)
+Every T3 auditor MUST receive the **absolute latest working product** AND read the **absolute latest living context docs in full** before auditing a single line or endpoint:
+1. **3-Way Single-SHA Lock:** Verify that **Gemini VM**, **GitHub `origin/master`**, and **Bharat's Windows 11 laptop** (`C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`) are on the **exact same 40-character commit SHA** with zero uncommitted context-doc drift.
+2. **Fresh Clean Artifacts on Disk:** All compiled Go binaries (`bin/ti-core.exe`, `bin/ti-bridge.exe`, `bin/ti-mcp.exe` with `vcs.modified=false`), built extension bundle (`dist/worker.js`, `dist/app.js`, etc.), and installed Windows Scheduled Tasks must match that exact SHA.
+3. **Full Global Context Read (Zero Truncation):** Every auditor MUST read ALL latest global context docs in full before starting:
+   - `CONTEXT_INDEX.md`
+   - `project intelligence.md`
+   - `project&session notes.md`
+   - `context/USER_PROMPTS_VERBATIM.md`
+   - `context/LIVING_PLAN_AND_BRAINSTORM.md`
+   - `context/RAM_AND_CPU_PLAN.md`
+   - `context/AUDIT_LOOP_PROTOCOL.md` (this file)
+   - `context/AUDIT_LOOP_LOG.md`
+   - `docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`
+   - Active feature plans relevant to the round (`context/x-listening-initial-plan.md`, `context/X_BOOKMARKS_INITIAL_PLAN.md`, `context/LINKEDIN_INITIAL_PLAN.md`).
+4. **Full Work-Area Docs Read (Zero Truncation):** Every auditor MUST read the **absolute latest owning `work areas/*.md` files** for its assigned work areas (and adjacent cross-cutting areas) completely from start to finish before running any probe.
+
+### Rule 2 — Mandatory Independent Gemini Empirical Audit (`D-124`)
+At **every single audit round**, aside from T3 workers, **Gemini itself MUST run its own independent adversarial empirical audit and gap hunt without being asked**:
+- Never treat T3 Code auditor reports as sufficient on their own.
+- Gemini independently audits live runtime behavior, SQLite state, HTTP/MCP endpoints, scheduled task state, extension dist/UI behavior, binary hygiene, RAM/CPU footprint, and doc-vs-reality parity against every active directive (`D-001`–`D-129+`).
+- Both Gemini's independent score AND DeepSeek 4.1 Flash (`max`) score are logged separately per work area in [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md).
+
+### Rule 3 — Relentless Empirical Live Gap Hunting (Zero Code-Only Audits)
+Every single gap MUST be **empirically looked for, relentlessly hunted for, and proven live** — **NEVER** merely inferred from code inspection, unit test mocks, or file-existence checks:
+- **Live Proof Standard:** Hit real loopback HTTP (`:3011`), real Streamable HTTP `POST /mcp`, real stdio `ti-mcp.exe`, real SQLite (`ti.sqlite` via read-only/temp copy or Core API), real Windows Scheduled Tasks (`Get-ScheduledTask` / `Get-ScheduledTaskInfo`), real `cloud-x-feed` branch artifacts, real disk media files, real Brave extension behavior, and real RAM/CPU process measurements.
+- **Adversarial Mindset:** Actively try to break the system the way Bharat will actually encounter it (cold start, idle 60s+, rate limits, offline/reconnect, multi-image posts, long videos, stale refs, bad inputs, error banners, restart recovery).
+- **Zero False Credit:** A green build, passing unit test, or clean diff proves *intent*, never *runtime reality*. Never declare a gap closed without live post-deploy empirical evidence on the locked SHA.
+
+### Rule 4 — 100% Full A-to-Z Reading of Every T3 Final Response
+Both **Gemini** and **every subagent handling T3 threads** MUST read every T3 final response **100% full A-to-Z**:
+- Every single character, from byte 0 to EOF (`textTruncated: false`, `hasMore: false`).
+- **Zero truncation**, **zero summary-only shortcuts**, **zero "skim the top/bottom"**, **zero workarounds**, **zero excuses**.
+- If a tool response paginates or truncates a T3 thread message, fetch every remaining page/chunk before synthesizing, scoring, or filing fixes. Acting on a partial T3 response is a protocol violation.
+
+---
+
+## 2. The 2× Consecutive Honest 10/10 Release Gate (`D-127`)
+
+**NEVER stop working, declare victory, or end audit rounds until EVERY SINGLE active work area (`A`–`I`, plus `J` LinkedIn once implemented) honestly scores `10/10` for TWO CONSECUTIVE ROUNDS from BOTH auditors:**
+
+| Requirement | Threshold |
+|---|---|
+| **Auditors Required per Area per Round** | **BOTH** DeepSeek 4.1 Flash (`max` effort — NEVER `high`) **AND** Gemini Independent Empirical Auditor (`D-124`) |
+| **Required Score per Area** | **`10.0 / 10`** from DeepSeek `max` **AND** **`10.0 / 10`** from Gemini |
+| **Consecutive Streak Required** | **`2` consecutive full audit rounds** (`2/2 CERTIFIED`) on locked, clean SHAs with live empirical proof |
+| **P0 / P1 / P2 Open Gaps Allowed at 10/10** | **`0` P0, `0` P1, `0` unaddressed P2**; zero doc overclaims; zero untested live surfaces |
+
+### Streak Reset & Honesty Rules
+1. **Strict Reset:** If ANY auditor (DeepSeek `max` OR Gemini) scores an area `< 10.0` (e.g., `9.8/10`) or discovers a live gap, that area's consecutive streak immediately resets to **`0/2`**.
+2. **Code-Change Re-Verification:** Any code change touching an area (or shared core/infra affecting it) requires fresh empirical verification in the next round; a prior `10/10` cannot be carried forward blindly over unverified code changes.
+3. **Zero Grade Inflation:** Neither Gemini nor DeepSeek may round up a `9.5` to `10/10` to finish early. A `10/10` means: if Bharat opens the app, runs any MCP query, inspects Task Manager, or checks logs right now, he encounters **zero defects, zero surprises, and zero missing capabilities** across every facet of that area's `What "Done" looks like` and `All user standards`.
+4. **Automatic Loop Continuation (`D-099`, `D-105`):** While ANY area has streak `< 2/2`, do NOT pause or ask Bharat whether to continue — immediately fix all surfaced gaps, deploy, lock the new SHA, update living docs, and launch the next audit round.
+
+---
+
+## 3. Pre-Audit Flight Checklist (Run Before Every Round)
+
+Complete every box **in order** before sending a single message to any T3 auditor:
+
+- [ ] **Step 1 — Code & Docs Committed:** All wave fixes, binaries (`vcs.modified=false`), extension `dist/`, and updated living context docs are committed cleanly on `master`.
+- [ ] **Step 2 — 3-Way SHA Lock (`D-119`/`D-120`):**
+  - VM `git rev-parse HEAD` == `<LOCKED_SHA>`
+  - GitHub `origin/master` == `<LOCKED_SHA>`
+  - Laptop `git rev-parse HEAD` == `<LOCKED_SHA>` (and `git status -s` clean for context/tracked files)
+- [ ] **Step 3 — Live Laptop Services Current:** `\TweetIntelBridge` running the `<LOCKED_SHA>` binary under Task Scheduler (`State=Running`, `RestartOnFailure=999`); extension reloaded/verified on `<LOCKED_SHA>` `dist/`.
+- [ ] **Step 4 — Auditor Assignment Verified:**
+  - DeepSeek 4.1 Flash (**`max`** effort — verify model + reasoning effort, NEVER `high`) on active audit threads:
+    - Thread `08c3f068-7074-4642-8c62-a46249faed4d` → Areas **A, D, I** (and **J** or dedicated Area J thread once LinkedIn ships)
+    - Thread `5e9cc145-1da4-4205-b36b-611042907bb0` → Areas **B, C, F, H**
+    - Thread `c1919447-3f4f-4767-8500-9751ace52bd3` → Area **E**
+  - Gemini Independent Empirical Audit (`D-124`) covering **ALL active areas** (`A`–`I`, + `J` when active) + **Area G** (protocol/doc integrity).
+- [ ] **Step 5 — Mandatory Prompt Header Attached:** Every T3 auditor prompt starts verbatim with the §4 Pre-Flight Lock block below.
+
+---
+
+## 4. Mandatory T3 Auditor Prompt Header (Copy Verbatim Every Round)
+
+```text
+PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126 / D-127):
+1. SHA LOCK: Verify `git rev-parse HEAD` equals `<EXACT_40_CHAR_SHA>` and `git status -s` has zero stale context-doc drift. If HEAD does not match `<EXACT_40_CHAR_SHA>`, STOP IMMEDIATELY and report the mismatch.
+2. FULL CONTEXT READ (NO TRUNCATION): Read ALL latest global context docs IN FULL before auditing:
+   - `CONTEXT_INDEX.md`
+   - `project intelligence.md`
+   - `project&session notes.md`
+   - `context/USER_PROMPTS_VERBATIM.md`
+   - `context/LIVING_PLAN_AND_BRAINSTORM.md`
+   - `context/RAM_AND_CPU_PLAN.md`
+   - `context/AUDIT_LOOP_PROTOCOL.md`
+   - `context/AUDIT_LOOP_LOG.md`
+   - `docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`
+   - Plus EVERY latest `work areas/*.md` file for your assigned areas and adjacent cross-cutting areas.
+3. EMPIRICAL LIVE PROOF ONLY (RULE 3): Hunt relentlessly for gaps by testing the LIVE product (live HTTP/MCP endpoints, live SQLite DB, live binaries/RAM, live Scheduled Tasks, live cloud-x-feed, live media files, live UI/extension). NEVER score or clear an item based on code inspection alone.
+4. HONEST 10/10 STANDARD (D-127): Score each assigned work area honestly out of 10.0 with explicit P0/P1/P2 gap lists and exact empirical proof commands/outputs. Do NOT inflate scores — a 10/10 requires 0 P0, 0 P1, 0 unaddressed P2, and live-proven parity with every requirement in the owning work area doc.
+```
+
+---
+
+## 5. Post-Round Mandatory Closure Steps
+
+1. **Read 100% Verbatim (Rule 4):** Read every T3 auditor response from first character to last (`textTruncated: false`, `hasMore: false`). Record confirmation (`Full A-to-Z Read: YES`) in `context/AUDIT_LOOP_LOG.md`.
+2. **Execute & Record Gemini Independent Audit (Rule 2):** Run Gemini's independent live empirical probes and assign Gemini's honest per-area scores.
+3. **Update `context/AUDIT_LOOP_LOG.md`:** Append the round's locked SHA, per-area DeepSeek + Gemini scores, P0/P1/P2 counts, empirical gaps, and updated `2× 10/10` streak counters immediately.
+4. **Gate Decision (`D-127`):**
+   - If **ANY** area has streak `< 2/2` → Immediately launch the next fix wave + deploy + SHA lock + next audit round.
+   - Only when **EVERY** active area shows **`2/2 CERTIFIED`** from **BOTH** DeepSeek `max` and Gemini → Release Gate PASSED.
+
+---
+
+## 6. Version History
+
+| Version | Date | Summary |
+|---|---|---|
+| `v1.0` | `2026-12-18` | Initial permanent codification of Bharat's 4-rule Audit Loop Protocol (`D-126`) and 2× Consecutive Honest 10/10 Release Gate (`D-127`). |
+
+## Mandatory Neon Self-Audit Persistence Rule (Overwrite-in-Place)
+
+- After EVERY Neon self-audit loop (Rule 2), Neon MUST save the complete self-audit in **`context/NEON_SELF_AUDIT.md`** titled **`# Neon Self-Audit Loop #`** with honest empirical scores across every work area (A-J + added scopes) and exact proven gaps.
+- **Overwrite in full every loop**: Replace the entire previous contents of `context/NEON_SELF_AUDIT.md` each round (prior self-audit loop prose is not needed; compact numeric history across loops stays in `context/AUDIT_LOOP_LOG.md`).
+- **Context System First (Never Native Memory Alone)**: Every directive, score, plan change, or audit finding MUST be written into the living context document system, never left only in Gemini native memory.

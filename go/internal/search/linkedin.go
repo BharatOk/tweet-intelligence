@@ -1,0 +1,414 @@
+package search
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"tweet-intelligence/internal/sqlite"
+)
+
+// LinkedInExpert represents one tracked LinkedIn creator in linkedin_experts.
+type LinkedInExpert struct {
+	Handle       string `json:"handle"`
+	ProfileURL   string `json:"profile_url"`
+	DisplayName  string `json:"display_name"`
+	Enabled      bool   `json:"enabled"`
+	LastSyncedAt string `json:"last_synced_at,omitempty"`
+	LastError    string `json:"last_error,omitempty"`
+	AddedAt      string `json:"added_at"`
+}
+
+// LinkedInMedia represents one image/media item linked to a LinkedIn post.
+type LinkedInMedia struct {
+	ID            int64  `json:"id"`
+	PostID        string `json:"post_id"`
+	MediaIndex    int    `json:"media_index"`
+	MediaType     string `json:"media_type"`
+	URL           string `json:"url"`
+	LocalPath     string `json:"local_path,omitempty"`
+	VisionSummary string `json:"vision_summary,omitempty"`
+	DownloadedAt  string `json:"downloaded_at,omitempty"`
+	ProcessedAt   string `json:"processed_at,omitempty"`
+}
+
+// LinkedInPost represents one full untruncated LinkedIn post with nested media.
+type LinkedInPost struct {
+	PostID       string          `json:"post_id"`
+	AuthorHandle string          `json:"author_handle"`
+	AuthorName   string          `json:"author_name"`
+	PostURL      string          `json:"post_url"`
+	Text         string          `json:"text"`
+	PostedAt     string          `json:"posted_at,omitempty"`
+	Likes        int64           `json:"likes"`
+	Comments     int64           `json:"comments"`
+	Reposts      int64           `json:"reposts"`
+	MediaCount   int64           `json:"media_count"`
+	FetchedAt    string          `json:"fetched_at"`
+	Media        []LinkedInMedia `json:"media"`
+}
+
+// EnsureWave72Schema applies idempotent D-128 (X Bookmarks) and D-129 (LinkedIn)
+// SQLite schema migrations and seeds default LinkedIn experts when the table is empty.
+func EnsureWave72Schema(db *sqlite.DB) {
+	if db == nil {
+		return
+	}
+	// D-128: X Bookmarks columns on tweets (ignore duplicate column error if already present).
+	var hasTweetsTable int64
+	_ = db.Query(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='tweets'`, func(st *sqlite.Stmt) error {
+		hasTweetsTable = st.ColumnInt64(0)
+		return nil
+	})
+	if hasTweetsTable > 0 {
+		_, _ = db.ExecArgs(`ALTER TABLE tweets ADD COLUMN is_bookmarked INTEGER NOT NULL DEFAULT 0`)
+		_, _ = db.ExecArgs(`ALTER TABLE tweets ADD COLUMN bookmarked_at TEXT`)
+	}
+
+	// D-129: LinkedIn Cloud Experts tables + FTS5 index.
+	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS linkedin_experts (
+		handle TEXT PRIMARY KEY,
+		profile_url TEXT NOT NULL,
+		display_name TEXT DEFAULT '',
+		enabled INTEGER NOT NULL DEFAULT 1,
+		last_synced_at TEXT,
+		last_error TEXT,
+		added_at TEXT NOT NULL
+	)`)
+	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS linkedin_posts (
+		post_id TEXT PRIMARY KEY,
+		author_handle TEXT NOT NULL,
+		author_name TEXT DEFAULT '',
+		post_url TEXT DEFAULT '',
+		text TEXT NOT NULL,
+		posted_at TEXT,
+		likes INTEGER DEFAULT 0,
+		comments INTEGER DEFAULT 0,
+		reposts INTEGER DEFAULT 0,
+		media_count INTEGER DEFAULT 0,
+		fetched_at TEXT NOT NULL
+	)`)
+	_, _ = db.ExecArgs(`CREATE INDEX IF NOT EXISTS idx_linkedin_posts_author ON linkedin_posts(author_handle, posted_at DESC)`)
+	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS linkedin_media (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		post_id TEXT NOT NULL,
+		media_index INTEGER NOT NULL,
+		media_type TEXT DEFAULT 'image',
+		url TEXT NOT NULL,
+		local_path TEXT DEFAULT '',
+		vision_summary TEXT DEFAULT '',
+		downloaded_at TEXT,
+		processed_at TEXT,
+		UNIQUE(post_id, media_index)
+	)`)
+	_, _ = db.ExecArgs(`CREATE VIRTUAL TABLE IF NOT EXISTS linkedin_posts_fts USING fts5(
+		post_id UNINDEXED,
+		author_handle,
+		author_name,
+		text
+	)`)
+
+	// Seed initial LinkedIn experts idempotently if linkedin_experts is empty.
+	var liCount int64
+	_ = db.Query(`SELECT COUNT(*) FROM linkedin_experts`, func(st *sqlite.Stmt) error {
+		liCount = st.ColumnInt64(0)
+		return nil
+	})
+	if liCount == 0 {
+		nowISO := time.Now().UTC().Format(time.RFC3339)
+		_, _ = db.ExecArgs(
+			`INSERT OR IGNORE INTO linkedin_experts(handle, profile_url, display_name, enabled, added_at) VALUES (?, ?, ?, 1, ?)`,
+			"nick-abraham", "https://www.linkedin.com/in/nick-abraham/", "Nick Abraham", nowISO,
+		)
+		_, _ = db.ExecArgs(
+			`INSERT OR IGNORE INTO linkedin_experts(handle, profile_url, display_name, enabled, added_at) VALUES (?, ?, ?, 1, ?)`,
+			"outboundphd", "https://www.linkedin.com/in/outboundphd/", "Outbound PhD", nowISO,
+		)
+	}
+}
+
+// NormalizeLinkedInHandle normalizes a LinkedIn profile URL or handle into (slug, canonicalProfileURL, ok).
+// Accepts forms like "https://www.linkedin.com/in/nick-abraham/?trk=...", "linkedin.com/in/nick-abraham",
+// "@nick-abraham", or "nick-abraham".
+func NormalizeLinkedInHandle(raw string) (string, string, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", "", false
+	}
+	// Strip query string and fragment
+	if idx := strings.IndexAny(s, "?#"); idx >= 0 {
+		s = s[:idx]
+	}
+	s = strings.TrimSpace(strings.TrimRight(s, "/"))
+	low := strings.ToLower(s)
+	if pos := strings.Index(low, "linkedin.com/in/"); pos >= 0 {
+		s = s[pos+len("linkedin.com/in/"):]
+	} else if strings.HasPrefix(low, "/in/") {
+		s = s[4:]
+	} else if strings.HasPrefix(low, "in/") {
+		s = s[3:]
+	}
+	if slash := strings.IndexByte(s, '/'); slash >= 0 {
+		s = s[:slash]
+	}
+	s = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "@")))
+	if s == "" || len(s) > 120 {
+		return "", "", false
+	}
+	for _, r := range s {
+		if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == '.') {
+			return "", "", false
+		}
+	}
+	return s, fmt.Sprintf("https://www.linkedin.com/in/%s/", s), true
+}
+
+// ListLinkedInExperts returns all configured LinkedIn experts.
+func (e *Engine) ListLinkedInExperts() []LinkedInExpert {
+	if e == nil || e.DB == nil {
+		return []LinkedInExpert{}
+	}
+	EnsureWave72Schema(e.DB)
+	out := []LinkedInExpert{}
+	_ = e.DB.Query(`SELECT handle, profile_url, COALESCE(display_name,''), COALESCE(enabled,1),
+		COALESCE(last_synced_at,''), COALESCE(last_error,''), COALESCE(added_at,'')
+		FROM linkedin_experts ORDER BY added_at DESC, handle ASC`, func(st *sqlite.Stmt) error {
+		out = append(out, LinkedInExpert{
+			Handle:       st.ColumnText(0),
+			ProfileURL:   st.ColumnText(1),
+			DisplayName:  st.ColumnText(2),
+			Enabled:      st.ColumnInt64(3) != 0,
+			LastSyncedAt: st.ColumnText(4),
+			LastError:    st.ColumnText(5),
+			AddedAt:      st.ColumnText(6),
+		})
+		return nil
+	})
+	return out
+}
+
+// UpsertLinkedInExpert adds or re-enables a LinkedIn expert from a profile_url or handle.
+func (e *Engine) UpsertLinkedInExpert(rawInput, displayName string) (*LinkedInExpert, error) {
+	if e == nil || e.DB == nil {
+		return nil, fmt.Errorf("database unavailable")
+	}
+	EnsureWave72Schema(e.DB)
+	slug, profileURL, ok := NormalizeLinkedInHandle(rawInput)
+	if !ok {
+		return nil, fmt.Errorf("invalid LinkedIn handle or profile URL: %q", rawInput)
+	}
+	displayName = strings.TrimSpace(displayName)
+	nowISO := time.Now().UTC().Format(time.RFC3339)
+	_, err := e.DB.ExecArgs(`INSERT INTO linkedin_experts(handle, profile_url, display_name, enabled, added_at)
+		VALUES (?, ?, ?, 1, ?)
+		ON CONFLICT(handle) DO UPDATE SET
+			enabled = 1,
+			profile_url = excluded.profile_url,
+			display_name = CASE WHEN excluded.display_name != '' THEN excluded.display_name ELSE linkedin_experts.display_name END`,
+		slug, profileURL, displayName, nowISO)
+	if err != nil {
+		return nil, err
+	}
+	var rec LinkedInExpert
+	_ = e.DB.Query(`SELECT handle, profile_url, COALESCE(display_name,''), COALESCE(enabled,1),
+		COALESCE(last_synced_at,''), COALESCE(last_error,''), COALESCE(added_at,'')
+		FROM linkedin_experts WHERE handle = ? LIMIT 1`, func(st *sqlite.Stmt) error {
+		rec = LinkedInExpert{
+			Handle:       st.ColumnText(0),
+			ProfileURL:   st.ColumnText(1),
+			DisplayName:  st.ColumnText(2),
+			Enabled:      st.ColumnInt64(3) != 0,
+			LastSyncedAt: st.ColumnText(4),
+			LastError:    st.ColumnText(5),
+			AddedAt:      st.ColumnText(6),
+		}
+		return nil
+	}, slug)
+	return &rec, nil
+}
+
+// DeleteLinkedInExpert removes a LinkedIn expert by handle or profile URL.
+func (e *Engine) DeleteLinkedInExpert(rawHandle string) (string, bool, error) {
+	if e == nil || e.DB == nil {
+		return "", false, fmt.Errorf("database unavailable")
+	}
+	EnsureWave72Schema(e.DB)
+	slug, _, ok := NormalizeLinkedInHandle(rawHandle)
+	if !ok {
+		return "", false, fmt.Errorf("invalid LinkedIn handle: %q", rawHandle)
+	}
+	n, err := e.DB.ExecArgs(`DELETE FROM linkedin_experts WHERE handle = ?`, slug)
+	if err != nil {
+		return slug, false, err
+	}
+	return slug, n > 0, nil
+}
+
+// UpsertLinkedInPost inserts or updates a LinkedIn post, its FTS5 row, and its media rows.
+func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
+	if db == nil || strings.TrimSpace(post.PostID) == "" || strings.TrimSpace(post.Text) == "" {
+		return false, 0
+	}
+	EnsureWave72Schema(db)
+	handle, _, ok := NormalizeLinkedInHandle(post.AuthorHandle)
+	if !ok {
+		handle = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(post.AuthorHandle, "@")))
+	}
+	fetchedAt := strings.TrimSpace(post.FetchedAt)
+	if fetchedAt == "" {
+		fetchedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	mediaCount := post.MediaCount
+	if int64(len(post.Media)) > mediaCount {
+		mediaCount = int64(len(post.Media))
+	}
+	_, err := db.ExecArgs(`INSERT INTO linkedin_posts(
+		post_id, author_handle, author_name, post_url, text, posted_at, likes, comments, reposts, media_count, fetched_at
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	ON CONFLICT(post_id) DO UPDATE SET
+		author_handle = excluded.author_handle,
+		author_name = CASE WHEN excluded.author_name != '' THEN excluded.author_name ELSE linkedin_posts.author_name END,
+		post_url = CASE WHEN excluded.post_url != '' THEN excluded.post_url ELSE linkedin_posts.post_url END,
+		text = CASE WHEN length(excluded.text) >= length(linkedin_posts.text) THEN excluded.text ELSE linkedin_posts.text END,
+		posted_at = COALESCE(NULLIF(excluded.posted_at,''), linkedin_posts.posted_at),
+		likes = MAX(linkedin_posts.likes, excluded.likes),
+		comments = MAX(linkedin_posts.comments, excluded.comments),
+		reposts = MAX(linkedin_posts.reposts, excluded.reposts),
+		media_count = MAX(linkedin_posts.media_count, excluded.media_count),
+		fetched_at = excluded.fetched_at`,
+		post.PostID, handle, post.AuthorName, post.PostURL, post.Text,
+		nullableStr(post.PostedAt), post.Likes, post.Comments, post.Reposts, mediaCount, fetchedAt)
+	if err != nil {
+		return false, 0
+	}
+	_, _ = db.ExecArgs(`DELETE FROM linkedin_posts_fts WHERE post_id = ?`, post.PostID)
+	_, _ = db.ExecArgs(`INSERT INTO linkedin_posts_fts(post_id, author_handle, author_name, text) VALUES (?, ?, ?, ?)`,
+		post.PostID, handle, post.AuthorName, post.Text)
+	mediaUpserted := 0
+	for idx, m := range post.Media {
+		u := strings.TrimSpace(m.URL)
+		if u == "" {
+			continue
+		}
+		mIdx := m.MediaIndex
+		if mIdx == 0 && idx > 0 {
+			mIdx = idx
+		}
+		mType := strings.TrimSpace(m.MediaType)
+		if mType == "" {
+			mType = "image"
+		}
+		n, merr := db.ExecArgs(`INSERT OR IGNORE INTO linkedin_media(post_id, media_index, media_type, url, local_path, vision_summary)
+			VALUES (?, ?, ?, ?, ?, ?)`, post.PostID, mIdx, mType, u, m.LocalPath, m.VisionSummary)
+		if merr == nil && n > 0 {
+			mediaUpserted++
+		}
+	}
+	return true, mediaUpserted
+}
+
+// ListLinkedInPosts returns full untruncated LinkedIn posts with their nested media array.
+func (e *Engine) ListLinkedInPosts(handleFilter, query string, limit, offset int) ([]LinkedInPost, int64) {
+	if e == nil || e.DB == nil {
+		return []LinkedInPost{}, 0
+	}
+	EnsureWave72Schema(e.DB)
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	var whereParts []string
+	var args []any
+	if hf := strings.TrimSpace(handleFilter); hf != "" {
+		if slug, _, ok := NormalizeLinkedInHandle(hf); ok {
+			hf = slug
+		}
+		whereParts = append(whereParts, "LOWER(p.author_handle) = LOWER(?)")
+		args = append(args, hf)
+	}
+	fromClause := "FROM linkedin_posts p"
+	if q := strings.TrimSpace(query); q != "" {
+		if ftsQ := FTS5Query(q, false); ftsQ != "" {
+			fromClause = "FROM linkedin_posts p JOIN linkedin_posts_fts f ON f.post_id = p.post_id"
+			whereParts = append(whereParts, "linkedin_posts_fts MATCH ?")
+			args = append(args, ftsQ)
+		}
+	}
+	whereSQL := ""
+	if len(whereParts) > 0 {
+		whereSQL = " WHERE " + strings.Join(whereParts, " AND ")
+	}
+
+	var total int64
+	_ = e.DB.Query("SELECT COUNT(*) "+fromClause+whereSQL, func(st *sqlite.Stmt) error {
+		total = st.ColumnInt64(0)
+		return nil
+	}, args...)
+
+	qArgs := append(append([]any{}, args...), limit, offset)
+	posts := []LinkedInPost{}
+	postIDs := []string{}
+	_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(p.post_url,''),
+		p.text, COALESCE(p.posted_at,''), COALESCE(p.likes,0), COALESCE(p.comments,0),
+		COALESCE(p.reposts,0), COALESCE(p.media_count,0), COALESCE(p.fetched_at,'') `+
+		fromClause+whereSQL+` ORDER BY COALESCE(p.posted_at, p.fetched_at) DESC, p.post_id DESC LIMIT ? OFFSET ?`,
+		func(st *sqlite.Stmt) error {
+			pid := st.ColumnText(0)
+			posts = append(posts, LinkedInPost{
+				PostID:       pid,
+				AuthorHandle: st.ColumnText(1),
+				AuthorName:   st.ColumnText(2),
+				PostURL:      st.ColumnText(3),
+				Text:         st.ColumnText(4),
+				PostedAt:     st.ColumnText(5),
+				Likes:        st.ColumnInt64(6),
+				Comments:     st.ColumnInt64(7),
+				Reposts:      st.ColumnInt64(8),
+				MediaCount:   st.ColumnInt64(9),
+				FetchedAt:    st.ColumnText(10),
+				Media:        []LinkedInMedia{},
+			})
+			postIDs = append(postIDs, pid)
+			return nil
+		}, qArgs...)
+
+	if len(postIDs) > 0 {
+		phs := make([]string, len(postIDs))
+		mArgs := make([]any, len(postIDs))
+		for i, pid := range postIDs {
+			phs[i] = "?"
+			mArgs[i] = pid
+		}
+		mediaByPost := make(map[string][]LinkedInMedia, len(postIDs))
+		_ = e.DB.Query(`SELECT id, post_id, media_index, COALESCE(media_type,'image'), url,
+			COALESCE(local_path,''), COALESCE(vision_summary,''), COALESCE(downloaded_at,''), COALESCE(processed_at,'')
+			FROM linkedin_media WHERE post_id IN (`+strings.Join(phs, ",")+`) ORDER BY post_id ASC, media_index ASC`,
+			func(st *sqlite.Stmt) error {
+				m := LinkedInMedia{
+					ID:            st.ColumnInt64(0),
+					PostID:        st.ColumnText(1),
+					MediaIndex:    int(st.ColumnInt64(2)),
+					MediaType:     st.ColumnText(3),
+					URL:           st.ColumnText(4),
+					LocalPath:     st.ColumnText(5),
+					VisionSummary: st.ColumnText(6),
+					DownloadedAt:  st.ColumnText(7),
+					ProcessedAt:   st.ColumnText(8),
+				}
+				mediaByPost[m.PostID] = append(mediaByPost[m.PostID], m)
+				return nil
+			}, mArgs...)
+		for i := range posts {
+			if ms, ok := mediaByPost[posts[i].PostID]; ok {
+				posts[i].Media = ms
+			}
+		}
+	}
+	return posts, total
+}

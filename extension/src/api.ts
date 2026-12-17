@@ -4,6 +4,8 @@
  */
 
 export const LOOPBACK_BASE_URL = 'http://127.0.0.1:3010';
+export const BRIDGE_BASE_URL = 'http://127.0.0.1:3011';
+export const BRIDGE_TOKEN_STORAGE_KEY = 'ti_bridge_token';
 
 export interface ApiErrorDetail {
   code: string;
@@ -420,6 +422,31 @@ export interface VideoTopicBoxesData {
   }>;
 }
 
+export interface LinkedInExpert {
+  handle: string;
+  slug?: string;
+  profile_url: string;
+  display_name?: string;
+  headline?: string;
+  enabled?: boolean;
+  status?: string;
+  post_count?: number;
+  media_count?: number;
+  last_synced_at?: string | null;
+  last_post_ts?: number;
+  last_error?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface LinkedInSyncResult {
+  status?: string;
+  experts_polled?: number;
+  posts_fetched?: number;
+  message?: string;
+  [key: string]: unknown;
+}
+
 export interface SettingsDoc {
   schedule: {
     enabled: boolean;
@@ -449,29 +476,102 @@ export interface SettingsDoc {
 
 export class ApiClient {
   baseUrl: string;
+  bridgeUrl: string;
   private timeoutMs: number;
 
-  constructor(baseUrl: string = LOOPBACK_BASE_URL, timeoutMs: number = 8000) {
+  constructor(
+    baseUrl: string = LOOPBACK_BASE_URL,
+    timeoutMs: number = 8000,
+    bridgeUrl: string = BRIDGE_BASE_URL
+  ) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.bridgeUrl = bridgeUrl.replace(/\/+$/, '');
     this.timeoutMs = timeoutMs;
   }
 
-  // Cold-open bridge wake (Wave 32): the first request after idle often hits
-  // a not-yet-listening Core (connection refused / 503 while ti-core boots).
-  // Retry genuine network-offline failures and non-structured HTTP 503s up to
-  // 2 times with 800ms backoff so Overview / Library / Channels open cleanly
-  // instead of flashing Offline/Unavailable. Structured backend rejections
-  // (valid envelopes, incl. synthetic OFFLINE codes), malformed envelopes,
-  // and deliberate timeouts are NEVER retried — mutation uploads keep their
-  // stop-on-first-rejection semantics.
+  private shouldAttemptBridgeWake(): boolean {
+    return /^http:\/\/(127\.0\.0\.1|localhost):3010$/i.test(this.baseUrl) && this.bridgeUrl.length > 0;
+  }
+
+  private async getStoredBridgeToken(): Promise<string | null> {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
+        const stored = await chrome.storage.local.get([BRIDGE_TOKEN_STORAGE_KEY, 'bridge_token']);
+        const tok = stored?.[BRIDGE_TOKEN_STORAGE_KEY] ?? stored?.bridge_token;
+        if (typeof tok === 'string' && tok.trim().length > 0) return tok.trim();
+      }
+    } catch {
+      /* ignore unavailable chrome.storage */
+    }
+    try {
+      if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+        const tok = localStorage.getItem(BRIDGE_TOKEN_STORAGE_KEY) || localStorage.getItem('bridge_token');
+        if (typeof tok === 'string' && tok.trim().length > 0) return tok.trim();
+      }
+    } catch {
+      /* ignore unavailable localStorage */
+    }
+    return null;
+  }
+
+  // Wave 72 Area A P1-2: when ti-core.exe (:3010) has auto-exited after 60s
+  // idle, nudge ti-bridge.exe (:3011) so it auto-spawns Core before we retry
+  // the original request once. Uses stored bridge token on /v1/status if
+  // present, otherwise probes /health.
+  private async wakeCoreViaBridge(): Promise<boolean> {
+    const token = await this.getStoredBridgeToken();
+    const probe = async (probePath: string, authToken?: string | null): Promise<{ reached: boolean; ok: boolean }> => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      try {
+        const headers: Record<string, string> = {};
+        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+        const res = await fetch(`${this.bridgeUrl}${probePath}`, {
+          method: 'GET',
+          headers,
+          signal: controller.signal,
+        });
+        return { reached: true, ok: res.ok };
+      } catch {
+        return { reached: false, ok: false };
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    if (token) {
+      const statusProbe = await probe('/v1/status', token);
+      if (statusProbe.ok) return true;
+      if (!statusProbe.reached) return false;
+      const healthProbe = await probe('/health', token);
+      return healthProbe.ok;
+    }
+
+    const healthProbe = await probe('/health');
+    return healthProbe.ok;
+  }
+
+  // Cold-open bridge wake (Wave 32 + Wave 72 Area A P1-2): when Core (:3010)
+  // is not listening (genuine network rejection / TypeError before any bytes
+  // reach Core), attempt to wake Core via ti-bridge (:3011) and retry the
+  // original request once. Read-only requests also retry non-structured HTTP
+  // 503s up to 2 times. Structured backend rejections, HTTP error codes on
+  // mutations, malformed envelopes, and deliberate timeouts are NEVER retried.
   private async request<T>(
     path: string,
     options: RequestInit = {},
     timeoutMs: number | null = this.timeoutMs
   ): Promise<ApiResponse<T>> {
     let last = await this.requestOnce<T>(path, options, timeoutMs);
+    if (!last.res.ok && last.offline && this.shouldAttemptBridgeWake()) {
+      const woken = await this.wakeCoreViaBridge();
+      await new Promise((resolve) => setTimeout(resolve, woken ? 250 : 800));
+      last = await this.requestOnce<T>(path, options, timeoutMs);
+      return last.res;
+    }
     // Read-only requests only: GET/HEAD plus the read-only POST /v1/search.
-    // Mutations (batches, settings writes, run control) are never replayed.
+    // Mutations (batches, settings writes, run control) are never replayed
+    // when Core already answered with an HTTP response.
     const method = ((options.method || 'GET') as string).toUpperCase();
     const retryableMethod = method === 'GET' || method === 'HEAD' || path.startsWith('/v1/search');
     for (let attempt = 0; attempt < 2 && !last.res.ok; attempt++) {
@@ -1026,6 +1126,57 @@ export class ApiClient {
 
   async unpinItem(ref: string): Promise<ApiResponse<{ ref: string; removed: boolean }>> {
     return this.request(`/v1/pins?ref=${encodeURIComponent(ref)}`, { method: 'DELETE' });
+  }
+
+  async getLinkedInExperts(): Promise<ApiResponse<{ experts: LinkedInExpert[]; total: number }>> {
+    const res = await this.request<any>('/v1/linkedin/experts');
+    if (res.ok && res.data) {
+      let list: any[] = [];
+      let total = 0;
+      if (Array.isArray(res.data)) {
+        list = res.data;
+        total = list.length;
+      } else if (Array.isArray(res.data.experts)) {
+        list = res.data.experts;
+        total = res.data.total ?? list.length;
+      }
+      const normalized: LinkedInExpert[] = list.map((item: any) => {
+        const handle = String(item.handle || item.slug || '').replace(/^@/, '').trim();
+        return {
+          ...item,
+          handle,
+          slug: item.slug || handle,
+          profile_url: item.profile_url || (handle ? `https://www.linkedin.com/in/${handle}/` : ''),
+          display_name: item.display_name || item.name || handle,
+          enabled: item.enabled !== undefined ? Boolean(item.enabled) : true,
+          post_count: typeof item.post_count === 'number' ? item.post_count : 0,
+        };
+      });
+      return {
+        ok: true,
+        data: { experts: normalized, total },
+      };
+    }
+    return res as ApiResponse<{ experts: LinkedInExpert[]; total: number }>;
+  }
+
+  async addLinkedInExpert(profileUrl: string): Promise<ApiResponse<LinkedInExpert>> {
+    return this.request<LinkedInExpert>('/v1/linkedin/experts', {
+      method: 'POST',
+      body: JSON.stringify({ profile_url: profileUrl }),
+    });
+  }
+
+  async deleteLinkedInExpert(handle: string): Promise<ApiResponse<{ success?: boolean; removed?: boolean; handle?: string }>> {
+    const cleanHandle = handle.replace(/^@/, '').trim();
+    return this.request<{ success?: boolean; removed?: boolean; handle?: string }>(
+      `/v1/linkedin/experts/${encodeURIComponent(cleanHandle)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  async syncLinkedInNow(): Promise<ApiResponse<LinkedInSyncResult>> {
+    return this.request<LinkedInSyncResult>('/v1/linkedin/sync', { method: 'POST' }, 60000);
   }
 }
 

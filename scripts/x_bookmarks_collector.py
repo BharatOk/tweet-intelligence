@@ -1,0 +1,766 @@
+#!/usr/bin/env python3
+"""D-128 Remote GitHub Actions X Account Bookmarks Collector (zero Brave dependency).
+
+Uses curl_cffi Chrome TLS/JA3/HTTP2 impersonation with encrypted GitHub Secrets
+(X_AUTH_TOKEN, X_CT0), dynamic ct0 hydration/rotation, self-healing GraphQL
+Bookmarks queryId discovery from X's main.*.js bundle, gentle single-page
+incremental watermark polling, full NoteTweet + quoted tweet + all media
+preservation, and honest BOOKMARKS_AUTH_EXPIRED detection without wiping prior
+records.
+
+Never logs secret cookie/token values.
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import re
+import sys
+import tempfile
+import urllib.parse
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+from typing import Any, Callable
+
+# Public X web client bearer token (standard non-secret web bundle token).
+X_WEB_BEARER = (
+    "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D"
+    "1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
+)
+DEFAULT_BOOKMARKS_QUERY_ID = "uNowFJ04D8jccrad0qgfvw"
+TIMEOUT_S = 20
+DEFAULT_COUNT = 20
+DEFAULT_MAX_PAGES = 1
+MAX_RECORDS = 2000
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+
+BOOKMARKS_FEATURES: dict[str, bool] = {
+    "graphql_timeline_v2_bookmark_timeline": True,
+    "rweb_tipjar_consumption_enabled": True,
+    "responsive_web_graphql_exclude_directive_enabled": True,
+    "verified_phone_label_enabled": False,
+    "creator_subscriptions_tweet_preview_api_enabled": True,
+    "responsive_web_graphql_timeline_navigation_enabled": True,
+    "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
+    "communities_web_enable_tweet_community_results_fetch": True,
+    "c9s_tweet_anatomy_moderator_badge_enabled": True,
+    "articles_preview_enabled": True,
+    "responsive_web_edit_tweet_api_enabled": True,
+    "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+    "view_counts_everywhere_api_enabled": True,
+    "longform_notetweets_consumption_enabled": True,
+    "responsive_web_twitter_article_tweet_consumption_enabled": True,
+    "tweet_awards_web_tipping_enabled": False,
+    "creator_subscriptions_quote_tweet_preview_enabled": False,
+    "freedom_of_speech_not_reach_fetch_enabled": True,
+    "standardized_nudges_misinfo": True,
+    "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+    "rweb_video_timestamps_enabled": True,
+    "longform_notetweets_rich_text_read_enabled": True,
+    "longform_notetweets_inline_media_enabled": True,
+    "responsive_web_enhance_cards_enabled": False,
+}
+
+_QUERY_ID_RE = re.compile(
+    r'queryId\s*:\s*["\']([A-Za-z0-9_-]+)["\']\s*,\s*operationName\s*:\s*["\']Bookmarks["\']'
+)
+_MAIN_JS_RE = re.compile(
+    r'https://abs\.twimg\.com/responsive-web/client-web(?:-[a-z]+)?/main\.[A-Za-z0-9._-]+\.js'
+)
+_CT0_COOKIE_RE = re.compile(r'(?:^|;\s*|,\s*)ct0=([^;\s,]+)', re.IGNORECASE)
+
+
+class AuthExpiredError(RuntimeError):
+    """Raised when X rejects credentials (401/403/login redirect/auth error code)."""
+
+
+class MissingDependencyError(RuntimeError):
+    """Raised when curl_cffi is not installed in the runtime environment."""
+
+
+def _default_session_factory():
+    try:
+        from curl_cffi import requests as cffi_requests  # type: ignore
+    except ImportError as exc:
+        raise MissingDependencyError(
+            "curl_cffi is required for x_bookmarks_collector.py. "
+            "Install it with: pip install curl_cffi"
+        ) from exc
+    return cffi_requests.Session(impersonate="chrome")
+
+
+def _unique(seq):
+    seen = set()
+    out = []
+    for item in seq:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def _extract_ct0_from_response(resp: Any, session: Any = None) -> str:
+    """Extract a rotated ct0 cookie from response headers or session cookies."""
+    headers = getattr(resp, "headers", None) or {}
+    # Handle case-insensitive or plain dict headers.
+    set_cookie_vals: list[str] = []
+    if hasattr(headers, "get_list"):
+        try:
+            set_cookie_vals.extend(headers.get_list("set-cookie") or [])
+        except Exception:
+            pass
+    for k, v in (headers.items() if hasattr(headers, "items") else []):
+        if str(k).lower() == "set-cookie":
+            if isinstance(v, (list, tuple)):
+                set_cookie_vals.extend(str(x) for x in v)
+            else:
+                set_cookie_vals.append(str(v))
+    for raw in set_cookie_vals:
+        m = _CT0_COOKIE_RE.search(raw)
+        if m and m.group(1):
+            return m.group(1).strip()
+
+    for container in (getattr(resp, "cookies", None), getattr(session, "cookies", None)):
+        if container is None:
+            continue
+        try:
+            val = container.get("ct0")
+            if val:
+                return str(val).strip()
+        except Exception:
+            pass
+    return ""
+
+
+def extract_bookmarks_query_id_from_js(js_text: str) -> str | None:
+    """Extract the Bookmarks GraphQL queryId from an X main.*.js bundle."""
+    if not js_text:
+        return None
+    m = _QUERY_ID_RE.search(js_text)
+    return m.group(1) if m else None
+
+
+def extract_main_bundle_urls(page_html: str) -> list[str]:
+    """Find X web main.*.js bundle URLs in an x.com HTML page."""
+    if not page_html:
+        return []
+    return _unique(_MAIN_JS_RE.findall(page_html))
+
+
+def discover_bookmarks_query_id(session: Any, timeout: float = TIMEOUT_S) -> str | None:
+    """Fetch x.com -> main.*.js and extract the live Bookmarks GraphQL queryId."""
+    for landing in ("https://x.com/i/bookmarks", "https://x.com"):
+        try:
+            resp = session.get(
+                landing,
+                headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"},
+                timeout=timeout,
+            )
+            if getattr(resp, "status_code", 0) != 200:
+                continue
+            urls = extract_main_bundle_urls(getattr(resp, "text", "") or "")
+            for js_url in urls[:4]:
+                js_resp = session.get(js_url, timeout=timeout)
+                if getattr(js_resp, "status_code", 0) != 200:
+                    continue
+                qid = extract_bookmarks_query_id_from_js(getattr(js_resp, "text", "") or "")
+                if qid:
+                    return qid
+        except Exception:
+            continue
+    return None
+
+
+def _build_api_headers(ct0: str) -> dict[str, str]:
+    headers = {
+        "Authorization": f"Bearer {X_WEB_BEARER}",
+        "x-twitter-auth-type": "OAuth2Session",
+        "x-twitter-active-user": "yes",
+        "x-twitter-client-language": "en",
+        "Accept": "*/*",
+        "Referer": "https://x.com/i/bookmarks",
+    }
+    if ct0:
+        headers["x-csrf-token"] = ct0
+    return headers
+
+
+def _build_cookie_header(auth_token: str, ct0: str) -> str:
+    parts = [f"auth_token={auth_token}"]
+    if ct0:
+        parts.append(f"ct0={ct0}")
+    return "; ".join(parts)
+
+
+def hydrate_ct0(session: Any, auth_token: str, ct0: str, timeout: float = TIMEOUT_S) -> str:
+    """Ensure a valid ct0 CSRF token is available, hydrating from x.com if empty."""
+    if ct0:
+        return ct0
+    resp = session.get(
+        "https://x.com/i/bookmarks",
+        headers={
+            "Cookie": _build_cookie_header(auth_token, ""),
+            "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+        },
+        timeout=timeout,
+    )
+    final_url = str(getattr(resp, "url", "") or "")
+    status = int(getattr(resp, "status_code", 0) or 0)
+    if status in (401, 403) or "/i/flow/login" in final_url or final_url.rstrip("/").endswith("/login"):
+        raise AuthExpiredError(
+            f"X rejected auth_token during ct0 hydration (HTTP {status}, url={final_url or 'login'})."
+        )
+    new_ct0 = _extract_ct0_from_response(resp, session=session)
+    return new_ct0
+
+
+def _unwrap_tweet_result(node: Any) -> dict[str, Any]:
+    """Unwrap Tweet / TweetWithVisibilityResults GraphQL wrappers."""
+    if not isinstance(node, dict):
+        return {}
+    if node.get("__typename") == "TweetWithVisibilityResults" and isinstance(node.get("tweet"), dict):
+        return node["tweet"]
+    if "tweet" in node and isinstance(node["tweet"], dict) and "legacy" in node["tweet"]:
+        return node["tweet"]
+    return node
+
+
+def _parse_x_created_at(raw: str | None) -> str:
+    if not raw:
+        return ""
+    s = str(raw).strip()
+    try:
+        dt = parsedate_to_datetime(s)
+        if dt is not None:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc).isoformat()
+    except Exception:
+        pass
+    try:
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    except Exception:
+        return ""
+
+
+def _expand_tco_urls(text: str, legacy: dict, note_result: dict) -> tuple[str, list[str]]:
+    mapping: dict[str, str] = {}
+
+    def _absorb(entities: Any) -> None:
+        if isinstance(entities, dict):
+            for u in entities.get("urls") or []:
+                if isinstance(u, dict) and u.get("url") and u.get("expanded_url"):
+                    mapping.setdefault(str(u["url"]), str(u["expanded_url"]))
+
+    _absorb(legacy.get("entities"))
+    _absorb(note_result.get("entity_set"))
+    expanded = text or ""
+    for short in sorted(mapping, key=len, reverse=True):
+        expanded = expanded.replace(short, mapping[short])
+    links = _unique(u.rstrip(")]}>,.'\"") for u in re.findall(r"https?://[^\s]+", expanded))
+    return expanded, links
+
+
+def _extract_media(legacy: dict) -> list[dict[str, Any]]:
+    ext = legacy.get("extended_entities") if isinstance(legacy.get("extended_entities"), dict) else {}
+    ent = legacy.get("entities") if isinstance(legacy.get("entities"), dict) else {}
+    raw_media = ext.get("media") or ent.get("media") or []
+    if not isinstance(raw_media, list):
+        return []
+    out: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    for item in raw_media:
+        if not isinstance(item, dict):
+            continue
+        mtype = str(item.get("type") or "photo")
+        url = str(item.get("media_url_https") or item.get("media_url") or item.get("url") or "").strip()
+        video_url = ""
+        vinfo = item.get("video_info")
+        if isinstance(vinfo, dict):
+            variants = [
+                v for v in (vinfo.get("variants") or [])
+                if isinstance(v, dict) and v.get("url") and "mp4" in str(v.get("content_type") or "")
+            ]
+            if variants:
+                variants.sort(key=lambda v: int(v.get("bitrate") or 0), reverse=True)
+                video_url = str(variants[0]["url"])
+        dedupe_key = url or video_url
+        if not dedupe_key or dedupe_key in seen_urls:
+            continue
+        seen_urls.add(dedupe_key)
+        entry: dict[str, Any] = {
+            "index": len(out),
+            "type": mtype,
+            "url": url or video_url,
+        }
+        if video_url and video_url != entry["url"]:
+            entry["video_url"] = video_url
+        alt = item.get("ext_alt_text")
+        if isinstance(alt, str) and alt.strip():
+            entry["alt_text"] = alt.strip()
+        out.append(entry)
+    return out
+
+
+def parse_graphql_tweet(
+    tweet_obj: dict[str, Any],
+    *,
+    sort_index: str = "",
+    bookmarked_at: str = "",
+    include_quote: bool = True,
+) -> dict[str, Any] | None:
+    """Convert a GraphQL Tweet result object into a schema-compatible record."""
+    tw = _unwrap_tweet_result(tweet_obj)
+    if not isinstance(tw, dict):
+        return None
+    legacy = tw.get("legacy") if isinstance(tw.get("legacy"), dict) else {}
+    tid = str(tw.get("rest_id") or legacy.get("id_str") or "").strip()
+    if not tid:
+        return None
+
+    # Author extraction
+    core = tw.get("core") if isinstance(tw.get("core"), dict) else {}
+    user_res = (core.get("user_results") or {}).get("result") if isinstance(core.get("user_results"), dict) else {}
+    if not isinstance(user_res, dict):
+        user_res = {}
+    user_legacy = user_res.get("legacy") if isinstance(user_res.get("legacy"), dict) else {}
+    user_core = user_res.get("core") if isinstance(user_res.get("core"), dict) else {}
+    author_id = str(user_res.get("rest_id") or legacy.get("user_id_str") or "").strip() or None
+    author_handle = str(
+        user_legacy.get("screen_name") or user_core.get("screen_name") or "unknown"
+    ).strip().lstrip("@")
+    author_name = str(user_legacy.get("name") or user_core.get("name") or "").strip()
+
+    # Prefer full untruncated NoteTweet text over legacy.full_text
+    note_wrap = tw.get("note_tweet") if isinstance(tw.get("note_tweet"), dict) else {}
+    note_res = (
+        (note_wrap.get("note_tweet_results") or {}).get("result")
+        if isinstance(note_wrap.get("note_tweet_results"), dict)
+        else {}
+    )
+    if not isinstance(note_res, dict):
+        note_res = {}
+    raw_text = str(note_res.get("text") or legacy.get("full_text") or legacy.get("text") or "")
+    expanded_text, links = _expand_tco_urls(raw_text, legacy, note_res)
+    clean_text = html.unescape(expanded_text)
+
+    media = _extract_media(legacy)
+
+    # Quoted tweet extraction (preserving full NoteTweet + media)
+    quoted_record = None
+    quote_id = str(legacy.get("quoted_status_id_str") or "").strip() or None
+    if include_quote:
+        q_wrap = tw.get("quoted_status_result")
+        if isinstance(q_wrap, dict) and isinstance(q_wrap.get("result"), dict):
+            quoted_record = parse_graphql_tweet(
+                q_wrap["result"],
+                sort_index="",
+                bookmarked_at="",
+                include_quote=False,
+            )
+            if quoted_record:
+                quote_id = quote_id or quoted_record.get("tweet_id")
+
+    reply_to_id = str(legacy.get("in_reply_to_status_id_str") or "").strip() or None
+    reply_to_user = str(legacy.get("in_reply_to_screen_name") or "").strip() or None
+    conv_id = str(legacy.get("conversation_id_str") or "").strip() or None
+    is_self_reply = bool(
+        reply_to_id
+        and reply_to_user
+        and reply_to_user.lower().lstrip("@") == author_handle.lower()
+    )
+
+    record: dict[str, Any] = {
+        "kind": "tweet",
+        "source": "bookmark",
+        "is_bookmarked": True,
+        "tweet_id": tid,
+        "url": f"https://x.com/{author_handle}/status/{tid}",
+        "author_id": author_id,
+        "author_handle": author_handle,
+        "author_name": author_name,
+        "raw_text": clean_text,
+        "clean_text": clean_text,
+        "posted_at": _parse_x_created_at(legacy.get("created_at")),
+        "bookmarked_at": bookmarked_at,
+        "bookmark_sort_index": str(sort_index or ""),
+        "likes": int(legacy.get("favorite_count") or 0),
+        "replies": int(legacy.get("reply_count") or 0),
+        "reposts": int(legacy.get("retweet_count") or 0),
+        "quote_tweet_id": quote_id,
+        "reply_to_tweet_id": reply_to_id,
+        "replying_to_status": reply_to_id,
+        "replying_to": reply_to_user,
+        "thread_id": conv_id if is_self_reply else None,
+        "is_thread_root": False,
+        "media": media,
+        "media_count": len(media),
+        "hashtags": _unique(re.findall(r"#(\w+)", clean_text)),
+        "links": links,
+        "content_state": "complete",
+    }
+    if quoted_record:
+        record["quoted_tweet"] = quoted_record
+    return record
+
+
+def parse_bookmarks_timeline(
+    payload: dict[str, Any],
+    *,
+    bookmarked_at: str = "",
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Parse GraphQL Bookmarks response into (records, bottom_cursor)."""
+    timeline = (
+        ((payload or {}).get("data") or {})
+        .get("bookmark_timeline_v2", {})
+        .get("timeline", {})
+    )
+    if not isinstance(timeline, dict):
+        return [], None
+    instructions = timeline.get("instructions") or []
+    records: list[dict[str, Any]] = []
+    bottom_cursor: str | None = None
+
+    for instr in instructions:
+        if not isinstance(instr, dict):
+            continue
+        entries = instr.get("entries") or []
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            entry_id = str(entry.get("entryId") or "")
+            sort_index = str(entry.get("sortIndex") or "")
+            content = entry.get("content") if isinstance(entry.get("content"), dict) else {}
+            if entry_id.startswith("cursor-bottom-") or content.get("cursorType") == "Bottom":
+                val = content.get("value")
+                if isinstance(val, str) and val:
+                    bottom_cursor = val
+                continue
+            item_content = content.get("itemContent") if isinstance(content.get("itemContent"), dict) else {}
+            tweet_results = item_content.get("tweet_results") if isinstance(item_content.get("tweet_results"), dict) else {}
+            result = tweet_results.get("result")
+            if isinstance(result, dict):
+                rec = parse_graphql_tweet(
+                    result,
+                    sort_index=sort_index,
+                    bookmarked_at=bookmarked_at,
+                )
+                if rec:
+                    records.append(rec)
+    return records, bottom_cursor
+
+
+def load_existing_feed(path: str | Path | None) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Load prior bookmarks_feed.json metadata and records keyed by tweet_id."""
+    if not path:
+        return {}, {}
+    p = Path(path)
+    if not p.exists():
+        return {}, {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {}, {}
+        by_id: dict[str, dict[str, Any]] = {}
+        for rec in data.get("records") or []:
+            if isinstance(rec, dict) and rec.get("tweet_id"):
+                by_id[str(rec["tweet_id"])] = rec
+        return data, by_id
+    except Exception:
+        return {}, {}
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_name = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=str(path.parent),
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_name = f.name
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        if tmp_name:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+        raise
+
+
+def _check_auth_failure(resp: Any, parsed_json: Any = None) -> None:
+    status = int(getattr(resp, "status_code", 0) or 0)
+    final_url = str(getattr(resp, "url", "") or "")
+    if status in (401, 403):
+        raise AuthExpiredError(
+            f"X Bookmarks authentication failed (HTTP {status}). "
+            "Refresh X_AUTH_TOKEN and X_CT0 GitHub Secrets."
+        )
+    if "/i/flow/login" in final_url or final_url.rstrip("/").endswith("/login"):
+        raise AuthExpiredError(
+            "X redirected Bookmarks request to login page. "
+            "Refresh X_AUTH_TOKEN and X_CT0 GitHub Secrets."
+        )
+    if isinstance(parsed_json, dict) and isinstance(parsed_json.get("errors"), list):
+        for err in parsed_json["errors"]:
+            if not isinstance(err, dict):
+                continue
+            code = err.get("code")
+            if code in (32, 64, 239):
+                msg = str(err.get("message") or "Authentication error")
+                raise AuthExpiredError(
+                    f"X Bookmarks API returned auth error code {code}: {msg}. "
+                    "Refresh X_AUTH_TOKEN and X_CT0 GitHub Secrets."
+                )
+
+
+def _fetch_bookmarks_page(
+    session: Any,
+    query_id: str,
+    auth_token: str,
+    ct0: str,
+    *,
+    count: int = DEFAULT_COUNT,
+    cursor: str | None = None,
+    timeout: float = TIMEOUT_S,
+) -> tuple[int, dict[str, Any], str]:
+    variables: dict[str, Any] = {"count": count, "includePromotedContent": False}
+    if cursor:
+        variables["cursor"] = cursor
+    params = urllib.parse.urlencode(
+        {
+            "variables": json.dumps(variables, separators=(",", ":")),
+            "features": json.dumps(BOOKMARKS_FEATURES, separators=(",", ":")),
+        }
+    )
+    url = f"https://x.com/i/api/graphql/{query_id}/Bookmarks?{params}"
+    headers = _build_api_headers(ct0)
+    headers["Cookie"] = _build_cookie_header(auth_token, ct0)
+    resp = session.get(url, headers=headers, timeout=timeout)
+    rotated_ct0 = _extract_ct0_from_response(resp, session=session) or ct0
+    status = int(getattr(resp, "status_code", 0) or 0)
+    parsed: dict[str, Any] = {}
+    text = getattr(resp, "text", "") or ""
+    if text:
+        try:
+            obj = json.loads(text)
+            if isinstance(obj, dict):
+                parsed = obj
+        except ValueError:
+            parsed = {}
+    _check_auth_failure(resp, parsed)
+    return status, parsed, rotated_ct0
+
+
+def collect_bookmarks(
+    output_path: str | Path,
+    *,
+    existing_path: str | Path | None = None,
+    auth_token: str | None = None,
+    ct0: str | None = None,
+    count: int = DEFAULT_COUNT,
+    max_pages: int = DEFAULT_MAX_PAGES,
+    max_records: int = MAX_RECORDS,
+    dry_run: bool = False,
+    session_factory: Callable[[], Any] = _default_session_factory,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Run incremental X Bookmarks collection and write bookmarks_feed.json."""
+    now = now or datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    out_p = Path(output_path)
+    prior_meta, existing_by_id = load_existing_feed(existing_path or out_p)
+
+    token = (auth_token if auth_token is not None else os.environ.get("X_AUTH_TOKEN", "")).strip()
+    csrf = (ct0 if ct0 is not None else os.environ.get("X_CT0", "")).strip()
+
+    def _finalize(
+        collector_status: str,
+        bookmarks_status: str,
+        records_map: dict[str, dict[str, Any]],
+        *,
+        query_id_used: str = "",
+        new_count: int = 0,
+        pages_fetched: int = 0,
+        watermark_hit: bool = False,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        ordered = sorted(
+            records_map.values(),
+            key=lambda r: (
+                str(r.get("bookmark_sort_index") or ""),
+                str(r.get("bookmarked_at") or ""),
+                str(r.get("posted_at") or ""),
+                str(r.get("tweet_id") or ""),
+            ),
+            reverse=True,
+        )[:max_records]
+        feed: dict[str, Any] = {
+            "generated_at": now_iso,
+            "collector_status": collector_status,
+            "bookmarks_status": bookmarks_status,
+            "bookmarks_query_id": query_id_used or str(prior_meta.get("bookmarks_query_id") or DEFAULT_BOOKMARKS_QUERY_ID),
+            "pages_fetched": pages_fetched,
+            "new_bookmarks": new_count,
+            "watermark_hit": watermark_hit,
+            "records_total": len(ordered),
+            "error": error,
+            "records": ordered,
+        }
+        if not dry_run:
+            _atomic_write_json(out_p, feed)
+        return feed
+
+    if not token:
+        return _finalize(
+            "BOOKMARKS_AUTH_MISSING",
+            "auth_missing",
+            existing_by_id,
+            error="X_AUTH_TOKEN is not configured. Set X_AUTH_TOKEN (and optionally X_CT0) in GitHub Secrets.",
+        )
+
+    try:
+        session = session_factory()
+    except MissingDependencyError as exc:
+        return _finalize(
+            "DEPENDENCY_MISSING",
+            "error",
+            existing_by_id,
+            error=str(exc),
+        )
+
+    query_id = str(prior_meta.get("bookmarks_query_id") or "").strip() or DEFAULT_BOOKMARKS_QUERY_ID
+    merged = dict(existing_by_id)
+    new_count = 0
+    pages_fetched = 0
+    watermark_hit = False
+
+    try:
+        csrf = hydrate_ct0(session, token, csrf)
+        cursor: str | None = None
+        for page_idx in range(max(1, max_pages)):
+            status, payload, csrf = _fetch_bookmarks_page(
+                session, query_id, token, csrf, count=count, cursor=cursor
+            )
+            # Self-healing queryId re-discovery on HTTP 400/404
+            if status in (400, 404):
+                discovered = discover_bookmarks_query_id(session)
+                if discovered and discovered != query_id:
+                    query_id = discovered
+                    status, payload, csrf = _fetch_bookmarks_page(
+                        session, query_id, token, csrf, count=count, cursor=cursor
+                    )
+            if status != 200:
+                return _finalize(
+                    "degraded_error",
+                    "error",
+                    merged,
+                    query_id_used=query_id,
+                    new_count=new_count,
+                    pages_fetched=pages_fetched,
+                    watermark_hit=watermark_hit,
+                    error=f"X Bookmarks GraphQL returned HTTP {status}.",
+                )
+
+            pages_fetched += 1
+            page_records, next_cursor = parse_bookmarks_timeline(payload, bookmarked_at=now_iso)
+            for rec in page_records:
+                tid = str(rec.get("tweet_id") or "")
+                if not tid:
+                    continue
+                if tid in existing_by_id:
+                    watermark_hit = True
+                    break
+                if tid not in merged:
+                    merged[tid] = rec
+                    new_count += 1
+            if watermark_hit or not next_cursor or not page_records:
+                break
+            cursor = next_cursor
+    except AuthExpiredError as exc:
+        return _finalize(
+            "BOOKMARKS_AUTH_EXPIRED",
+            "auth_expired",
+            merged,
+            query_id_used=query_id,
+            new_count=new_count,
+            pages_fetched=pages_fetched,
+            watermark_hit=watermark_hit,
+            error=str(exc),
+        )
+    except Exception as exc:
+        return _finalize(
+            "degraded_error",
+            "error",
+            merged,
+            query_id_used=query_id,
+            new_count=new_count,
+            pages_fetched=pages_fetched,
+            watermark_hit=watermark_hit,
+            error=f"Bookmarks collection error: {type(exc).__name__}: {str(exc)[:300]}",
+        )
+
+    return _finalize(
+        "ok",
+        "ok",
+        merged,
+        query_id_used=query_id,
+        new_count=new_count,
+        pages_fetched=pages_fetched,
+        watermark_hit=watermark_hit,
+        error=None,
+    )
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        description="D-128 Remote X Account Bookmarks Collector (curl_cffi Chrome impersonation)"
+    )
+    ap.add_argument("--output", default=str(_REPO_ROOT / "scratch" / "bookmarks_feed.json"))
+    ap.add_argument("--existing", default=None, help="Existing bookmarks_feed.json for watermark & preservation")
+    ap.add_argument("--count", type=int, default=DEFAULT_COUNT)
+    ap.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
+    ap.add_argument("--max-records", type=int, default=MAX_RECORDS)
+    ap.add_argument("--dry-run", action="store_true", help="Do not write output file")
+    ap.add_argument(
+        "--fail-on-auth-expired",
+        action="store_true",
+        help="Exit with non-zero code (2) if collector_status is BOOKMARKS_AUTH_EXPIRED",
+    )
+    args = ap.parse_args(argv)
+
+    feed = collect_bookmarks(
+        args.output,
+        existing_path=args.existing,
+        count=args.count,
+        max_pages=args.max_pages,
+        max_records=args.max_records,
+        dry_run=args.dry_run,
+    )
+    summary = {k: v for k, v in feed.items() if k != "records"}
+    print(json.dumps(summary, indent=2))
+    if args.fail_on_auth_expired and feed.get("collector_status") == "BOOKMARKS_AUTH_EXPIRED":
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

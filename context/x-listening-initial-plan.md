@@ -1,6 +1,6 @@
 # X Account-Level Notification & Follow Listening — Initial Architecture Plan (`D-121`)
 
-**Status:** Implemented in Wave 68 (`edeeee2`), hardened in Mega-Wave 69–70 (`abe600d6`, Loop 11 Area A `8.3/10`, 0 P0s, `handles_polled=32`), and closing explicit refspec/`FETCH_HEAD` diffing in Wave 71
+**Status:** Implemented in Wave 68 (`edeeee2`), hardened in Mega-Wave 69–70 (`abe600d6`, Loop 11 Area A `8.3/10`, 0 P0s, `handles_polled=32`), and explicit refspec + `origin/$Branch` diffing verified live in Wave 71 / Loop 12 (`2d7d0dbc`, 33 handles / 811 records)
 **Date:** 2026-12-17
 **Owner:** Tweet Intelligence (`Area A — X Capture & Cloud Collector`)
 
@@ -92,7 +92,7 @@ Runs 100% invisibly inside the Manifest V3 Service Worker using existing `cookie
 |---|---|
 | X rate-limits (`HTTP 429`) mid-pagination | Abort authoritative replace immediately; never drop handles; retry after `x-rate-limit-reset` or next 6h alarm. |
 | Brave opened while logged out of X or wrong X account | `twid` missing or mismatch against `expectedAccount` → skip silently; no changes to watchlist. |
-| X changes `1.1/friends/list.json` availability | Detect non-200 / missing `notifications` field, fall back safely to `device_follow.json` `mode: "merge"`, persist `WATCHLIST_SYNC_DEGRADED` in Chrome `storage.local` (`ti_watchlist_sync_health`), and surface `watchlist-sync-degraded-banner` in `OverviewTab.tsx` (never silently break or wipe). |
+| X changes `1.1/friends/list.json` availability | Detect non-200 / missing `notifications` field, fall back safely to `device_follow.json` `mode: "merge"`, persist `WATCHLIST_SYNC_DEGRADED` in Chrome `storage.local` (`ti_watchlist_sync_status`), and surface `watchlist-sync-degraded-banner` in `OverviewTab.tsx` (never silently break or wipe). |
 | User adds expert on phone, opens Brave 2 days later | `chrome.runtime.onStartup` runs 15s after launch → detects new `notifications: true` handle → updates local DB + `cloud-x-feed:watchlist.json` + triggers immediate Tier-2 catch-up. |
 | User turns OFF bell on phone (still following) | Next Brave startup / 6h alarm sees `notifications: false` → removes from `watchlist` + syncs `cloud-x-feed:watchlist.json` → stops future collection while preserving historical archive. |
 | Laptop offline when Brave starts | Extension queues watchlist sync or retries on next alarm; `ti-core` retries `cloud-x-feed` sync on next `TweetIntelCloudSync` tick if `data/x_watchlist.json` hash differs from last pushed hash. |
@@ -112,6 +112,6 @@ Runs 100% invisibly inside the Manifest V3 Service Worker using existing `cookie
 3. **Mega-Wave 70 (`abe600d6`, Verified in Loop 11 — Area A `8.3/10`, 0 P0s):**
    - Unified `cloud-x-feed:watchlist.json` (**32 handles** incl. `@maxmaxionlabs`, matching SQLite & `data/x_watchlist.json`); live `feed.json` proved `handles_polled=32, collector_status=ok, records=777, errors=[]` at `19:19:24Z` (with honest `degraded_partial` telemetry during external FxEmbed 403 waves).
    - Enforced persisted `recorded_at` **≥30m** elapsed window in `handleWatchlist` consecutive-scan bulk-prune confirmation and fail-closed `expectedAccount` on `getSettings()` failure.
-   - Persisted `WATCHLIST_SYNC_DEGRADED` in Chrome `storage.local` (`ti_watchlist_sync_health`) and surfaced `watchlist-sync-degraded-banner` in `OverviewTab.tsx`, while `go/internal/httpapi/server.go` writes `WATCHLIST_CLOUD_SYNC_FAILED` to SQLite `errors`.
+   - Persisted `WATCHLIST_SYNC_DEGRADED` in Chrome `storage.local` (`ti_watchlist_sync_status`) and surfaced `watchlist-sync-degraded-banner` in `OverviewTab.tsx`, while `go/internal/httpapi/server.go` writes `WATCHLIST_CLOUD_SYNC_FAILED` to SQLite `errors`.
 4. **Wave 71 (Active — Area A P1 Refspec Hygiene):**
-   - `scripts/sync_watchlist_cloud.ps1` uses explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `FETCH_HEAD` diffing so stale local `origin/cloud-x-feed` refs can never silently skip removal-only syncs.
+   - `scripts/sync_watchlist_cloud.ps1` uses explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `origin/$Branch` diffing (`git ls-tree`/`git show`, NOT `FETCH_HEAD`) so stale local `origin/cloud-x-feed` refs can never silently skip removal-only syncs.

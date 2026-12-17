@@ -123,4 +123,21 @@ describe('ChannelsTab retry_after rendering', () => {
     expect(el.textContent).toContain('Permanent failure video');
     expect(el.textContent).not.toContain('Next retry:');
   });
+
+  it('renders "Retry due (next sync)" when retry_after is already in the past', async () => {
+    const pastRetryAfter = '2026-01-01T00:00:00Z';
+    const el = await renderChannelsTab([
+      {
+        video_id: 'vid_live_offline_past',
+        title: 'Scheduled live stream waiting for sync',
+        transcript_status: 'unavailable',
+        transcript_error: 'playability LIVE_STREAM_OFFLINE',
+        retry_after: pastRetryAfter,
+      },
+    ]);
+
+    expect(el.textContent).toContain('Scheduled live stream waiting for sync');
+    expect(el.textContent).toContain('Retry due (next sync)');
+    expect(el.textContent).not.toContain('Next retry:');
+  });
 });

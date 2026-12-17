@@ -371,3 +371,42 @@ Account-level X notification/follow listening directive (2026-12-17):
 ```
 
 - **2026-12-17 (Streamable HTTP MCP Transport — D-122):** `"The sub-agent has been having problems with the thread because the MCP file is running and hanging. My suspicion is because of stdio transport hangs in Windows. We need to actually transfer this transport over to SSE or streamable HTTP, whatever is best for our architecture and minimal RAM."`
+
+<!-- WAVE72_VERBATIM_2026_12_18_START -->
+---
+
+### 2026-12-18 — 8 GB RAM Spike (`268.6 MB` Screenshot) CLI Concurrency Cap (`D-125`)
+
+```text
+[Attached Task Manager screenshot: image_b5992b.png showing 268.6 MB combined RAM spike from parallel opencode.exe subprocesses during drain/vision]
+Directive (D-125): Eliminate the 3x parallel CLI subprocess RAM/CPU spike on this 8 GB laptop by capping CLI subprocess concurrency (agy/opencode) to 1 in drain.go and media_vision.go while keeping pure HTTP providers fast and preserving zero UX degradation.
+```
+
+### 2026-12-18 — X Bookmarks (`D-128`), Free 100% Cloud LinkedIn Experts (`D-129`), Mandatory 4-Rule Audit Loop Protocol (`D-126`) & 2× Consecutive 10/10 Release Gate (`D-127`)
+
+```text
+1. X Bookmarks Sync (D-128 — later overridden at 02:52 IST below to 100% remote GitHub Actions cloud worker; Brave REJECTED): Add scheduled fetching of my X account bookmarks, non-destructively preserved past watchlist pruning, with Vision + FTS5 + vector indexing.
+
+2. LinkedIn Cloud Experts (D-129, Work Area J): Add free, reliable, 100% cloud LinkedIn scraping of full untruncated posts + ALL images/multi-image carousels for experts I add via a dedicated Extension UI LinkedIn tab — no LinkedIn login required (Apify Free $5/mo + harvestapi/linkedin-profile-posts via GitHub Actions linkedin-cloud-collector.yml -> cloud-x-feed:linkedin_feed.json). Seed experts: https://www.linkedin.com/in/nick-abraham/ and https://www.linkedin.com/in/outboundphd/ (context/LINKEDIN_INITIAL_PLAN.md v1.0 & work areas/J - linkedin.md).
+
+3. Hardcoded 4-Rule Audit Loop Protocol (D-126, context/AUDIT_LOOP_PROTOCOL.md — MUST be invoked before EVERY audit round without miss):
+   (1) Latest working product + latest global & work-area docs to every T3 auditor;
+   (2) Gemini independent adversarial empirical audit every round;
+   (3) Empirical live proof only (never code-only);
+   (4) 100% full A-to-Z T3 final response reads (zero truncation, no workarounds, no excuses).
+
+4. Double-10 Release Gate (D-127, context/AUDIT_LOOP_LOG.md): NEVER stop working or stop audit rounds until EVERY SINGLE work area honestly scores 10/10 TWO CONSECUTIVE ROUNDS from BOTH Gemini and DeepSeek 4.1 Flash (max). Track every loop (Loop 12, 13, 14...) in context/AUDIT_LOOP_LOG.md.
+```
+
+### 2026-12-18 — Mandatory Complete Context Document System Sync
+
+```text
+Gemini native memory isn't enough. Update every single fucking thing in the context document system.
+```
+
+### 2026-12-18 (02:52 IST) — URGENT OVERRIDE on `D-128` X Bookmarks Architecture (Brave REJECTED → 100% Cloud Remote GitHub Worker)
+
+```text
+Okay, for the bookmarks plan, I do not want it to be done through Brave. I want it to be done through the current GitHub worker or some remote machine or remote git job that can do it while storing my cookies and going logged in most reliably. Edit that think and edit that initial plan for bookmarks and then continue.
+```
+<!-- WAVE72_VERBATIM_2026_12_18_END -->

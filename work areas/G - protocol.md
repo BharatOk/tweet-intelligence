@@ -3,11 +3,11 @@
 > **Unified Authoritative Work Area Document** (merged from `G - protocol (intelligence).md` + `G - protocol (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE68_STATUS_START -->
-> **Live Status (2026-12-17 — Loop 11 Post-Mega-Wave 70 `abe600d6`, All 9 Areas 0 P0s → Wave 71, `D-118`–`D-125`):**
-> - **`D-118` & `D-124` (DeepSeek `max` + Gemini Independent Empirical Audit Gate):** Loops 1–11 audited through Mega-Wave 70 (`abe600d6`; **ALL 9 AREAS = 0 P0s EXPLICITLY CERTIFIED** — A `8.3` · B `8.0` · C `8.2` · D `9.2` · E `8.8` · F `7.8` · H `8.4` · I `8.2`). Per **`D-124`**, Gemini conducts its own independent empirical adversarial audit every round comparing living context docs vs. the live product — never depending only on T3 Code auditors and never doing code-only checks.
+> **Live Status (2026-12-18 — Wave 71 `2d7d0dbc` Shipped · Loop 12 In Progress · `D-118`–`D-129`):**
+> - **`D-126` [hardcoded-audit-loop-protocol] (PERMANENT — `context/AUDIT_LOOP_PROTOCOL.md`):** MUST be invoked before EVERY audit round without miss: (1) latest working product + latest global & work-area docs to every T3 auditor; (2) Gemini independent adversarial empirical audit every round; (3) empirical live proof ONLY (never code-only); (4) 100% full A-to-Z T3 final response reads (zero truncation, no workarounds, no excuses).
+> - **`D-127` [double-ten-release-gate] (PERMANENT — `context/AUDIT_LOOP_LOG.md`):** NEVER stop working or stop audit rounds until EVERY SINGLE work area (`A`–`J`) honestly scores **10/10 TWO CONSECUTIVE ROUNDS** from BOTH Gemini and DeepSeek 4.1 Flash (`max`). Track every loop (Loop 12, 13, 14...) in `context/AUDIT_LOOP_LOG.md`.
 > - **`D-119` & `D-120` (`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`):** Permanent single-SHA pre-flight lock (VM == `origin/master` == Laptop) + mandatory full-read of all latest context docs before every T3 thread + zero-prompt three-way git auto-sync.
-> - **`D-121`–`D-125`:** Silent account-level X bell sync (`D-121`), stateless Streamable HTTP `POST /mcp` primary transport (`D-122`), zero-window native `-H=windowsgui` `ti-bridge.exe` AtLogOn (`RestartOnFailure=999`, NO `powershell.exe`, NO `PT1M`) + `--exec-hidden` Win32 Job Object for all 7 scheduled tasks (`D-123`), Gemini independent empirical audit (`D-124`), and 8 GB RAM CLI subprocess concurrency cap = `1` for `agy`/`opencode` (`D-125`).
-> - **Wave 71 Doc Accuracy Hygiene:** `project intelligence.md <= 35,000` CRLF chars (`D-001`–`D-125`), `project&session notes.md <= 15,000` CRLF chars, and 100% code-verified refresh across all 15 living docs (correcting all 3 Wave 70 overclaims: `opencode_cli_adapter.py`, `WATCHLIST_SYNC_DEGRADED`, and `ti-bridge.exe` `.data`/RAM metrics).
+> - **`D-121`–`D-129`:** Silent X bell sync (`D-121`), Streamable HTTP `/mcp` (`D-122`), zero-window native tasks (`D-123`), Gemini independent empirical audit (`D-124`), 8 GB CLI concurrency cap=`1` (`D-125`), hardcoded 4-rule Audit Loop Protocol (`D-126`), 2× consecutive 10/10 release gate (`D-127`), 100% Cloud X Bookmarks Sync (`D-128` v1.1, Brave REJECTED), and Free 100% Cloud LinkedIn Experts (`D-129`, Work Area `J`). Root caps enforced: `project intelligence.md <= 35,000` CRLF chars, `project&session notes.md <= 15,000` CRLF chars.
 <!-- WAVE68_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -463,3 +463,19 @@ Every durable user instruction, restated once as an imperative with the scope it
 
 - D-109 [command-watchdog-timer] (global, 2026-11-23, user-verbatim, PERMANENT). Full rule: `AGENTS.md` §9 + `work areas\G - protocol.md` §D-109. For EVERY command I have to wait for, set a bounded watchdog timer that wakes me to check whether it got stuck — otherwise I would never be woken up. A background job completion notification alone is not enough.
 - **2026-12-16 (Waves 54–57):** Root doc caps enforced at 35,000 B / 15,000 B (D-112/D-113); Audit #31 (`f32d5b8`, `P0×0 | P1×0 | P2×0`), Mega-Wave 55 (`25e0963`), Mega-Wave 56 (`d140d35`), and Wave 57 live-verified on `master`.
+
+<!-- WAVE72_AREA_G_AUDIT_PROTOCOL_START -->
+## Hardcoded Audit Loop Protocol (`D-126`) & 2× Consecutive 10/10 Release Gate (`D-127`) — PERMANENT (2026-12-18)
+
+**Authoritative Protocol & Log:** [`context/AUDIT_LOOP_PROTOCOL.md`](../context/AUDIT_LOOP_PROTOCOL.md) (MUST be invoked before EVERY audit round without miss) · [`context/AUDIT_LOOP_LOG.md`](../context/AUDIT_LOOP_LOG.md) (Loop 12, 13, 14... scorecard tracker).
+
+### `D-126` — Exact 4-Rule Mandatory Audit Loop Protocol (PERMANENT)
+1. **Rule 1 — Latest Product + Latest Docs to Every T3 Auditor:** Before launching or steering ANY T3 audit thread, sync VM == `origin/master` == Laptop to the exact same SHA (`D-119`/`D-120`) and ensure every auditor has the latest built working product AND the latest global + work-area context docs on disk.
+2. **Rule 2 — Gemini Independent Adversarial Empirical Audit Every Round:** Gemini itself MUST perform its own independent adversarial empirical audit comparing living context docs vs. the live running product every single round (`D-124`) — never relying solely on T3 Code auditors.
+3. **Rule 3 — Empirical Live Proof Only (Never Code-Only):** Every claim, fix, score, and sign-off requires live runtime empirical proof against the installed binaries, live SQLite DB, live Brave extension, and live HTTP/MCP endpoints — NEVER code-reading alone.
+4. **Rule 4 — 100% Full A-to-Z T3 Final Response Reads:** Read 100% of every T3 auditor's final response verbatim from A to Z — **zero truncation, no workarounds, no excuses**.
+
+### `D-127` — 2× Consecutive Honest 10/10 Release Gate (PERMANENT)
+- **NEVER stop working or stop audit rounds** until EVERY SINGLE work area (`A`–`J`) honestly scores **10/10 TWO CONSECUTIVE ROUNDS** from **BOTH** Gemini and DeepSeek 4.1 Flash (`max`).
+- Record every audit round (Loop 12, Loop 13, Loop 14...) with exact SHA, per-area Gemini + DeepSeek scores, open P0/P1/P2 findings, and empirical proofs in [`context/AUDIT_LOOP_LOG.md`](../context/AUDIT_LOOP_LOG.md).
+<!-- WAVE72_AREA_G_AUDIT_PROTOCOL_END -->

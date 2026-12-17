@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Wave 72 Track 2 Unit Tests: D-128 X Bookmarks + D-129 LinkedIn + Area A Hygiene."""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+
+import linkedin_cloud_collector as li_mod
+import x_bookmarks_collector as bm_mod
+
+
+class _FakeResp:
+    def __init__(self, status_code=200, text="", headers=None, url="https://x.com/i/api/graphql/qid/Bookmarks", cookies=None):
+        self.status_code = status_code
+        self.text = text
+        self.headers = headers or {}
+        self.url = url
+        self.cookies = cookies or {}
+
+
+class _FakeSession:
+    def __init__(self, handler):
+        self.handler = handler
+        self.calls = []
+        self.cookies = {}
+
+    def get(self, url, headers=None, timeout=None):
+        self.calls.append({"url": url, "headers": dict(headers or {})})
+        return self.handler(url, headers or {})
+
+
+def _make_graphql_tweet(
+    tid: str,
+    handle: str = "nickabraham12",
+    full_text: str = "Short truncated text...",
+    note_text: str | None = None,
+    media_urls: list[str] | None = None,
+    quoted: dict | None = None,
+    sort_index: str = "1000",
+) -> dict:
+    media_list = []
+    for idx, u in enumerate(media_urls or []):
+        media_list.append({
+            "type": "photo",
+            "media_url_https": u,
+            "ext_alt_text": f"Image {idx}",
+        })
+    result: dict = {
+        "__typename": "Tweet",
+        "rest_id": tid,
+        "core": {
+            "user_results": {
+                "result": {
+                    "rest_id": "999",
+                    "legacy": {"screen_name": handle, "name": "Nick Abraham"},
+                }
+            }
+        },
+        "legacy": {
+            "id_str": tid,
+            "created_at": "Thu Dec 17 12:00:00 +0000 2026",
+            "full_text": full_text,
+            "favorite_count": 42,
+            "reply_count": 5,
+            "retweet_count": 7,
+            "entities": {
+                "urls": [
+                    {"url": "https://t.co/abc123", "expanded_url": "https://example.com/playbook"}
+                ]
+            },
+            "extended_entities": {"media": media_list},
+        },
+    }
+    if note_text is not None:
+        result["note_tweet"] = {
+            "note_tweet_results": {
+                "result": {
+                    "text": note_text,
+                    "entity_set": {
+                        "urls": [
+                            {"url": "https://t.co/abc123", "expanded_url": "https://example.com/playbook"}
+                        ]
+                    },
+                }
+            }
+        }
+    if quoted is not None:
+        result["quoted_status_result"] = {"result": quoted}
+    return {
+        "entryId": f"tweet-{tid}",
+        "sortIndex": sort_index,
+        "content": {
+            "itemContent": {
+                "tweet_results": {"result": result}
+            }
+        },
+    }
+
+
+def _wrap_bookmarks_response(entries: list[dict], cursor: str = "CURSOR_NEXT") -> str:
+    all_entries = list(entries)
+    if cursor:
+        all_entries.append({
+            "entryId": "cursor-bottom-1",
+            "sortIndex": "1",
+            "content": {"cursorType": "Bottom", "value": cursor},
+        })
+    return json.dumps({
+        "data": {
+            "bookmark_timeline_v2": {
+                "timeline": {
+                    "instructions": [{"entries": all_entries}]
+                }
+            }
+        }
+    })
+
+
+class TestXBookmarksCollector(unittest.TestCase):
+    def test_graphql_parsing_notetweet_quote_and_multiple_media(self):
+        long_note = (
+            "Full untruncated NoteTweet body with deep cold email playbook "
+            "and link https://t.co/abc123 plus #coldemail insights."
+        ) * 5
+        quoted_raw = {
+            "__typename": "Tweet",
+            "rest_id": "7770001",
+            "core": {
+                "user_results": {
+                    "result": {
+                        "rest_id": "555",
+                        "legacy": {"screen_name": "quotedauthor", "name": "Quoted Author"},
+                    }
+                }
+            },
+            "legacy": {
+                "id_str": "7770001",
+                "created_at": "Thu Dec 17 10:00:00 +0000 2026",
+                "full_text": "Quoted original claim",
+                "extended_entities": {
+                    "media": [{"type": "photo", "media_url_https": "https://pbs.twimg.com/media/q1.jpg"}]
+                },
+            },
+        }
+        entry = _make_graphql_tweet(
+            "9000001",
+            full_text="Truncated preview...",
+            note_text=long_note,
+            media_urls=[
+                "https://pbs.twimg.com/media/img1.jpg",
+                "https://pbs.twimg.com/media/img2.png",
+                "https://pbs.twimg.com/media/img1.jpg",  # duplicate should be deduped
+            ],
+            quoted=quoted_raw,
+            sort_index="2000",
+        )
+        payload = json.loads(_wrap_bookmarks_response([entry]))
+        records, cursor = bm_mod.parse_bookmarks_timeline(payload, bookmarked_at="2026-12-18T00:00:00+00:00")
+        self.assertEqual(len(records), 1)
+        self.assertEqual(cursor, "CURSOR_NEXT")
+        rec = records[0]
+        self.assertEqual(rec["tweet_id"], "9000001")
+        self.assertTrue(rec["is_bookmarked"])
+        self.assertEqual(rec["source"], "bookmark")
+        self.assertIn("https://example.com/playbook", rec["clean_text"])
+        self.assertNotIn("https://t.co/abc123", rec["clean_text"])
+        self.assertGreater(len(rec["clean_text"]), 300)
+        self.assertEqual(rec["media_count"], 2)
+        self.assertEqual([m["url"] for m in rec["media"]], [
+            "https://pbs.twimg.com/media/img1.jpg",
+            "https://pbs.twimg.com/media/img2.png",
+        ])
+        self.assertEqual(rec["quote_tweet_id"], "7770001")
+        self.assertEqual(rec["quoted_tweet"]["author_handle"], "quotedauthor")
+        self.assertEqual(rec["quoted_tweet"]["media_count"], 1)
+
+    def test_watermark_stops_immediately_and_merges(self):
+        with tempfile.TemporaryDirectory() as td:
+            out_path = Path(td) / "bookmarks_feed.json"
+            existing = {
+                "generated_at": "2026-12-17T00:00:00+00:00",
+                "collector_status": "ok",
+                "records": [
+                    {
+                        "tweet_id": "200",
+                        "author_handle": "oldauthor",
+                        "clean_text": "Already archived bookmark",
+                        "bookmark_sort_index": "1500",
+                        "bookmarked_at": "2026-12-17T00:00:00+00:00",
+                    }
+                ],
+            }
+            out_path.write_text(json.dumps(existing), encoding="utf-8")
+
+            entries = [
+                _make_graphql_tweet("300", full_text="Brand new bookmark", sort_index="2000"),
+                _make_graphql_tweet("200", full_text="Old watermark", sort_index="1500"),
+                _make_graphql_tweet("100", full_text="Older than watermark — should not ingest", sort_index="1000"),
+            ]
+            session = _FakeSession(lambda url, hdrs: _FakeResp(200, _wrap_bookmarks_response(entries)))
+            feed = bm_mod.collect_bookmarks(
+                out_path,
+                auth_token="secret_auth_tok",
+                ct0="secret_ct0_tok",
+                max_pages=3,
+                session_factory=lambda: session,
+            )
+            self.assertEqual(feed["collector_status"], "ok")
+            self.assertTrue(feed["watermark_hit"])
+            self.assertEqual(feed["pages_fetched"], 1)
+            self.assertEqual(feed["new_bookmarks"], 1)
+            ids = [r["tweet_id"] for r in feed["records"]]
+            self.assertEqual(ids, ["300", "200"])
+            self.assertNotIn("100", ids)
+            self.assertEqual(len(session.calls), 1)
+
+    def test_auth_expired_401_and_403_preserve_prior_records(self):
+        for status_code in (401, 403):
+            with self.subTest(status_code=status_code), tempfile.TemporaryDirectory() as td:
+                out_path = Path(td) / "bookmarks_feed.json"
+                existing = {
+                    "collector_status": "ok",
+                    "records": [{"tweet_id": "555", "clean_text": "Preserved bookmark"}],
+                }
+                out_path.write_text(json.dumps(existing), encoding="utf-8")
+                session = _FakeSession(lambda url, hdrs: _FakeResp(status_code, '{"errors":[{"code":32}]}'))
+                feed = bm_mod.collect_bookmarks(
+                    out_path,
+                    auth_token="expired_tok",
+                    ct0="expired_ct0",
+                    session_factory=lambda: session,
+                )
+                self.assertEqual(feed["collector_status"], "BOOKMARKS_AUTH_EXPIRED")
+                self.assertEqual(feed["bookmarks_status"], "auth_expired")
+                self.assertEqual(len(feed["records"]), 1)
+                self.assertEqual(feed["records"][0]["tweet_id"], "555")
+                self.assertNotIn("expired_tok", str(feed.get("error") or ""))
+                # Disk file also preserves prior record
+                saved = json.loads(out_path.read_text(encoding="utf-8"))
+                self.assertEqual(saved["collector_status"], "BOOKMARKS_AUTH_EXPIRED")
+                self.assertEqual(len(saved["records"]), 1)
+
+    def test_dynamic_query_id_regex_and_self_healing_retry(self):
+        sample_js = '...foo:{queryId:"AbC123_XyZ-9",operationName:"Bookmarks",operationType:"query"}...'
+        self.assertEqual(bm_mod.extract_bookmarks_query_id_from_js(sample_js), "AbC123_XyZ-9")
+
+        with tempfile.TemporaryDirectory() as td:
+            out_path = Path(td) / "bookmarks_feed.json"
+            entry = _make_graphql_tweet("808", full_text="Recovered via new queryId")
+
+            def handler(url, hdrs):
+                if "/i/bookmarks" in url:
+                    return _FakeResp(
+                        200,
+                        '<script src="https://abs.twimg.com/responsive-web/client-web/main.abc123.js"></script>',
+                        headers={"Set-Cookie": "ct0=fresh_ct0_val; Path=/; Secure"},
+                    )
+                if "main.abc123.js" in url:
+                    return _FakeResp(200, sample_js)
+                if "AbC123_XyZ-9/Bookmarks" in url:
+                    self.assertEqual(hdrs.get("x-csrf-token"), "fresh_ct0_val")
+                    return _FakeResp(200, _wrap_bookmarks_response([entry], cursor=""))
+                # Initial stale queryId returns 404
+                return _FakeResp(404, "Not Found")
+
+            session = _FakeSession(handler)
+            feed = bm_mod.collect_bookmarks(
+                out_path,
+                auth_token="valid_tok",
+                ct0="",  # forces dynamic ct0 hydration too!
+                session_factory=lambda: session,
+            )
+            self.assertEqual(feed["collector_status"], "ok")
+            self.assertEqual(feed["bookmarks_query_id"], "AbC123_XyZ-9")
+            self.assertEqual(feed["new_bookmarks"], 1)
+            self.assertEqual(feed["records"][0]["tweet_id"], "808")
+
+
+class TestLinkedInCloudCollector(unittest.TestCase):
+    def test_full_untruncated_text_and_multi_image_carousel_deduped(self):
+        long_text = ("Line of deep B2B outbound teardown with exact metrics and copy. " * 60).strip()
+        raw_item = {
+            "urn": "urn:li:activity:7200000000000000001",
+            "content": long_text,
+            "text": long_text[:120] + "...",  # shorter preview must NOT win
+            "postedAt": "2026-12-17T14:30:00Z",
+            "linkedinUrl": "https://www.linkedin.com/feed/update/urn:li:activity:7200000000000000001/",
+            "author": {"name": "Nick Abraham"},
+            "likes": 312,
+            "comments": 48,
+            "reposts": 19,
+            "postImages": [
+                {"url": "https://media.licdn.com/dms/image/slide1.jpg", "altText": "Slide 1"},
+                {"url": "https://media.licdn.com/dms/image/slide2.jpg", "altText": "Slide 2"},
+            ],
+            "carouselImages": [
+                "https://media.licdn.com/dms/image/slide2.jpg",  # duplicate across fields
+                "https://media.licdn.com/dms/image/slide3.jpg",
+                "https://media.licdn.com/dms/image/slide4.jpg",
+            ],
+        }
+        expert = {"handle": "nick-abraham", "profile_url": "https://www.linkedin.com/in/nick-abraham/", "display_name": "Nick Abraham"}
+        rec = li_mod.map_linkedin_post(raw_item, expert)
+        self.assertEqual(rec["post_id"], "urn:li:activity:7200000000000000001")
+        self.assertEqual(rec["text"], long_text)
+        self.assertGreater(len(rec["text"]), 3000)
+        self.assertEqual(rec["media_count"], 4)
+        self.assertEqual([m["index"] for m in rec["media"]], [0, 1, 2, 3])
+        self.assertEqual([m["url"] for m in rec["media"]], [
+            "https://media.licdn.com/dms/image/slide1.jpg",
+            "https://media.licdn.com/dms/image/slide2.jpg",
+            "https://media.licdn.com/dms/image/slide3.jpg",
+            "https://media.licdn.com/dms/image/slide4.jpg",
+        ])
+        self.assertEqual(rec["likes"], 312)
+        self.assertEqual(rec["comments"], 48)
+        self.assertEqual(rec["reposts"], 19)
+
+    def test_incremental_posted_limit_date_and_actor_fallback(self):
+        with tempfile.TemporaryDirectory() as td:
+            wl_path = Path(td) / "linkedin_watchlist.json"
+            out_path = Path(td) / "linkedin_feed.json"
+            wl_path.write_text(
+                json.dumps({
+                    "experts": [
+                        {"handle": "nick-abraham", "profile_url": "https://www.linkedin.com/in/nick-abraham/", "display_name": "Nick Abraham", "enabled": True},
+                        {"handle": "outboundphd", "profile_url": "https://www.linkedin.com/in/outboundphd/", "display_name": "Outbound PhD", "enabled": True},
+                    ]
+                }),
+                encoding="utf-8",
+            )
+            # Pre-seed one existing post for nick-abraham, none for outboundphd
+            out_path.write_text(
+                json.dumps({
+                    "records": [
+                        {
+                            "post_id": "urn:li:activity:100",
+                            "expert_handle": "nick-abraham",
+                            "text": "Earlier post",
+                            "posted_at": "2026-12-16T18:00:00+00:00",
+                            "media": [],
+                        }
+                    ]
+                }),
+                encoding="utf-8",
+            )
+
+            seen_calls = []
+
+            def fake_run_actor(actor_id, token, run_input):
+                seen_calls.append((actor_id, run_input))
+                # Force fallback to apimaestro for outboundphd
+                if actor_id == li_mod.PRIMARY_ACTOR and "outboundphd" in str(run_input):
+                    raise li_mod.ApifyApiError("Simulated primary actor outage")
+                if "nick-abraham" in str(run_input):
+                    return [{"urn": "urn:li:activity:101", "content": "New incremental post", "postedAt": "2026-12-17T12:00:00Z"}]
+                return [{"urn": "urn:li:activity:201", "postText": "Fallback actor post", "postedAt": "2026-12-17T15:00:00Z"}]
+
+            feed = li_mod.collect_linkedin(
+                wl_path,
+                out_path,
+                apify_token="apify_secret_123",
+                initial_max_posts=25,
+                incremental_max_posts=15,
+                overlap_hours=24,
+                run_actor=fake_run_actor,
+                now=datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc),
+            )
+            self.assertEqual(feed["collector_status"], "ok")
+            self.assertEqual(feed["experts_polled"], 2)
+            self.assertEqual(feed["records_total"], 3)
+            # nick-abraham had existing post on 2026-12-16 -> postedLimitDate = 2026-12-15, maxPosts = 15
+            nick_call = [inp for aid, inp in seen_calls if "nick-abraham" in str(inp)][0]
+            self.assertEqual(nick_call["postedLimitDate"], "2026-12-15")
+            self.assertEqual(nick_call["maxPosts"], 15)
+            # outboundphd had no existing posts -> no postedLimitDate, initial cap = 25, fell back to apimaestro
+            phd_fallback = [inp for aid, inp in seen_calls if aid == li_mod.FALLBACK_ACTOR][0]
+            self.assertNotIn("postedLimitDate", phd_fallback)
+            self.assertEqual(phd_fallback["limit"], 25)
+
+    def test_apify_token_missing_graceful_preservation(self):
+        with tempfile.TemporaryDirectory() as td:
+            wl_path = Path(td) / "linkedin_watchlist.json"
+            out_path = Path(td) / "linkedin_feed.json"
+            wl_path.write_text(json.dumps({"experts": [{"handle": "nick-abraham", "enabled": True}]}), encoding="utf-8")
+            out_path.write_text(json.dumps({"records": [{"post_id": "urn:li:activity:99", "text": "Keep me"}]}), encoding="utf-8")
+
+            feed = li_mod.collect_linkedin(wl_path, out_path, apify_token="")
+            self.assertEqual(feed["collector_status"], "APIFY_TOKEN_MISSING")
+            self.assertEqual(len(feed["records"]), 1)
+            self.assertEqual(feed["records"][0]["post_id"], "urn:li:activity:99")
+
+
+class TestAreaAWorkflowAndWatchlistHygiene(unittest.TestCase):
+    def test_all_workflows_preserve_sibling_cloud_files(self):
+        wf_dir = REPO_ROOT / ".github" / "workflows"
+        expected_siblings = [
+            "feed.json",
+            "watchlist.json",
+            "bookmarks_feed.json",
+            "linkedin_feed.json",
+            "linkedin_watchlist.json",
+        ]
+        for wf_name in ("x-cloud-collector.yml", "x-bookmarks-collector.yml", "linkedin-cloud-collector.yml"):
+            text = (wf_dir / wf_name).read_text(encoding="utf-8")
+            for fname in expected_siblings:
+                self.assertIn(fname, text, f"{wf_name} must preserve {fname}")
+
+    def test_seed_watchlists_valid(self):
+        li_wl = json.loads((REPO_ROOT / "config" / "linkedin_watchlist.json").read_text(encoding="utf-8"))
+        handles = [e["handle"] for e in li_wl["experts"]]
+        self.assertEqual(handles, ["nick-abraham", "outboundphd"])
+        self.assertTrue(all(e["enabled"] for e in li_wl["experts"]))
+
+        x_wl = json.loads((REPO_ROOT / "config" / "x_watchlist.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(x_wl["handles"]), 32)
+        self.assertIn("danielfazio", x_wl["handles"])
+        self.assertIn("maxmaxionlabs", x_wl["handles"])
+
+
+if __name__ == "__main__":
+    unittest.main()

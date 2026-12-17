@@ -143,9 +143,9 @@ func TestWave47_CompareExpertsAndPlaybookSynthesis(t *testing.T) {
 	now := time.Now().Unix()
 	recent := now - 3600
 
-	_, _ = eng.DB.ExecArgs(`INSERT INTO watchlist(handle,last_seen_at) VALUES ('tharrowofapollo','2026-12-15T00:00:00Z')`)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw1','@tharrowofapollo','Taylor','Cold email deliverability warmup checklist','raw','Cold email deliverability warmup','keep',?,50)`, recent)
-	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@tharrowofapollo','Taylor','Screenshot','raw','','keep',?,40)`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO watchlist(handle,last_seen_at) VALUES ('tayloraharen','2026-12-15T00:00:00Z')`)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw1','@tayloraharen','Taylor','Cold email deliverability warmup checklist','raw','Cold email deliverability warmup','keep',?,50)`, recent)
+	_, _ = eng.DB.ExecArgs(`INSERT INTO tweets VALUES ('tw_story','@tayloraharen','Taylor','Screenshot','raw','','keep',?,40)`, recent)
 	_, _ = eng.DB.ExecArgs(`INSERT INTO tweet_media VALUES ('tw_story',0,'photo','','','Cold email deliverability warmup visual benchmark 95%','','')`)
 
 	_, _ = eng.DB.ExecArgs(`INSERT INTO youtube_channels VALUES ('ch_t','Sales Systems Lab','@tayloraharen',1)`)

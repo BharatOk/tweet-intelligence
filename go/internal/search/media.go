@@ -638,12 +638,17 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 // MediaStats returns aggregate counts for tweet_media (used by /v1/status).
 func (e *Engine) MediaStats() map[string]any {
 	var total, downloaded, processed, pendingDL, pendingVis, failed int64
+	// Wave 72 Area B/I P2-7: Exclude ad/story rows (and already vision-processed rows) from failed count.
 	_ = e.DB.Query(`SELECT
 		COUNT(*),
-		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' THEN 1 ELSE 0 END), 0),
-		COALESCE(SUM(CASE WHEN COALESCE(processed_at,'')!='' THEN 1 ELSE 0 END), 0),
-		COALESCE(SUM(CASE WHEN COALESCE(error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class') THEN 1 ELSE 0 END), 0)
-		FROM tweet_media`, func(st *sqlite.Stmt) error {
+		COALESCE(SUM(CASE WHEN COALESCE(m.local_path,'')!='' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN COALESCE(m.processed_at,'')!='' THEN 1 ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN COALESCE(m.error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class')
+			AND COALESCE(t.ai_class,'') NOT IN ('ad','story')
+			AND NOT (COALESCE(m.processed_at,'')!='' AND TRIM(COALESCE(m.vision_summary,''))!='')
+			THEN 1 ELSE 0 END), 0)
+		FROM tweet_media m
+		LEFT JOIN tweets t ON t.tweet_id = m.tweet_id`, func(st *sqlite.Stmt) error {
 		total, downloaded, processed, failed = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 		return nil
 	})

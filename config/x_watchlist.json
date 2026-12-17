@@ -1,5 +1,5 @@
 {
-  "generated_from": "Wave 29 sync 2026-12-15T01:04:46Z from origin/master ground truth (d183cd8): exactly 30 device_follow notifications-ON handles, lowercased/deduped/sorted. Local DB/table purged of 131-handle pollution (fallback timeline extraction).",
+  "generated_from": "ti-core handleWatchlist merge sync 2026-12-17T19:06:12Z (device_follow timeline authors only)",
   "handles": [
     "_mohansolo",
     "alexh459",
@@ -7,6 +7,7 @@
     "capiab",
     "cbwritescopy",
     "coldemailchris",
+    "danielfazio",
     "deanfiacco",
     "enowoslawski",
     "georgeytishin",
@@ -15,6 +16,7 @@
     "leevieerola",
     "linkedin_legend",
     "makowskialex_",
+    "maxmaxionlabs",
     "mitchellkeller_",
     "nickabraham12",
     "nickkonsta",

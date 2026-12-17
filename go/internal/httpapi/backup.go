@@ -23,7 +23,7 @@ var ErrInsufficientDiskSpace = errors.New("insufficient disk space")
 const (
 	backupRetentionKeep   = 7
 	backupMinFreeBytes    = 512 << 20 // 512 MiB floor
-	backupMinFreeMultiple = 3 // free >= 3x source DB size
+	backupMinFreeMultiple = 3         // free >= 3x source DB size
 )
 
 var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "watchlist", "tweet_media", "pins"}
@@ -285,7 +285,6 @@ func pruneBackups(backupDir string, keep int) []string {
 	}
 	return pruned
 }
-
 
 func isSensitiveSettingKey(k string) bool {
 	l := strings.ToLower(strings.TrimSpace(k))

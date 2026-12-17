@@ -35,7 +35,7 @@ var hopHeaders = map[string]bool{
 	"upgrade":             true,
 	"host":                true,
 	// Wave 71: preserve caller Origin header so upstream sees caller's Origin when provided.
-	"authorization":       true,
+	"authorization": true,
 }
 
 type bridge struct {
@@ -169,7 +169,7 @@ func (b *bridge) probeHealth() (ok bool, detail string) {
 		return false, err.Error()
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 	_, _ = fmt.Fprintf(conn, "GET /health HTTP/1.1\r\nHost: %s\r\nOrigin: %s\r\nConnection: close\r\n\r\n",
 		b.upstreamHost, b.upstreamBase)
 	rd := bufio.NewReader(conn)
@@ -263,26 +263,24 @@ func (b *bridge) handleConn(client net.Conn) {
 	}
 
 	if pathOnly == "/health" && method == "GET" {
-		woke, wakeMS, wakeErr := b.ensureUpstreamReady()
-		upOK := false
-		detail := ""
-		if wakeErr != nil {
-			detail = wakeErr.Error()
-		} else {
-			upOK, detail = b.probeHealth()
+		// Wave 72 Area F: Passive non-waking GET /health so Watchdog / Tunnel health checks
+		// never wake a sleeping ti-core.exe. Actual API/MCP requests still call ensureUpstreamReady().
+		upOK, detail := b.probeHealth()
+		coreState := "sleeping"
+		if upOK {
+			coreState = "awake"
 		}
-		code, reason := 200, "OK"
-		if !upOK {
-			code, reason = 502, "Bad Gateway"
-		}
-		writeJSONResp(client, code, reason, map[string]any{
-			"bridge":             "ok",
+		writeJSONResp(client, 200, "OK", map[string]any{
+			"ok":                 true,
+			"status":             "ok",
+			"bridge":             "ready",
+			"core":               coreState,
 			"engine":             "ti-bridge-go",
 			"upstream":           b.upstreamBase,
 			"upstream_reachable": upOK,
 			"upstream_detail":    detail,
-			"auto_woke":          woke,
-			"wake_ms":            wakeMS,
+			"auto_woke":          false,
+			"wake_ms":            int64(0),
 		})
 		return
 	}

@@ -69,7 +69,7 @@ func TestIVF16RoundTripAndFilter(t *testing.T) {
 	binary.LittleEndian.PutUint32(cent[0:4], math.Float32bits(1.0))
 	_, _ = vf.Write(cent)
 	segStart := uint64(20 + Dim*4 + 16)
-	segLen := uint64(2*(4+Dim*2))
+	segLen := uint64(2 * (4 + Dim*2))
 	offs := make([]byte, 16)
 	binary.LittleEndian.PutUint64(offs[0:8], segStart)
 	binary.LittleEndian.PutUint64(offs[8:16], segStart+segLen)

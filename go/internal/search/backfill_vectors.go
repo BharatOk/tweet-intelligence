@@ -151,13 +151,13 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	}
 	extraYTSources := make(map[string]bool)
 	if hasExtraVecs {
-	_ = db.Query("SELECT source FROM extra_vecs WHERE kind='youtube'", func(st *sqlite.Stmt) error {
-		src := strings.ToLower(strings.TrimSpace(st.ColumnText(0)))
-		if src != "" {
-			extraYTSources[src] = true
-		}
-		return nil
-	})
+		_ = db.Query("SELECT source FROM extra_vecs WHERE kind='youtube'", func(st *sqlite.Stmt) error {
+			src := strings.ToLower(strings.TrimSpace(st.ColumnText(0)))
+			if src != "" {
+				extraYTSources[src] = true
+			}
+			return nil
+		})
 	}
 
 	var missingYTVideos []missingYTVideo

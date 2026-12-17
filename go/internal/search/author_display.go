@@ -20,6 +20,7 @@ var curatedXToYT = map[string][2]string{
 	"nickabraham12":   {"nickabraham12", "Nick Abraham"},
 	"deanfiacco":      {"dean_fiacco", "Dean Fiacco"},
 	"enowoslawski":    {"ericnowoslawski", "Eric Nowoslawski"},
+	"tayloraharen":    {"tayloraharen", "Taylor Haren"},
 	"tharrowofapollo": {"tayloraharen", "Taylor Haren"},
 	"codyschneider":   {"codyschneiderx", "Cody Schneider"},
 }
@@ -29,6 +30,8 @@ var curatedYTToX = func() map[string][2]string {
 	for x, v := range curatedXToYT {
 		m[v[0]] = [2]string{x, v[1]}
 	}
+	// Wave 72 Area E P2: Canonical X handle for Taylor Haren is @tayloraharen (not legacy @tharrowofapollo).
+	m["tayloraharen"] = [2]string{"tayloraharen", "Taylor Haren"}
 	return m
 }()
 

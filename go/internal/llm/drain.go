@@ -293,12 +293,12 @@ func callAgy(cfg *Config, prompt string) (string, error) {
 	if model == "" {
 		model = "opencode/big-pickle"
 	}
-	cmd := exec.CommandContext(ctx, bin, "--input-format", "text", "--output-format", "json", "--model", model)
+	cmd := exec.Command(bin, "--input-format", "text", "--output-format", "json", "--model", model)
 	cmd.Stdin = strings.NewReader("Do not use any tools. Answer directly from the prompt.\n\n" + prompt)
 	var stdout, stderr strings.Builder
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	if err := cmd.Run(); err != nil {
+	if err := runCmdInJob(ctx, cmd); err != nil {
 		if errors.Is(err, os.ErrNotExist) || errors.Is(err, exec.ErrNotFound) {
 			return "", fmt.Errorf("%w: %s (%v)", errAgyBinUnavailable, bin, err)
 		}

@@ -4,8 +4,8 @@ package httpapi
 
 import (
 	"reflect"
-	"sync/atomic"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 

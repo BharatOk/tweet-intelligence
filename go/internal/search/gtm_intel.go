@@ -931,7 +931,6 @@ func countTokenHits(lowerBlob string, tokens []string) int {
 	return n
 }
 
-
 // CampaignDiagnose decomposes a GTM campaign symptom (e.g. "0.6% cold email reply rate")
 // into 4 diagnostic dimensions (Deliverability & Infra, Targeting & List Enrichment,
 // Copy/Offer/CTA, and Visual Benchmarks) from watched experts.

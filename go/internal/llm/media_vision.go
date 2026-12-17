@@ -14,14 +14,13 @@ import (
 	"io"
 	"math"
 	"os"
-	"regexp"
-	"strconv"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"tweet-intelligence/internal/curlx"
@@ -329,18 +328,18 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		return nil
 	})
 	out := map[string]any{
-		"attempted":         len(jobs),
-		"processed":         processed,
-		"reconciled_fts":    reconciledFTS,
-		"vision_llm":        visionOK,
+		"attempted":            len(jobs),
+		"processed":            processed,
+		"reconciled_fts":       reconciledFTS,
+		"vision_llm":           visionOK,
 		"failed":               failed,
 		"skipped_blank_frames": skippedBlankFrames,
 		"skipped_rate_limit":   skippedRateLimit,
 		"skipped_timeout":      skippedTimeout,
 		"timed_out":            timedOut.Load(),
-		"tweets_reindexed":  reindexed,
-		"remaining_pending": remaining,
-		"elapsed_ms":        float64(time.Since(started).Milliseconds()),
+		"tweets_reindexed":     reindexed,
+		"remaining_pending":    remaining,
+		"elapsed_ms":           float64(time.Since(started).Milliseconds()),
 	}
 	if rateLimited.Load() {
 		out["rate_limited"] = true
@@ -532,13 +531,12 @@ func callAgyVisionCtx(parentCtx context.Context, cfg *Config, absImagePath strin
 	if strings.TrimSpace(cfg.Model) != "" {
 		args = append(args, "--model", cfg.Model)
 	}
-	cmd := exec.CommandContext(ctx, cfg.AgyBin, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
+	cmd := exec.Command(cfg.AgyBin, args...)
 	cmd.Stdin = strings.NewReader(mediaVisionPrompt)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	_ = cmd.Run()
+	_ = runCmdInJob(ctx, cmd)
 	var upstreamErr string
 	for _, line := range strings.Split(stdout.String(), "\n") {
 		line = strings.TrimSpace(line)

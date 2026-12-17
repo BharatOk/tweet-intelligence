@@ -24,13 +24,15 @@ import (
 )
 
 const (
-	SemanticFloor = 0.20
-	WeakCovSim    = 0.55
-	WeakFamilyRel = 0.35
-	CharsPerToken = 3.6
-	DescMax       = 380
-	NeighborMS    = 120_000
-	DefaultFeed   = "https://raw.githubusercontent.com/BharatOk/tweet-intelligence/cloud-x-feed/feed.json"
+	SemanticFloor        = 0.20
+	WeakCovSim           = 0.55
+	WeakFamilyRel        = 0.35
+	CharsPerToken        = 3.6
+	DescMax              = 380
+	NeighborMS           = 120_000
+	DefaultFeed          = "https://raw.githubusercontent.com/BharatOk/tweet-intelligence/cloud-x-feed/feed.json"
+	DefaultBookmarksFeed = "https://raw.githubusercontent.com/BharatOk/tweet-intelligence/cloud-x-feed/bookmarks_feed.json"
+	DefaultLinkedInFeed  = "https://raw.githubusercontent.com/BharatOk/tweet-intelligence/cloud-x-feed/linkedin_feed.json"
 )
 
 var stopWords = map[string]bool{
@@ -112,6 +114,7 @@ func OpenEngine(dataDir string) (*Engine, error) {
 	if err != nil {
 		return nil, err
 	}
+	EnsureWave72Schema(db)
 	ivf, err := vectors.OpenIVF16(ivfPath, metaPath)
 	if err != nil {
 		db.Close()

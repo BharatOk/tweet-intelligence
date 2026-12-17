@@ -1,0 +1,110 @@
+name: linkedin-cloud-collector
+
+# D-129: Free 100% Cloud LinkedIn Experts collector via Apify REST API
+# (harvestapi~linkedin-profile-posts primary, apimaestro fallback, zero cookies,
+# stdlib Python only). Publishes linkedin_feed.json and linkedin_watchlist.json
+# to orphan branch `cloud-x-feed` while preserving feed.json, watchlist.json,
+# and bookmarks_feed.json.
+
+on:
+  schedule:
+    - cron: '37 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloud-x-feed
+  cancel-in-progress: false
+
+jobs:
+  collect-linkedin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check Apify secret configuration
+        id: check_secret
+        env:
+          HAS_APIFY_TOKEN: ${{ secrets.APIFY_TOKEN != '' }}
+        run: |
+          if [ "$HAS_APIFY_TOKEN" != "true" ]; then
+            echo "::notice::APIFY_TOKEN secret is not configured yet. Add your free Apify Personal API Token as APIFY_TOKEN in Repository Settings -> Secrets and variables -> Actions to activate 100% cloud LinkedIn collection. Skipping gracefully."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out code branch
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch existing cloud-x-feed files (preserving sibling artifacts)
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cloud_preserve"
+          LI_WATCHLIST_PATH="config/linkedin_watchlist.json"
+          if git ls-remote --exit-code --heads origin cloud-x-feed >/dev/null 2>&1; then
+            git fetch --depth=1 origin cloud-x-feed
+            for fname in feed.json watchlist.json bookmarks_feed.json linkedin_feed.json linkedin_watchlist.json; do
+              if git show "FETCH_HEAD:$fname" > "$RUNNER_TEMP/cloud_preserve/$fname" 2>/dev/null; then
+                echo "Preserved $fname from cloud-x-feed."
+              else
+                rm -f "$RUNNER_TEMP/cloud_preserve/$fname"
+              fi
+            done
+            if [ -f "$RUNNER_TEMP/cloud_preserve/linkedin_watchlist.json" ]; then
+              if python3 -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); ex=d.get("experts") if isinstance(d, dict) else d; assert isinstance(ex, list) and len(ex) > 0' "$RUNNER_TEMP/cloud_preserve/linkedin_watchlist.json"; then
+                LI_WATCHLIST_PATH="$RUNNER_TEMP/cloud_preserve/linkedin_watchlist.json"
+                echo "Using cloud-x-feed:linkedin_watchlist.json as active LinkedIn watchlist."
+              else
+                echo "::warning::cloud-x-feed:linkedin_watchlist.json was empty or invalid; falling back to config/linkedin_watchlist.json."
+              fi
+            fi
+          fi
+          cp "$LI_WATCHLIST_PATH" "$RUNNER_TEMP/active_linkedin_watchlist.json"
+          echo "LI_WATCHLIST_PATH=$RUNNER_TEMP/active_linkedin_watchlist.json" >> "$GITHUB_ENV"
+
+      - name: Run LinkedIn cloud collector
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: |
+          set -euo pipefail
+          EXISTING_ARG=()
+          if [ -f "$RUNNER_TEMP/cloud_preserve/linkedin_feed.json" ]; then
+            EXISTING_ARG=(--existing "$RUNNER_TEMP/cloud_preserve/linkedin_feed.json")
+          fi
+          python3 scripts/linkedin_cloud_collector.py \
+            --watchlist "$LI_WATCHLIST_PATH" \
+            "${EXISTING_ARG[@]}" \
+            --output linkedin_feed.json
+
+      - name: Publish linkedin_feed.json & linkedin_watchlist.json (preserving siblings) to cloud-x-feed
+        if: steps.check_secret.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          STATUS=$(python3 -c 'import json; d=json.load(open("linkedin_feed.json", encoding="utf-8")); assert isinstance(d.get("records"), list); print(d.get("collector_status","ok"))')
+          if [ "$STATUS" != "ok" ]; then
+            echo "::warning::linkedin_cloud_collector status=$STATUS (preserving carried-forward records)."
+          fi
+          cp linkedin_feed.json "$RUNNER_TEMP/linkedin_feed.json"
+          git checkout --orphan cloud-x-feed
+          git rm -rf . --quiet || true
+          git clean -fdq
+          cp "$RUNNER_TEMP/linkedin_feed.json" linkedin_feed.json
+          cp "$RUNNER_TEMP/active_linkedin_watchlist.json" linkedin_watchlist.json
+          git add linkedin_feed.json linkedin_watchlist.json
+          for fname in feed.json watchlist.json bookmarks_feed.json; do
+            if [ -f "$RUNNER_TEMP/cloud_preserve/$fname" ]; then
+              cp "$RUNNER_TEMP/cloud_preserve/$fname" "$fname"
+              git add "$fname"
+            fi
+          done
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "cloud linkedin feed $(date -u +%FT%TZ)"
+          git push -f origin cloud-x-feed || (sleep 3 && git push -f origin cloud-x-feed)

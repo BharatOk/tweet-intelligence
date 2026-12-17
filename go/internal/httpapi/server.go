@@ -209,6 +209,14 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleContentChunks(w, r)
 	case p == "/v1/x/sync-cloud":
 		s.handleSyncCloud(w, r)
+	case p == "/v1/linkedin/experts":
+		s.handleLinkedInExperts(w, r)
+	case strings.HasPrefix(p, "/v1/linkedin/experts/"):
+		s.handleLinkedInExpertByHandle(w, r)
+	case p == "/v1/linkedin/posts":
+		s.handleLinkedInPosts(w, r)
+	case p == "/v1/linkedin/sync":
+		s.handleLinkedInSync(w, r)
 	case p == "/v1/youtube/sync":
 		s.handleYoutubeSync(w, r)
 	case p == "/v1/llm/drain":
@@ -553,11 +561,11 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	writeSuccess(w, map[string]any{
 		"cloud_collector_status":       cloudCollectorStatus,
 		"cloud_zero_discovery_handles": cloudZeroDiscovery,
-		"service":        "tweet-intelligence-core-go",
-		"version":        "2.0.0-go",
-		"timestamp":      time.Now().UTC().Format(time.RFC3339),
-		"core_available": true,
-		"storage_state":  diskStatus,
+		"service":                      "tweet-intelligence-core-go",
+		"version":                      "2.0.0-go",
+		"timestamp":                    time.Now().UTC().Format(time.RFC3339),
+		"core_available":               true,
+		"storage_state":                diskStatus,
 		"disk_space": map[string]any{
 			"free_bytes":       freeB,
 			"target_dir":       s.eng.DataDir,
@@ -808,17 +816,17 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 				return "ok"
 			}(),
 		},
-		"media":         s.eng.MediaStats(),
+		"media": s.eng.MediaStats(),
 		"recent_errors": map[string]any{
-			"from_errors_log":       errLines,
-			"errors_log_mtime":      errLogMtime,
-			"errors_log_age_hours":  errLogAgeHours,
-			"errors_log_stale":      errLogStale,
+			"from_errors_log":        errLines,
+			"errors_log_mtime":       errLogMtime,
+			"errors_log_age_hours":   errLogAgeHours,
+			"errors_log_stale":       errLogStale,
 			"stale_errors_log_lines": errLogStaleLines,
 		},
-		"backup":        backupInfo,
-		"active_runs":   activeRuns,
-		"latest_runs":   latestRuns,
+		"backup":      backupInfo,
+		"active_runs": activeRuns,
+		"latest_runs": latestRuns,
 	})
 }
 

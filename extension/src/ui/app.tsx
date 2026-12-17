@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client';
 import {
   LayoutDashboard,
   Tv,
+  Briefcase,
   BookOpen,
   Settings as SettingsIcon,
   Activity,
@@ -29,6 +30,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './ErrorBoundary';
 import { OverviewTab } from './components/OverviewTab';
 import { ChannelsTab } from './components/ChannelsTab';
+import { LinkedInTab } from './components/LinkedInTab';
 import { LibraryView } from './components/LibraryView';
 import { RejectedView } from './components/RejectedView';
 import { SettingsView } from './components/SettingsView';
@@ -39,13 +41,14 @@ import './styles.css';
 
 const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 
-type AppRoute = 'overview' | 'channels' | 'library' | 'rejected' | 'settings' | 'diagnostics' | 'errors';
+type AppRoute = 'overview' | 'channels' | 'linkedin' | 'library' | 'rejected' | 'settings' | 'diagnostics' | 'errors';
 
-const ROUTES: AppRoute[] = ['overview', 'channels', 'library', 'rejected', 'settings', 'diagnostics', 'errors'];
+const ROUTES: AppRoute[] = ['overview', 'channels', 'linkedin', 'library', 'rejected', 'settings', 'diagnostics', 'errors'];
 
 const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: React.ReactNode }> = [
   { route: 'overview', label: 'Overview', icon: <LayoutDashboard size={18} /> },
   { route: 'channels', label: 'Channels', icon: <Tv size={18} /> },
+  { route: 'linkedin', label: 'LinkedIn', icon: <Briefcase size={18} /> },
   { route: 'library', label: 'Library', icon: <BookOpen size={18} /> },
   { route: 'rejected', label: 'Rejected', icon: <EyeOff size={18} /> },
   { route: 'settings', label: 'Settings', icon: <SettingsIcon size={18} /> },
@@ -156,7 +159,7 @@ export const FullApp: React.FC = () => {
         </div>
 
         <div className="sidebar-section">Workspace</div>
-        {NAV_ITEMS.slice(0, 4).map(item => (
+        {NAV_ITEMS.slice(0, 5).map(item => (
           <button
             key={item.route}
             type="button"
@@ -189,7 +192,7 @@ export const FullApp: React.FC = () => {
         </button>
 
         <div className="sidebar-section">System</div>
-        {NAV_ITEMS.slice(4).map(item => (
+        {NAV_ITEMS.slice(5).map(item => (
           <button
             key={item.route}
             type="button"
@@ -316,6 +319,10 @@ export const FullApp: React.FC = () => {
             onUpdateLanguages={handleUpdateLanguages}
             onDeleteChannel={handleDeleteChannel}
           />
+        )}
+
+        {currentRoute === 'linkedin' && (
+          <LinkedInTab api={defaultApiClient} />
         )}
 
         {currentRoute === 'library' && (

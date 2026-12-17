@@ -373,10 +373,10 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 	cutoff := time.Now().Unix() - int64(days)*86400
 
 	type entry struct {
-		kind   string
-		ts     int64
-		ready  bool
-		line   string
+		kind  string
+		ts    int64
+		ready bool
+		line  string
 	}
 	var items []entry
 	stateful := func(desc, state, title string) string {
@@ -394,11 +394,16 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 
 	wlTweets := e.watchlistSQL("")
 	wlT := e.watchlistSQL("t")
-	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete') "+
+	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,'') "+
 		"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT 200",
 		func(st *sqlite.Stmt) error {
 			pts := st.ColumnInt64(1)
 			desc := strings.TrimSpace(st.ColumnText(2))
+			aiCls := strings.TrimSpace(st.ColumnText(5))
+			// Wave 72 Area E P1-2: Skip rows where ai_class IS NULL and summary is a rejection rationale.
+			if aiCls == "" && isRejectionRationaleSummary(desc) {
+				return nil
+			}
 			items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
 				st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
 			return nil
@@ -656,6 +661,35 @@ func isRawRetweet(s string) bool {
 	return isRetweetText(s)
 }
 
+// isRejectionRationaleSummary detects LLM rejection-rationale text stored in
+// ai_summary on rows where ai_class was left NULL/empty.
+func isRejectionRationaleSummary(summary string) bool {
+	low := strings.ToLower(strings.TrimSpace(summary))
+	if low == "" {
+		return false
+	}
+	for _, pfx := range []string{
+		"no —",
+		"no –",
+		"no -",
+		"no:",
+		"no,",
+		"skip",
+		"not relevant",
+		"rejected",
+		"off-topic",
+		"off topic",
+		"low signal",
+		"low-signal",
+		"irrelevant",
+	} {
+		if strings.HasPrefix(low, pfx) {
+			return true
+		}
+	}
+	return false
+}
+
 func isLowSignalVisionSummary(s string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
 	if low == "" {
@@ -672,6 +706,45 @@ func isLowSignalVisionSummary(s string) bool {
 		"no readable text",
 	} {
 		if strings.Contains(low, pat) {
+			return true
+		}
+	}
+	// Wave 72 Area E P2: Filter selfie / webcam / video-call / headshot stills with no GTM text/charts/data.
+	isPortraitStill := false
+	for _, pat := range []string{
+		"selfie",
+		"webcam",
+		"video call",
+		"zoom call",
+		"headshot",
+		"talking head",
+		"portrait of a man",
+		"portrait of a woman",
+		"person speaking to camera",
+		"person looking at camera",
+		"smiling at the camera",
+		"close-up of a person",
+		"man smiling",
+		"woman smiling",
+	} {
+		if strings.Contains(low, pat) {
+			isPortraitStill = true
+			break
+		}
+	}
+	if isPortraitStill {
+		hasGTMSignal := false
+		for _, sig := range []string{
+			"chart", "graph", "dashboard", "spreadsheet", "table", "metric",
+			"revenue", "reply rate", "open rate", "screenshot", "email", "slide",
+			"diagram", "workflow", "funnel", "inbox", "campaign", "%", "$",
+		} {
+			if strings.Contains(low, sig) {
+				hasGTMSignal = true
+				break
+			}
+		}
+		if !hasGTMSignal {
 			return true
 		}
 	}
@@ -873,9 +946,9 @@ type PulseVideo struct {
 	Ref        string `json:"ref"`
 }
 type PulseResult struct {
-	Days     int           `json:"days"`
-	Limit    int           `json:"limit"`
-	Experts  []PulseExpert `json:"experts"`
+	Days     int            `json:"days"`
+	Limit    int            `json:"limit"`
+	Experts  []PulseExpert  `json:"experts"`
 	Articles []PulseArticle `json:"articles"`
 	Visuals  []PulseVisual  `json:"visuals"`
 	Videos   []PulseVideo   `json:"videos"`
@@ -1306,6 +1379,24 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		})
 	}
 
+	// Wave 72 Area E P2: Dedupe daily_brief entries sharing the same retweet-origin text/summary.
+	seenBriefNorm := make(map[string]bool)
+	briefNormKey := func(s string) string {
+		s = strings.TrimSpace(s)
+		if strings.HasPrefix(strings.ToUpper(s), "RT @") {
+			if colon := strings.IndexByte(s, ':'); colon > 3 && colon < 40 {
+				s = strings.TrimSpace(s[colon+1:])
+			}
+		}
+		low := strings.ToLower(strings.Join(strings.Fields(s), " "))
+		if len(low) > 120 {
+			low = low[:120]
+		}
+		if len(low) < 28 {
+			return ""
+		}
+		return low
+	}
 	rankCap := func(list []briefItem, capN int) []briefItem {
 		sort.Slice(list, func(i, j int) bool {
 			if list[i].score != list[j].score {
@@ -1313,10 +1404,25 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			}
 			return list[i].ts > list[j].ts
 		})
-		if len(list) > capN {
-			return list[:capN]
+		deduped := make([]briefItem, 0, min(len(list), capN))
+		for _, it := range list {
+			k1 := briefNormKey(it.excerpt)
+			k2 := briefNormKey(it.summary)
+			if (k1 != "" && seenBriefNorm[k1]) || (k2 != "" && seenBriefNorm[k2]) {
+				continue
+			}
+			if k1 != "" {
+				seenBriefNorm[k1] = true
+			}
+			if k2 != "" {
+				seenBriefNorm[k2] = true
+			}
+			deduped = append(deduped, it)
+			if len(deduped) >= capN {
+				break
+			}
 		}
-		return list
+		return deduped
 	}
 	totalArticles, totalPosts, totalQuick, totalThreads, totalVideos, totalVisuals := len(articles), len(posts), len(quick), len(threads), len(videos), len(visuals)
 	var totalTweetsInWindow int64

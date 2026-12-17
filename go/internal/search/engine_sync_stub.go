@@ -18,3 +18,11 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 }
 
 var _ = time.Now
+
+func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
+	return map[string]any{"fetched": 0, "saved": 0, "updated": 0, "media_upserted": 0}
+}
+
+func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
+	return map[string]any{"fetched": 0, "saved": 0, "media_upserted": 0}
+}

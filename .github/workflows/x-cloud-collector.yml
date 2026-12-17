@@ -1,9 +1,11 @@
 name: x-cloud-collector
 
 # Tier 1: poll FxEmbed for watchlist handles every 15 minutes and publish the
-# rolling feed to the orphan branch `cloud-x-feed` (feed.json only). The code
-# branch history is never polluted. Core PULLS this feed over HTTPS; no X
-# cookies exist in the cloud and nothing inbound reaches Core.
+# rolling feed to the orphan branch `cloud-x-feed` while preserving all sibling
+# files (watchlist.json, bookmarks_feed.json, linkedin_feed.json,
+# linkedin_watchlist.json). The code branch history is never polluted. Core
+# PULLS this feed over HTTPS; no X cookies exist in the cloud and nothing
+# inbound reaches Core.
 
 on:
   schedule:
@@ -14,7 +16,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: x-cloud-collector
+  group: cloud-x-feed
   cancel-in-progress: false
 
 jobs:
@@ -27,12 +29,13 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch existing feed and watchlist from orphan branch (if any)
+      - name: Fetch existing feed, watchlist, and sibling files from orphan branch (if any)
         run: |
           set -euo pipefail
           PREV_RECORDS=0
           WATCHLIST_PATH="config/x_watchlist.json"
           HAS_CLOUD_WATCHLIST=0
+          mkdir -p "$RUNNER_TEMP/cloud_preserve"
           if git ls-remote --exit-code --heads origin cloud-x-feed >/dev/null 2>&1; then
             git fetch --depth=1 origin cloud-x-feed
             if git show FETCH_HEAD:feed.json > feed.json 2>/dev/null; then
@@ -51,6 +54,13 @@ jobs:
                 rm -f cloud_watchlist.json
               fi
             fi
+            for sibling in bookmarks_feed.json linkedin_feed.json linkedin_watchlist.json; do
+              if git show "FETCH_HEAD:$sibling" > "$RUNNER_TEMP/cloud_preserve/$sibling" 2>/dev/null; then
+                echo "Preserved $sibling from cloud-x-feed."
+              else
+                rm -f "$RUNNER_TEMP/cloud_preserve/$sibling"
+              fi
+            done
           fi
           echo "PREV_RECORDS=$PREV_RECORDS" >> "$GITHUB_ENV"
           echo "WATCHLIST_PATH=$WATCHLIST_PATH" >> "$GITHUB_ENV"
@@ -66,7 +76,7 @@ jobs:
             --output feed.json \
             --max-enrich 200
 
-      - name: Publish feed.json (and preserve watchlist.json) to orphan branch cloud-x-feed
+      - name: Publish feed.json (and preserve watchlist + sibling feeds) to orphan branch cloud-x-feed
         run: |
           set -euo pipefail
           NEW_RECORDS=$(python3 -c 'import json; d=json.load(open("feed.json", encoding="utf-8")); recs=d.get("records"); assert isinstance(recs, list), "records must be a list"; print(len(recs))')
@@ -88,6 +98,12 @@ jobs:
             cp "$RUNNER_TEMP/watchlist.json" watchlist.json
             git add watchlist.json
           fi
+          for sibling in bookmarks_feed.json linkedin_feed.json linkedin_watchlist.json; do
+            if [ -f "$RUNNER_TEMP/cloud_preserve/$sibling" ]; then
+              cp "$RUNNER_TEMP/cloud_preserve/$sibling" "$sibling"
+              git add "$sibling"
+            fi
+          done
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "cloud x feed $(date -u +%FT%TZ)"

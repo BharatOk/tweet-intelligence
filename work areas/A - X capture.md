@@ -3,9 +3,9 @@
 > **Unified Authoritative Work Area Document** (merged from `A - X capture (intelligence).md` + `A - X capture (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-17 — Loop 11 Post-Mega-Wave 70 `abe600d6` `8.3/10` (+1.5, 0 P0s) → Wave 71, `D-119`/`D-120`/`D-121`/`D-124`):**
-> - **Loop 11 Verified Live (`abe600d6`, `8.3/10`, 0 P0s):** `origin/cloud-x-feed:watchlist.json` = **32 handles** (including `@maxmaxionlabs`, matching SQLite `watchlist` & `data/x_watchlist.json`); `feed.json` proved `handles_polled=32, collector_status=ok, records=777, errors=[]` at `19:19:24Z` (with honest `degraded_partial` telemetry during external FxEmbed 403 waves). Enforced ≥30m `recorded_at` consecutive-scan bulk-prune window and fail-closed `expectedAccount`; `WATCHLIST_SYNC_DEGRADED` is persisted in Chrome `storage.local` (`ti_watchlist_sync_health`) and surfaced in `OverviewTab.tsx` (`watchlist-sync-degraded-banner`), while `WATCHLIST_CLOUD_SYNC_FAILED` is written to SQLite `errors` (`server.go`).
-> - **Wave 71 (Active — Area A P1):** Updates `scripts/sync_watchlist_cloud.ps1` to use explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `FETCH_HEAD` diffing so stale local `origin/cloud-x-feed` refs can never silently skip removal-only syncs.
+> **Live Status (2026-12-18 — Wave 71 `2d7d0dbc` Shipped → Loop 12 In Progress, `D-119`/`D-120`/`D-121`/`D-124`/`D-128`):**
+> - **Loop 12 Verified on Wave 71 (`2d7d0dbc`, DS `8.4/10` · Neon `8.5/10`, 0 P0s → Wave 72 Active):** `origin/cloud-x-feed:watchlist.json` = **33 handles** (`@maxmaxionlabs` & `@blackhatwizardd` incl., matching SQLite & `data/x_watchlist.json`); latest `feed.json` (21:49:27Z) `handles_polled=33, collector_status=ok, records=811` (honest `degraded_partial` during FxEmbed 403 waves). Wave 71 `scripts/sync_watchlist_cloud.ps1` explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `origin/$Branch` diffing (`git ls-tree`/`git show`, NOT `FETCH_HEAD`) passed live (`33 | 33 [PASS]`).
+> - **Active Scope (`D-128` — 100% Cloud X Bookmarks Sync; Brave REJECTED):** 100% remote GitHub Actions worker (`x-bookmarks-collector.yml` / `x-cloud-collector.yml`) storing encrypted `X_AUTH_TOKEN` + `X_CT0` GitHub Secrets, `curl_cffi` Chrome TLS/HTTP2 impersonation, gentle 2–4h incremental single-page watermark polling, self-healing `queryId` discovery, honest `BOOKMARKS_AUTH_EXPIRED` alerting, optional Phase-2 static-IP remote VM fallback → writes `origin/cloud-x-feed:bookmarks_feed.json` ingested by `ti-core.exe sync-cloud` (`is_bookmarked=1`, preserved past watchlist pruning) + full media/Vision/FTS5/vectors (`context/X_BOOKMARKS_INITIAL_PLAN.md` v1.1).
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -131,6 +131,9 @@ Capture is the foundation under his own one-sentence test, "does this replace me
   - Status: firm.
 
 ## 9. Do not revisit
+<!-- WAVE72_AREA_A_DNR_START -->
+- **Brave extension polling for X Bookmarks (`D-128` override, 2026-12-18).** Hard no — explicitly REJECTED by Bharat (*"I do not want it to be done through Brave. I want it to be done through the current GitHub worker or some remote machine or remote git job"*). Use 100% remote GitHub Actions cloud worker (`X_AUTH_TOKEN` + `X_CT0` Secrets, `curl_cffi` Chrome TLS/HTTP2) + optional Phase-2 static-IP remote VM fallback (`context/X_BOOKMARKS_INITIAL_PLAN.md` v1.1).
+<!-- WAVE72_AREA_A_DNR_END -->
 
 - **Same-tab navigation of the timeline.** Hard no - it destroyed the source document.
 - **Partial stored as complete / preview accepted as article.** Hard no.
@@ -148,6 +151,9 @@ Capture is the foundation under his own one-sentence test, "does this replace me
 - His tolerance for "notifications only" is unstated and probably low, but widening scope is a product decision he has not made, so it stays open rather than assumed.
 
 ## 11. Open loops / tasks / jobs
+<!-- WAVE72_AREA_A_BOOKMARKS_START -->
+- **100% Cloud X Bookmarks Sync (`D-128`, ACTIVE — `context/X_BOOKMARKS_INITIAL_PLAN.md` v1.1; Brave Extension Polling REJECTED):** 100% remote GitHub Actions worker (`x-bookmarks-collector.yml` / `x-cloud-collector.yml`) storing encrypted `X_AUTH_TOKEN` + `X_CT0` GitHub Secrets, using `curl_cffi` Chrome TLS/HTTP2 impersonation, gentle 2–4h incremental single-page watermark polling, self-healing `queryId` discovery, honest `BOOKMARKS_AUTH_EXPIRED` alerting, and optional Phase-2 static-IP remote VM fallback if GitHub Azure IPs ever trigger X challenges → writes `origin/cloud-x-feed:bookmarks_feed.json` ingested by `ti-core.exe sync-cloud` with `is_bookmarked=1` (non-destructively preserved past watchlist pruning) + full media/Vision (`D-114`)/FTS5/vectors.
+<!-- WAVE72_AREA_A_BOOKMARKS_END -->
 
 - **Detail-tab navigation and quoted-thread assembly under load.** Known: the mechanisms exist and pass focused tests. Unknown: whether they hold across a long real run with virtualization and bfcache. Next action: one long real-feed run with per-item completeness assertions; failures go to the ledger, not into a rewrite.
 - **Home-feed scope.** Known: 4 of 4 visible home-feed posts were absent; the collector reads notifications. Unknown: whether he wants home-feed coverage. Next action: ask only when he raises it or when the product gate is otherwise clear; do not widen capture unasked.
@@ -339,5 +345,9 @@ He reads X himself as a spot-check and compares against the archive ("if I see t
 - **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Added `ti-core reconcile-db` idempotent DB self-healing (zero-false-positive `complete`→`partial` stub downgrade, legacy HTML entity unescape, safe `^[A-Za-z0-9_]{1,15}$` `@`-handle normalization across `tweets`/`articles`/`authors`/`chunk_meta`/`fts`, orphaned `tweet_media` cleanup) plus write-path fixes in `engine_enrich.go`, `engine_sync.go`, and `author_display.go`.
 
 ## Live State Snapshot (2026-12-17 — Loop 11 `abe600d6` `8.3/10` (0 P0s) → Wave 71)
-- **Watchlist & Cloud Collector (Loop 11 Live):** `origin/cloud-x-feed:watchlist.json` = **32 handles** (including `@maxmaxionlabs`, matching SQLite & `data/x_watchlist.json`); `feed.json` proved `handles_polled=32, collector_status=ok, records=777, errors=[]` at `19:19:24Z` (with honest `degraded_partial` telemetry during external FxEmbed 403 waves). `WATCHLIST_SYNC_DEGRADED` is stored in Chrome `storage.local` (`ti_watchlist_sync_health`) and displayed via `OverviewTab.tsx` (`watchlist-sync-degraded-banner`); `WATCHLIST_CLOUD_SYNC_FAILED` is persisted in SQLite `errors` (`go/internal/httpapi/server.go`).
-- **Wave 71 Closure (Area A P1):** `scripts/sync_watchlist_cloud.ps1` now performs explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `FETCH_HEAD` diffing so stale local `origin/cloud-x-feed` refs never silently skip removal-only syncs.
+- **Watchlist & Cloud Collector (Loop 12 Live):** `origin/cloud-x-feed:watchlist.json` = **33 handles** (`@maxmaxionlabs` & `@blackhatwizardd` incl., matching SQLite & `data/x_watchlist.json`); `feed.json` proved `handles_polled=33, collector_status=ok, records=811` at `21:49:27Z` (with honest `degraded_partial` telemetry during external FxEmbed 403 waves). `WATCHLIST_SYNC_DEGRADED` is stored in Chrome `storage.local` (`ti_watchlist_sync_status`) and displayed via `OverviewTab.tsx` (`watchlist-sync-degraded-banner`); `WATCHLIST_CLOUD_SYNC_FAILED` is persisted in SQLite `errors` (`go/internal/httpapi/server.go`).
+- **Wave 71 Closure (Area A P1 — Loop 12 Live PASS):** `scripts/sync_watchlist_cloud.ps1` performs explicit refspec fetch (`+refs/heads/$Branch:refs/remotes/origin/$Branch`) + `origin/$Branch` diffing (`git ls-tree`/`git show`, NOT `FETCH_HEAD`) so stale local `origin/cloud-x-feed` refs never silently skip removal-only syncs.
+
+<!-- WAVE72_AREA_A_TAIL_START -->
+- **Wave 71 Shipped (`2d7d0dbc`) → Loop 12 & `D-128` Cloud Bookmarks Scope:** `sync_watchlist_cloud.ps1` explicit refspec + `origin/$Branch` diffing verified live in Loop 12 (DS `8.4` / Neon `8.5`, 0 P0s); Wave 72 active. 100% Cloud X Bookmarks Sync (`D-128`, [`context/X_BOOKMARKS_INITIAL_PLAN.md`](../context/X_BOOKMARKS_INITIAL_PLAN.md) v1.1; Brave polling REJECTED/Do-Not-Revisit) added to Area A active scope: remote GitHub Actions worker (`X_AUTH_TOKEN` + `X_CT0` Secrets, `curl_cffi` Chrome TLS/HTTP2, 2–4h watermark polling, self-healing `queryId`, `BOOKMARKS_AUTH_EXPIRED` alerting, optional Phase-2 static-IP VM fallback) → `origin/cloud-x-feed:bookmarks_feed.json` → `ti-core.exe sync-cloud` (`is_bookmarked=1`, immune to watchlist pruning).
+<!-- WAVE72_AREA_A_TAIL_END -->
