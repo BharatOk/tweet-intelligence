@@ -48,21 +48,64 @@ func TestInitializeAndToolsList(t *testing.T) {
 	if err := json.Unmarshal(lresp, &listDoc); err != nil {
 		t.Fatal(err)
 	}
-	if len(listDoc.Result.Tools) < 21 {
-		t.Fatalf("expected >= 21 MCP tools, got %d", len(listDoc.Result.Tools))
+	// Wave 92A P2-2: legacy alias tools are hidden by default (23 visible) but
+	// remain fully callable; TI_SHOW_LEGACY_TOOLS=1 restores all 32.
+	if got := len(listDoc.Result.Tools); got != 23 {
+		t.Fatalf("expected 23 default MCP tools, got %d", got)
+	}
+	legacy := []string{
+		"search_tweets", "get_thread", "get_article", "get_recent_tweets", "get_tweets_by_author",
+		"search_youtube_transcripts", "get_video_transcript", "get_channel_videos", "search_all",
 	}
 	names := map[string]bool{}
 	for _, td := range listDoc.Result.Tools {
 		names[td.Name] = true
+		if props, ok := td.InputSchema["properties"].(map[string]any); ok {
+			for pname, pspec := range props {
+				ps, _ := pspec.(map[string]any)
+				if desc, _ := ps["description"].(string); strings.TrimSpace(desc) == "" {
+					t.Fatalf("tool %s param %s missing description", td.Name, pname)
+				}
+			}
+		}
 	}
 	for _, want := range []string{
 		"search", "pull", "narrow", "list_boxes", "research", "read_source",
 		"related_content", "list_experts", "whats_new", "daily_brief", "weekly_pulse", "archive_status", "errors",
-		"search_tweets", "get_thread", "get_article", "get_recent_tweets", "get_tweets_by_author",
-		"search_youtube_transcripts", "get_video_transcript", "get_channel_videos", "search_all",
 	} {
 		if !names[want] {
 			t.Fatalf("missing MCP tool %q", want)
+		}
+	}
+	for _, hidden := range legacy {
+		if names[hidden] {
+			t.Fatalf("legacy tool %q should be hidden by default", hidden)
+		}
+	}
+
+	t.Setenv("TI_SHOW_LEGACY_TOOLS", "1")
+	lrespAll, ok := srv.HandleJSONRPC([]byte(listReq))
+	if !ok {
+		t.Fatalf("expected tools/list response with TI_SHOW_LEGACY_TOOLS=1")
+	}
+	var allDoc struct {
+		Result struct {
+			Tools []ToolDef `json:"tools"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(lrespAll, &allDoc); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(allDoc.Result.Tools); got != 32 {
+		t.Fatalf("expected 32 MCP tools with TI_SHOW_LEGACY_TOOLS=1, got %d", got)
+	}
+	allNames := map[string]bool{}
+	for _, td := range allDoc.Result.Tools {
+		allNames[td.Name] = true
+	}
+	for _, want := range legacy {
+		if !allNames[want] {
+			t.Fatalf("legacy tool %q missing when TI_SHOW_LEGACY_TOOLS=1", want)
 		}
 	}
 }

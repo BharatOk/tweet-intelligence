@@ -2407,7 +2407,8 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 	for qn, q := range qs {
 		words := TokenizeWords(q)
 		var args []any
-		where := "WHERE COALESCE(is_bookmarked,0)=1 AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"
+		// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
+		where := "WHERE COALESCE(is_bookmarked,0)=1"
 		if len(words) > 0 {
 			var conds []string
 			for _, w := range words {

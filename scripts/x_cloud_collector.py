@@ -98,11 +98,28 @@ def _next_user_agent() -> str:
         return ua
 
 
+try:  # Wave 92A: optional Chrome TLS impersonation (falls back to urllib seamlessly).
+    from curl_cffi import requests as _curl_requests  # type: ignore
+except Exception:  # pragma: no cover - depends on install
+    _curl_requests = None
+
+_TLS_SESSIONS = threading.local()
+
+
+def _tls_session():
+    """Thread-local curl_cffi Chrome-impersonating session (one per worker thread)."""
+    sess = getattr(_TLS_SESSIONS, "session", None)
+    if sess is None:
+        sess = _curl_requests.Session(impersonate="chrome")
+        _TLS_SESSIONS.session = sess
+    return sess
+
+
 def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
     last_exc = None
     for attempt in range(3):
         _wait_rate_limit()
-        req = urllib.request.Request(url, headers={
+        headers = {
             "User-Agent": _next_user_agent(),
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
             "Accept-Language": "en-US,en;q=0.9",
@@ -110,8 +127,15 @@ def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
             "Sec-Fetch-Dest": "document",
             "Sec-Fetch-Mode": "navigate",
             "Sec-Fetch-Site": "none",
-        })
+        }
+        req = urllib.request.Request(url, headers=headers)
         try:
+            if _curl_requests is not None:
+                resp = _tls_session().get(url, headers=headers, timeout=timeout, allow_redirects=True)
+                if resp.status_code >= 400:
+                    # Keep the exact urllib retry/rate-limit semantics.
+                    raise urllib.error.HTTPError(url, resp.status_code, f"HTTP {resp.status_code}", getattr(resp, "headers", None), None)
+                return resp.text
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read().decode("utf-8", errors="ignore")
         except urllib.error.HTTPError as exc:
@@ -582,7 +606,7 @@ def fetch_status_payload(handle: str, tweet_id: str, fetch=fetch_text) -> dict:
 
 
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
-            max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=5, now=None) -> dict:
+            max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=3, now=None) -> dict:
     handles = load_watchlist(watchlist_path)
     if not handles:
         raise ValueError(f"Watchlist {watchlist_path} contains no valid handles.")
@@ -598,6 +622,9 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
             return handle, ids, err
         except Exception as exc:  # belt and braces
             return handle, [], str(exc)[:300]
+        finally:
+            # Wave 92A: gentle jitter between handle requests to avoid 403 bursts.
+            time.sleep(random.uniform(0.2, 0.5))
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {pool.submit(_discover, h): h for h in handles}

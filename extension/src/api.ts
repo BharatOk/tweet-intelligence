@@ -87,6 +87,9 @@ export interface SystemStatusData {
     llm_needs_attention?: number;
     pending: number;
   };
+  bookmarks_count?: number;
+  bookmarks_status?: string;
+  bookmarks_auth_expired?: boolean;
   schedule: {
     next_due_time: string | null;
     time_zone: string;

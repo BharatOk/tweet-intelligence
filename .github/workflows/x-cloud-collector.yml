@@ -71,6 +71,8 @@ jobs:
           set -euo pipefail
           WATCHLIST_FILE="${WATCHLIST_PATH:-config/x_watchlist.json}"
           python3 -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0, "empty watchlist"' "$WATCHLIST_FILE"
+          # Wave 92A: Chrome TLS impersonation for fxtwitter (optional dependency; collector falls back to urllib if absent).
+          python3 -m pip install --quiet curl_cffi || echo "::warning::curl_cffi install failed; collector will fall back to urllib."
           python3 scripts/x_cloud_collector.py \
             --watchlist "$WATCHLIST_FILE" \
             --output feed.json \

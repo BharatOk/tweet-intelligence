@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Play, Pause, ExternalLink, RefreshCw, AlertTriangle, Activity,
-  Database, HardDrive, Layers, CircleCheck, CircleAlert, Image as ImageIcon,
+  Database, HardDrive, Layers, CircleCheck, CircleAlert, Image as ImageIcon, Bookmark,
 } from 'lucide-react';
 import { defaultOutbox } from '../../outbox';
 import {
@@ -496,6 +496,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <button type="button" className="alert-link" onClick={handleOpenX}>Open X <ExternalLink size={12} /></button>
         </div>
       )}
+      {status?.bookmarks_auth_expired === true && (
+        <div role="alert" aria-live="assertive" className="dash-alert dash-alert-warn" data-testid="bookmarks-auth-expired-banner">
+          <AlertTriangle size={15} />
+          <span>BOOKMARKS_AUTH_EXPIRED: X bookmarks session expired. Refresh X_AUTH_TOKEN / X_CT0 secrets.</span>
+        </div>
+      )}
       {watchlistSyncStatus?.diagnosticCode === WATCHLIST_SYNC_DEGRADED && (
         <div role="alert" className="dash-alert dash-alert-warn" data-testid="watchlist-sync-degraded-banner">
           <AlertTriangle size={15} />
@@ -647,6 +653,13 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <span className="counter-icon" style={{ background: `${ORANGE}22`, color: ORANGE }}><Activity size={16} /></span>
             <span className="counter-value">{llm ? llmDoneTotal.toLocaleString() : 'Unavailable'}</span>
             <span className="counter-label">LLM processed</span>
+          </div>
+          <div className="counter-box" data-testid="bookmarks-counter">
+            <span className="counter-icon" style={{ background: `${GREEN}22`, color: GREEN }}><Bookmark size={16} /></span>
+            <span className="counter-value">{(status?.bookmarks_count ?? 0).toLocaleString()}</span>
+            <span className="counter-label">
+              X Bookmarks{status?.bookmarks_status && status.bookmarks_status !== 'ok' ? ` (${status.bookmarks_status})` : ''}
+            </span>
           </div>
         </div>
 

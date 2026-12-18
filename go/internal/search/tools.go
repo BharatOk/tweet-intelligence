@@ -472,7 +472,8 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 	if bookmarkedOnly {
 		cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
 		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,''), COALESCE(NULLIF(clean_text,''), raw_text, '') "+
-			"FROM tweets WHERE COALESCE(is_bookmarked,0)=1 AND (COALESCE(posted_ts,0) >= ? OR COALESCE(bookmarked_at,'') >= ?) AND COALESCE(ai_class,'keep') NOT IN ('ad','story') ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT 100",
+			// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
+			"FROM tweets WHERE COALESCE(is_bookmarked,0)=1 AND (COALESCE(posted_ts,0) >= ? OR COALESCE(bookmarked_at,'') >= ?) ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT 100",
 			func(st *sqlite.Stmt) error {
 				pts := st.ColumnInt64(1)
 				desc := strings.TrimSpace(st.ColumnText(2))

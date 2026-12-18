@@ -1390,7 +1390,8 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 		where := "FROM tweets WHERE 1=1"
 		var wargs []any
 		if p.BookmarkedOnly {
-			where += " AND COALESCE(is_bookmarked,0)=1 AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"
+			// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
+			where += " AND COALESCE(is_bookmarked,0)=1"
 		} else if p.WatchlistOnly {
 			where += " AND COALESCE(ai_class,'keep') != 'ad'"
 			if len(authorIDs) == 0 {

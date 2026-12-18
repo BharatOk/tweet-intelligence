@@ -30,6 +30,29 @@ func syncLogf(started time.Time, format string, args ...any) {
 	}
 }
 
+type cachedAuthor struct {
+	id   string
+	name string
+}
+
+// loadAuthorCache preloads canonical handle -> author rows for resolveAuthor.
+// Wave 92A: YouTube author rows are excluded so a handle shared with a channel
+// never attributes synced tweets to a youtube:* id.
+func (e *Engine) loadAuthorCache() map[string]cachedAuthor {
+	authorCache := make(map[string]cachedAuthor, 1024)
+	_ = e.DB.Query("SELECT author_id, COALESCE(handle,''), COALESCE(name,'') FROM authors WHERE COALESCE(platform,'') != 'youtube' AND COALESCE(author_id,'') NOT LIKE 'youtube:%' ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC",
+		func(st *sqlite.Stmt) error {
+			norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(st.ColumnText(1)), "@"))
+			if norm != "" {
+				if _, exists := authorCache[norm]; !exists {
+					authorCache[norm] = cachedAuthor{id: st.ColumnText(0), name: st.ColumnText(2)}
+				}
+			}
+			return nil
+		})
+	return authorCache
+}
+
 func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 	started := time.Now()
 	syncLogf(started, "start feedURL=%q feedPath=%q", feedURL, feedPath)
@@ -239,21 +262,7 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 
 	// Preload canonical author map once in memory (Wave 27 P1-1: eliminates
 	// hundreds of per-row SELECT/UPDATE authors autocommits during sync-cloud).
-	type cachedAuthor struct {
-		id   string
-		name string
-	}
-	authorCache := make(map[string]cachedAuthor, 1024)
-	_ = e.DB.Query("SELECT author_id, COALESCE(handle,''), COALESCE(name,'') FROM authors ORDER BY CASE WHEN author_id LIKE 'x:%' OR author_id LIKE 'cloud_%' THEN 1 ELSE 0 END, first_seen_at ASC",
-		func(st *sqlite.Stmt) error {
-			norm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(st.ColumnText(1)), "@"))
-			if norm != "" {
-				if _, exists := authorCache[norm]; !exists {
-					authorCache[norm] = cachedAuthor{id: st.ColumnText(0), name: st.ColumnText(2)}
-				}
-			}
-			return nil
-		})
+	authorCache := e.loadAuthorCache()
 	syncLogf(started, "preloads done: tweets=%d articles=%d authors_cached=%d", len(existing), len(existingArticles), len(authorCache))
 	touchedAuthors := make(map[string]bool)
 	resolveAuthor := func(aid, canonH, authorName, ts string) string {

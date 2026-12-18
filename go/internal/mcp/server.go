@@ -476,7 +476,18 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
 	case "ping":
 		return reply(map[string]any{})
 	case "tools/list":
-		return reply(map[string]any{"tools": s.ToolDefs()})
+		// Wave 92A P2-2: hide [LEGACY ...] alias tools by default; dispatch stays fully functional.
+		defs := s.ToolDefs()
+		if os.Getenv("TI_SHOW_LEGACY_TOOLS") != "1" {
+			visible := make([]ToolDef, 0, len(defs))
+			for _, d := range defs {
+				if !strings.HasPrefix(d.Description, "[LEGACY") {
+					visible = append(visible, d)
+				}
+			}
+			defs = visible
+		}
+		return reply(map[string]any{"tools": defs})
 	case "tools/call":
 		var call struct {
 			Name      string         `json:"name"`
@@ -903,7 +914,11 @@ func (s *Server) browseManifest(kind, author string, days, limit int, bookmarked
 				}
 			}
 		}
-		out = append(out, fmt.Sprintf("- [%s] @%s | %s | %s | ref: %s", label, auth, dt, summary, ref))
+		// Wave 92A P2-1: never double the @ when the author string already carries "(@handle)".
+		if auth != "" && !strings.Contains(auth, "(@") {
+			auth = "@" + auth
+		}
+		out = append(out, fmt.Sprintf("- [%s] %s | %s | %s | ref: %s", label, auth, dt, summary, ref))
 	}
 	return strings.Join(out, "\n"), false
 }

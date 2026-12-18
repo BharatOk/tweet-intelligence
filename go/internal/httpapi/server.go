@@ -655,9 +655,38 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			}
 			return nil
 		})
+	// Wave 92A: X Bookmarks visibility for the Overview UI.
+	var bookmarksCount int64
+	_ = s.eng.DB.Query("SELECT COUNT(*) FROM tweets WHERE is_bookmarked = 1", func(st *sqlite.Stmt) error {
+		bookmarksCount = st.ColumnInt64(0)
+		return nil
+	})
+	bookmarksStatus := "ok"
+	if bookmarksCount == 0 {
+		bookmarksStatus = "empty"
+	}
+	_ = s.eng.DB.Query(`SELECT COALESCE(counts,'{}') FROM runs WHERE source='x' AND trigger LIKE '%bookmark%' ORDER BY started_at DESC LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			var cm map[string]any
+			if json.Unmarshal([]byte(st.ColumnText(0)), &cm) == nil {
+				if bst, ok := cm["bookmarks_status"].(string); ok && strings.TrimSpace(bst) != "" {
+					bookmarksStatus = strings.TrimSpace(bst)
+				}
+			}
+			return nil
+		})
+	bookmarksAuthExpired := false
+	_ = s.eng.DB.Query(`SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND (COALESCE(code,'') LIKE '%BOOKMARKS_AUTH%' OR COALESCE(message,'') LIKE '%BOOKMARKS_AUTH_EXPIRED%')`,
+		func(st *sqlite.Stmt) error {
+			bookmarksAuthExpired = st.ColumnInt64(0) > 0
+			return nil
+		})
 	writeSuccess(w, map[string]any{
 		"cloud_collector_status":       cloudCollectorStatus,
 		"cloud_zero_discovery_handles": cloudZeroDiscovery,
+		"bookmarks_count":              bookmarksCount,
+		"bookmarks_status":             bookmarksStatus,
+		"bookmarks_auth_expired":       bookmarksAuthExpired,
 		"service":                      "tweet-intelligence-core-go",
 		"version":                      "2.0.0-go",
 		"timestamp":                    time.Now().UTC().Format(time.RFC3339),
