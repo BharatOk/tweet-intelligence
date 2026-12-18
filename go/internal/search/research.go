@@ -2079,17 +2079,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 			items = trimmed
 		}
-		// Paginate the ranked list first, then balance within the page: slicing
-		// after selectBalancedManifest(offset+rpq) re-balanced the whole prefix and
-		// overlapped the previous page (4 shared rows in live testing).
-		if offset > 0 {
-			if offset < len(items) {
-				items = items[offset:]
-			} else {
-				items = nil
-			}
-		}
-		items = selectBalancedManifest(items, rpq)
+		items = paginateBalanced(items, offset, rpq)
 
 		// Deterministic presentation clustering (threshold 0.82).
 		// Preserve unclustered rows (e.g., direct Vision LLM mediaManifestHits whose BestGID==0
@@ -2234,6 +2224,43 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	}
 	out = append(out, "\nNext: pull(refs=[...]) for chosen rows; narrow(refs=[...], question=...) to re-rank what you already have.")
 	return strings.Join(out, "\n"), nil
+}
+
+func paginateBalanced(items []*manifestRow, offset, rpq int) []*manifestRow {
+	if offset <= 0 {
+		return selectBalancedManifest(items, rpq)
+	}
+	rest := items
+	pos := 0
+	for len(rest) > 0 {
+		pick := selectBalancedManifest(rest, rpq)
+		if len(pick) == 0 {
+			return nil
+		}
+		if pos+rpq > offset {
+			start := offset - pos
+			if start < 0 {
+				start = 0
+			}
+			if start < len(pick) {
+				return pick[start:]
+			}
+			return nil
+		}
+		pos += len(pick)
+		taken := make(map[*manifestRow]bool, len(pick))
+		for _, it := range pick {
+			taken[it] = true
+		}
+		next := rest[:0]
+		for _, it := range rest {
+			if !taken[it] {
+				next = append(next, it)
+			}
+		}
+		rest = next
+	}
+	return nil
 }
 
 func isVisionManifestRow(it *manifestRow) bool {
