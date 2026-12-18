@@ -4,7 +4,7 @@
 
 <!-- WAVE69_STATUS_START -->
 > **Live Status (2026-12-19 — Wave 93 Deployed @ `74eca8d6` (source `abf7333a`) · Loop 20: Savant `9.5/10` (`9.6` code) · Neon `9.5/10` (`9.6` code), 0 P0s -> Audit Loop 21 Ready):**
-> - **Wave 93 Live Verified (`74eca8d6`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **13/13 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `4,362 B`, `675=675` FTS.
+> - **Wave 93 Live Verified (`74eca8d6`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **13/13 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `4,362 B`, `685=685` FTS (live 2026-12-19, `tweet_media_fts` = media with text).
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -17,7 +17,7 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
   1. `tweet_media` table in `data/ti.sqlite` persists every attached X image (`tweet_id, media_index, media_type, remote_url, local_path, mime_type, bytes, width, height, alt_text, ocr_text, vision_summary, downloaded_at, processed_at, error`) across both Tier-1 cloud sync (`SyncCloud`) and Tier-2 local batch commits (`commitXBatchBytes`), plus `threads.members` backfill and FxEmbed discovery.
   2. `bin/ti-core.exe sync-media` uses a **6-worker concurrent download/discovery pool** (Wave 39 `4de1acc`, 5.3× faster with 404/DNS recovery) to download pending images locally to `data/media/x/<tweet_id>_<idx>.<ext>` via `curl.exe` (`--max-filesize 10485760`, 0 `net/http`, 0 `crypto/*`, Peak WS `< 20 MiB`).
   3. `bin/ti-core.exe drain-media` uses **`D-125` 1 CLI worker (`agy`/`opencode`; 3-worker pool for pure HTTP)** with **2-tier Vision LLM failover (zero OCR fallback per D-114)** (`runWindowsOCR` permanently removed in Wave 34 `0cbf9fb`; 2-tier failover added in Wave 40 `957883b`), strictly scoped to the A30 watchlist (`DrainMedia` watchlist purity + media-only tweet `'ad'` protection, Wave 39 `4de1acc`), and indexes extracted Vision summaries into **`tweet_media_fts`**, `fts` (`kind='tweet'`), and `extra_vecs`.
-  4. Search & MCP integration (**32 MCP tools** on `bin/ti-mcp.exe`):
+  4. Search & MCP integration (**23 default MCP tools** on `bin/ti-mcp.exe`; `32` with `TI_SHOW_LEGACY_TOOLS=1`):
      - `mediaManifestHits` queries **`tweet_media_fts` FTS5 fast path** (Waves 38 & 40), suppresses false `WEAK COVERAGE` warnings on `[vision]` hits, preserves `story` visual recall, and inlines quoted + thread media.
      - `pull` defaults to `include_images=false` (protecting agent context budgets) with opt-in `include_images=true`; `read_media`, `read_source`, and `get_tweet` deliver formatted `### Attached Images (N)` Vision summaries plus native MCP `{"type": "image", "data": "<base64>", "mimeType": "image/..."}` content blocks (bounded at 4 images / 3.5 MiB on `pull`/`read_source`, up to 6 images / 4.5 MiB on `read_media`).
   5. HTTP API exposes `GET /v1/media/x/{filename}` with **`ETag` + `304 Not Modified`** caching (Wave 40 `957883b`), attaches `media` array to `GET /v1/tweets/{id}`, and reports `media` counts in `GET /v1/status`.
@@ -38,7 +38,7 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/search/media.go` — `tweet_media` + `tweet_media_fts` schema, `ExtractMediaFromJSON`, `UpsertTweetMedia`, `GetTweetMedia`, `FormatTweetMediaSection`, `CollectMediaBlocks`, `ReadMedia`, `MediaStats`, `mediaManifestHits` FTS5 fast path.
 - `go/internal/search/media_sync.go` — `SyncMedia` (6-worker concurrent pool, `threads.members` backfill, watchlist-scoped FxEmbed discovery, 404/DNS recovery, `curl.exe` download to `data/media/x/`).
 - `go/internal/llm/media_vision.go` — `DrainMedia` (`D-125` **1 CLI worker** for `agy`/`opencode`, 3 workers for pure HTTP; 2-tier Vision LLM failover, zero OCR per D-114, watchlist purity, media-only `'ad'` protection, `tweet_media_fts` + `fts` + `extra_vecs` re-indexing).
-- `go/internal/mcp/server.go` — 32 MCP tools including `read_media` + `include_images` (`false` default on `pull`, opt-in `true`) + native MCP `image` blocks.
+- `go/internal/mcp/server.go` - 23 default MCP tools (32 with `TI_SHOW_LEGACY_TOOLS=1`) including `read_media` + `include_images` (`false` default on `pull`, opt-in `true`) + native MCP `image` blocks.
 - `go/internal/httpapi/server.go` — `GET /v1/media/x/{filename}` (`ETag` + `304 Not Modified`) + `/v1/status` `media` stats.
 - `extension/src/components/DocumentDetailModal.tsx` — inline media thumbnails + Vision Lightbox.
 - `backend/tweet_intelligence/opencode_cli_adapter.py` — `--image <path>` flag + `media_vision` layer routing.

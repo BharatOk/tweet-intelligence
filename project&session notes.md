@@ -4,7 +4,7 @@ Forward brief. Read alongside [`project intelligence.md`](project%20intelligence
 
 **Rule (D-049/D-093):** Keep this root document lean (`<= 15,000` CRLF chars), current, and goal-focused. Replace stale lines immediately; per-area detail lives in `work areas/A..J`.
 
-## Current Snapshot (2026-12-19 - Wave 94 Deployed @ `ac4707dd` (source `7f251c22`) · `D-130` Localhost UI `:3011/` LIVE · Bookmarks `20/20` Vecs + `13/13` Media · LinkedIn `30/30` Vision · YT `344/344` Boxed -> Audit Loop 21 Ready)
+## Current Snapshot (2026-12-19 - Wave 95 Complete @ `87ced248` (source `4eb76260`) · Loop 22 @ `c41bb31e`: 0 P0/P1, Area E `1/2` (9.9 in Loop 21) · YT `825/903` Desc · Bookmarks `20/20` · LinkedIn `30/30` Vision -> Audit Loop 23 Ready)
 
 - **Active Commit (`master`) & Binary Provenance:** Clean `master` @ **`ac4707dd94acef1d74ef31816bbf11853e2dbffc`** (source **`7f251c2232dcc174dbab2914fb528c1acc42beb6`**); all 3 binaries `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data` **`149,504 / 136,192 / 77,312 B`** (`< 1 MiB`); Bridge `State=Running`, `HWND=0`, WS **`2.55 MiB`**; **`34.64 GiB`** free on C:.
 - **`D-130` Localhost UI & Extension Retirement (LIVE-PROVEN):** Unpacked Brave extension retired (nothing runs locally in Brave). Full React Dashboard served on `http://127.0.0.1:3011/` (`GET /` 200 with `<div id="root">` and **`ti-core.exe` stayed 0**, `/assets/app-*.js` 200, `CF-Connecting-IP` 401, `OPTIONS /v1/wake` 204, `POST /v1/wake` 200 `462 ms`, `GET /v1/status` 200). Cloud X bell-experts sync (`scripts/x_notifications_watchlist.py`, `6/6` Py) wired non-fatally in `x-cloud-collector.yml` (Run `50373376347` hit HTTP 404/404 on `1.1/account/*` -> queued for Wave 94 GraphQL fix; existing watchlist safely preserved).
@@ -19,7 +19,7 @@ Forward brief. Read alongside [`project intelligence.md`](project%20intelligence
 
 ## Active Goals-Driven Tasks & Open Loops
 
-1. **`D-126` & `D-127` — Audit Loop 21 Ready (ACTIVE):**
+1. **`D-126` & `D-127` - Audit Loop 23 Ready (ACTIVE; Loop 22: 0 P0/P1, E `1/2`):**
    - **Loop 20 Scorecard (`7f4603ee`, 0 P0s):** A `8.6` (`9.2`) · X-BM `9.2` (`9.4`) · B `8.9` · C `9.5` · D `9.0` (`9.2`) · **E `9.8` (`9.9` code)** · F `9.5` · G `8.7` · H `9.6` · I `9.5` (`9.6`) · J `9.0` (`9.3`). All streaks `0/2`.
    - **Wave 93 Closures (`74eca8d6`):** Closed ALL 7 Loop 20 P2s + retired Brave extension (`D-130`).
    - **Next (Wave 94 after Loop 21):** Migrate `scripts/x_notifications_watchlist.py` from 404 `1.1/account/*` to 2026 X GraphQL `Viewer`/`Following` discovery so bell-enabled experts sync 24/7 in CI, and address any remaining Loop 21 findings toward `>= 9.9 / 10` x 2.
