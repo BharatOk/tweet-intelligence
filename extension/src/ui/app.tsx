@@ -186,7 +186,7 @@ export const FullApp: React.FC = () => {
         </button>
         <button type="button" className="app-nav-item" aria-label="Open X" title="Open X account" onClick={() => {
           if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url: 'https://x.com' });
-          else if (typeof window !== 'undefined') window.open('https://x.com', '_blank');
+          else if (typeof window !== 'undefined') window.open('https://x.com', '_blank', 'noopener,noreferrer');
         }}>
           <ExternalLink size={18} /><span>Open X</span>
         </button>

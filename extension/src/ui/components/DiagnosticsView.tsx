@@ -212,7 +212,18 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     setRunMessage(null);
     setPendingCancelRunId(null);
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-      setRunMessage(`Could not stop ${runId}: extension worker is unavailable.`);
+      // D-130: Standalone localhost mode — cancel run directly via Core HTTP API.
+      try {
+        const res = await api.cancelRun(runId);
+        if (res.ok) {
+          setRunMessage(`Run ${runId} interrupted.`);
+          setRefreshEpoch(epoch => epoch + 1);
+        } else {
+          setRunMessage(res.error?.message || `Could not cancel ${runId}.`);
+        }
+      } catch (err: any) {
+        setRunMessage(err?.message || `Could not cancel ${runId}.`);
+      }
       return;
     }
     chrome.runtime.sendMessage({ type: 'CANCEL_RUN', payload: { run_id: runId } }, (response: any) => {
@@ -293,7 +304,19 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     setBackendStartMessage(null);
     try {
       if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        throw new Error('Extension messaging is unavailable. Open Diagnostics from the installed Brave extension.');
+        // D-130: Standalone localhost mode — wake ti-core directly via ti-bridge POST /v1/wake.
+        const woke = typeof (api as any).wakeBackend === 'function' ? await (api as any).wakeBackend() : false;
+        const health = await api.getHealth();
+        if (!health.ok) {
+          throw new Error(woke
+            ? 'Core wake was accepted, but the health check did not pass yet. Retry in a moment.'
+            : 'Could not reach ti-bridge on 127.0.0.1:3011 to wake Core. Verify \\TweetIntelBridge is running.');
+        }
+        setBackendStartMessage('Tweet Intelligence core is ready.');
+        await runDiagnosticsCheck();
+        await onCoreReady?.();
+        setRefreshEpoch(epoch => epoch + 1);
+        return;
       }
 
       const response: any = await new Promise((resolve, reject) => {

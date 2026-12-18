@@ -1188,6 +1188,18 @@ export class ApiClient {
   async syncLinkedInNow(): Promise<ApiResponse<LinkedInSyncResult>> {
     return this.request<LinkedInSyncResult>('/v1/linkedin/sync', { method: 'POST' }, 60000);
   }
+
+  async wakeBackend(): Promise<boolean> {
+    return this.wakeCoreViaBridge();
+  }
+
+  async syncXCloud(): Promise<ApiResponse<any>> {
+    return this.request<any>('/v1/x/sync-cloud', { method: 'POST' }, 60000);
+  }
+
+  async syncYoutubeNow(): Promise<ApiResponse<any>> {
+    return this.request<any>('/v1/youtube/sync', { method: 'POST' }, 60000);
+  }
 }
 
 export const defaultApiClient = new ApiClient();

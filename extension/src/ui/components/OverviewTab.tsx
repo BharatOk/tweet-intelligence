@@ -474,7 +474,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const handleOpenX = () => {
     if (onOpenXAccount) { onOpenXAccount(); return; }
     if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url: 'https://x.com' });
-    else if (typeof window !== 'undefined') window.open('https://x.com', '_blank');
+    else if (typeof window !== 'undefined') window.open('https://x.com', '_blank', 'noopener,noreferrer');
   };
 
   return (
