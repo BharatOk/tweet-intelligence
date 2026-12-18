@@ -414,6 +414,43 @@ class TestXBookmarksCollector(unittest.TestCase):
             self.assertEqual(len(calls), 2)
             self.assertIn("x_new_flag_2026", calls[1])
 
+    def test_wave85_bookmark_timeline_provided_variables_and_params(self) -> None:
+        """BookmarkTimeline sends all 14 Relay providedVariables inside variables and omits features."""
+        seen_urls = []
+        class _FakeResp:
+            status_code = 200
+            text = json.dumps({"data": {"bookmark_timeline_v2": {"timeline": {"instructions": []}}}})
+            url = "https://x.com/i/api/graphql/rghRTHwjOcm9lSMWjHmpBg/BookmarkTimeline"
+            cookies = {"ct0": "csrf_tok"}
+            headers = {}
+
+        class _FakeSession:
+            cookies = {"ct0": "csrf_tok"}
+            def get(self, url, headers=None, timeout=None):
+                seen_urls.append((url, headers or {}))
+                return _FakeResp()
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "bookmarks_feed.json"
+            feed = bm_mod.collect_bookmarks(
+                out,
+                auth_token="tok",
+                ct0="csrf_tok",
+                session_factory=lambda: _FakeSession(),
+                dry_run=True,
+            )
+            self.assertEqual(feed["collector_status"], "ok")
+            self.assertEqual(len(seen_urls), 1)
+            req_url, req_hdrs = seen_urls[0]
+            self.assertIn("/BookmarkTimeline?", req_url)
+            self.assertNotIn("features=", req_url)
+            self.assertEqual(req_hdrs.get("Content-Type"), "application/json")
+            import urllib.parse
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(req_url).query)
+            vars_obj = json.loads(qs["variables"][0])
+            self.assertTrue(vars_obj["__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider"])
+            self.assertEqual(len([k for k in vars_obj if k.startswith("__relay_internal__pv__")]), 14)
+
 
 class TestLinkedInCloudCollector(unittest.TestCase):
     def test_full_untruncated_text_and_multi_image_carousel_deduped(self):

@@ -32,6 +32,24 @@ X_WEB_BEARER = (
 )
 DEFAULT_BOOKMARKS_QUERY_ID = "rghRTHwjOcm9lSMWjHmpBg"
 DEFAULT_BOOKMARKS_OP_NAME = "BookmarkTimeline"
+
+# 2026 Vite x-web Relay providedVariables required in `variables` for BookmarkTimeline.
+BOOKMARK_TIMELINE_PROVIDED_VARS: dict[str, bool] = {
+    "__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider": True,
+    "__relay_internal__pv__xclientsfeaturestweetcomponentssupplementaryframeenabledrelayprovider": False,
+    "__relay_internal__pv__replydownvoteenabledrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestweetcomponentspostctapostctafetchenabledrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestranslationnoteautotranslationenabledrelayprovider": False,
+    "__relay_internal__pv__brandpartnerlabelenabledrelayprovider": False,
+    "__relay_internal__pv__brandpartnerreviewenabledrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestweetcomponentsmediavideochaptersfetchenabledrelayprovider": False,
+    "__relay_internal__pv__composerv2enabledrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestweetliveeventpostcontextliveeventpostcontextenabledrelayprovider": False,
+    "__relay_internal__pv__xclientsfeaturestweetsportspostcontextenabledrelayprovider": False,
+    "__relay_internal__pv__timelineuserbioautotranslationrelayprovider": False,
+}
 TIMEOUT_S = 20
 DEFAULT_COUNT = 20
 DEFAULT_MAX_PAGES = 1
@@ -772,6 +790,19 @@ def _format_graphql_error(status: int, payload: dict[str, Any]) -> str:
     return f"X Bookmarks GraphQL returned HTTP {status}."
 
 
+def _extract_provided_variables_from_js(js_text: str) -> dict[str, bool]:
+    """Extract __relay_internal__pv__* keys from a Relay BookmarkTimeline artifact."""
+    if not js_text:
+        return {}
+    m = re.search(r'providedVariables\s*:\s*\{([^}]*)\}', js_text)
+    if not m:
+        return {}
+    out: dict[str, bool] = {}
+    for key in re.findall(r'(__relay_internal__pv__[A-Za-z0-9_]+)\s*:', m.group(1)):
+        out[key] = "viewerisloggedin" in key.lower()
+    return out
+
+
 def _fetch_bookmarks_page(
     session: Any,
     query_id: str,
@@ -784,23 +815,33 @@ def _fetch_bookmarks_page(
     timeout: float = TIMEOUT_S,
     tx_client: Any = None,
     features: dict[str, Any] | None = None,
+    provided_variables: dict[str, bool] | None = None,
 ) -> tuple[int, dict[str, Any], str]:
     op = (operation_name or DEFAULT_BOOKMARKS_OP_NAME).strip()
     variables: dict[str, Any] = {"count": count}
-    if op == "Bookmarks":
-        variables["includePromotedContent"] = False
     if cursor:
         variables["cursor"] = cursor
-    active_features = features if features is not None else BOOKMARKS_FEATURES
-    params = urllib.parse.urlencode(
-        {
+    if op == "BookmarkTimeline":
+        pv = provided_variables if provided_variables is not None else BOOKMARK_TIMELINE_PROVIDED_VARS
+        variables.update(pv)
+        query_params: dict[str, str] = {
+            "variables": json.dumps(variables, separators=(",", ":")),
+        }
+        # Only pass features if explicitly augmented by 422 self-heal
+        if features is not None and features != BOOKMARKS_FEATURES:
+            query_params["features"] = json.dumps(features, separators=(",", ":"))
+    else:
+        variables["includePromotedContent"] = False
+        active_features = features if features is not None else BOOKMARKS_FEATURES
+        query_params = {
             "variables": json.dumps(variables, separators=(",", ":")),
             "features": json.dumps(active_features, separators=(",", ":")),
         }
-    )
+    params = urllib.parse.urlencode(query_params)
     path = f"/i/api/graphql/{query_id}/{op}"
     url = f"https://x.com{path}?{params}"
     headers = _build_api_headers(ct0)
+    headers["Content-Type"] = "application/json"
     headers["Cookie"] = _build_cookie_header(auth_token, ct0)
     if tx_client is not None:
         try:
