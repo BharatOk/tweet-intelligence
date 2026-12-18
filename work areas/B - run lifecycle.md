@@ -3,9 +3,9 @@
 > **Unified Authoritative Work Area Document** (merged from `B - run lifecycle (intelligence).md` + `B - run lifecycle (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-18 - Mega-Wave 92A/B Deployed @ `feb142fa` - 0 paused runs - 8/8 zero-window tasks - Bridge `HWND=0` WS `4.93 MiB` -> Audit Loop 20 Next, `D-118`/`D-119`/`D-120`/`D-123`):**
-> - **CLOSED & LIVE-PROVEN (2026-12-18):** Unpacked Brave extension loaded from root `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence\dist` reloaded via CDP and verified **`ENABLED` with zero manifest or runtime errors** (closing the stale pre-22:20 `dist/` blocker). `8/8` `\TweetIntel*` hidden tasks live (`D-123`, `7/7` exec-hidden `LastTaskResult=0`, `\TweetIntelBridge` running `HWND=0`, WS **`4.93 MiB`** post-W79 deploy); W78 RT stub ingestion guard (`runs.go`) + reconcile apply shipped; **9/9** Go & **68/68** (`803/803`) Vitest PASS.
-> - **Loop 19 Targets:** Verify post-reload live scheduled X run health (`0` new `SCHEDULED_X_RUN_FAILED`) and exercise `paused_at` aging on a live paused run.
+> **Live Status (2026-12-19 — Wave 93 Deployed @ `74eca8d6` (source `abf7333a`) · Loop 20: Savant `8.9/10` · Neon `8.9/10`, 0 P0s -> Audit Loop 21 Ready):**
+> - **`D-130` Retired Local Scheduled X Runs (2026-12-19):** Unpacked Brave extension retired completely (zero local X runs in Brave; eliminates the Loop 20 legacy extension failure-rate P1).
+> - **Live State (`74eca8d6`):** `0` paused runs, `8/8` zero-window `\TweetIntel*` tasks, Bridge `State=Running`, `HWND=0`, WS **`2.55 MiB`**.
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -284,6 +284,5 @@ He returns after days away and reads one line. He cares whether the record match
 The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
 - **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `runs.go` enforces D-022 terminal run immutability (`409 RUN_ALREADY_TERMINAL`) and skips duplicate `capture-errors` inserts (incrementing `occurrences`); `DiagnosticsView.tsx` treats `'cancelled'` as terminal; `/v1/status` derives live `x_state`/`youtube_state` via `deriveSourceState`.
 
-## Live State Snapshot (2026-12-18 20:25 IST — Mega-Wave 79 Deployed @ `d2f8ae4d`, source `4685f587` · Brave `dist\` Reload CLOSED -> Wave 80 / Loop 19 Next)
-- **Run Lifecycle, Extension & Reconcile (`d2f8ae4d`):** **CLOSED (2026-12-18):** Brave unpacked extension (`C:\Users\mohit\OneDrive\Documents\Tweet Intelligence\dist`) reloaded via CDP and verified **`ENABLED` with zero manifest or runtime errors**. `paused_at` column live in `runs` (`0` paused runs); W78 RT stub ingestion guard (`runs.go`) + reconcile apply shipped; `8/8` `D-123` hidden tasks live (`\TweetIntelBridge` running `HWND=0`, WS `8.65 MiB`); **9/9** Go packages & **68/68** Vitest (**`807/807`**) PASS.
-- **Loop 19 Targets:** Verify post-reload scheduled X run health and live `paused_at` aging proof.
+## Live State Snapshot (2026-12-19 — Wave 93 Deployed @ `74eca8d6`, source `abf7333a` · Loop 20: `8.9/10`, 0 P0s -> Loop 21 Ready)
+- **`D-130` Extension Retirement:** Local scheduled X runs retired permanently; full Dashboard runs on `http://127.0.0.1:3011/`; `0` paused runs; `8/8` zero-window tasks; Bridge `HWND=0` WS `2.55 MiB`.
