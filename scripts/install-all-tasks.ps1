@@ -69,6 +69,7 @@ if (-not (Test-Path -LiteralPath $taskLogDir)) {
   New-Item -ItemType Directory -Path $taskLogDir -Force | Out-Null
 }
 $enrichLogPath = Join-Path $taskLogDir 'enrich.log'
+$mediaSyncLogPath = Join-Path $taskLogDir 'media_sync.log'
 
 function New-TiTaskSettings {
   param([TimeSpan]$ExecutionTimeLimit = (New-TimeSpan -Minutes 20))
@@ -144,7 +145,7 @@ $taskSpecs = @(
   @{
     Name      = 'TweetIntelMediaSync'
     Execute   = $bridgeExe
-    Arguments = "--exec-hidden --timeout 20m --workdir `"$RepoRoot`" -- `"$coreExe`" sync-media -data-dir `"$DataDir`" -limit 40 --then `"$coreExe`" drain-media -data-dir `"$DataDir`" -limit 20"
+    Arguments = "--exec-hidden --timeout 20m --log `"$mediaSyncLogPath`" --workdir `"$RepoRoot`" -- `"$coreExe`" sync-media -data-dir `"$DataDir`" -limit 40 --then `"$coreExe`" drain-media -data-dir `"$DataDir`" -limit 20"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt.AddMinutes(14)
     TimeLimit = New-TimeSpan -Minutes 25
   },

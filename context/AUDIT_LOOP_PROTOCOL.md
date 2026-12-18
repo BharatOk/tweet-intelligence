@@ -1,6 +1,6 @@
 # Mandatory Audit Loop Protocol (`D-126`) & 2× Consecutive Honest 10/10 Release Gate (`D-127`)
 
-**Version:** `v1.0`  
+**Version:** `v1.1`  
 **Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat, 2026-12-18)  
 **Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`DeepSeek 4.1 Flash`, `max` effort)  
 **Companion Docs:** [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md) (permanent ledger & streak counter), [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](../docs/T3-SYNC-AND-AUDIT-PROTOCOL.md) (`D-119`/`D-120` 3-way SHA lock), [`project intelligence.md`](../project%20intelligence.md) (`D-118`, `D-119`, `D-124`, `D-126`, `D-127`).
@@ -14,7 +14,7 @@
 ### Rule 1 — Latest Product + Latest Full Context Lock (`D-119` + `D-120`)
 Every T3 auditor MUST receive the **absolute latest working product** AND read the **absolute latest living context docs in full** before auditing a single line or endpoint:
 1. **3-Way Single-SHA Lock:** Verify that **Gemini VM**, **GitHub `origin/master`**, and **Bharat's Windows 11 laptop** (`C:\Users\mohit\OneDrive\Documents\Tweet Intelligence`) are on the **exact same 40-character commit SHA** with zero uncommitted context-doc drift.
-2. **Fresh Clean Artifacts on Disk:** All compiled Go binaries (`bin/ti-core.exe`, `bin/ti-bridge.exe`, `bin/ti-mcp.exe` with `vcs.modified=false`), built extension bundle (`dist/worker.js`, `dist/app.js`, etc.), and installed Windows Scheduled Tasks must match that exact SHA.
+2. **Fresh Clean Artifacts on Disk:** All compiled Go binaries (`bin/ti-core.exe`, `bin/ti-bridge.exe`, `bin/ti-mcp.exe` with `vcs.modified=false`), built extension bundle (`dist/worker.js`, `dist/app.js`, etc.), and installed Windows Scheduled Tasks must match that locked state. When compiled Go binaries are committed in Commit #2 immediately after source Commit #1 (standard clean-build flow), `go version -m` `vcs.revision` matches the parent source commit SHA (Commit #1) while `vcs.modified=false` and `git diff --name-only <parent> HEAD` contains only `bin/*.exe`.
 3. **Full Global Context Read (Zero Truncation):** Every auditor MUST read ALL latest global context docs in full before starting:
    - `CONTEXT_INDEX.md`
    - `project intelligence.md`
@@ -113,7 +113,7 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 
 1. **Read 100% Verbatim (Rule 4):** Read every T3 auditor response from first character to last (`textTruncated: false`, `hasMore: false`). Record confirmation (`Full A-to-Z Read: YES`) in `context/AUDIT_LOOP_LOG.md`.
 2. **Execute & Record Gemini Independent Audit (Rule 2):** Run Gemini's independent live empirical probes and assign Gemini's honest per-area scores.
-3. **Update `context/AUDIT_LOOP_LOG.md`:** Append the round's locked SHA, per-area DeepSeek + Gemini scores, P0/P1/P2 counts, empirical gaps, and updated `2× 10/10` streak counters immediately.
+3. **Update `context/AUDIT_LOOP_LOG.md` (Overwrite-in-Place):** Overwrite `context/AUDIT_LOOP_LOG.md` in place with the prior-vs-current round DeepSeek + Neon scores, locked SHA, updated `2× 10/10` streak counters, and primary gaps (zero appended past-audit prose).
 4. **Gate Decision (`D-127`):**
    - If **ANY** area has streak `< 2/2` → Immediately launch the next fix wave + deploy + SHA lock + next audit round.
    - Only when **EVERY** active area shows **`2/2 CERTIFIED`** from **BOTH** DeepSeek `max` and Gemini → Release Gate PASSED.
@@ -129,5 +129,5 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 ## Mandatory Neon Self-Audit Persistence Rule (Overwrite-in-Place)
 
 - After EVERY Neon self-audit loop (Rule 2), Neon MUST save the complete self-audit in **`context/NEON_SELF_AUDIT.md`** titled **`# Neon Self-Audit Loop #`** with honest empirical scores across every work area (A-J + added scopes) and exact proven gaps.
-- **Overwrite in full every loop**: Replace the entire previous contents of `context/NEON_SELF_AUDIT.md` each round (prior self-audit loop prose is not needed; compact numeric history across loops stays in `context/AUDIT_LOOP_LOG.md`).
+- **Overwrite in full every loop**: Replace the entire previous contents of both `context/NEON_SELF_AUDIT.md` and `context/AUDIT_LOOP_LOG.md` each round (zero appended past-audit history; `AUDIT_LOOP_LOG.md` retains only the live Section 1 prior-vs-current streak table).
 - **Context System First (Never Native Memory Alone)**: Every directive, score, plan change, or audit finding MUST be written into the living context document system, never left only in Gemini native memory.

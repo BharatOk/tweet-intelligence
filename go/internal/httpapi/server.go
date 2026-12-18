@@ -105,7 +105,82 @@ func New(eng *search.Engine, idleTimeout time.Duration) *Server {
 		s.touch()
 		httpLogf("%s MCP_ACTIVITY delta=%d active=%d", time.Now().UTC().Format(time.RFC3339Nano), delta, s.activeReqs.Load())
 	})
+	// Wave 73: Reap stale >5m x/scheduled runs with saved=0 on startup so /v1/status stays clean.
+	s.reapStaleScheduledXRuns()
 	return s
+}
+
+// reapStaleScheduledXRuns marks any x/scheduled run stuck in 'running' for >5m with saved=0
+// as failed so stale scheduled X runs never linger in /v1/status active_run until 03:30 AM.
+func (s *Server) reapStaleScheduledXRuns() int {
+	if s == nil || s.eng == nil || s.eng.DB == nil {
+		return 0
+	}
+	cutoff := time.Now().UTC().Add(-5 * time.Minute).Format(time.RFC3339)
+	var staleIDs []string
+	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(counts,'') FROM runs
+		WHERE status = 'running' AND source = 'x' AND trigger = 'scheduled'
+		  AND COALESCE(started_at,'') != '' AND started_at < ?`,
+		func(st *sqlite.Stmt) error {
+			rid := st.ColumnText(0)
+			rawCounts := strings.TrimSpace(st.ColumnText(1))
+			savedVal := 0
+			if rawCounts != "" {
+				var cm map[string]any
+				if json.Unmarshal([]byte(rawCounts), &cm) == nil {
+					savedVal = int(toInt64(cm["saved"]))
+				}
+			}
+			if savedVal == 0 {
+				staleIDs = append(staleIDs, rid)
+			}
+			return nil
+		}, cutoff)
+	if len(staleIDs) == 0 {
+		return 0
+	}
+	nowISO := time.Now().UTC().Format(time.RFC3339)
+	reaped := 0
+	for _, rid := range staleIDs {
+		if n, err := s.eng.DB.ExecArgs(
+			`UPDATE runs SET status='failed', finished_at=?, stop_reason='stale_scheduled_x_timeout' WHERE run_id=? AND status='running'`,
+			nowISO, rid,
+		); err == nil && n > 0 {
+			reaped++
+		}
+	}
+	return reaped
+}
+
+// GetActiveRun reaps stale >5m x/scheduled runs and returns the primary active_run and active_runs slice.
+func (s *Server) GetActiveRun() (any, []any) {
+	s.reapStaleScheduledXRuns()
+	var activeRun any
+	var activeRuns []any
+	_ = s.eng.DB.Query("SELECT run_id, source, status, started_at, COALESCE(counts,'{}') FROM runs WHERE status IN ('running','paused') ORDER BY started_at DESC LIMIT 5",
+		func(st *sqlite.Stmt) error {
+			var cnt map[string]any
+			_ = json.Unmarshal([]byte(st.ColumnText(4)), &cnt)
+			item := map[string]any{
+				"run_id":        st.ColumnText(0),
+				"source":        st.ColumnText(1),
+				"status":        st.ColumnText(2),
+				"created_at":    st.ColumnText(3),
+				"items_total":   toInt64(cnt["records_processed"]),
+				"items_saved":   toInt64(cnt["saved"]),
+				"items_updated": toInt64(cnt["updated"]),
+				"items_failed":  toInt64(cnt["failed"]),
+			}
+			if activeRun == nil {
+				activeRun = item
+			}
+			activeRuns = append(activeRuns, item)
+			return nil
+		})
+	if activeRuns == nil {
+		activeRuns = []any{}
+	}
+	return activeRun, activeRuns
 }
 
 func (s *Server) touch() {
@@ -215,6 +290,8 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		s.handleLinkedInExpertByHandle(w, r)
 	case p == "/v1/linkedin/posts":
 		s.handleLinkedInPosts(w, r)
+	case p == "/v1/linkedin/status":
+		s.handleLinkedInStatus(w, r)
 	case p == "/v1/linkedin/sync":
 		s.handleLinkedInSync(w, r)
 	case p == "/v1/youtube/sync":
@@ -468,31 +545,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			return nil
 		})
 
-	var activeRun any
-	var activeRuns []any
-	_ = s.eng.DB.Query("SELECT run_id, source, status, started_at, COALESCE(counts,'{}') FROM runs WHERE status IN ('running','paused') ORDER BY started_at DESC LIMIT 5",
-		func(st *sqlite.Stmt) error {
-			var cnt map[string]any
-			_ = json.Unmarshal([]byte(st.ColumnText(4)), &cnt)
-			item := map[string]any{
-				"run_id":        st.ColumnText(0),
-				"source":        st.ColumnText(1),
-				"status":        st.ColumnText(2),
-				"created_at":    st.ColumnText(3),
-				"items_total":   toInt64(cnt["records_processed"]),
-				"items_saved":   toInt64(cnt["saved"]),
-				"items_updated": toInt64(cnt["updated"]),
-				"items_failed":  toInt64(cnt["failed"]),
-			}
-			if activeRun == nil {
-				activeRun = item
-			}
-			activeRuns = append(activeRuns, item)
-			return nil
-		})
-	if activeRuns == nil {
-		activeRuns = []any{}
-	}
+	activeRun, activeRuns := s.GetActiveRun()
 
 	expectedHandle := "@OverTimeBharat"
 	if b, err := os.ReadFile(s.eng.SettingsPath); err == nil {
@@ -748,6 +801,8 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		}
 	}
 
+	// Wave 73: reap stale x/scheduled runs before diagnostics listing
+	s.reapStaleScheduledXRuns()
 	activeRuns := make([]map[string]any, 0)
 	latestRuns := make([]map[string]any, 0)
 	_ = s.eng.DB.Query(

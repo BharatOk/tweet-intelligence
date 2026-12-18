@@ -52,10 +52,23 @@ func BackfillVectors(dataDir string, limit int, dryRun bool) (map[string]any, er
 	return backfillVectorsWithEmbedder(dataDir, limit, dryRun, nil)
 }
 
+const (
+	// BackfillVectorsMaxLimit caps per-run embedding work so a single invocation
+	// never stalls MCP/health or bloats >50 MiB RAM.
+	BackfillVectorsMaxLimit   = 500
+	BackfillVectorsYieldEvery = 25
+)
+
+// BackfillVectorsMaxDuration caps wall-clock time per backfill-vectors run.
+var BackfillVectorsMaxDuration = 4 * time.Minute
+
 func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn func(string) ([]float32, bool)) (map[string]any, error) {
 	started := time.Now()
 	if limit <= 0 {
 		limit = 200
+	}
+	if limit > BackfillVectorsMaxLimit {
+		limit = BackfillVectorsMaxLimit
 	}
 	dbPath := filepath.Join(dataDir, "ti.sqlite")
 	db, err := sqlite.Open(dbPath, dryRun)
@@ -340,10 +353,32 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	embeddedTweets := 0
 	embeddedYTSpans := 0
 	completedYTVideos := 0
+	embeddedTotal := 0
+	yields := 0
+	timedOut := false
+	maybeYield := func() {
+		embeddedTotal++
+		if embeddedTotal%BackfillVectorsYieldEvery == 0 {
+			runtime.GC()
+			debug.FreeOSMemory()
+			time.Sleep(15 * time.Millisecond)
+			yields++
+		}
+	}
+	budgetExhausted := func() bool {
+		if budget <= 0 {
+			return true
+		}
+		if BackfillVectorsMaxDuration > 0 && time.Since(started) >= BackfillVectorsMaxDuration {
+			timedOut = true
+			return true
+		}
+		return false
+	}
 
 	// Embed missing tweets up to budget.
 	for _, tw := range missingTweets {
-		if budget <= 0 {
+		if budgetExhausted() {
 			break
 		}
 		txt := strings.TrimSpace(tw.text)
@@ -367,17 +402,18 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		_, _ = db.ExecArgs("UPDATE tweets SET model_name='all-MiniLM-L6-v2' WHERE tweet_id=?", tw.tweetID)
 		embeddedTweets++
 		budget--
+		maybeYield()
 	}
 
 	// Embed missing YouTube spans with remaining budget; stamp model_name ONLY
 	// when all spans for that transcript are embedded.
 	for _, yt := range missingYTVideos {
-		if budget <= 0 {
+		if budgetExhausted() {
 			break
 		}
 		embeddedForVideo := 0
 		for _, sp := range yt.missingSpans {
-			if budget <= 0 {
+			if budgetExhausted() {
 				break
 			}
 			vec, ok := embedFn(sp.Text)
@@ -398,6 +434,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 			embeddedForVideo++
 			embeddedYTSpans++
 			budget--
+			maybeYield()
 		}
 		if embeddedForVideo == len(yt.missingSpans) {
 			isGenInt := 0
@@ -415,7 +452,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	// Embed missing articles with remaining budget.
 	embeddedArticles := 0
 	for _, art := range missingArticles {
-		if budget <= 0 {
+		if budgetExhausted() {
 			break
 		}
 		txt := strings.TrimSpace(art.text)
@@ -436,6 +473,10 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		_, _ = db.ExecArgs("UPDATE articles SET model_name='all-MiniLM-L6-v2' WHERE article_id=?", art.articleID)
 		embeddedArticles++
 		budget--
+		maybeYield()
+	}
+	if embeddedTotal > 0 {
+		_ = db.CheckpointTruncate()
 	}
 
 	remainingTweets := len(missingTweets) - embeddedTweets
@@ -457,6 +498,8 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		"remaining_articles":       remainingArticles,
 		"remaining_youtube_videos": remainingYTVideos,
 		"remaining_youtube_spans":  remainingYTSpans,
+		"timed_out":                timedOut,
+		"yields":                   yields,
 		"elapsed_ms":               float64(time.Since(started).Milliseconds()),
 	}, nil
 }

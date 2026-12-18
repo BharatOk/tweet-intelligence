@@ -2,7 +2,11 @@ package search
 
 import (
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"tweet-intelligence/internal/sqlite"
@@ -17,6 +21,8 @@ type LinkedInExpert struct {
 	LastSyncedAt string `json:"last_synced_at,omitempty"`
 	LastError    string `json:"last_error,omitempty"`
 	AddedAt      string `json:"added_at"`
+	PostCount    int64  `json:"post_count"`
+	MediaCount   int64  `json:"media_count"`
 }
 
 // LinkedInMedia represents one image/media item linked to a LinkedIn post.
@@ -163,16 +169,33 @@ func NormalizeLinkedInHandle(raw string) (string, string, bool) {
 	return s, fmt.Sprintf("https://www.linkedin.com/in/%s/", s), true
 }
 
-// ListLinkedInExperts returns all configured LinkedIn experts.
+func linkedInTableExists(db *sqlite.DB, table string) bool {
+	if db == nil {
+		return false
+	}
+	var cnt int64
+	_ = db.Query(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, func(st *sqlite.Stmt) error {
+		cnt = st.ColumnInt64(0)
+		return nil
+	}, table)
+	return cnt > 0
+}
+
+// ListLinkedInExperts returns all configured LinkedIn experts with live SQL post_count & media_count.
 func (e *Engine) ListLinkedInExperts() []LinkedInExpert {
 	if e == nil || e.DB == nil {
 		return []LinkedInExpert{}
 	}
 	EnsureWave72Schema(e.DB)
 	out := []LinkedInExpert{}
-	_ = e.DB.Query(`SELECT handle, profile_url, COALESCE(display_name,''), COALESCE(enabled,1),
-		COALESCE(last_synced_at,''), COALESCE(last_error,''), COALESCE(added_at,'')
-		FROM linkedin_experts ORDER BY added_at DESC, handle ASC`, func(st *sqlite.Stmt) error {
+	_ = e.DB.Query(`SELECT le.handle, le.profile_url, COALESCE(le.display_name,''), COALESCE(le.enabled,1),
+		COALESCE(le.last_synced_at,''), COALESCE(le.last_error,''), COALESCE(le.added_at,''),
+		COUNT(DISTINCT p.post_id), COUNT(DISTINCT m.id)
+		FROM linkedin_experts le
+		LEFT JOIN linkedin_posts p ON LOWER(p.author_handle) = LOWER(le.handle)
+		LEFT JOIN linkedin_media m ON m.post_id = p.post_id
+		GROUP BY le.handle, le.profile_url, le.display_name, le.enabled, le.last_synced_at, le.last_error, le.added_at
+		ORDER BY le.added_at DESC, le.handle ASC`, func(st *sqlite.Stmt) error {
 		out = append(out, LinkedInExpert{
 			Handle:       st.ColumnText(0),
 			ProfileURL:   st.ColumnText(1),
@@ -181,10 +204,284 @@ func (e *Engine) ListLinkedInExperts() []LinkedInExpert {
 			LastSyncedAt: st.ColumnText(4),
 			LastError:    st.ColumnText(5),
 			AddedAt:      st.ColumnText(6),
+			PostCount:    st.ColumnInt64(7),
+			MediaCount:   st.ColumnInt64(8),
 		})
 		return nil
 	})
 	return out
+}
+
+// SetLinkedInExpertEnabled toggles an existing LinkedIn expert's enabled flag.
+func (e *Engine) SetLinkedInExpertEnabled(rawHandle string, enabled bool) (*LinkedInExpert, bool, error) {
+	if e == nil || e.DB == nil {
+		return nil, false, fmt.Errorf("database unavailable")
+	}
+	EnsureWave72Schema(e.DB)
+	slug, _, ok := NormalizeLinkedInHandle(rawHandle)
+	if !ok {
+		return nil, false, fmt.Errorf("invalid LinkedIn handle: %q", rawHandle)
+	}
+	enInt := 0
+	if enabled {
+		enInt = 1
+	}
+	n, err := e.DB.ExecArgs(`UPDATE linkedin_experts SET enabled = ? WHERE handle = ?`, enInt, slug)
+	if err != nil {
+		return nil, false, err
+	}
+	if n == 0 {
+		return nil, false, nil
+	}
+	var rec LinkedInExpert
+	found := false
+	_ = e.DB.Query(`SELECT le.handle, le.profile_url, COALESCE(le.display_name,''), COALESCE(le.enabled,1),
+		COALESCE(le.last_synced_at,''), COALESCE(le.last_error,''), COALESCE(le.added_at,''),
+		COUNT(DISTINCT p.post_id), COUNT(DISTINCT m.id)
+		FROM linkedin_experts le
+		LEFT JOIN linkedin_posts p ON LOWER(p.author_handle) = LOWER(le.handle)
+		LEFT JOIN linkedin_media m ON m.post_id = p.post_id
+		WHERE le.handle = ?
+		GROUP BY le.handle, le.profile_url, le.display_name, le.enabled, le.last_synced_at, le.last_error, le.added_at
+		LIMIT 1`, func(st *sqlite.Stmt) error {
+		found = true
+		rec = LinkedInExpert{
+			Handle:       st.ColumnText(0),
+			ProfileURL:   st.ColumnText(1),
+			DisplayName:  st.ColumnText(2),
+			Enabled:      st.ColumnInt64(3) != 0,
+			LastSyncedAt: st.ColumnText(4),
+			LastError:    st.ColumnText(5),
+			AddedAt:      st.ColumnText(6),
+			PostCount:    st.ColumnInt64(7),
+			MediaCount:   st.ColumnInt64(8),
+		}
+		return nil
+	}, slug)
+	return &rec, found, nil
+}
+
+// LinkedInStatus returns live aggregate counts for GET /v1/linkedin/status.
+func (e *Engine) LinkedInStatus() map[string]any {
+	if e == nil || e.DB == nil {
+		return map[string]any{
+			"expert_count":    int64(0),
+			"enabled_experts": int64(0),
+			"post_count":      int64(0),
+			"media_count":     int64(0),
+			"pending_media":   int64(0),
+			"pending_vision":  int64(0),
+		}
+	}
+	EnsureWave72Schema(e.DB)
+	var expertCount, enabledExperts, postCount, mediaCount, pendingMedia, pendingVision int64
+	_ = e.DB.Query(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(enabled,1)!=0 THEN 1 ELSE 0 END),0) FROM linkedin_experts`, func(st *sqlite.Stmt) error {
+		expertCount = st.ColumnInt64(0)
+		enabledExperts = st.ColumnInt64(1)
+		return nil
+	})
+	_ = e.DB.Query(`SELECT COUNT(*) FROM linkedin_posts`, func(st *sqlite.Stmt) error {
+		postCount = st.ColumnInt64(0)
+		return nil
+	})
+	_ = e.DB.Query(`SELECT COUNT(*),
+		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')='' AND COALESCE(url,'')!='' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')='' THEN 1 ELSE 0 END),0)
+		FROM linkedin_media`, func(st *sqlite.Stmt) error {
+		mediaCount = st.ColumnInt64(0)
+		pendingMedia = st.ColumnInt64(1)
+		pendingVision = st.ColumnInt64(2)
+		return nil
+	})
+	return map[string]any{
+		"expert_count":    expertCount,
+		"enabled_experts": enabledExperts,
+		"post_count":      postCount,
+		"media_count":     mediaCount,
+		"pending_media":   pendingMedia,
+		"pending_vision":  pendingVision,
+	}
+}
+
+// LinkedInVisionFunc is an optional callback invoked sequentially (D-125 1-worker CLI cap)
+// by SyncLinkedInMedia to run Vision LLM on downloaded LinkedIn images.
+var LinkedInVisionFunc func(eng *Engine, mediaID int64, absPath string) (string, error)
+
+func linkedInGuessExt(u string) string {
+	low := strings.ToLower(u)
+	switch {
+	case strings.Contains(low, ".png") || strings.Contains(low, "format=png"):
+		return ".png"
+	case strings.Contains(low, ".webp") || strings.Contains(low, "format=webp"):
+		return ".webp"
+	case strings.Contains(low, ".gif") || strings.Contains(low, "format=gif"):
+		return ".gif"
+	default:
+		return ".jpg"
+	}
+}
+
+func linkedInExtForMime(mime string) string {
+	switch mime {
+	case "image/png":
+		return ".png"
+	case "image/webp":
+		return ".webp"
+	case "image/gif":
+		return ".gif"
+	default:
+		return ".jpg"
+	}
+}
+
+func safeLinkedInMediaStem(postID string) string {
+	var b strings.Builder
+	for _, r := range postID {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			b.WriteRune(r)
+		} else {
+			b.WriteByte('_')
+		}
+	}
+	s := strings.Trim(b.String(), "_")
+	if s == "" {
+		s = "post"
+	}
+	if len(s) > 80 {
+		s = s[len(s)-80:]
+	}
+	return s
+}
+
+// SyncLinkedInMedia downloads pending linkedin_media images into <DataDir>/media/linkedin/
+// using curl.exe (zero net/http) and queues/runs Vision LLM sequentially respecting the
+// D-125 1-worker CLI concurrency cap.
+func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
+	started := time.Now()
+	if e == nil || e.DB == nil {
+		return map[string]any{"attempted": 0, "downloaded": 0, "failed": 0, "vision_workers": 1, "vision_queued": 0, "vision_processed": 0}
+	}
+	EnsureWave72Schema(e.DB)
+	if limit <= 0 {
+		limit = 20
+	}
+	if limit > 60 {
+		limit = 60
+	}
+	baseDir := e.DataDir
+	if baseDir == "" {
+		baseDir = "."
+	}
+	mediaDir := filepath.Join(baseDir, "media", "linkedin")
+	_ = os.MkdirAll(mediaDir, 0o755)
+
+	type liMediaTask struct {
+		id         int64
+		postID     string
+		mediaIndex int
+		url        string
+	}
+	var tasks []liMediaTask
+	_ = e.DB.Query(`SELECT id, post_id, media_index, url FROM linkedin_media
+		WHERE COALESCE(local_path,'')='' AND COALESCE(url,'')!=''
+		ORDER BY id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+		tasks = append(tasks, liMediaTask{
+			id:         st.ColumnInt64(0),
+			postID:     st.ColumnText(1),
+			mediaIndex: int(st.ColumnInt64(2)),
+			url:        strings.TrimSpace(st.ColumnText(3)),
+		})
+		return nil
+	}, limit)
+
+	nowISO := time.Now().UTC().Format(time.RFC3339)
+	downloaded, failed := 0, 0
+	for _, task := range tasks {
+		ext := linkedInGuessExt(task.url)
+		stem := safeLinkedInMediaStem(task.postID)
+		baseName := fmt.Sprintf("%s_%d%s", stem, task.mediaIndex, ext)
+		finalPath := filepath.Join(mediaDir, baseName)
+		tmpPath := finalPath + ".tmp"
+
+		cmd := exec.Command("curl.exe", "-fsSL", "--max-time", "20", "--max-filesize", "10485760",
+			"-A", "tweet-intelligence-core/2.0-go", "-o", tmpPath, task.url)
+		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
+		if _, cerr := cmd.CombinedOutput(); cerr != nil {
+			_ = os.Remove(tmpPath)
+			failed++
+			continue
+		}
+		info, serr := os.Stat(tmpPath)
+		if serr != nil || info.Size() == 0 {
+			_ = os.Remove(tmpPath)
+			failed++
+			continue
+		}
+		hdr := make([]byte, 16)
+		if f, ferr := os.Open(tmpPath); ferr == nil {
+			n, _ := f.Read(hdr)
+			hdr = hdr[:n]
+			_ = f.Close()
+		}
+		mime := detectImageMime(finalPath, hdr)
+		wantExt := linkedInExtForMime(mime)
+		if wantExt != ext {
+			baseName = fmt.Sprintf("%s_%d%s", stem, task.mediaIndex, wantExt)
+			finalPath = filepath.Join(mediaDir, baseName)
+		}
+		_ = os.Remove(finalPath)
+		if rerr := os.Rename(tmpPath, finalPath); rerr != nil {
+			_ = os.Remove(tmpPath)
+			failed++
+			continue
+		}
+		relPath := filepath.ToSlash(filepath.Join("media", "linkedin", baseName))
+		_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET local_path=?, downloaded_at=? WHERE id=?`, relPath, nowISO, task.id)
+		downloaded++
+	}
+
+	// D-125: Strictly 1-worker sequential Vision LLM pass for downloaded pending LinkedIn media.
+	const maxVisionWorkers = 1
+	type visTask struct {
+		id        int64
+		localPath string
+	}
+	var visTasks []visTask
+	_ = e.DB.Query(`SELECT id, local_path FROM linkedin_media
+		WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')=''
+		ORDER BY id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+		visTasks = append(visTasks, visTask{id: st.ColumnInt64(0), localPath: st.ColumnText(1)})
+		return nil
+	}, limit)
+
+	visionProcessed := 0
+	if LinkedInVisionFunc != nil {
+		for _, vt := range visTasks {
+			absPath := vt.localPath
+			if !filepath.IsAbs(absPath) {
+				absPath = filepath.Join(baseDir, absPath)
+			}
+			if summary, verr := LinkedInVisionFunc(e, vt.id, absPath); verr == nil && strings.TrimSpace(summary) != "" {
+				_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET vision_summary=?, processed_at=? WHERE id=?`,
+					strings.TrimSpace(summary), time.Now().UTC().Format(time.RFC3339), vt.id)
+				visionProcessed++
+			}
+		}
+	}
+
+	var pendingVision int64
+	_ = e.DB.Query(`SELECT COUNT(*) FROM linkedin_media WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')=''`,
+		func(st *sqlite.Stmt) error { pendingVision = st.ColumnInt64(0); return nil })
+
+	return map[string]any{
+		"attempted":        len(tasks),
+		"downloaded":       downloaded,
+		"failed":           failed,
+		"vision_workers":   maxVisionWorkers,
+		"vision_queued":    int(pendingVision),
+		"vision_processed": visionProcessed,
+		"elapsed_ms":       float64(time.Since(started).Milliseconds()),
+	}
 }
 
 // UpsertLinkedInExpert adds or re-enables a LinkedIn expert from a profile_url or handle.

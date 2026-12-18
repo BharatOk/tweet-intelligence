@@ -1004,11 +1004,19 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 	for slug := range syncedHandles {
 		_, _ = e.DB.ExecArgs(`UPDATE linkedin_experts SET last_synced_at = ?, last_error = NULL WHERE handle = ?`, nowISO, slug)
 	}
-	return map[string]any{
+	var mediaSyncStats map[string]any
+	if mediaUpserted > 0 {
+		mediaSyncStats = e.SyncLinkedInMedia(20)
+	}
+	out := map[string]any{
 		"fetched":        len(records),
 		"saved":          saved,
 		"media_upserted": mediaUpserted,
 		"elapsed_ms":     float64(time.Since(started).Milliseconds()),
 		"source_url":     srcLabel,
 	}
+	if mediaSyncStats != nil {
+		out["media_sync"] = mediaSyncStats
+	}
+	return out
 }

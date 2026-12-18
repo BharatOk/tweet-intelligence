@@ -78,6 +78,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		limit = 20
 	}
 	search.EnsureMediaSchema(eng.DB)
+	search.EnsureWave72Schema(eng.DB)
 	reconciledFTS := search.ReconcileMediaFTS(eng.DB)
 
 	type mediaJob struct {
@@ -92,7 +93,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	_ = eng.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	wlCond := ""
 	if wlCount > 0 {
-		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		wlCond = " AND (lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) OR COALESCE(t.is_bookmarked,0) = 1)"
 	}
 	nowCheckISO := time.Now().UTC().Format(time.RFC3339)
 	var activeRetryAfter string
@@ -536,7 +537,7 @@ func callAgyVisionCtx(parentCtx context.Context, cfg *Config, absImagePath strin
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	_ = runCmdInJob(ctx, cmd)
+	runErr := runCmdInJob(ctx, cmd)
 	var upstreamErr string
 	for _, line := range strings.Split(stdout.String(), "\n") {
 		line = strings.TrimSpace(line)
@@ -574,6 +575,13 @@ func callAgyVisionCtx(parentCtx context.Context, cfg *Config, absImagePath strin
 	}
 	if len(errDetail) > 200 {
 		errDetail = errDetail[len(errDetail)-200:]
+	}
+	if runErr != nil {
+		fmt.Fprintf(os.Stderr, "[media_vision] agy runCmdInJob error: %v\n", runErr)
+		if errDetail != "" {
+			return "", "", fmt.Errorf("agy vision exec failed (%v; detail: %s)", runErr, errDetail)
+		}
+		return "", "", fmt.Errorf("agy vision exec failed: %w", runErr)
 	}
 	return "", "", fmt.Errorf("agy vision returned no usable JSON (detail: %s)", errDetail)
 }

@@ -373,8 +373,10 @@ func NormalizeKind(kind string) (string, error) {
 		return "article", nil
 	case "youtube", "video", "videos", "transcript", "transcripts":
 		return "youtube", nil
+	case "linkedin", "li", "linkedin_post", "linkedin_posts":
+		return "linkedin", nil
 	default:
-		return "", fmt.Errorf("kind must be one of: tweet, article, youtube, all (aliases: x/x_post, video, transcript; 'all'/omit = no filter)")
+		return "", fmt.Errorf("kind must be one of: tweet, article, youtube, linkedin, all (aliases: x/x_post, video, transcript, li; 'all'/omit = no filter)")
 	}
 }
 
@@ -666,9 +668,10 @@ type SearchParams struct {
 	Limit         int
 	Offset        int
 	CaptureStatus string
-	HasMedia      bool
-	WatchlistOnly bool
-	AuthorWeights map[string]float64
+	HasMedia       bool
+	WatchlistOnly  bool
+	BookmarkedOnly bool
+	AuthorWeights  map[string]float64
 }
 
 // SearchResult matches Python search_content() HTTP payload shape.
@@ -1378,7 +1381,9 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 	if wantedKind == "" || wantedKind == "tweet" {
 		where := "FROM tweets WHERE 1=1"
 		var wargs []any
-		if p.WatchlistOnly {
+		if p.BookmarkedOnly {
+			where += " AND COALESCE(is_bookmarked,0)=1 AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"
+		} else if p.WatchlistOnly {
 			where += " AND COALESCE(ai_class,'keep') != 'ad'"
 			if len(authorIDs) == 0 {
 				where += e.watchlistSQL("")
@@ -1440,7 +1445,7 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 		}, args...)
 	}
 
-	if !p.HasMedia && (wantedKind == "" || wantedKind == "article") {
+	if !p.HasMedia && !p.BookmarkedOnly && (wantedKind == "" || wantedKind == "article") {
 		where := "FROM articles WHERE 1=1"
 		var wargs []any
 		if p.WatchlistOnly && len(authorIDs) == 0 {
@@ -1497,7 +1502,7 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 		}, args...)
 	}
 
-	if !p.HasMedia && (wantedKind == "" || wantedKind == "youtube") {
+	if !p.HasMedia && !p.BookmarkedOnly && (wantedKind == "" || wantedKind == "youtube") {
 		where := "FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(y.enabled,0)=1"
 		var wargs []any
 		if len(authorIDs) > 0 {
@@ -1610,6 +1615,63 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 			}
 			merged = append(merged, datedItem{obj: obj, ts: vr.ts})
 		}
+	}
+
+	if !p.HasMedia && !p.BookmarkedOnly && (wantedKind == "" || wantedKind == "linkedin") && linkedInTableExists(e.DB, "linkedin_posts") {
+		liWhere := "FROM linkedin_posts p LEFT JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle) WHERE COALESCE(le.enabled,1)=1"
+		var liArgs []any
+		if strings.TrimSpace(p.Author) != "" {
+			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(p.Author), "@"))
+			liWhere += " AND (LOWER(p.author_handle)=? OR LOWER(COALESCE(p.author_name,'')) LIKE ?)"
+			liArgs = append(liArgs, aNorm, "%"+aNorm+"%")
+		}
+		if p.Days > 0 {
+			cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
+			liWhere += " AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?"
+			liArgs = append(liArgs, cutISO)
+		}
+		_ = e.DB.Query("SELECT COUNT(*) "+liWhere, func(st *sqlite.Stmt) error { total += st.ColumnInt64(0); return nil }, liArgs...)
+		liSQL := "SELECT p.post_id, COALESCE(p.post_url,''), p.author_handle, COALESCE(p.author_name,''), " +
+			"COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text " + liWhere +
+			" ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC, p.post_id DESC LIMIT ?"
+		liQArgs := append(append([]any{}, liArgs...), fetchLimit)
+		if !mixed {
+			liSQL += " OFFSET ?"
+			liQArgs = append(liQArgs, p.Offset)
+		}
+		_ = e.DB.Query(liSQL, func(st *sqlite.Stmt) error {
+			pid := st.ColumnText(0)
+			dtStr := st.ColumnText(4)
+			var ts int64
+			if tm, perr := time.Parse(time.RFC3339, dtStr); perr == nil {
+				ts = tm.Unix()
+			} else if len(dtStr) >= 10 {
+				if tm2, perr2 := time.Parse("2006-01-02", dtStr[:10]); perr2 == nil {
+					ts = tm2.Unix()
+				}
+			}
+			auth := st.ColumnText(2)
+			if strings.TrimSpace(st.ColumnText(3)) != "" {
+				auth = st.ColumnText(3) + " (@" + st.ColumnText(2) + ")"
+			}
+			txt := clipRunes(st.ColumnText(5), 280)
+			obj := map[string]any{
+				"id":                pid,
+				"canonical_id":      pid,
+				"kind":              "linkedin",
+				"url":               st.ColumnText(1),
+				"date":              dtStr,
+				"author":            auth,
+				"capture_status":    "complete",
+				"clean_text":        txt,
+				"ai_summary":        nil,
+				"title":             "",
+				"matched_spans":     []string{txt},
+				"coverage_warnings": []string{},
+			}
+			merged = append(merged, datedItem{obj: obj, ts: ts})
+			return nil
+		}, liQArgs...)
 	}
 
 	if mixed {

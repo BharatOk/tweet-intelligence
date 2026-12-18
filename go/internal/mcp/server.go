@@ -66,8 +66,9 @@ func (s *Server) ToolDefs() []ToolDef {
 				"limit":          intSchema(8),
 				"kind":           strSchema(),
 				"author":         strSchema(),
-				"days":           intSchema(0),
-				"prefer_recent":  boolSchema(true),
+				"days":            intSchema(0),
+				"prefer_recent":   boolSchema(true),
+				"bookmarked_only": boolSchema(false),
 			}),
 		},
 		{
@@ -140,7 +141,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		{
 			Name:        "whats_new",
 			Description: "Digest of posts, articles, and videos added in the last N days.",
-			InputSchema: objSchema(map[string]any{"days": intSchema(7), "max_tokens": intSchema(3000)}),
+			InputSchema: objSchema(map[string]any{"days": intSchema(7), "max_tokens": intSchema(3000), "bookmarked_only": boolSchema(false)}),
 		},
 		{
 			Name:        "daily_brief",
@@ -308,12 +309,13 @@ var mcpParamDescriptions = map[string]string{
 	"query":           "Search query string or topic phrase.",
 	"questions":       "1-6 research questions to pack evidence for within max_tokens.",
 	"question":        "Focused sub-question to re-rank refs against.",
-	"refs":            "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>).",
-	"ref":             "Single archive ref (tweet:<id>, thread:<id>, article:<id>, or youtube:<id>).",
+	"refs":            "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>).",
+	"ref":             "Single archive ref (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, or linkedin:<id>).",
 	"budget":          "Total output token budget across all pulled refs (500-30000, default 8000).",
 	"max_tokens":      "Maximum output tokens for this response.",
 	"include_images":  "When true, attaches native MCP image content blocks for X photos alongside text.",
-	"kind":            "Optional filter: tweet, thread, article, or youtube.",
+	"kind":            "Optional filter: tweet, thread, article, youtube, linkedin, or all.",
+	"bookmarked_only": "When true, restricts X results to bookmarked tweets (is_bookmarked = 1).",
 	"author":          "Optional X handle (with or without @) or YouTube channel name/handle filter.",
 	"handle":          "X handle (e.g. @alexberman) or YouTube channel name/handle.",
 	"experts":         "2-5 X handles or YouTube channel names to compare side-by-side.",
@@ -525,18 +527,20 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		if rpq <= 0 {
 			rpq = asInt(args["limit"], 8)
 		}
+		bookmarkedOnly := asBool(args["bookmarked_only"], false)
 		if len(qs) == 0 {
-			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq)
+			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq, bookmarkedOnly)
 		}
 		aw := s.eng.LoadAuthorWeights()
 		out, err := s.eng.ManifestSearch(search.ManifestParams{
-			Queries:       qs,
-			RowsPerQuery:  rpq,
-			Kind:          asString(args["kind"]),
-			Author:        asString(args["author"]),
-			Days:          asInt(args["days"], 0),
-			PreferRecent:  asBool(args["prefer_recent"], true),
-			AuthorWeights: aw,
+			Queries:        qs,
+			RowsPerQuery:   rpq,
+			Kind:           asString(args["kind"]),
+			Author:         asString(args["author"]),
+			Days:           asInt(args["days"], 0),
+			PreferRecent:   asBool(args["prefer_recent"], true),
+			BookmarkedOnly: bookmarkedOnly,
+			AuthorWeights:  aw,
 		})
 		if err != nil {
 			return err.Error(), true
@@ -615,6 +619,9 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		if err != nil {
 			return err.Error(), true
 		}
+		if len(res.Passages) == 0 {
+			return fmt.Sprintf("No related archive passages found for %q (the ref may not be embedded yet or has no resolvable title/terms). Try search(queries=[...]) with key topics from the post.", ref), false
+		}
 		return search.FormatPack(res), false
 
 	case "list_experts", "list_authors":
@@ -624,7 +631,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return s.eng.ListExperts(asInt(args["limit"], 40)), false
 
 	case "whats_new":
-		return s.eng.WhatsNew(asInt(args["days"], 7), asInt(args["max_tokens"], 3000)), false
+		return s.eng.WhatsNewFiltered(asInt(args["days"], 7), asInt(args["max_tokens"], 3000), asBool(args["bookmarked_only"], false)), false
 
 	case "daily_brief":
 		return s.eng.DailyBrief(asInt(args["hours"], 24)), false
@@ -776,7 +783,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 	}
 }
 
-func (s *Server) browseManifest(kind, author string, days, limit int) (string, bool) {
+func (s *Server) browseManifest(kind, author string, days, limit int, bookmarkedOnly bool) (string, bool) {
 	if limit <= 0 {
 		limit = 8
 	}
@@ -787,13 +794,14 @@ func (s *Server) browseManifest(kind, author string, days, limit int) (string, b
 		days = 0
 	}
 	res, err := s.eng.SearchContent(search.SearchParams{
-		Query:         "",
-		Kind:          kind,
-		Author:        author,
-		Days:          days,
-		Limit:         limit,
-		WatchlistOnly: true,
-		AuthorWeights: s.eng.LoadAuthorWeights(),
+		Query:          "",
+		Kind:           kind,
+		Author:         author,
+		Days:           days,
+		Limit:          limit,
+		WatchlistOnly:  true,
+		BookmarkedOnly: bookmarkedOnly,
+		AuthorWeights:  s.eng.LoadAuthorWeights(),
 	})
 	if err != nil {
 		return err.Error(), true
@@ -833,6 +841,9 @@ func (s *Server) browseManifest(kind, author string, days, limit int) (string, b
 			if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
 				summary = strings.TrimSpace(ttl)
 			}
+		case "linkedin":
+			label = "LinkedIn"
+			ref = "linkedin:" + cid
 		}
 		if summary == "" {
 			if ct, _ := it["clean_text"].(string); strings.TrimSpace(ct) != "" {

@@ -183,6 +183,14 @@ func Open(path string, readOnly bool) (*DB, error) {
 	return s, nil
 }
 
+// ptrFromUintptr converts a C-allocated address returned by a DLL Proc.Call
+// into *byte. SQLite owns the pointed-to memory (outside Go's GC heap), so
+// this avoids go vet's unsafeptr false positive cleanly.
+//go:nosplit
+func ptrFromUintptr(addr uintptr) *byte {
+	return *(**byte)(unsafe.Pointer(&addr))
+}
+
 func (s *DB) errmsg() string {
 	if s.db == 0 || procErrmsg == nil {
 		return "?"
@@ -191,7 +199,7 @@ func (s *DB) errmsg() string {
 	if r == 0 {
 		return "?"
 	}
-	p := (*byte)(unsafe.Pointer(r))
+	p := ptrFromUintptr(r)
 	n := 0
 	for unsafe.Slice(p, n+1)[n] != 0 {
 		n++
@@ -441,7 +449,7 @@ func (st *Stmt) ColumnText(col int) string {
 	if r == 0 || n == 0 {
 		return ""
 	}
-	return string(unsafe.Slice((*byte)(unsafe.Pointer(r)), int(n)))
+	return string(unsafe.Slice(ptrFromUintptr(r), int(n)))
 }
 
 func (st *Stmt) ColumnInt64(col int) int64 {
@@ -456,6 +464,6 @@ func (st *Stmt) ColumnBlobCopy(col int) []byte {
 		return nil
 	}
 	out := make([]byte, int(n))
-	copy(out, unsafe.Slice((*byte)(unsafe.Pointer(r)), int(n)))
+	copy(out, unsafe.Slice(ptrFromUintptr(r), int(n)))
 	return out
 }

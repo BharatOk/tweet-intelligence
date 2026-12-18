@@ -15,6 +15,7 @@ const SEED_EXPERTS: LinkedInExpert[] = [
     enabled: true,
     status: 'active',
     post_count: 14,
+    media_count: 6,
     last_synced_at: '2026-12-17T20:00:00Z',
     last_error: null,
   },
@@ -26,6 +27,7 @@ const SEED_EXPERTS: LinkedInExpert[] = [
     enabled: true,
     status: 'active',
     post_count: 9,
+    media_count: 0,
     last_synced_at: '2026-12-17T20:05:00Z',
     last_error: null,
   },
@@ -63,8 +65,13 @@ describe('LinkedInTab', () => {
           display_name: 'Alex Berman',
           enabled: true,
           post_count: 0,
+          media_count: 0,
         },
       }),
+      toggleLinkedInExpert: vi.fn().mockImplementation(async (handle: string, enabled: boolean) => ({
+        ok: true,
+        data: { handle, enabled },
+      })),
       deleteLinkedInExpert: vi.fn().mockResolvedValue({
         ok: true,
         data: { success: true, handle: 'nick-abraham' },
@@ -93,10 +100,11 @@ describe('LinkedInTab', () => {
     expect(el.textContent).toContain('TRACKED EXPERTS (2)');
     expect(el.textContent).toContain('Nick Abraham');
     expect(el.textContent).toContain('@nick-abraham');
-    expect(el.textContent).toContain('14 posts');
+    expect(el.textContent).toContain('14 posts · 6 images');
     expect(el.textContent).toContain('Outbound PhD');
     expect(el.textContent).toContain('@outboundphd');
     expect(el.textContent).toContain('9 posts');
+    expect(el.textContent).not.toContain('9 posts ·');
 
     const links = Array.from(el.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(links).toContain('https://www.linkedin.com/in/nick-abraham/');
@@ -112,6 +120,7 @@ describe('LinkedInTab', () => {
         display_name: 'Alex Berman',
         enabled: true,
         post_count: 0,
+        media_count: 0,
         last_synced_at: null,
       },
     ];
@@ -155,6 +164,23 @@ describe('LinkedInTab', () => {
     expect(el.textContent).toContain('@outboundphd');
   });
 
+  it('toggles an expert enabled/disabled via PATCH /v1/linkedin/experts/{handle}', async () => {
+    const { el, api } = await mountTab();
+    const disableBtn = el.querySelector<HTMLButtonElement>('button[aria-label="Disable Nick Abraham"]')!;
+    expect(disableBtn).toBeTruthy();
+    expect(disableBtn.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => disableBtn.click());
+    expect(api.toggleLinkedInExpert).toHaveBeenCalledWith('nick-abraham', false);
+
+    const enableBtn = el.querySelector<HTMLButtonElement>('button[aria-label="Enable Nick Abraham"]')!;
+    expect(enableBtn).toBeTruthy();
+    expect(enableBtn.getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => enableBtn.click());
+    expect(api.toggleLinkedInExpert).toHaveBeenCalledWith('nick-abraham', true);
+  });
+
   it('triggers Sync Now and renders status feedback', async () => {
     const { el, api } = await mountTab();
     const syncBtn = el.querySelector<HTMLButtonElement>('button[aria-label="Sync Now"]')!;
@@ -163,6 +189,22 @@ describe('LinkedInTab', () => {
     await act(async () => syncBtn.click());
     expect(api.syncLinkedInNow).toHaveBeenCalledTimes(1);
     expect(el.textContent).toContain('LinkedIn sync completed (5 posts fetched).');
+  });
+
+  it('shows truthful setup notice when Sync Now reports missing_optional feed', async () => {
+    const { el, api } = await mountTab({
+      syncLinkedInNow: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { fetched: 0, saved: 0, missing_optional: true },
+      }),
+    });
+    const syncBtn = el.querySelector<HTMLButtonElement>('button[aria-label="Sync Now"]')!;
+
+    await act(async () => syncBtn.click());
+    expect(api.syncLinkedInNow).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain(
+      'Cloud feed not yet populated — add APIFY_TOKEN in GitHub Secrets and run the LinkedIn Cloud Collector workflow.'
+    );
   });
 
   it('shows API load errors cleanly with Retry and renders empty state when list is empty', async () => {

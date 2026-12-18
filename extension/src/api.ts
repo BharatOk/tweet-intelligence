@@ -430,8 +430,8 @@ export interface LinkedInExpert {
   headline?: string;
   enabled?: boolean;
   status?: string;
-  post_count?: number;
-  media_count?: number;
+  post_count: number;
+  media_count: number;
   last_synced_at?: string | null;
   last_post_ts?: number;
   last_error?: string | null;
@@ -443,7 +443,25 @@ export interface LinkedInSyncResult {
   status?: string;
   experts_polled?: number;
   posts_fetched?: number;
+  fetched?: number;
+  saved?: number;
+  updated?: number;
+  media_upserted?: number;
+  missing_optional?: boolean;
+  linkedin_feed_missing?: boolean;
+  source_url?: string;
   message?: string;
+  [key: string]: unknown;
+}
+
+export interface LinkedInStatusData {
+  experts_total?: number;
+  experts_enabled?: number;
+  posts_total?: number;
+  media_total?: number;
+  last_synced_at?: string | null;
+  missing_optional?: boolean;
+  linkedin_feed_missing?: boolean;
   [key: string]: unknown;
 }
 
@@ -493,62 +511,24 @@ export class ApiClient {
     return /^http:\/\/(127\.0\.0\.1|localhost):3010$/i.test(this.baseUrl) && this.bridgeUrl.length > 0;
   }
 
-  private async getStoredBridgeToken(): Promise<string | null> {
-    try {
-      if (typeof chrome !== 'undefined' && chrome.storage?.local?.get) {
-        const stored = await chrome.storage.local.get([BRIDGE_TOKEN_STORAGE_KEY, 'bridge_token']);
-        const tok = stored?.[BRIDGE_TOKEN_STORAGE_KEY] ?? stored?.bridge_token;
-        if (typeof tok === 'string' && tok.trim().length > 0) return tok.trim();
-      }
-    } catch {
-      /* ignore unavailable chrome.storage */
-    }
-    try {
-      if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
-        const tok = localStorage.getItem(BRIDGE_TOKEN_STORAGE_KEY) || localStorage.getItem('bridge_token');
-        if (typeof tok === 'string' && tok.trim().length > 0) return tok.trim();
-      }
-    } catch {
-      /* ignore unavailable localStorage */
-    }
-    return null;
-  }
-
-  // Wave 72 Area A P1-2: when ti-core.exe (:3010) has auto-exited after 60s
-  // idle, nudge ti-bridge.exe (:3011) so it auto-spawns Core before we retry
-  // the original request once. Uses stored bridge token on /v1/status if
-  // present, otherwise probes /health.
+  // Wave 73 Area A P1-1: when ti-core.exe (:3010) has auto-exited after 60s
+  // idle, call ti-bridge.exe's loopback-only unauthenticated POST /v1/wake
+  // endpoint on :3011 so it auto-spawns Core before we retry the original
+  // request once.
   private async wakeCoreViaBridge(): Promise<boolean> {
-    const token = await this.getStoredBridgeToken();
-    const probe = async (probePath: string, authToken?: string | null): Promise<{ reached: boolean; ok: boolean }> => {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4500);
-      try {
-        const headers: Record<string, string> = {};
-        if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-        const res = await fetch(`${this.bridgeUrl}${probePath}`, {
-          method: 'GET',
-          headers,
-          signal: controller.signal,
-        });
-        return { reached: true, ok: res.ok };
-      } catch {
-        return { reached: false, ok: false };
-      } finally {
-        clearTimeout(timer);
-      }
-    };
-
-    if (token) {
-      const statusProbe = await probe('/v1/status', token);
-      if (statusProbe.ok) return true;
-      if (!statusProbe.reached) return false;
-      const healthProbe = await probe('/health', token);
-      return healthProbe.ok;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const res = await fetch(`${this.bridgeUrl}/v1/wake`, {
+        method: 'POST',
+        signal: controller.signal,
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
     }
-
-    const healthProbe = await probe('/health');
-    return healthProbe.ok;
   }
 
   // Cold-open bridge wake (Wave 32 + Wave 72 Area A P1-2): when Core (:3010)
@@ -1150,6 +1130,7 @@ export class ApiClient {
           display_name: item.display_name || item.name || handle,
           enabled: item.enabled !== undefined ? Boolean(item.enabled) : true,
           post_count: typeof item.post_count === 'number' ? item.post_count : 0,
+          media_count: typeof item.media_count === 'number' ? item.media_count : 0,
         };
       });
       return {
@@ -1165,6 +1146,24 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify({ profile_url: profileUrl }),
     });
+  }
+
+  async toggleLinkedInExpert(
+    handle: string,
+    enabled: boolean
+  ): Promise<ApiResponse<LinkedInExpert | { expert?: LinkedInExpert; handle?: string; enabled?: boolean }>> {
+    const cleanHandle = handle.replace(/^@/, '').trim();
+    return this.request<LinkedInExpert | { expert?: LinkedInExpert; handle?: string; enabled?: boolean }>(
+      `/v1/linkedin/experts/${encodeURIComponent(cleanHandle)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled }),
+      }
+    );
+  }
+
+  async getLinkedInStatus(): Promise<ApiResponse<LinkedInStatusData>> {
+    return this.request<LinkedInStatusData>('/v1/linkedin/status');
   }
 
   async deleteLinkedInExpert(handle: string): Promise<ApiResponse<{ success?: boolean; removed?: boolean; handle?: string }>> {

@@ -4,10 +4,10 @@
 > **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.0).
 
 <!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-18 — Wave 71 `2d7d0dbc` Baseline · `D-129` ACTIVE / Planned):**
-> - **Architecture Locked (`D-129`):** **100% cloud, free, zero LinkedIn login required** — Apify Free Tier (**$5/mo** credit) + `harvestapi/linkedin-profile-posts` orchestrated by GitHub Actions (`.github/workflows/linkedin-cloud-collector.yml`) publishing to orphan branch **`cloud-x-feed:linkedin_feed.json`**, synced locally by `ti-core.exe` into SQLite + Vision LLM (`D-114`) + FTS5 + `extra_vecs` + MCP.
-> - **Seed Experts:** `https://www.linkedin.com/in/nick-abraham/` and `https://www.linkedin.com/in/outboundphd/`.
-> - **Release Gate (`D-126`, `D-127`):** Must pass full empirical live proof and reach **10/10 TWO CONSECUTIVE ROUNDS** from BOTH Gemini and DeepSeek 4.1 Flash (`max`) before sign-off.
+> **Live Status (2026-12-18 — Loop 13 Verified on Wave 72 `3f273067`: DS `4.2/10` · Neon `4.5/10`, 0 P0s → Wave 73 Active, `D-129`):**
+> - **Wave 72 Scaffold Live (`3f273067`):** `scripts/linkedin_cloud_collector.py`, `.github/workflows/linkedin-cloud-collector.yml`, `config/linkedin_watchlist.json` (`nick-abraham`, `outboundphd`), SQLite tables (`linkedin_experts`, `linkedin_posts`, `linkedin_media`, `linkedin_posts_fts`), `GET/POST/DELETE /v1/linkedin/experts`, `GET /v1/linkedin/posts`, `POST /v1/linkedin/sync`, and `LinkedInTab.tsx` (5/5 Vitest PASS) + `tests/test_wave72_collectors.py` (9/9 pytest PASS) are shipped.
+> - **Wave 73 Closing All Code Gaps:** Adds `ti-core sync-linkedin` CLI, live `post_count`/`media_count` on `GET /v1/linkedin/experts`, `GET /v1/linkedin/status`, `PATCH /v1/linkedin/experts/{handle}` (enable/disable toggle + cloud watchlist sync), LinkedIn media download + Vision LLM (`D-114`) + `extra_vecs`, and unified MCP `linkedin` retrieval (`search`, `research`, `pull`, `read_source`, `read_media`, `expert_dossier`, `archive_status`).
+> - **User-Only Secret Needed for Live Cloud Run:** `APIFY_TOKEN` (Apify Free $5/mo) GitHub Repository Secret — 0 live Apify runs until Bharat adds `APIFY_TOKEN`.
 <!-- WAVE72_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -39,22 +39,21 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 - **Seed Experts:**
   1. `https://www.linkedin.com/in/nick-abraham/` (`nick-abraham`)
   2. `https://www.linkedin.com/in/outboundphd/` (`outboundphd`)
-- **Extension UI LinkedIn Tab (`extension/src/ui/`):**
-  - Dedicated **LinkedIn** navigation tab alongside YouTube Channels.
-  - Controls: Add LinkedIn profile URL (validates `linkedin.com/in/<slug>`), Remove/Disable expert, Sync Now, truthful per-expert counts (stored posts, images downloaded, Vision processed, last sync timestamp), and honest error banner (`LINKEDIN_COLLECTOR_DEGRADED` / `LINKEDIN_QUOTA_LOW`).
-  - Persists expert list to Core (`GET/POST/DELETE /v1/linkedin/experts`) and triggers windowless `cloud-x-feed:linkedin_watchlist.json` publish.
-- **SQLite Schema, Vision & MCP (`go/internal/search/`, `go/internal/llm/`, `go/internal/mcp/`):**
-  - Tables: `linkedin_experts`, `linkedin_posts` (full text, URN/ID, author slug/name, canonical URL, timestamps, engagement, `content_state`, `ai_status`, `ai_summary`), `linkedin_media` (all images & carousel slides ordered by `slide_index`, local path under `data/media/linkedin/`, `vision_summary`, `extracted_text`), plus FTS5 + `extra_vecs` integration (`linkedin:<id>`).
-  - Local sync: `ti-core sync-linkedin` pulls `cloud-x-feed:linkedin_feed.json`, downloads all images/carousel slides (`max 10 MB/image`), enqueues Vision LLM (`D-114`, `D-125` concurrency=`1` for CLI providers), and indexes into FTS5 + `extra_vecs`.
-  - MCP tools: Seamless inclusion in `research`, `search`, `pull`, `read_source`, `read_media` (with native MCP `image` blocks), `expert_dossier`, `campaign_diagnose`, and `archive_status`.
+- **Extension UI LinkedIn Tab (`extension/src/ui/components/LinkedInTab.tsx`):**
+  - Dedicated **LinkedIn** navigation tab alongside YouTube Channels (shipped in Wave 72; upgraded in Wave 73).
+  - Controls: Add LinkedIn profile URL (validates `linkedin.com/in/<slug>`), Enable/Disable toggle (`PATCH /v1/linkedin/experts/{handle}`), Remove expert (`DELETE /v1/linkedin/experts/{handle}`), Sync Now (`POST /v1/linkedin/sync`), truthful per-expert `post_count` and `media_count` from `GET /v1/linkedin/experts`, status summary from `GET /v1/linkedin/status`, and honest error banner (`LINKEDIN_COLLECTOR_DEGRADED` / `LINKEDIN_QUOTA_LOW`).
+  - Persists expert list to Core (`GET/POST/PATCH/DELETE /v1/linkedin/experts`) and publishes `cloud-x-feed:linkedin_watchlist.json` via windowless `sync_watchlist_cloud.ps1`.
+- **SQLite Schema, CLI, Vision & MCP (`go/internal/search/linkedin.go`, `go/internal/httpapi/linkedin.go`, `go/internal/llm/`, `go/internal/mcp/`):**
+  - Tables (Wave 72 live + Wave 73 extensions): `linkedin_experts` (`handle`, `profile_url`, `display_name`, `enabled`, `added_at`, `last_synced_at`, `last_error`), `linkedin_posts` (`post_id`, `author_handle`, `author_name`, `post_url`, `text`, `posted_at`, `likes`, `comments`, `reposts`, `media_count`, `fetched_at`), `linkedin_media` (`post_id`, `media_index`, `url`, `local_path`, `vision_summary`, `processed_at`, `error`), and `linkedin_posts_fts` (FTS5) + `extra_vecs` integration (`linkedin:<post_id>`).
+  - Local sync: `ti-core sync-linkedin` (added in Wave 73, also invoked by `ti-core sync-cloud`) pulls `cloud-x-feed:linkedin_feed.json`, downloads all images/carousel slides (`data/media/linkedin/`, max 10 MB/image), enqueues Vision LLM (`D-114`, `D-125` CLI concurrency=`1`), and indexes into `linkedin_posts_fts` + `extra_vecs`.
+  - MCP tools (wired in Wave 73): `kind="linkedin"` and `linkedin:<post_id>` refs integrated across `search`, `research`, `pull`, `read_source`, `read_media` (native MCP `image` blocks), `expert_dossier`, and `archive_status`.
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (2026-12-18)
-- **Status:** Architecture & Work Area J specification locked under `D-129` (`context/LINKEDIN_INITIAL_PLAN.md` v1.0). Implementation queued immediately alongside Loop 12 audit work.
+### Current Live State (2026-12-18 — Loop 13 on Wave 72 `3f273067`: DS `4.2/10` · Neon `4.5/10`, 0 P0s → Wave 73 Active)
+- **Live Verified (`3f273067`):** `linkedin_experts` seeded with 2 enabled experts (`nick-abraham`, `outboundphd`); `GET /v1/linkedin/experts` returns HTTP 200; `LinkedInTab.tsx` built in `dist/` and passes 5/5 Vitest; `tests/test_wave72_collectors.py` passes 9/9 pytest; Go `TestWave72LinkedInSchemaSeedCRUDAndSync` passes.
+- **Not Yet Live (Awaiting `APIFY_TOKEN`):** `.github/workflows/linkedin-cloud-collector.yml` has `0` runs; `cloud-x-feed:linkedin_feed.json` = 404; `linkedin_posts = 0`, `linkedin_media = 0`, `linkedin_posts_fts = 0`.
 
 ### Open Loops
-1. **Cloud Collector & GitHub Actions:** Implement `scripts/linkedin_cloud_collector.py` + `.github/workflows/linkedin-cloud-collector.yml` (Apify Free $5/mo + `harvestapi/linkedin-profile-posts` → `cloud-x-feed:linkedin_feed.json`) with seed experts `nick-abraham` and `outboundphd`.
-2. **Go Core Storage, Sync & Vision:** Add `linkedin_experts`, `linkedin_posts`, `linkedin_media` tables, `sync-linkedin` command, `/v1/linkedin/*` HTTP endpoints, Vision LLM (`D-114`) integration for all carousel slides, and FTS5 + `extra_vecs` indexing.
-3. **Extension UI LinkedIn Tab:** Build and test the dedicated LinkedIn Experts tab alongside YouTube Channels UI (`Area H`), with Vitest coverage and live Brave verification.
-4. **Unified MCP Retrieval:** Wire `linkedin:<id>` refs and carousel `image` blocks into `research`, `search`, `pull`, `read_source`, `read_media`, `expert_dossier`, and `archive_status`, then verify live on Windows 11.
+1. **Wave 73 Code Closures (Autonomous):** Ship `ti-core sync-linkedin` CLI, `post_count`/`media_count` aggregation on `GET /v1/linkedin/experts`, `GET /v1/linkedin/status`, `PATCH /v1/linkedin/experts/{handle}`, `LinkedInTab.tsx` toggle + real counts + status banner, LinkedIn media download + Vision LLM (`D-114`) + `extra_vecs`, cloud watchlist publish, and unified MCP `linkedin` retrieval (`search`, `research`, `pull`, `read_source`, `read_media`, `expert_dossier`, `archive_status`).
+2. **User-Only Secret & Live Cloud Proof:** Once Bharat sets `APIFY_TOKEN` in GitHub Secrets, dispatch `linkedin-cloud-collector.yml`, verify `cloud-x-feed:linkedin_feed.json` with full untruncated posts + carousel slides for `nick-abraham` and `outboundphd`, run `ti-core sync-linkedin`, and verify live Vision + MCP retrieval in Loop 14.

@@ -52,6 +52,7 @@ Commands:
   mcp         Run stdio MCP JSON-RPC server (on-demand, zero idle)
   serve       Run HTTP API + MCP SSE/HTTP server with idle auto-exit
   sync-cloud  One-shot cloud X feed sync + local INT8 MiniLM embed
+  sync-linkedin One-shot LinkedIn experts feed + media sync (curl.exe)
   enrich-incomplete  Bounded FxEmbed enrichment of truncated tweets + dangling quotes (curl.exe, < 25 MiB)
   sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
   backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
@@ -176,6 +177,25 @@ func run(argv []string) int {
 			fmt.Fprintf(os.Stderr, "sync-cloud error: %v\n", err)
 			return 1
 		}
+		b, _ := json.MarshalIndent(stats, "", "  ")
+		fmt.Println(string(b))
+		return 0
+
+	case "sync-linkedin":
+		fs := flag.NewFlagSet("sync-linkedin", flag.ExitOnError)
+		dataDir := fs.String("data-dir", "", "Path to data directory")
+		feedURL := fs.String("feed-url", "", "Override LinkedIn feed URL")
+		feedPath := fs.String("feed-path", "", "Read local linkedin_feed.json path")
+		_ = fs.Parse(args)
+
+		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
+			return 1
+		}
+		defer eng.Close()
+
+		stats := eng.SyncLinkedInFeed(*feedURL, *feedPath)
 		b, _ := json.MarshalIndent(stats, "", "  ")
 		fmt.Println(string(b))
 		return 0

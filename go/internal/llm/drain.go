@@ -1010,7 +1010,9 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	// strangers and archive pollution stay untouched forever. An empty/absent
 	// watchlist disables the filter (unit tests, fresh installs).
 	_, _ = eng.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS watchlist (handle TEXT PRIMARY KEY, last_seen_at TEXT)`)
+	search.EnsureWave72Schema(eng.DB)
 	const watchlistAuthorFilter = ` AND (NOT EXISTS (SELECT 1 FROM watchlist) OR lower(ltrim(author_handle, '@')) IN (SELECT lower(ltrim(handle, '@')) FROM watchlist))`
+	const watchlistTweetFilter = ` AND (NOT EXISTS (SELECT 1 FROM watchlist) OR lower(ltrim(author_handle, '@')) IN (SELECT lower(ltrim(handle, '@')) FROM watchlist) OR COALESCE(is_bookmarked, 0) = 1)`
 	classified := 0
 
 	// --- Empty-text tweets (media-only captures, no clean/raw text) ---
@@ -1018,7 +1020,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	// to describe, and the short/long queries below exclude them by design.
 	{
 		var emptyIDs []string
-		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0 AND COALESCE(unread_media,0) = 0 AND tweet_id NOT IN (SELECT tweet_id FROM tweet_media)"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
+		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0 AND COALESCE(unread_media,0) = 0 AND tweet_id NOT IN (SELECT tweet_id FROM tweet_media)"+watchlistTweetFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
 				emptyIDs = append(emptyIDs, st.ColumnText(0))
 				return nil
@@ -1046,7 +1048,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	}
 	if shortsCap > 0 {
 		var allShorts []idText
-		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
+		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) <= 380 AND length(trim(clean_text)) > 0"+watchlistTweetFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
 				allShorts = append(allShorts, idText{st.ColumnText(0), st.ColumnText(1)})
 				return nil
@@ -1150,7 +1152,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		}
 		// long tweets
 		var lt []idText
-		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) > 380"+watchlistAuthorFilter+" ORDER BY posted_at DESC LIMIT ?",
+		_ = eng.DB.Query("SELECT tweet_id, COALESCE(clean_text,'') FROM tweets WHERE ai_class IS NULL AND length(clean_text) > 380"+watchlistTweetFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error { lt = append(lt, idText{st.ColumnText(0), st.ColumnText(1)}); return nil }, remaining)
 		for _, r := range lt {
 			if !add("tweet", r.id, "", r.text) {
@@ -1160,7 +1162,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 		// threads
 		if len(items) < remaining {
 			var th []struct{ id, members string }
-			wlThreads := ` AND (NOT EXISTS (SELECT 1 FROM watchlist) OR root_tweet_id IN (SELECT tweet_id FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)))`
+			wlThreads := ` AND (NOT EXISTS (SELECT 1 FROM watchlist) OR root_tweet_id IN (SELECT tweet_id FROM tweets WHERE lower(ltrim(author_handle,'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) OR COALESCE(is_bookmarked,0) = 1))`
 			_ = eng.DB.Query("SELECT thread_id, COALESCE(members,'[]') FROM threads WHERE ai_summary IS NULL AND coverage_state='complete'"+wlThreads+" ORDER BY updated_at DESC LIMIT ?",
 				func(st *sqlite.Stmt) error {
 					th = append(th, struct{ id, members string }{st.ColumnText(0), st.ColumnText(1)})
@@ -1255,7 +1257,7 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	_ = remaining
 
 	var unclassified int64
-	_ = eng.DB.Query("SELECT COUNT(*) FROM tweets WHERE (ai_class IS NULL OR ai_summary IS NULL)"+watchlistAuthorFilter, func(st *sqlite.Stmt) error {
+	_ = eng.DB.Query("SELECT COUNT(*) FROM tweets WHERE (ai_class IS NULL OR ai_summary IS NULL)"+watchlistTweetFilter, func(st *sqlite.Stmt) error {
 		unclassified = st.ColumnInt64(0)
 		return nil
 	})

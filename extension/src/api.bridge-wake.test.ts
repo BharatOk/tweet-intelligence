@@ -1,8 +1,9 @@
-// Wave 72 Area A P1-2: verify ApiClient auto-wakes Core via :3011 bridge on
-// network rejection (e.g. POST /v1/x/batches after 60s Core idle exit) without
-// retrying HTTP error responses on mutations.
+// Wave 73 Area A P1-1: verify ApiClient auto-wakes Core via loopback-only
+// unauthenticated POST http://127.0.0.1:3011/v1/wake on network rejection
+// (e.g. POST /v1/x/batches after 60s Core idle exit) without retrying HTTP
+// error responses on mutations.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiClient, BRIDGE_TOKEN_STORAGE_KEY } from './api';
+import { ApiClient } from './api';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -10,51 +11,45 @@ afterEach(() => {
 });
 
 describe('ApiClient bridge auto-wake fallback (:3011)', () => {
-  it('wakes Core via :3011/v1/status with stored bridge token and retries POST /v1/x/batches once', async () => {
+  it('wakes Core via POST :3011/v1/wake without auth and retries POST /v1/x/batches once', async () => {
     vi.useFakeTimers();
-    vi.stubGlobal('chrome', {
-      storage: {
-        local: {
-          get: vi.fn().mockResolvedValue({ [BRIDGE_TOKEN_STORAGE_KEY]: 'secret-bridge-token-1234' }),
-        },
-      },
-    });
 
     const fetcher = vi.fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, data: { service: 'ti-core' } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, status: 'awake' }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, data: { accepted: 3, saved: 3 } }), { status: 200 }));
     vi.stubGlobal('fetch', fetcher);
 
-    const pending = new ApiClient().postBatches({ run_id: 'run_w72', records: [{ id: '1' }] });
+    const pending = new ApiClient().postBatches({ run_id: 'run_w73', records: [{ id: '1' }] });
     await vi.advanceTimersByTimeAsync(300);
     const res = await pending;
 
     expect(res).toEqual({ ok: true, data: { accepted: 3, saved: 3 } });
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(fetcher.mock.calls[0][0]).toBe('http://127.0.0.1:3010/v1/x/batches');
-    expect(fetcher.mock.calls[1][0]).toBe('http://127.0.0.1:3011/v1/status');
-    expect((fetcher.mock.calls[1][1] as RequestInit).headers).toMatchObject({
-      Authorization: 'Bearer secret-bridge-token-1234',
-    });
+    expect(fetcher.mock.calls[1][0]).toBe('http://127.0.0.1:3011/v1/wake');
+    expect((fetcher.mock.calls[1][1] as RequestInit).method).toBe('POST');
+    expect((fetcher.mock.calls[1][1] as RequestInit).headers).toBeUndefined();
     expect(fetcher.mock.calls[2][0]).toBe('http://127.0.0.1:3010/v1/x/batches');
   });
 
-  it('falls back to :3011/health when no bridge token is stored', async () => {
+  it('retries :3010 once after backoff when POST :3011/v1/wake is unreachable', async () => {
     vi.useFakeTimers();
     const fetcher = vi.fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ status: 'ok' }), { status: 200 }))
+      .mockRejectedValueOnce(new TypeError('Bridge down'))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, data: { accepted: 1 } }), { status: 200 }));
     vi.stubGlobal('fetch', fetcher);
 
-    const pending = new ApiClient().postBatches({ run_id: 'run_w72_notok', records: [{}] });
-    await vi.advanceTimersByTimeAsync(300);
+    const pending = new ApiClient().postBatches({ run_id: 'run_w73_retry', records: [{}] });
+    await vi.advanceTimersByTimeAsync(900);
     const res = await pending;
 
     expect(res).toEqual({ ok: true, data: { accepted: 1 } });
     expect(fetcher).toHaveBeenCalledTimes(3);
-    expect(fetcher.mock.calls[1][0]).toBe('http://127.0.0.1:3011/health');
+    expect(fetcher.mock.calls[1][0]).toBe('http://127.0.0.1:3011/v1/wake');
+    expect((fetcher.mock.calls[1][1] as RequestInit).method).toBe('POST');
+    expect(fetcher.mock.calls[2][0]).toBe('http://127.0.0.1:3010/v1/x/batches');
   });
 
   it('never triggers bridge wake or mutation replay on HTTP 500/503 responses', async () => {

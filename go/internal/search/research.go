@@ -1110,6 +1110,10 @@ func FormatPack(res *ResearchResult) string {
 		if res.Degraded {
 			note = " Semantic model unavailable; keyword matching only."
 		}
+		if len(res.Queries) == 0 {
+			return fmt.Sprintf("No relevant passages found for this reference (index: %d chunks).%s Try searching by topic keywords, dropping filters, or calling archive_status to check coverage.",
+				res.IndexChunks, note)
+		}
 		return fmt.Sprintf("No relevant passages for %v (index: %d chunks).%s Try different wording, drop filters, or call archive_status to check coverage.",
 			res.Queries, res.IndexChunks, note)
 	}
@@ -1179,13 +1183,14 @@ func FormatPack(res *ResearchResult) string {
 // ----------------------------------------------------------------------
 
 type ManifestParams struct {
-	Queries       []string
-	RowsPerQuery  int
-	Kind          string
-	Author        string
-	Days          int
-	PreferRecent  bool
-	AuthorWeights map[string]float64
+	Queries        []string
+	RowsPerQuery   int
+	Kind           string
+	Author         string
+	Days           int
+	PreferRecent   bool
+	BookmarkedOnly bool
+	AuthorWeights  map[string]float64
 }
 
 type manifestRow struct {
@@ -1375,6 +1380,12 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	wantedKind, err := NormalizeKind(p.Kind)
 	if err != nil {
 		return "", err
+	}
+	if p.BookmarkedOnly {
+		return e.bookmarkedManifestSearch(qs, p.Author, p.Days, rpq), nil
+	}
+	if wantedKind == "linkedin" {
+		return e.linkedInManifestSearch(qs, p.Author, p.Days, rpq), nil
 	}
 	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
@@ -1641,7 +1652,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	seenGlob := make(map[string]string)
 	richness := map[string]int{"article": 2, "thread": 1, "tweet": 0}
-	rowLabels := map[string]string{"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment"}
+	rowLabels := map[string]string{"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment", "linkedin": "LinkedIn"}
 
 	for qn, sq := range allScored {
 		type candEntry struct {
@@ -1848,6 +1859,21 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 		}
 
+		if wantedKind == "" {
+			liItems := e.linkedInManifestHits(sq.q, p.Author, p.Days, min(rpq, 4))
+			if len(liItems) > 0 {
+				existingLI := make(map[string]bool, len(items))
+				for _, it := range items {
+					existingLI[it.Ref] = true
+				}
+				for _, li := range liItems {
+					if !existingLI[li.Ref] {
+						existingLI[li.Ref] = true
+						items = append(items, li)
+					}
+				}
+			}
+		}
 		if wantedKind == "" || wantedKind == "tweet" {
 			mediaItems := e.mediaManifestHits(sq.q, p.Author, p.Days, min(rpq, 8))
 			if len(mediaItems) > 0 {
@@ -1918,14 +1944,31 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 		}
 		if len(unclustered) > 0 {
-			vLabel := fmt.Sprintf("Topic: Visual & Screenshot Matches (×%d)", len(unclustered))
+			var uncVis, uncLI []*manifestRow
 			for _, u := range unclustered {
-				u.Cluster = vLabel
+				if u.Kind == "linkedin" {
+					uncLI = append(uncLI, u)
+				} else {
+					uncVis = append(uncVis, u)
+				}
 			}
-			if len(orderedItems) == 0 || unclustered[0].Rel >= orderedItems[0].Rel {
-				orderedItems = append(unclustered, orderedItems...)
-			} else {
-				orderedItems = append(orderedItems, unclustered...)
+			if len(uncVis) > 0 {
+				vLabel := fmt.Sprintf("Topic: Visual & Screenshot Matches (×%d)", len(uncVis))
+				for _, u := range uncVis {
+					u.Cluster = vLabel
+				}
+				if len(orderedItems) == 0 || uncVis[0].Rel >= orderedItems[0].Rel {
+					orderedItems = append(uncVis, orderedItems...)
+				} else {
+					orderedItems = append(orderedItems, uncVis...)
+				}
+			}
+			if len(uncLI) > 0 {
+				lLabel := fmt.Sprintf("Topic: LinkedIn Matches (×%d)", len(uncLI))
+				for _, u := range uncLI {
+					u.Cluster = lLabel
+				}
+				orderedItems = append(orderedItems, uncLI...)
 			}
 		}
 		if len(orderedItems) > 0 {
@@ -2120,6 +2163,151 @@ func selectBalancedManifest(items []*manifestRow, k int) []*manifestRow {
 		return chosen
 	}
 	return items[:k]
+}
+
+// linkedInManifestHits queries linkedin_posts_fts / linkedin_posts for ManifestSearch.
+func (e *Engine) linkedInManifestHits(q string, author string, days int, limit int) []*manifestRow {
+	if e == nil || e.DB == nil || limit <= 0 || !linkedInTableExists(e.DB, "linkedin_posts") {
+		return nil
+	}
+	fq := FTS5Query(q, false)
+	fqOr := FTS5Query(q, true)
+	if fq == "" && fqOr == "" {
+		return nil
+	}
+	buildQuery := func(matchExpr string) []*manifestRow {
+		if matchExpr == "" {
+			return nil
+		}
+		var args []any
+		where := "WHERE linkedin_posts_fts MATCH ? AND COALESCE(le.enabled,1)=1"
+		args = append(args, matchExpr)
+		if strings.TrimSpace(author) != "" {
+			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
+			where += " AND (LOWER(p.author_handle)=? OR LOWER(COALESCE(p.author_name,'')) LIKE ?)"
+			args = append(args, aNorm, "%"+aNorm+"%")
+		}
+		if days > 0 {
+			cutISO := time.Now().UTC().Add(-time.Duration(days) * 24 * time.Hour).Format(time.RFC3339)
+			where += " AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?"
+			args = append(args, cutISO)
+		}
+		args = append(args, limit)
+		var rows []*manifestRow
+		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
+			FROM linkedin_posts_fts f
+			JOIN linkedin_posts p ON p.post_id = f.post_id
+			LEFT JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
+			`+where+`
+			ORDER BY bm25(linkedin_posts_fts) ASC, COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC
+			LIMIT ?`, func(st *sqlite.Stmt) error {
+			pid := st.ColumnText(0)
+			handle := st.ColumnText(1)
+			name := strings.TrimSpace(st.ColumnText(2))
+			authorDisp := "@" + handle
+			if name != "" {
+				authorDisp = name + " (@" + handle + ")"
+			}
+			dt := formatDateStr(st.ColumnText(3))
+			txt := strings.TrimSpace(st.ColumnText(4))
+			rel := math.Max(0.45, 0.88-float64(len(rows))*0.05)
+			rows = append(rows, &manifestRow{
+				Ref:    "linkedin:" + pid,
+				Kind:   "linkedin",
+				Family: "linkedin",
+				Author: authorDisp,
+				Date:   dt,
+				Desc:   clipWords(txt, DescMax),
+				Prov:   "linkedin",
+				Tokens: int(float64(len(txt))/CharsPerToken) + 1,
+				Rel:    rel,
+				Raw:    rel,
+			})
+			return nil
+		}, args...)
+		return rows
+	}
+	rows := buildQuery(fq)
+	if len(rows) == 0 && fqOr != fq {
+		rows = buildQuery(fqOr)
+	}
+	return rows
+}
+
+func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rpq int) string {
+	out := []string{fmt.Sprintf("MANIFESTS for %d queries | kind=linkedin | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
+	for qn, q := range qs {
+		rows := e.linkedInManifestHits(q, author, days, rpq)
+		out = append(out, "", fmt.Sprintf("Q%d %q (%d rows)", qn+1, q, len(rows)))
+		if len(rows) == 0 {
+			out = append(out, "  (no LinkedIn matches)")
+			continue
+		}
+		for _, it := range rows {
+			out = append(out, fmt.Sprintf("  [LinkedIn] %s | %s | rel %.2f | ~%d tok | %s | ref: %s",
+				it.Author, it.Date, it.Rel, it.Tokens, it.Desc, it.Ref))
+		}
+	}
+	return strings.Join(out, "\n")
+}
+
+func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, rpq int) string {
+	out := []string{fmt.Sprintf("MANIFESTS for %d queries | bookmarked_only=true | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
+	for qn, q := range qs {
+		words := TokenizeWords(q)
+		var args []any
+		where := "WHERE COALESCE(is_bookmarked,0)=1 AND COALESCE(ai_class,'keep') NOT IN ('ad','story')"
+		if len(words) > 0 {
+			var conds []string
+			for _, w := range words {
+				if stopWords[w] {
+					continue
+				}
+				pat := "%" + w + "%"
+				conds = append(conds, "(LOWER(COALESCE(clean_text,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ? OR LOWER(COALESCE(author_handle,'')) LIKE ?)")
+				args = append(args, pat, pat, pat)
+				if len(conds) >= 8 {
+					break
+				}
+			}
+			if len(conds) > 0 {
+				where += " AND (" + strings.Join(conds, " OR ") + ")"
+			}
+		}
+		if strings.TrimSpace(author) != "" {
+			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
+			where += " AND LOWER(ltrim(COALESCE(author_handle,''),'@')) = ?"
+			args = append(args, aNorm)
+		}
+		if days > 0 {
+			cutoff := time.Now().Unix() - int64(days)*86400
+			where += " AND COALESCE(posted_ts,0) >= ?"
+			args = append(args, cutoff)
+		}
+		args = append(args, rpq)
+		var rows []string
+		_ = e.DB.Query(`SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, '')
+			FROM tweets `+where+` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			auth := st.ColumnText(1)
+			dt := formatDateStr(st.ColumnText(2))
+			desc := strings.TrimSpace(st.ColumnText(3))
+			if desc == "" {
+				desc = strings.TrimSpace(st.ColumnText(4))
+			}
+			toks := int(float64(len(st.ColumnText(4)))/CharsPerToken) + 1
+			rows = append(rows, fmt.Sprintf("  [X bookmark] %s | %s | ~%d tok | %s | ref: tweet:%s",
+				auth, dt, toks, clipWords(desc, DescMax), tid))
+			return nil
+		}, args...)
+		out = append(out, "", fmt.Sprintf("Q%d %q (%d rows)", qn+1, q, len(rows)))
+		if len(rows) == 0 {
+			out = append(out, "  (no bookmarked matches)")
+			continue
+		}
+		out = append(out, rows...)
+	}
+	return strings.Join(out, "\n")
 }
 
 // mediaManifestHits searches tweet_media (vision_summary, ocr_text, alt_text)
@@ -2821,7 +3009,7 @@ func parseManifestRef(ref string) (*parsedRef, error) {
 	}
 	parts := strings.Split(main, ":")
 	if len(parts) < 2 || parts[1] == "" ||
-		(parts[0] != "tweet" && parts[0] != "thread" && parts[0] != "article" && parts[0] != "youtube") {
+		(parts[0] != "tweet" && parts[0] != "thread" && parts[0] != "article" && parts[0] != "youtube" && parts[0] != "linkedin") {
 		return nil, fmt.Errorf("Bad ref '%s'.", ref)
 	}
 	out.kind = parts[0]
@@ -3006,6 +3194,47 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		return "", "", false, 0, err
 	}
 	switch pr.kind {
+	case "linkedin":
+		postID := strings.Join(pr.parts, ":")
+		if !linkedInTableExists(e.DB, "linkedin_posts") {
+			return ref, "(not found)", false, 5, nil
+		}
+		var handle, name, postURL, text, postedAt string
+		var likes, comments, reposts int64
+		found := false
+		_ = e.DB.Query(`SELECT author_handle, COALESCE(author_name,''), COALESCE(post_url,''), text,
+			COALESCE(NULLIF(posted_at,''), fetched_at, ''), COALESCE(likes,0), COALESCE(comments,0), COALESCE(reposts,0)
+			FROM linkedin_posts WHERE post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+			found = true
+			handle, name, postURL, text, postedAt = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4)
+			likes, comments, reposts = st.ColumnInt64(5), st.ColumnInt64(6), st.ColumnInt64(7)
+			return nil
+		}, postID)
+		if !found {
+			return ref, "(not found)", false, 5, nil
+		}
+		authorDisp := "@" + handle
+		if strings.TrimSpace(name) != "" {
+			authorDisp = strings.TrimSpace(name) + " (@" + handle + ")"
+		}
+		var mediaNotes []string
+		if linkedInTableExists(e.DB, "linkedin_media") {
+			_ = e.DB.Query(`SELECT media_index, COALESCE(vision_summary,''), COALESCE(url,'') FROM linkedin_media WHERE post_id=? ORDER BY media_index ASC`,
+				func(st *sqlite.Stmt) error {
+					if vs := strings.TrimSpace(st.ColumnText(1)); vs != "" {
+						mediaNotes = append(mediaNotes, fmt.Sprintf("[LinkedIn Image %d] %s", st.ColumnInt64(0)+1, vs))
+					}
+					return nil
+				}, postID)
+		}
+		body := strings.TrimSpace(text)
+		if len(mediaNotes) > 0 {
+			body += "\n\n" + strings.Join(mediaNotes, "\n")
+		}
+		head := fmt.Sprintf("[%s] LinkedIn | %s | %s | likes:%d comments:%d reposts:%d | %s",
+			ref, authorDisp, formatDateStr(postedAt), likes, comments, reposts, postURL)
+		return head, body, false, int(float64(len(body))/CharsPerToken) + 1, nil
+
 	case "tweet":
 		var url, handle, posted, state, body, quoteID, threadID, replyID string
 		found := false
@@ -3704,7 +3933,7 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 	}
 	out := []string{fmt.Sprintf("NARROW %q | %d refs re-scored locally | best sem %s kw %.2f | %s",
 		qTrim, len(rows), topSemStr, topKW, verdict)}
-	rowLabels := map[string]string{"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment"}
+	rowLabels := map[string]string{"tweet": "X post", "thread": "X thread", "article": "X article", "box": "YouTube topic", "segment": "YouTube segment", "linkedin": "LinkedIn"}
 	for i, r := range rows {
 		semStr := "n/a"
 		if r.sem != nil {

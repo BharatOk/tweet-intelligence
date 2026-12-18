@@ -109,6 +109,7 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [removingHandle, setRemovingHandle] = useState<string | null>(null);
+  const [togglingHandle, setTogglingHandle] = useState<string | null>(null);
 
   const mountedRef = useRef(true);
   const loadSeqRef = useRef(0);
@@ -195,6 +196,34 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
     }
   };
 
+  const handleToggleExpert = async (expert: LinkedInExpert) => {
+    const handle = expert.handle || expert.slug || '';
+    if (!handle) return;
+    const nextEnabled = expert.enabled === false;
+    setActionError(null);
+    setTogglingHandle(handle);
+    try {
+      const res = await api.toggleLinkedInExpert(handle, nextEnabled);
+      if (!mountedRef.current) return;
+      if (res.ok) {
+        setExperts((prev) =>
+          prev.map((item) =>
+            (item.handle || item.slug) === handle
+              ? { ...item, enabled: nextEnabled, status: nextEnabled ? 'active' : 'paused' }
+              : item
+          )
+        );
+      } else {
+        setActionError(res.error?.message || `Could not update @${handle}.`);
+      }
+    } catch (error: any) {
+      if (!mountedRef.current) return;
+      setActionError(error?.message || `Could not update @${handle}.`);
+    } finally {
+      if (mountedRef.current) setTogglingHandle(null);
+    }
+  };
+
   const handleSyncNow = async () => {
     setActionError(null);
     setSyncMessage(null);
@@ -203,13 +232,20 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
       const res = await api.syncLinkedInNow();
       if (!mountedRef.current) return;
       if (res.ok) {
-        const posts = res.data?.posts_fetched;
-        const msg =
-          res.data?.message ||
-          (typeof posts === 'number'
-            ? `LinkedIn sync completed (${posts} post${posts === 1 ? '' : 's'} fetched).`
-            : 'LinkedIn cloud sync triggered.');
-        setSyncMessage(msg);
+        const data = res.data;
+        if (data?.missing_optional || data?.linkedin_feed_missing) {
+          setSyncMessage(
+            'Cloud feed not yet populated — add APIFY_TOKEN in GitHub Secrets and run the LinkedIn Cloud Collector workflow.'
+          );
+        } else {
+          const posts = typeof data?.posts_fetched === 'number' ? data.posts_fetched : data?.fetched;
+          const msg =
+            data?.message ||
+            (typeof posts === 'number'
+              ? `LinkedIn sync completed (${posts} post${posts === 1 ? '' : 's'} fetched).`
+              : 'LinkedIn cloud sync triggered.');
+          setSyncMessage(msg);
+        }
         await loadExperts();
       } else {
         setActionError(res.error?.message || 'Could not start LinkedIn sync.');
@@ -393,6 +429,7 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
             const displayName = expert.display_name || handle;
             const profileUrl = expert.profile_url || `https://www.linkedin.com/in/${handle}/`;
             const postCount = expert.post_count ?? 0;
+            const mediaCount = expert.media_count ?? 0;
 
             return (
               <div
@@ -443,7 +480,10 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
-                    <span>{postCount} {postCount === 1 ? 'post' : 'posts'}</span>
+                    <span>
+                      {postCount} {postCount === 1 ? 'post' : 'posts'}
+                      {mediaCount > 0 ? ` · ${mediaCount} ${mediaCount === 1 ? 'image' : 'images'}` : ''}
+                    </span>
                     <span>•</span>
                     <span>Last synced: {formatFriendlyDate(expert.last_synced_at)}</span>
                   </div>
@@ -470,9 +510,21 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
 
                   <button
                     type="button"
+                    className="btn btn-secondary"
+                    style={{ fontSize: '11px', padding: '2px 8px' }}
+                    disabled={togglingHandle !== null || removingHandle !== null}
+                    onClick={() => { void handleToggleExpert(expert); }}
+                    aria-label={`${expert.enabled === false ? 'Enable' : 'Disable'} ${displayName}`}
+                    aria-pressed={expert.enabled !== false}
+                  >
+                    {togglingHandle === handle ? 'Saving…' : expert.enabled === false ? 'Enable' : 'Disable'}
+                  </button>
+
+                  <button
+                    type="button"
                     className="icon-btn"
                     style={{ color: '#9CA3AF' }}
-                    disabled={removingHandle !== null}
+                    disabled={removingHandle !== null || togglingHandle !== null}
                     onClick={() => { void handleRemoveExpert(expert); }}
                     aria-label={`Remove ${displayName}`}
                     title="Remove LinkedIn expert"

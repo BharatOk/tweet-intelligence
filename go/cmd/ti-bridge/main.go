@@ -48,6 +48,24 @@ type bridge struct {
 	coreIdleTimeout time.Duration
 	autoWake        bool
 	wakeMu          sync.Mutex
+	wakeFn          func() (bool, int64, error)
+}
+
+var probeHealthTimeout = 5 * time.Second
+
+func isLoopbackAddr(addr net.Addr) bool {
+	if addr == nil {
+		return false
+	}
+	if ta, ok := addr.(*net.TCPAddr); ok {
+		return ta.IP != nil && ta.IP.IsLoopback()
+	}
+	host, _, err := net.SplitHostPort(addr.String())
+	if err != nil {
+		host = addr.String()
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }
 
 func constantTimeEq(a, b string) bool {
@@ -120,6 +138,9 @@ func (b *bridge) upstreamAlive() bool {
 }
 
 func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
+	if b.wakeFn != nil {
+		return b.wakeFn()
+	}
 	if b.upstreamAlive() {
 		return false, 0, nil
 	}
@@ -169,7 +190,7 @@ func (b *bridge) probeHealth() (ok bool, detail string) {
 		return false, err.Error()
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(probeHealthTimeout))
 	_, _ = fmt.Fprintf(conn, "GET /health HTTP/1.1\r\nHost: %s\r\nOrigin: %s\r\nConnection: close\r\n\r\n",
 		b.upstreamHost, b.upstreamBase)
 	rd := bufio.NewReader(conn)
@@ -206,6 +227,7 @@ func (b *bridge) handleConn(client net.Conn) {
 	type kv struct{ k, v string }
 	var headers []kv
 	var authHeader string
+	hasProxyHeader := false
 	contentLen := -1
 	chunkedReq := false
 	isSSE := strings.TrimSuffix(pathOnly, "/") == "/sse"
@@ -229,6 +251,13 @@ func (b *bridge) handleConn(client net.Conn) {
 		switch low {
 		case "authorization":
 			authHeader = hv
+		case "cf-connecting-ip", "x-forwarded-for", "x-real-ip":
+			if hv != "" {
+				hasProxyHeader = true
+			}
+			if !hopHeaders[low] {
+				headers = append(headers, kv{hk, hv})
+			}
 		case "content-length":
 			if v, cerr := strconv.Atoi(hv); cerr == nil && v >= 0 {
 				contentLen = v
@@ -252,6 +281,23 @@ func (b *bridge) handleConn(client net.Conn) {
 	}
 	// Clear read deadline for long-lived / streaming calls
 	_ = client.SetReadDeadline(time.Time{})
+
+	// Wave 73 (Area A P1-1): Loopback-only POST /v1/wake before Bearer auth.
+	// Rejects non-loopback or proxy-forwarded (e.g. Cloudflare Tunnel) callers;
+	// wakes ti-core via ensureUpstreamReady() without exposing data or secrets.
+	if pathOnly == "/v1/wake" && method == "POST" {
+		if !isLoopbackAddr(client.RemoteAddr()) || hasProxyHeader {
+			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "loopback_only"})
+			return
+		}
+		woke, wakeMS, werr := b.ensureUpstreamReady()
+		if werr != nil {
+			writeJSONResp(client, 503, "Service Unavailable", map[string]any{"ok": false, "core": "unavailable", "error": "wake_failed"})
+			return
+		}
+		writeJSONResp(client, 200, "OK", map[string]any{"ok": true, "core": "ready", "woke": woke, "wake_ms": wakeMS})
+		return
+	}
 
 	provided := ""
 	if strings.HasPrefix(authHeader, "Bearer ") {

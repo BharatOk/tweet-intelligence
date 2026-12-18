@@ -45,25 +45,52 @@ func (s *Server) handleLinkedInExperts(w *Response, r *Request) {
 	}
 }
 
-func (s *Server) handleLinkedInExpertByHandle(w *Response, r *Request) {
-	if r.Method != "DELETE" {
-		writeError(w, 405, "METHOD_NOT_ALLOWED", "Use DELETE", nil)
+func (s *Server) handleLinkedInStatus(w *Response, r *Request) {
+	if r.Method != httpMethodGet {
+		writeError(w, 405, "METHOD_NOT_ALLOWED", "Use GET", nil)
 		return
 	}
+	writeSuccess(w, s.eng.LinkedInStatus())
+}
+
+func (s *Server) handleLinkedInExpertByHandle(w *Response, r *Request) {
 	rawHandle := strings.Trim(strings.TrimPrefix(r.Path, "/v1/linkedin/experts/"), "/")
 	if rawHandle == "" {
 		writeError(w, 400, "MISSING_HANDLE", "LinkedIn handle required", nil)
 		return
 	}
-	slug, deleted, err := s.eng.DeleteLinkedInExpert(rawHandle)
-	if err != nil {
-		writeError(w, 400, "INVALID_LINKEDIN_HANDLE", err.Error(), nil)
-		return
+	switch r.Method {
+	case "PATCH":
+		var body struct {
+			Enabled *bool `json:"enabled"`
+		}
+		if len(r.Body) == 0 || json.Unmarshal(r.Body, &body) != nil || body.Enabled == nil {
+			writeError(w, 400, "INVALID_JSON", "provide JSON body with boolean enabled field", nil)
+			return
+		}
+		rec, found, err := s.eng.SetLinkedInExpertEnabled(rawHandle, *body.Enabled)
+		if err != nil {
+			writeError(w, 400, "INVALID_LINKEDIN_HANDLE", err.Error(), nil)
+			return
+		}
+		if !found {
+			writeError(w, 404, "EXPERT_NOT_FOUND", "LinkedIn expert not found", nil)
+			return
+		}
+		writeSuccess(w, map[string]any{"expert": rec})
+	case "DELETE":
+		slug, deleted, err := s.eng.DeleteLinkedInExpert(rawHandle)
+		if err != nil {
+			writeError(w, 400, "INVALID_LINKEDIN_HANDLE", err.Error(), nil)
+			return
+		}
+		writeSuccess(w, map[string]any{
+			"handle":  slug,
+			"deleted": deleted,
+		})
+	default:
+		writeError(w, 405, "METHOD_NOT_ALLOWED", "Use PATCH or DELETE", nil)
 	}
-	writeSuccess(w, map[string]any{
-		"handle":  slug,
-		"deleted": deleted,
-	})
 }
 
 func (s *Server) handleLinkedInPosts(w *Response, r *Request) {

@@ -172,6 +172,9 @@ func (s *Server) handleStartRun(w *Response, r *Request) {
 		return
 	}
 
+	// Wave 73: Reap stale >5m x/scheduled runs (saved=0) before conflict check.
+	s.reapStaleScheduledXRuns()
+
 	// Coalesce or reject active run conflict. A run with no heartbeat older
 	// than 24h is immortal-stale (e.g. September paused rows): retire it to
 	// cancelled instead of coalescing every new run into it forever.

@@ -32,6 +32,7 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	defer db.Close()
 
 	EnsureMediaSchema(db)
+	EnsureWave72Schema(db)
 
 	mediaDir := filepath.Join(dataDir, "media", "x")
 	if err := os.MkdirAll(mediaDir, 0o755); err != nil {
@@ -84,7 +85,7 @@ func SyncMedia(dataDir string, limit int) (map[string]any, error) {
 	_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	wlCond := ""
 	if wlCount > 0 {
-		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		wlCond = " AND (lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) OR COALESCE(t.is_bookmarked,0) = 1)"
 	}
 	var pendingBefore int64
 	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m

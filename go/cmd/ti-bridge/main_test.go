@@ -78,3 +78,170 @@ func TestWave72PassiveHealthDoesNotWakeSleepingCore(t *testing.T) {
 		t.Fatalf("passive health must not wake core: %+v", payload)
 	}
 }
+
+func sendRawBridgeReq(t *testing.T, b *bridge, rawReq string) (string, map[string]any) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen loopback: %v", err)
+	}
+	defer ln.Close()
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		conn, aerr := ln.Accept()
+		if aerr != nil {
+			return
+		}
+		b.handleConn(conn)
+	}()
+
+	c, err := net.DialTimeout("tcp", ln.Addr().String(), 2*time.Second)
+	if err != nil {
+		t.Fatalf("dial loopback: %v", err)
+	}
+	defer c.Close()
+
+	if _, err := io.WriteString(c, rawReq); err != nil {
+		t.Fatalf("write req: %v", err)
+	}
+	_ = c.SetReadDeadline(time.Now().Add(5 * time.Second))
+	rd := bufio.NewReader(c)
+	statusLine, err := rd.ReadString('\n')
+	if err != nil {
+		t.Fatalf("read status: %v", err)
+	}
+	for {
+		line, err := rd.ReadString('\n')
+		if err != nil {
+			t.Fatalf("read header: %v", err)
+		}
+		if strings.TrimSpace(line) == "" {
+			break
+		}
+	}
+	bodyBytes, err := io.ReadAll(rd)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	<-done
+	var payload map[string]any
+	if err := json.Unmarshal(bodyBytes, &payload); err != nil {
+		t.Fatalf("unmarshal %q: %v", string(bodyBytes), err)
+	}
+	return strings.TrimSpace(statusLine), payload
+}
+
+func TestWave73PassiveHealthNonWaking(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	closedAddr := ln.Addr().String()
+	_ = ln.Close()
+
+	wakeCalled := false
+	b := &bridge{
+		token:        "test-bridge-token-1234567890",
+		upstreamHost: closedAddr,
+		upstreamBase: "http://" + closedAddr,
+		autoWake:     true,
+		wakeFn: func() (bool, int64, error) {
+			wakeCalled = true
+			return true, 5, nil
+		},
+	}
+	status, payload := sendRawBridgeReq(t, b, "GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer test-bridge-token-1234567890\r\n\r\n")
+	if !strings.Contains(status, "200 OK") {
+		t.Fatalf("expected 200 OK, got %q", status)
+	}
+	if wakeCalled {
+		t.Fatalf("GET /health must remain passive and never invoke wake")
+	}
+	if payload["core"] != "sleeping" {
+		t.Fatalf("expected core=sleeping, got %+v", payload)
+	}
+}
+
+func TestWave73WakeLoopbackWithoutBearer(t *testing.T) {
+	wakeCalled := false
+	b := &bridge{
+		token:        "secret-bridge-token-9876543210",
+		upstreamHost: "127.0.0.1:1",
+		upstreamBase: "http://127.0.0.1:1",
+		autoWake:     true,
+		wakeFn: func() (bool, int64, error) {
+			wakeCalled = true
+			return true, 42, nil
+		},
+	}
+	// 1. Direct loopback POST /v1/wake succeeds without Bearer token.
+	status, payload := sendRawBridgeReq(t, b, "POST /v1/wake HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nContent-Length: 0\r\n\r\n")
+	if !strings.Contains(status, "200 OK") {
+		t.Fatalf("expected 200 OK for loopback /v1/wake, got %q payload=%+v", status, payload)
+	}
+	if !wakeCalled || payload["ok"] != true || payload["core"] != "ready" {
+		t.Fatalf("unexpected wake payload: wakeCalled=%v payload=%+v", wakeCalled, payload)
+	}
+	// 2. Proxy-forwarded request (Cloudflare Tunnel) is rejected with 403.
+	wakeCalled = false
+	status, payload = sendRawBridgeReq(t, b, "POST /v1/wake HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nCF-Connecting-IP: 203.0.113.5\r\nContent-Length: 0\r\n\r\n")
+	if !strings.Contains(status, "403 Forbidden") || wakeCalled {
+		t.Fatalf("expected 403 for forwarded /v1/wake without waking, got %q wakeCalled=%v", status, wakeCalled)
+	}
+	// 3. Wake failure returns 503 without leaking secrets.
+	b.wakeFn = func() (bool, int64, error) {
+		return false, 0, io.ErrUnexpectedEOF
+	}
+	status, payload = sendRawBridgeReq(t, b, "POST /v1/wake HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nContent-Length: 0\r\n\r\n")
+	if !strings.Contains(status, "503 Service Unavailable") || payload["ok"] != false {
+		t.Fatalf("expected 503 on wake failure, got %q payload=%+v", status, payload)
+	}
+	// 4. Data routes still require Bearer auth.
+	status, _ = sendRawBridgeReq(t, b, "GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:3011\r\n\r\n")
+	if !strings.Contains(status, "401 Unauthorized") {
+		t.Fatalf("expected 401 on /v1/status without Bearer, got %q", status)
+	}
+}
+
+func TestWave73ProbeHealthTimeoutDeadline(t *testing.T) {
+	if probeHealthTimeout != 5*time.Second {
+		t.Fatalf("expected default probeHealthTimeout=5s, got %v", probeHealthTimeout)
+	}
+	prev := probeHealthTimeout
+	probeHealthTimeout = 150 * time.Millisecond
+	defer func() { probeHealthTimeout = prev }()
+
+	// Listener accepts TCP connection and deliberately never writes a response.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer ln.Close()
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		if c, aerr := ln.Accept(); aerr == nil {
+			accepted <- c
+		}
+	}()
+
+	b := &bridge{
+		upstreamHost: ln.Addr().String(),
+		upstreamBase: "http://" + ln.Addr().String(),
+	}
+	t0 := time.Now()
+	ok, detail := b.probeHealth()
+	elapsed := time.Since(t0)
+	select {
+	case c := <-accepted:
+		_ = c.Close()
+	default:
+	}
+	if ok {
+		t.Fatalf("expected probeHealth=false on stalled upstream, got ok=true detail=%q", detail)
+	}
+	if elapsed > 2*time.Second {
+		t.Fatalf("probeHealth did not honor deadline: elapsed=%v detail=%q", elapsed, detail)
+	}
+}

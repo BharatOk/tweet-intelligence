@@ -357,11 +357,33 @@ func (e *Engine) ListExperts(limit int) string {
 	if ytCnt == 0 {
 		out = append(out, "  (none)")
 	}
+	if linkedInTableExists(e.DB, "linkedin_experts") {
+		out = append(out, "LINKEDIN EXPERTS (handle | name | posts saved | latest)")
+		liCnt := 0
+		_ = e.DB.Query(`SELECT le.handle, COALESCE(le.display_name,''), COUNT(p.post_id), COALESCE(MAX(COALESCE(NULLIF(p.posted_at,''), p.fetched_at)),'')
+			FROM linkedin_experts le
+			LEFT JOIN linkedin_posts p ON LOWER(p.author_handle)=LOWER(le.handle)
+			WHERE COALESCE(le.enabled,1)=1
+			GROUP BY le.handle, le.display_name
+			ORDER BY COUNT(p.post_id) DESC, le.handle ASC LIMIT ?`, func(st *sqlite.Stmt) error {
+			liCnt++
+			out = append(out, fmt.Sprintf("  [LinkedIn] %s | %s | %d | %s",
+				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3))))
+			return nil
+		}, limit)
+		if liCnt == 0 {
+			out = append(out, "  (none)")
+		}
+	}
 	out = append(out, "Use these names/handles in the author= filter of search(), research(), or expert_dossier().")
 	return strings.Join(out, "\n")
 }
 
 func (e *Engine) WhatsNew(days, maxTokens int) string {
+	return e.WhatsNewFiltered(days, maxTokens, false)
+}
+
+func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) string {
 	if days <= 0 {
 		days = 7
 	}
@@ -392,22 +414,41 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 		return "(partial capture - no description until the post is captured whole)"
 	}
 
-	wlTweets := e.watchlistSQL("")
-	wlT := e.watchlistSQL("t")
-	_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,'') "+
-		"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT 200",
-		func(st *sqlite.Stmt) error {
-			pts := st.ColumnInt64(1)
-			desc := strings.TrimSpace(st.ColumnText(2))
-			aiCls := strings.TrimSpace(st.ColumnText(5))
-			// Wave 72 Area E P1-2: Skip rows where ai_class IS NULL and summary is a rejection rationale.
-			if aiCls == "" && isRejectionRationaleSummary(desc) {
+	if bookmarkedOnly {
+		cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
+		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,''), COALESCE(NULLIF(clean_text,''), raw_text, '') "+
+			"FROM tweets WHERE COALESCE(is_bookmarked,0)=1 AND (COALESCE(posted_ts,0) >= ? OR COALESCE(bookmarked_at,'') >= ?) AND COALESCE(ai_class,'keep') NOT IN ('ad','story') ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT 100",
+			func(st *sqlite.Stmt) error {
+				pts := st.ColumnInt64(1)
+				desc := strings.TrimSpace(st.ColumnText(2))
+				aiCls := strings.TrimSpace(st.ColumnText(5))
+				if aiCls == "" && isRejectionRationaleSummary(desc) {
+					return nil
+				}
+				if desc == "" {
+					desc = strings.TrimSpace(st.ColumnText(6))
+				}
+				items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X [bookmark] %s %s tweet:%s: %s",
+					st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
 				return nil
-			}
-			items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
-				st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
-			return nil
-		}, cutoff)
+			}, cutoff, cutISO)
+	} else {
+		wlTweets := e.watchlistSQL("")
+		wlT := e.watchlistSQL("t")
+		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,'') "+
+			"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT 200",
+			func(st *sqlite.Stmt) error {
+				pts := st.ColumnInt64(1)
+				desc := strings.TrimSpace(st.ColumnText(2))
+				aiCls := strings.TrimSpace(st.ColumnText(5))
+				// Wave 72 Area E P1-2: Skip rows where ai_class IS NULL and summary is a rejection rationale.
+				if aiCls == "" && isRejectionRationaleSummary(desc) {
+					return nil
+				}
+				items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
+					st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
+				return nil
+			}, cutoff)
 
 	_ = e.DB.Query("SELECT th.thread_id, COALESCE(t.author_handle,''), COALESCE(t.posted_ts, th.updated_ts, 0), COALESCE(th.ai_summary,''), th.members "+
 		"FROM threads th LEFT JOIN tweets t ON t.tweet_id=th.root_tweet_id WHERE th.coverage_state='complete' AND COALESCE(t.posted_ts, th.updated_ts, 0) >= ?"+wlT+" ORDER BY 3 DESC LIMIT 200",
@@ -481,6 +522,30 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 			return nil
 		}, cutoff)
 
+		if linkedInTableExists(e.DB, "linkedin_posts") {
+			cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
+			_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
+				FROM linkedin_posts p
+				LEFT JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
+				WHERE COALESCE(le.enabled,1)=1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
+				ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 40`, func(st *sqlite.Stmt) error {
+				pid := st.ColumnText(0)
+				auth := "@" + st.ColumnText(1)
+				if nm := strings.TrimSpace(st.ColumnText(2)); nm != "" {
+					auth = nm
+				}
+				dtStr := st.ColumnText(3)
+				pts := cutoff
+				if tm, perr := time.Parse(time.RFC3339, dtStr); perr == nil {
+					pts = tm.Unix()
+				}
+				items = append(items, entry{"linkedin", pts, true, fmt.Sprintf("LinkedIn %s %s linkedin:%s: %s",
+					auth, formatDay(pts), pid, clipWords(strings.TrimSpace(st.ColumnText(4)), DescMax))})
+				return nil
+			}, cutISO)
+		}
+	}
+
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].ready != items[j].ready {
 			return items[i].ready
@@ -509,6 +574,7 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 			cnt++
 		}
 	}
+	reserveKind("linkedin", 4)
 	reserveKind("yt", 6)
 	reserveKind("article", 4)
 	for i, it := range items {
@@ -682,8 +748,26 @@ func isRejectionRationaleSummary(summary string) bool {
 		"low signal",
 		"low-signal",
 		"irrelevant",
+		"the post is a",
+		"this is a",
+		"this post is",
+		"this tweet is",
 	} {
 		if strings.HasPrefix(low, pfx) {
+			return true
+		}
+	}
+	for _, sub := range []string{
+		"not relevant",
+		"excluded because",
+		"does not contain",
+		"no actionable",
+		"promotional post",
+		"purely promotional",
+		"off-topic",
+		"personal update",
+	} {
+		if strings.Contains(low, sub) {
 			return true
 		}
 	}
@@ -718,6 +802,9 @@ func isLowSignalVisionSummary(s string) bool {
 		"zoom call",
 		"headshot",
 		"talking head",
+		"standing on a balcony",
+		"video conference grid",
+		"portrait of a",
 		"portrait of a man",
 		"portrait of a woman",
 		"person speaking to camera",
@@ -736,7 +823,7 @@ func isLowSignalVisionSummary(s string) bool {
 		hasGTMSignal := false
 		for _, sig := range []string{
 			"chart", "graph", "dashboard", "spreadsheet", "table", "metric",
-			"revenue", "reply rate", "open rate", "screenshot", "email", "slide",
+			"revenue", "reply rate", "open rate", "email", "slide",
 			"diagram", "workflow", "funnel", "inbox", "campaign", "%", "$",
 		} {
 			if strings.Contains(low, sig) {
@@ -1193,7 +1280,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		return math.Max(0, (now-float64(ts))/3600.0)
 	}
 
-	var articles, posts, quick, threads, videos, visuals []briefItem
+	var articles, posts, quick, threads, videos, visuals, linkedin []briefItem
 	gaps := []string{}
 
 	var wlCount int64
@@ -1227,15 +1314,19 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			return nil
 		}, cutoff)
 
-	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'keep') "+
+	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'') "+
 		"FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id))"+wlFilter+" ORDER BY posted_ts DESC LIMIT 80",
 		func(st *sqlite.Stmt) error {
-			if st.ColumnText(7) != "keep" {
+			aiCls := strings.TrimSpace(st.ColumnText(7))
+			if aiCls != "" && aiCls != "keep" {
 				return nil
 			}
 			ts := st.ColumnInt64(3)
 			txt := st.ColumnText(6)
 			body := st.ColumnText(5)
+			if aiCls == "" && isRejectionRationaleSummary(body) {
+				return nil
+			}
 			if isRawRetweet(txt) || isRawRetweet(body) {
 				return nil
 			}
@@ -1433,6 +1524,34 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 	threads = rankCap(threads, 6)
 	videos = rankCap(videos, 3)
 	visuals = rankCap(visuals, 5)
+	if linkedInTableExists(e.DB, "linkedin_posts") {
+		cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
+		_ = e.DB.Query(`SELECT p.post_id, COALESCE(p.post_url,''), p.author_handle, COALESCE(p.author_name,''),
+			COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
+			FROM linkedin_posts p
+			LEFT JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
+			WHERE COALESCE(le.enabled,1)=1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
+			ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 30`, func(st *sqlite.Stmt) error {
+			pid := st.ColumnText(0)
+			who := "@" + st.ColumnText(2)
+			if nm := strings.TrimSpace(st.ColumnText(3)); nm != "" {
+				who = nm + " (@" + st.ColumnText(2) + ")"
+			}
+			dtStr := st.ColumnText(4)
+			ts := cutoff
+			if tm, perr := time.Parse(time.RFC3339, dtStr); perr == nil {
+				ts = tm.Unix()
+			}
+			txt := strings.TrimSpace(st.ColumnText(5))
+			linkedin = append(linkedin, briefItem{
+				ref: "linkedin:" + pid, url: st.ColumnText(1), who: who,
+				date: formatDay(ts), body: txt, summary: txt, excerpt: txt,
+				state: "complete", scoreText: txt, score: scoreItem("posts", txt, ageH(ts)), ts: ts,
+			})
+			return nil
+		}, cutISO)
+	}
+	linkedin = rankCap(linkedin, 6)
 
 	// Cross-platform convergence: niche GTM terms present in BOTH X and YouTube items.
 	type convEntry struct {
@@ -1524,6 +1643,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		"threads":     {},
 		"videos":      {},
 		"visuals":     {},
+		"linkedin":    {},
 		"convergence": {},
 	}
 	for _, it := range articles {
@@ -1577,6 +1697,14 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			"score": math.Round(it.score*10) / 10,
 		})
 	}
+	for _, it := range linkedin {
+		sections["linkedin"] = append(sections["linkedin"], map[string]any{
+			"ref": it.ref, "url": it.url, "author": it.who,
+			"date": it.date, "state": it.state,
+			"summary": clipWords(it.summary, 400), "excerpt": clipWords(it.excerpt, 300),
+			"score": math.Round(it.score*10) / 10,
+		})
+	}
 	for _, c := range convergence {
 		sections["convergence"] = append(sections["convergence"], map[string]any{
 			"topic":       c.topic,
@@ -1615,6 +1743,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 	renderSec("IN BRIEF", quick, 140)
 	renderSec("THREADS", threads, 300)
 	renderSec("NEW VIDEOS", videos, 300)
+	renderSec("LINKEDIN", linkedin, 300)
 
 	if len(visuals) > 0 {
 		out = append(out, "VISUAL HIGHLIGHTS")
