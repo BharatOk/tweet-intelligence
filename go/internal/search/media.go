@@ -547,14 +547,14 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 			if len(blocks) >= maxImages {
 				break
 			}
-			_ = e.DB.Query(`SELECT media_index, COALESCE(local_path,''), COALESCE(mime_type,'') FROM linkedin_media WHERE post_id=? ORDER BY media_index ASC`,
+			_ = e.DB.Query(`SELECT media_index, COALESCE(local_path,'') FROM linkedin_media WHERE post_id=? ORDER BY media_index ASC`,
 				func(st *sqlite.Stmt) error {
 					if len(blocks) >= maxImages {
 						return nil
 					}
 					idx := int(st.ColumnInt64(0))
 					lp := strings.TrimSpace(st.ColumnText(1))
-					mime := strings.TrimSpace(st.ColumnText(2))
+					mime := "" 
 					if lp == "" {
 						return nil
 					}

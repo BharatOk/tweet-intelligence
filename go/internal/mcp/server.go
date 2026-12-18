@@ -362,7 +362,6 @@ var mcpParamDescriptions = map[string]string{
 	"days":            "Lookback window in days (0 = all time).",
 	"hours":           "Lookback window in hours (default 24, max 336).",
 	"limit":           "Maximum number of items to return.",
-	"offset":          "Result offset for paginating browse results (default 0).",
 	"rows_per_query":  "Maximum manifest rows returned per query (default 8).",
 	"per_author":      "Maximum passages per author to keep results diverse.",
 	"prefer_recent":   "When true, applies a gentle recency boost to recent archive items.",
@@ -385,6 +384,7 @@ var mcpParamDescriptions = map[string]string{
 	"historical":      "When true, includes resolved/historical ledger entries.",
 	"items":           "List of items or refs to inspect.",
 	"niche":           "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
+	"offset":          "Pagination offset for search, browse, and list queries (default 0).",
 	"source":          "Source filter (x, youtube, llm, media, core).",
 	"stale_only":      "When true, returns only stale error ledger rows.",
 	"symptom":         "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
@@ -587,6 +587,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		out, err := s.eng.ManifestSearch(search.ManifestParams{
 			Queries:        qs,
 			RowsPerQuery:   rpq,
+			Offset:         asInt(args["offset"], 0),
 			Kind:           asString(args["kind"]),
 			Author:         asString(args["author"]),
 			Days:           asInt(args["days"], 0),
