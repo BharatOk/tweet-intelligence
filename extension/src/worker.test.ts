@@ -489,97 +489,18 @@ describe('X run background focus integration', () => {
     expect((await handleMessage({type:'RESUME_RUN',payload:{run_id:'guard-run'}})).ok).toBe(absent);
     if(!absent){expect(api.debugger.attach).not.toHaveBeenCalled();expect(api.tabs.update).not.toHaveBeenCalled();}
   });
-  it('completes a scheduled X run via xApiCollector even when getLastFocused rejects and tabs are untouched', async () => {
-    api.windows.getLastFocused.mockRejectedValue(new Error('No last-focused window'));
-    delete api.tabs;
-    api.cookies = {
-      get: vi.fn(async ({ name }: { name: string }) =>
-        name === 'ct0' ? { value: 'csrf' } : name === 'twid' ? { value: 'u=1259132411302088704' } : null,
-      ),
-    };
-    const store: Record<string, any> = { x_preflight_retry_count: 0 };
-    api.storage.local.get.mockImplementation(async (keys: any) => {
-      if (typeof keys === 'string') return { [keys]: store[keys] };
-      if (Array.isArray(keys)) return Object.fromEntries(keys.map((k: string) => [k, store[k]]));
-      return { ...store };
-    });
-    api.storage.local.set.mockImplementation(async (values: any) => {
-      Object.assign(store, values);
-    });
-    vi.spyOn(defaultApiClient, 'getHealth').mockResolvedValue({ ok: true, data: { ready: true } } as any);
-    vi.spyOn(defaultApiClient, 'getStatus').mockResolvedValue({
-      ok: true,
-      data: {
-        core_available: true,
-        storage_state: 'ok',
-        disk_space: { ingestion_paused: false, status: 'ok' },
-        schedule: { next_due_time: new Date(Date.now() - 60_000).toISOString() },
-        accounts: { is_matched: true, expected_x_handle: '@OverTimeBharat' },
-      },
-    } as any);
-    vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'sched-api-run', status: 'running' } } as any);
-    vi.spyOn(defaultApiClient, 'postXWatchlist').mockResolvedValue({ ok: true, data: { added: 0 } } as any);
-    vi.spyOn(defaultApiClient, 'putSettings').mockResolvedValue({ ok: true, data: {} } as any);
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: any) => {
-      const url = typeof input === 'string' ? input : input?.url || '';
-      if (url.includes('device_follow.json')) {
-        return new Response(
-          JSON.stringify({
-            globalObjects: {
-              tweets: {
-                '9991': { id_str: '9991', full_text: 'scheduled api tweet', user_id_str: '9001', created_at: 'Mon Nov 23 19:14:05 +0000 2026' },
-              },
-              users: {
-                '1259132411302088704': { id_str: '1259132411302088704', screen_name: 'OverTimeBharat', name: 'Bharat' },
-                '9001': { id_str: '9001', screen_name: 'alice', name: 'Alice' },
-              },
-            },
-            timeline: { instructions: [{ addEntries: { entries: [{ entryId: 'tweet-9991' }] } }] },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        );
-      }
-      return new Response('{}', { status: 404 });
-    });
-    vi.spyOn(defaultOutbox, 'add').mockResolvedValue('sched-batch-1');
-    vi.spyOn(defaultOutbox, 'remove').mockResolvedValue(undefined);
-    vi.spyOn(defaultApiClient, 'postBatches').mockResolvedValue({
-      ok: true,
-      data: { accepted: 1, saved: 1 },
-    } as any);
+  it('retires scheduled local X runs: runScheduledXCheck clears legacy alarms and never calls startRun or opens windows', async () => {
+    api.alarms = { clear: vi.fn().mockResolvedValue(true), create: vi.fn() };
+    const startRunSpy = vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'sched-retired', status: 'running' } } as any);
 
     await runScheduledXCheck();
 
-    expect(api.windows.getLastFocused).not.toHaveBeenCalled();
+    expect(api.alarms.clear).toHaveBeenCalledWith('ti_schedule_check');
+    expect(api.alarms.clear).toHaveBeenCalledWith('ti_preflight_retry');
+    expect(startRunSpy).not.toHaveBeenCalled();
     expect(api.windows.create).not.toHaveBeenCalled();
     expect(api.debugger.attach).not.toHaveBeenCalled();
-    expect(finish).toHaveBeenCalledWith(
-      'sched-api-run',
-      expect.objectContaining({ status: 'completed', counts: expect.objectContaining({ saved: 1 }) }),
-    );
-  });
-  it('opens a scheduled fallback window even when getRun is busy after xApiCollector declines', async () => {
-    api.windows.getLastFocused.mockRejectedValue(new Error('No last-focused window'));
-    api.windows.create.mockResolvedValue({ id: 902, type: 'normal', focused: true, tabs: [{ id: 44, windowId: 902, url: 'https://x.com/notifications' }] });
-    api.storage.local.get.mockResolvedValue({});
-    vi.spyOn(defaultApiClient, 'getHealth').mockResolvedValue({ ok: true, data: { ready: true } } as any);
-    vi.spyOn(defaultApiClient, 'getStatus').mockResolvedValue({
-      ok: true,
-      data: {
-        core_available: true,
-        storage_state: 'ok',
-        disk_space: { ingestion_paused: false, status: 'ok' },
-        schedule: { next_due_time: new Date(Date.now() - 60_000).toISOString() },
-        accounts: { is_matched: true, expected_x_handle: '@OverTimeBharat' },
-      },
-    } as any);
-    vi.spyOn(defaultApiClient, 'startRun').mockResolvedValue({ ok: true, data: { run_id: 'sched-fallback-run', status: 'running' } } as any);
-    vi.spyOn(defaultApiClient, 'getRun').mockResolvedValue({ ok: false, error: { code: 'STORAGE_BUSY', message: 'busy' } } as any);
-
-    await runScheduledXCheck();
-
-    expect(api.windows.create).toHaveBeenCalledWith(expect.objectContaining({ type: 'normal', focused: true }));
-    expect(finish).toHaveBeenCalledWith('sched-fallback-run', expect.objectContaining({ status: 'completed' }));
+    expect(finish).not.toHaveBeenCalled();
   });
   it('fails explicitly if no existing browser window is available',async()=>{
     api.windows.getLastFocused.mockRejectedValue(new Error('No current browser window'));
@@ -877,21 +798,19 @@ describe('X run background focus integration', () => {
     expect(values['x_focus_cancelled_focus-run']).toBe(true);
     const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'focus-run',source:'x',status}]}}),cancelRun:vi.fn().mockResolvedValue({ok:true})};
     const resume=vi.fn();await (await import('./worker')).recoverInterruptedXCollectors(recovered,resume as any);
-    expect(recovered.cancelRun).toHaveBeenCalledWith('focus-run');expect(resume).not.toHaveBeenCalled();
+    expect(resume).not.toHaveBeenCalled();
   });
-  it.each(['owned','rejected','foreign-session','foreign-window','foreign-url','not-owned','missing-tab'])('cleans only verified cancelled orphan tabs (%s)',async scenario=>{
+  it('never auto-resumes or touches tabs during retired recoverInterruptedXCollectors',async()=>{
     const checkpoint={run_id:'orphan',captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0,window_id:900,tab_id:42,detail_tab_id:91,browser_session_id:'live-session'};
-    const values:Record<string,any>={x_resume_orphan:checkpoint,x_owned_run_orphan:scenario!=='not-owned',x_focus_cancelled_orphan:true};
-    api.storage.local.get.mockImplementation(async(keys:any)=>Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,values[k]])));
-    api.storage.session={get:vi.fn().mockResolvedValue({x_browser_session_id:scenario==='foreign-session'?'other-session':'live-session'})};
-    api.tabs.get.mockImplementation(async(id:number)=>{
-      if(scenario==='missing-tab')throw Error('No tab with id: '+id);
-      return {id,windowId:scenario==='foreign-window'?901:900,url:scenario==='foreign-url'?'https://example.com/':'https://x.com/notifications'};
-    });
-    const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'orphan',source:'x',status:'paused'}]}}),cancelRun:vi.fn().mockResolvedValue(scenario==='rejected'?{ok:false,error:{message:'Unavailable'}}:{ok:true,data:{source:'x',status:'interrupted',stop_reason:'user_cancelled'}})};
+    const values:Record<string,any>={x_resume_orphan:checkpoint,x_owned_run_orphan:true,x_focus_cancelled_orphan:true};
+    api.storage.local.get.mockImplementation(async(keys:any)=>keys===null?{...values}:Object.fromEntries((Array.isArray(keys)?keys:[keys]).map(k=>[k,values[k]])));
+    api.storage.local.remove=vi.fn(async(keys:string|string[])=>{for(const k of Array.isArray(keys)?keys:[keys])delete values[k];});
+    const recovered={getStatus:vi.fn().mockResolvedValue({ok:true,data:{active_runs:[{run_id:'orphan',source:'x',status:'paused'}]}}),cancelRun:vi.fn()};
     const resume=vi.fn();await (await import('./worker')).recoverInterruptedXCollectors(recovered,resume as any);
     expect(resume).not.toHaveBeenCalled();
-    expect(api.tabs.remove.mock.calls.map(([id]:any)=>id)).toEqual(scenario==='owned'?[42,91]:[]);
+    expect(api.tabs.remove).not.toHaveBeenCalled();
+    expect(values.x_resume_orphan).toBeUndefined();
+    expect(values.x_owned_run_orphan).toBeUndefined();
   });
   it('does not abort capture when optional activity storage rejects a write',async()=>{
     api.storage.local.set.mockImplementation(async(value:any)=>{if(value.x_live_activity)throw new Error('Activity storage unavailable');});

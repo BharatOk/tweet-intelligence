@@ -74,7 +74,7 @@ describe('ChannelsTab retry_after rendering', () => {
   }
 
   it('renders "Next retry:" for a failing video with an ISO retry_after timestamp', async () => {
-    const retryAfter = '2026-12-18T15:30:00Z';
+    const retryAfter = new Date(Date.now() + 3600_000).toISOString();
     const el = await renderChannelsTab([
       {
         video_id: 'vid_fail_1',
@@ -92,7 +92,7 @@ describe('ChannelsTab retry_after rendering', () => {
   });
 
   it('renders "Next retry:" for a pending video carrying retry_after', async () => {
-    const retryAfter = '2026-12-19T09:00:00Z';
+    const retryAfter = new Date(Date.now() + 7200_000).toISOString();
     const el = await renderChannelsTab([
       {
         video_id: 'vid_pend_1',

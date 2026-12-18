@@ -8,6 +8,7 @@ import {
   setupAlarms,
   schedulePreflightRetry,
   clearPreflightRetry,
+  clearLegacyLocalXAlarms,
   ALARM_OUTBOX_REPLAY,
   ALARM_SCHEDULE_CHECK,
   ALARM_STATUS_POLL,
@@ -34,6 +35,7 @@ export const xRunJournal = new JournalWriter(openJournalStore());
 export const EMERGENCY_ERROR_STORAGE_KEY = 'emergency_error';
 export const LATEST_MANUAL_RUNS_STORAGE_KEY = 'latest_manual_source_runs';
 export const LAST_FAILED_X_RUN_STORAGE_KEY = 'last_failed_x_run';
+export const X_PENDING_CAPTURE_ERRORS_KEY = 'x_pending_capture_errors';
 export const BACKEND_NATIVE_HOST_NAME = 'com.sharkoutbound.tweet_intelligence';
 // Detail navigation/extraction can spend ~8s in account preflight plus ~18s mounting a thread;
 // a cold NAVIGATE_X_DETAIL round-trip was measured at 9,996ms (ord 74), right at the old 10s cap.
@@ -301,63 +303,126 @@ async function replayOutboxResilient(api: any): Promise<void> {
   }
 }
 
-let recoveryInFlight: Promise<void> | undefined;
-export function recoverInterruptedXCollectors(api: any = defaultApiClient, resume: typeof collectXRun = collectXRun): Promise<void> {
-  if(recoveryInFlight)return recoveryInFlight;
-  recoveryInFlight=(async()=>{
-    if(typeof chrome==='undefined'||!chrome.storage?.local)return;
-    const status=await api.getStatus();if(!status.ok || status.data?.storage_busy)return;
-    const runs=(status.data?.active_runs||[]).filter((r:any)=>r.source==='x' &&
-      (r.status==='running'||r.status==='paused'));
-    for(const candidate of runs){
-      if(activeXCollectors.has(candidate.run_id) || resumingXRuns.has(candidate.run_id))continue;
-      try{
-        const resumingKey=`x_resuming_${candidate.run_id}`;
-        const ownership=await chrome.storage.local.get([`x_resume_${candidate.run_id}`,`x_owned_run_${candidate.run_id}`,resumingKey]);
-        // Other profiles share Core but not this profile's durable continuation.
-        if(!ownership[`x_resume_${candidate.run_id}`]&&!ownership[`x_owned_run_${candidate.run_id}`])continue;
-        // A durable final result means the scrape already finished. Starting a
-        // new collection here would duplicate it; drainPendingXFinalResults
-        // owns terminalizing this run instead.
-        const finals = await chrome.storage.local.get([X_PENDING_FINAL_RESULTS_KEY]);
-        if((finals[X_PENDING_FINAL_RESULTS_KEY] || []).some((entry:any)=>entry?.run_id===candidate.run_id))continue;
-        // Persisted claim with no live in-memory marker = stale (SW restarted
-        // mid-resume). Drop it so recovery can restart the collector below.
-        if(ownership[resumingKey])await chrome.storage.local.remove([resumingKey]);
-        const cancelledKey=`x_focus_cancelled_${candidate.run_id}`;
-        if((await chrome.storage.local.get([cancelledKey]))[cancelledKey]){
-          const cancelled = await api.cancelRun(candidate.run_id);
-          if (cancelled.ok && cancelled.data?.status === 'interrupted' && cancelled.data?.stop_reason === 'user_cancelled') {
-            await closeCancelledXTabs(candidate.run_id);
+const LEGACY_LOCAL_X_STORAGE_PREFIXES = [
+  'x_resume_',
+  'x_owned_run_',
+  'x_resuming_',
+  'x_focus_cancelled_',
+] as const;
+
+const LEGACY_LOCAL_X_STORAGE_KEYS = [
+  'preflight_retry_state',
+  LAST_FAILED_X_RUN_STORAGE_KEY,
+  X_LIVE_ACTIVITY_STORAGE_KEY,
+  X_PENDING_FINAL_RESULTS_KEY,
+  X_PENDING_CAPTURE_ERRORS_KEY,
+  X_PENDING_CAPTURE_MISSES_KEY,
+] as const;
+
+export const LOCAL_X_AUTO_RUNS_RETIRED = true;
+
+export interface LegacyLocalXCleanupResult {
+  clearedAlarms: string[];
+  clearedStorageKeys: string[];
+  clearedJournalRuns: string[];
+}
+
+/**
+ * Local X browser runs are retired in favor of cloud X collection.
+ * Clears any legacy local-X alarms (ti_schedule_check, ti_preflight_retry),
+ * discards stale local-X resume checkpoints/flags from chrome.storage.local,
+ * and forgets stale local-X run journal entries so nothing can ever auto-start
+ * or auto-resume a local X capture run.
+ */
+export async function retireLegacyLocalXState(): Promise<LegacyLocalXCleanupResult> {
+  const clearedAlarms = await clearLegacyLocalXAlarms();
+  const clearedStorageKeys: string[] = [];
+  const clearedJournalRuns: string[] = [];
+
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    try {
+      let allStored: Record<string, any> = {};
+      if (typeof chrome.storage.local.get === 'function') {
+        try {
+          const snapshot = await chrome.storage.local.get(null);
+          if (snapshot && typeof snapshot === 'object') {
+            allStored = snapshot;
           }
-          continue;
+        } catch {
+          const fallback = await chrome.storage.local.get([
+            ...LEGACY_LOCAL_X_STORAGE_KEYS,
+            LATEST_MANUAL_RUNS_STORAGE_KEY,
+          ]).catch(() => ({}));
+          if (fallback && typeof fallback === 'object') {
+            allStored = fallback;
+          }
         }
-        if(candidate.status==='paused' && !candidate.coverage?.collector_pause?.recovery_required)continue;
-        // Replay unknown acknowledgements first; their root metadata advances the cursor.
-        await replayOutboxResilient(api);
-        if((await defaultOutbox.getAll()).some(b=>b.run_id===candidate.run_id))throw new Error('Pending X deliveries must commit or be repaired before continuation.');
-        const key=`x_resume_${candidate.run_id}`;
-        const checkpoint=(await chrome.storage.local.get([key]))[key];
-        // Automatic recovery still requires a verified cursor: never guess one
-        // from the journal alone (the journal has no navigation seed). The
-        // journal MERGE below only corrects the committed/count facts on top of
-        // this storage checkpoint (OF-106/OF-121).
-        if(!validXCheckpoint(checkpoint,candidate.run_id))throw new Error('X continuation checkpoint is missing or invalid; the verified prefix was not replayed.');
-        const run=await api.getRun(candidate.run_id);if(!run.ok)throw new Error(run.error?.message||'Core could not verify this run.');
-        if(run.data?.status==='paused'){
-          if(!run.data.coverage?.collector_pause?.recovery_required)continue;
-          const response=await api.resumeRun(candidate.run_id,true);if(!response.ok)throw new Error(response.error?.message||'Recovery resume was not acknowledged.');
-        }else if(run.data?.status!=='running')continue;
-        const merged=await loadResumeWithJournal(candidate.run_id,{...checkpoint,saved_count:Number(run.data.counts?.saved)||0});
-        void resume(candidate.run_id,merged.checkpoint!).then(result=>{
-          if(!result.ok)return cacheEmergencyError({source:'worker',message:result.error?.message||'X continuation failed.',timestamp:new Date().toISOString()});
-        }).catch(error=>cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
-      }catch(error:any){
-        const paused=await api.pauseRun(candidate.run_id).catch(()=>null);
-        await cacheEmergencyError({source:'worker',message:`X continuation requires attention: ${error.message}${paused?.ok?' (run paused)':''}`,timestamp:new Date().toISOString()});
       }
+
+      const keysToRemove = new Set<string>();
+      for (const key of Object.keys(allStored)) {
+        if (allStored[key] === undefined) continue;
+        if (
+          LEGACY_LOCAL_X_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix)) ||
+          (LEGACY_LOCAL_X_STORAGE_KEYS as readonly string[]).includes(key)
+        ) {
+          keysToRemove.add(key);
+        }
+      }
+
+      if (keysToRemove.size > 0 && typeof chrome.storage.local.remove === 'function') {
+        const list = Array.from(keysToRemove);
+        await chrome.storage.local.remove(list);
+        clearedStorageKeys.push(...list);
+      }
+
+      const latestRuns = allStored?.[LATEST_MANUAL_RUNS_STORAGE_KEY];
+      const latestX = latestRuns?.x;
+      if (
+        latestX &&
+        (latestX.status === 'running' || latestX.status === 'paused') &&
+        !activeXCollectors.has(latestX.run_id)
+      ) {
+        await updateManualRunStatus(
+          'x',
+          latestX.run_id,
+          'lost',
+          'Local X browser runs are retired in favor of cloud X collection.'
+        );
+      }
+    } catch {
+      // Best-effort cleanup of stale local X storage keys.
     }
-  })().finally(()=>{recoveryInFlight=undefined;});
+  }
+
+  try {
+    const journalRuns = await xRunJournal.runs();
+    for (const runId of journalRuns) {
+      if (activeXCollectors.has(runId)) continue;
+      await xRunJournal.forget(runId);
+      clearedJournalRuns.push(runId);
+    }
+  } catch {
+    // Best-effort cleanup of stale local X run journal entries.
+  }
+
+  return { clearedAlarms, clearedStorageKeys, clearedJournalRuns };
+}
+
+let recoveryInFlight: Promise<void> | undefined;
+export function recoverInterruptedXCollectors(
+  _api: any = defaultApiClient,
+  _resume: typeof collectXRun = collectXRun
+): Promise<void> {
+  if (recoveryInFlight) return recoveryInFlight;
+  recoveryInFlight = (async () => {
+    // Local X browser runs are retired in favor of cloud X collection.
+    // Never auto-resume interrupted local X collectors; discard stale legacy
+    // alarms, checkpoints, and journal state instead.
+    await retireLegacyLocalXState();
+  })().finally(() => {
+    recoveryInFlight = undefined;
+  });
   return recoveryInFlight;
 }
 
@@ -621,7 +686,6 @@ export async function startBackendThroughNativeHost(
  * observer's only notification channel, so neither may vanish because a single
  * Core call failed or the worker was replaced between detection and delivery.
  */
-export const X_PENDING_CAPTURE_ERRORS_KEY = 'x_pending_capture_errors';
 
 let pendingMissDrainInFlight: Promise<void> | undefined;
 let pendingCaptureErrorDrainInFlight: Promise<void> | undefined;
@@ -1067,6 +1131,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onInstalled) {
   chrome.runtime.onInstalled.addListener(async (details: any) => {
     try {
       await setupAlarms();
+      await retireLegacyLocalXState();
       if (details?.reason === 'install') {
         await chrome.tabs.create({ url: chrome.runtime.getURL('app.html?setup=1#/settings') });
       }
@@ -1207,13 +1272,13 @@ export function runSilentWatchlistSync(): Promise<void> {
 if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup) {
   chrome.runtime.onStartup.addListener(async () => {
     try {
+      await retireLegacyLocalXState();
       const existing = typeof chrome.alarms?.getAll === 'function'
         ? await chrome.alarms.getAll()
         : [];
       const names = new Set((existing || []).map((a: any) => a?.name));
       if (
         !names.has(ALARM_OUTBOX_REPLAY) ||
-        !names.has(ALARM_SCHEDULE_CHECK) ||
         !names.has(ALARM_STATUS_POLL) ||
         !names.has(ALARM_WATCHLIST_SYNC)
       ) {
@@ -1235,37 +1300,9 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onStartup) {
 }
 
 export async function runScheduledXCheck(): Promise<void> {
-  const preflight = await runPreflightCheck(
-    defaultApiClient,
-    typeof chrome !== 'undefined' ? chrome.storage?.local : undefined
-  );
-  if (!preflight.allowed) return;
-  const scheduledRun = await defaultApiClient.startRun('x', 'scheduled');
-  if (scheduledRun.ok && scheduledRun.data?.run_id) {
-    const collection = await collectXRun(
-      scheduledRun.data.run_id,
-      undefined,
-      (scheduledRun.data as any).coalesced === true,
-      'scheduled',
-    );
-    if (!collection.ok) {
-      await cacheEmergencyError({
-        message: collection.error?.message || 'The scheduled X run did not finish successfully.',
-        source: 'worker',
-        timestamp: new Date().toISOString(),
-      });
-    }
-  } else if (
-    scheduledRun.error?.code !== 'SCHEDULE_NOT_DUE' &&
-    scheduledRun.error?.code !== 'SCHEDULE_DATE_ALREADY_CONSUMED' &&
-    scheduledRun.error?.code !== 'SCHEDULED_X_ACTIVE_RUN'
-  ) {
-    await cacheEmergencyError({
-      message: scheduledRun.error?.message || 'Could not start the scheduled X run.',
-      source: 'worker',
-      timestamp: new Date().toISOString(),
-    });
-  }
+  // Local scheduled X browser runs are retired in favor of cloud X collection.
+  // Explicitly clear any legacy local-X alarms if invoked.
+  await clearLegacyLocalXAlarms();
 }
 
 const IDLE_STATUS_POLL_MS = 15 * 60 * 1000;
@@ -1330,17 +1367,16 @@ if (typeof chrome !== 'undefined' && chrome.alarms?.onAlarm) {
           }
         }
       } else if (alarm.name === ALARM_SCHEDULE_CHECK || alarm.name === ALARM_PREFLIGHT_RETRY) {
-        // Daily schedule check & preflight retry
-        await runScheduledXCheck();
+        // Legacy local X scheduled/preflight alarms are retired; clear them and no-op.
+        await clearLegacyLocalXAlarms();
       } else if (alarm.name === ALARM_STATUS_POLL) {
         if (!(await shouldPollStatusOnAlarm())) {
           return;
         }
-        // Finalize any scrape whose reply died with a worker restart before
-        // considering recovery/re-collection of still-running runs.
+        // Keep status polling for cloud status / YouTube / bridge health;
+        // never auto-resume retired local X collectors.
         await drainPendingXFinalResults();
         await drainPendingXCaptureErrors();
-        await recoverInterruptedXCollectors();
         // Background cache update
         const status = await defaultApiClient.getStatus();
         if (status.ok && chrome.storage?.local) {
@@ -2083,26 +2119,15 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
           youtubeStartError = error?.message || 'Could not start the YouTube collection run.';
         }
 
-        let xRun: ExtensionResponse<any>;
-        try {
-          xRun = await handleMessage({ type: 'RUN_NOW', payload: { source: 'x' } });
-        } catch (error: any) {
-          xRun = {
-            ok: false,
-            error: { code: 'X_COLLECTION_FAILED', message: error?.message || 'Could not start X collection.' },
-          };
-        }
-
         const failures: string[] = [];
         if (youtubeStartError) failures.push(`YouTube: ${youtubeStartError}`);
-        if (!xRun.ok) failures.push(`X: ${xRun.error?.message || 'X collection failed without an error message.'}`);
 
         const data = {
           sources: {
             youtube: youtubeRun?.ok && youtubeRun.data?.run_id
               ? { run_id: youtubeRun.data.run_id, status: youtubeRun.data.status || 'running' }
               : null,
-            x: xRun.data || null,
+            x: { status: 'cloud_managed', retired_local: true },
           },
         };
         if (failures.length > 0) {
@@ -2784,13 +2809,9 @@ export async function handleMessage(message: ExtensionMessage<any>, sender?: any
 
 // Module evaluation also covers service-worker resurrection without browser startup.
 if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local) {
-  // Startup order matters: finalize scrapes that already finished (their reply
-  // channel died with the previous worker) BEFORE recovery can decide a run is
-  // merely interrupted and start collecting it a second time.
+  // Local X browser runs are retired in favor of cloud X collection.
+  // Clear legacy alarms and discard stale local-X resume/journal state on worker boot.
   void (async () => {
-    await drainPendingXMisses().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
-    await drainPendingXCaptureErrors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
-    await drainPendingXFinalResults().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
-    await recoverInterruptedXCollectors().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
+    await retireLegacyLocalXState().catch(error => cacheEmergencyError({source:'worker',message:error.message,timestamp:new Date().toISOString()}));
   })();
 }

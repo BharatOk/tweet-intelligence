@@ -208,7 +208,7 @@ describe('S3 Core row - what the row says after the worker dies', () => {
     vi.spyOn(OutboxQueue.prototype, 'getAll').mockResolvedValue([]);
   });
 
-  it('resumes from the durable checkpoint and takes the saved count from Core, not the checkpoint (OF-105)', async () => {
+  it('retires automatic recovery: never resumes from durable checkpoint after worker restart', async () => {
     values[CHECKPOINT_KEY] = CHECKPOINT();
     const api = {
       getStatus: vi.fn().mockResolvedValue(mockStatus({run_id: RUN, source: 'x', status: 'running'})),
@@ -219,14 +219,12 @@ describe('S3 Core row - what the row says after the worker dies', () => {
 
     await recoverInterruptedXCollectors(api as any, resume);
 
-    expect(resume).toHaveBeenCalledExactlyOnceWith(RUN, expect.objectContaining({
-      run_id: RUN, after_tweet_id: '101', saved_count: 9,
-    }));
-    expect(api.getStatus).toHaveBeenCalledOnce();  // one look, not one per surface
+    expect(resume).not.toHaveBeenCalled();
+    expect(api.getRun).not.toHaveBeenCalled();
   });
 
-  it('pauses instead of guessing when ownership survived but the cursor did not', async () => {
-    values[OWNED_KEY] = true;  // ownership survived, the checkpoint did not
+  it('never resumes or mutates Core when only legacy ownership survived', async () => {
+    values[OWNED_KEY] = true;
     const api = {
       getStatus: vi.fn().mockResolvedValue(mockStatus({run_id: RUN, source: 'x', status: 'running'})),
       getRun: vi.fn(),
@@ -236,7 +234,7 @@ describe('S3 Core row - what the row says after the worker dies', () => {
 
     await recoverInterruptedXCollectors(api as any, resume);
 
-    expect(api.pauseRun).toHaveBeenCalledWith(RUN);
+    expect(api.pauseRun).not.toHaveBeenCalled();
     expect(resume).not.toHaveBeenCalled();
   });
 
