@@ -269,7 +269,7 @@ class TestXBookmarksCollector(unittest.TestCase):
                     )
                 if "main.abc123.js" in url:
                     return _FakeResp(200, sample_js)
-                if "AbC123_XyZ-9/Bookmarks" in url:
+                if "AbC123_XyZ-9/BookmarkTimeline" in url:
                     self.assertEqual(hdrs.get("x-csrf-token"), "fresh_ct0_val")
                     return _FakeResp(200, _wrap_bookmarks_response([entry], cursor=""))
                 # Initial stale queryId returns 404
@@ -329,7 +329,7 @@ class TestXBookmarksCollector(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertEqual(session.calls[0]["headers"].get("x-client-transaction-id"), "mock-tx-id-w80")
-        self.assertEqual(seen_calls, [("GET", "/i/api/graphql/QidTx80/Bookmarks")])
+        self.assertEqual(seen_calls, [("GET", "/i/api/graphql/QidTx80/BookmarkTimeline")])
 
         with tempfile.TemporaryDirectory() as td:
             out_path = Path(td) / "bookmarks_feed.json"

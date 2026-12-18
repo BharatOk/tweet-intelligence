@@ -30,7 +30,8 @@ X_WEB_BEARER = (
     "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D"
     "1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
 )
-DEFAULT_BOOKMARKS_QUERY_ID = "uNowFJ04D8jccrad0qgfvw"
+DEFAULT_BOOKMARKS_QUERY_ID = "rghRTHwjOcm9lSMWjHmpBg"
+DEFAULT_BOOKMARKS_OP_NAME = "BookmarkTimeline"
 TIMEOUT_S = 20
 DEFAULT_COUNT = 20
 DEFAULT_MAX_PAGES = 1
@@ -181,7 +182,10 @@ def extract_bookmarks_query_id_from_js(js_text: str) -> str | None:
     ops = _extract_relay_bookmark_ops(js_text)
     if not ops:
         return None
-    # Prefer exact "Bookmarks" first, then clean list/timeline bookmark queries.
+    # Prefer exact 2026 Vite x-web "BookmarkTimeline" first, then legacy "Bookmarks", then clean timeline queries.
+    for qid, name in ops:
+        if name == "BookmarkTimeline":
+            return qid
     for qid, name in ops:
         if name == "Bookmarks":
             return qid
@@ -774,13 +778,17 @@ def _fetch_bookmarks_page(
     auth_token: str,
     ct0: str,
     *,
+    operation_name: str = DEFAULT_BOOKMARKS_OP_NAME,
     count: int = DEFAULT_COUNT,
     cursor: str | None = None,
     timeout: float = TIMEOUT_S,
     tx_client: Any = None,
     features: dict[str, Any] | None = None,
 ) -> tuple[int, dict[str, Any], str]:
-    variables: dict[str, Any] = {"count": count, "includePromotedContent": False}
+    op = (operation_name or DEFAULT_BOOKMARKS_OP_NAME).strip()
+    variables: dict[str, Any] = {"count": count}
+    if op == "Bookmarks":
+        variables["includePromotedContent"] = False
     if cursor:
         variables["cursor"] = cursor
     active_features = features if features is not None else BOOKMARKS_FEATURES
@@ -790,14 +798,15 @@ def _fetch_bookmarks_page(
             "features": json.dumps(active_features, separators=(",", ":")),
         }
     )
-    url = f"https://x.com/i/api/graphql/{query_id}/Bookmarks?{params}"
+    path = f"/i/api/graphql/{query_id}/{op}"
+    url = f"https://x.com{path}?{params}"
     headers = _build_api_headers(ct0)
     headers["Cookie"] = _build_cookie_header(auth_token, ct0)
     if tx_client is not None:
         try:
             tid = tx_client.generate_transaction_id(
                 method="GET",
-                path=f"/i/api/graphql/{query_id}/Bookmarks",
+                path=path,
             )
             if tid:
                 headers["x-client-transaction-id"] = str(tid)
