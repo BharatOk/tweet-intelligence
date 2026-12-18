@@ -105,7 +105,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	if activeRetryAfter != "" {
 		var rem int64
 		_ = eng.DB.Query(`SELECT COUNT(*) FROM tweet_media m JOIN tweets t ON t.tweet_id = m.tweet_id
-			WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+			WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND (COALESCE(t.ai_class,'') NOT IN ('ad','story') OR COALESCE(t.is_bookmarked,0)=1)`+wlCond, func(st *sqlite.Stmt) error {
 			rem = st.ColumnInt64(0)
 			return nil
 		})
@@ -125,7 +125,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	_ = eng.DB.Query(`SELECT m.tweet_id, m.media_index, COALESCE(m.media_type,'photo'), m.local_path, COALESCE(m.mime_type,'image/jpeg'), COALESCE(m.alt_text,'')
 		FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond+`
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND (COALESCE(t.ai_class,'') NOT IN ('ad','story') OR COALESCE(t.is_bookmarked,0)=1)`+wlCond+`
 		ORDER BY CASE WHEN COALESCE(m.error,'')='' THEN 0 ELSE 1 END ASC,
 			CASE WHEN t.ai_class='keep' THEN 0 ELSE 1 END ASC,
 			CASE WHEN COALESCE(m.media_type,'photo')='photo' THEN 0 ELSE 1 END ASC,
@@ -324,7 +324,7 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 
 	var remaining int64
 	_ = eng.DB.Query(`SELECT COUNT(*) FROM tweet_media m JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' AND (COALESCE(t.ai_class,'') NOT IN ('ad','story') OR COALESCE(t.is_bookmarked,0)=1)`+wlCond, func(st *sqlite.Stmt) error {
 		remaining = st.ColumnInt64(0)
 		return nil
 	})

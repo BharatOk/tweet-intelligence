@@ -110,9 +110,20 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		wlCount = st.ColumnInt64(0)
 		return nil
 	})
+	// Wave 93E: bookmarked tweets count as watchlist; guard the column so minimal
+	// test schemas without is_bookmarked keep working.
+	hasBmCol := false
+	_ = db.Query(`SELECT COUNT(*) FROM pragma_table_info('tweets') WHERE name='is_bookmarked'`, func(st *sqlite.Stmt) error {
+		hasBmCol = st.ColumnInt64(0) > 0
+		return nil
+	})
+	bmOr := ""
+	if hasBmCol {
+		bmOr = " OR COALESCE(t.is_bookmarked,0)=1"
+	}
 	wlCond := ""
 	if wlCount > 0 {
-		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		wlCond = " AND (lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)" + bmOr + ")"
 	}
 	chunkTweetGuard := ""
 	if hasChunkMeta {
@@ -131,7 +142,7 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 			COALESCE(NULLIF(t.clean_text,''), t.raw_text, '')
 		FROM tweets t
 		WHERE t.content_state='complete'
-		  AND COALESCE(t.ai_class,'') NOT IN ('ad','story')
+		  AND (COALESCE(t.ai_class,'') NOT IN ('ad','story')`+bmOr+`)
 		  AND length(trim(COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''))) > 0`+wlCond+chunkTweetGuard+extraTweetGuard+`
 		ORDER BY COALESCE(t.posted_ts,0) DESC, t.tweet_id DESC`, func(st *sqlite.Stmt) error {
 		missingTweets = append(missingTweets, missingTweetRow{

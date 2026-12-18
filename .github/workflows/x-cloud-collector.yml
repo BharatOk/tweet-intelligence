@@ -66,13 +66,38 @@ jobs:
           echo "WATCHLIST_PATH=$WATCHLIST_PATH" >> "$GITHUB_ENV"
           echo "HAS_CLOUD_WATCHLIST=$HAS_CLOUD_WATCHLIST" >> "$GITHUB_ENV"
 
+      - name: Install curl_cffi for Chrome TLS impersonation
+        run: python3 -m pip install --quiet curl_cffi || echo "::warning::curl_cffi install failed; collector will fall back to urllib."
+
+      - name: Sync X notifications-on experts watchlist (D-130, non-fatal)
+        env:
+          X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN }}
+          X_CT0: ${{ secrets.X_CT0 }}
+        run: |
+          if [ -z "${X_AUTH_TOKEN:-}" ] || [ -z "${X_CT0:-}" ]; then
+            echo "::warning::X_AUTH_TOKEN / X_CT0 not set; skipping D-130 notifications-on watchlist sync."
+            exit 0
+          fi
+          MIN_INTERVAL=50
+          if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then MIN_INTERVAL=0; fi
+          if python3 scripts/x_notifications_watchlist.py \
+              --existing "${WATCHLIST_PATH:-config/x_watchlist.json}" \
+              --output "$RUNNER_TEMP/watchlist_synced.json" \
+              --min-interval-minutes "$MIN_INTERVAL"; then
+            if [ -f "$RUNNER_TEMP/watchlist_synced.json" ]; then
+              cp "$RUNNER_TEMP/watchlist_synced.json" "$RUNNER_TEMP/watchlist.json"
+              echo "WATCHLIST_PATH=$RUNNER_TEMP/watchlist.json" >> "$GITHUB_ENV"
+              echo "HAS_CLOUD_WATCHLIST=1" >> "$GITHUB_ENV"
+            fi
+          else
+            echo "::warning::D-130 notifications-on watchlist sync failed; preserving existing watchlist."
+          fi
+
       - name: Run cloud collector
         run: |
           set -euo pipefail
           WATCHLIST_FILE="${WATCHLIST_PATH:-config/x_watchlist.json}"
           python3 -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0, "empty watchlist"' "$WATCHLIST_FILE"
-          # Wave 92A: Chrome TLS impersonation for fxtwitter (optional dependency; collector falls back to urllib if absent).
-          python3 -m pip install --quiet curl_cffi || echo "::warning::curl_cffi install failed; collector will fall back to urllib."
           python3 scripts/x_cloud_collector.py \
             --watchlist "$WATCHLIST_FILE" \
             --output feed.json \

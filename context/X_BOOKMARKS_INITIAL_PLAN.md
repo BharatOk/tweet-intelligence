@@ -113,7 +113,7 @@ CREATE INDEX IF NOT EXISTS idx_tweets_bookmarked
 ### 3.3. MCP & UI Integration (`go/internal/mcp/`, `extension/src/ui/`)
 
 1. **MCP Tools (`go/internal/mcp/`):**
-   - **`bookmarks` tool** (or `list_bookmarks`): Filter by `since`, `author`, `query`, `has_media`, `limit`, `budget_tokens`; returns manifest-first token-budgeted evidence pack with bookmark timestamps and `tweet:<id>` refs.
+   - Accepted Clean 23-Tool MCP Interface (Wave 92A/93): Bookmarks are queried directly via search(bookmarked_only=true) and whats_new(bookmarked_only=true) (bypassing ad/story exclusion so 100% of bookmarked curation is always visible), preserving Area E's lean 23-tool MCP schema.
    - **`search` tool:** Supports `source="bookmark"` (and `bookmarked_only: true`) alongside `x` / `youtube` / `linkedin`, tagging bookmarked hits in mixed results.
    - **`daily_brief`:** Highlights newly bookmarked tweets in the brief window (filtered against raw `RT @` noise).
    - **`pull` / `read_source` / `get_tweet` / `read_media`:** Automatically surface full NoteTweet text, quoted context, thread replies, Vision LLM summaries, and native MCP `image` blocks.

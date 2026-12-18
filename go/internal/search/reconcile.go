@@ -474,11 +474,26 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		},
 	)
 
+	// Wave 93E: bookmark-aware guards (empty when a minimal test schema lacks the column).
+	var hasTweetsBookmarked int64
+	_ = db.Query(`SELECT COUNT(*) FROM pragma_table_info('tweets') WHERE name='is_bookmarked'`, func(st *sqlite.Stmt) error {
+		hasTweetsBookmarked = st.ColumnInt64(0)
+		return nil
+	})
+	bmExclude := ""
+	bmExcludeNoAlias := ""
+	bmOnlyNoAlias := "0"
+	if hasTweetsBookmarked > 0 {
+		bmExclude = " AND COALESCE(t.is_bookmarked,0)=0"
+		bmExcludeNoAlias = " AND COALESCE(is_bookmarked,0)=0"
+		bmOnlyNoAlias = "COALESCE(is_bookmarked,0)=1"
+	}
+
 	// --- Pass I: Mark excluded ad/story pending tweet_media rows cleanly ---
 	var adStoryMediaSkipped int64
 	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(t.ai_class,'') IN ('ad','story')
+		WHERE COALESCE(t.ai_class,'') IN ('ad','story')`+bmExclude+`
 		  AND COALESCE(m.processed_at,'') = ''
 		  AND COALESCE(m.error,'') = ''`,
 		func(st *sqlite.Stmt) error {
@@ -486,6 +501,16 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			return nil
 		},
 	)
+
+	// --- Pass S (Wave 93E): Un-skip bookmarked media wrongly stamped skipped_policy_class ---
+	var bookmarkedMediaUnskipped int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media
+		WHERE error = 'skipped_policy_class'
+		  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE `+bmOnlyNoAlias+`)`,
+		func(st *sqlite.Stmt) error {
+			bookmarkedMediaUnskipped = st.ColumnInt64(0)
+			return nil
+		})
 
 	// --- Pass J: Detect orphaned tweet vectors in chunk_meta and extra_vecs ---
 	var hasChunkMetaTbl, hasExtraVecsTbl int64
@@ -783,7 +808,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 	var adStoryMediaErrorsNormalized int64
 	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(t.ai_class,'') IN ('ad','story')
+		WHERE COALESCE(t.ai_class,'') IN ('ad','story')`+bmExclude+`
 		  AND COALESCE(m.error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class')`,
 		func(st *sqlite.Stmt) error {
 			adStoryMediaErrorsNormalized = st.ColumnInt64(0)
@@ -802,7 +827,8 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		staleChunkAuthorIDs + staleChunkDateTS +
 		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) +
 		int(staleRunningReaped) + len(staleXSchedRunIDs) +
-		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs) + int(adStoryMediaErrorsNormalized)
+		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs) + int(adStoryMediaErrorsNormalized) +
+		int(bookmarkedMediaUnskipped)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -997,7 +1023,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				SET processed_at = ?, error = 'skipped_policy_class'
 				WHERE COALESCE(processed_at,'') = ''
 				  AND COALESCE(error,'') = ''
-				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE COALESCE(ai_class,'') IN ('ad','story'))`,
+				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE COALESCE(ai_class,'') IN ('ad','story')`+bmExcludeNoAlias+`)`,
 				nowISO); err != nil {
 				return nil, fmt.Errorf("reconcile-db mark ad/story media skipped: %w", err)
 			}
@@ -1246,8 +1272,16 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			if _, err := db.ExecArgs(`UPDATE tweet_media
 				SET error = 'skipped_policy_class'
 				WHERE COALESCE(error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class')
-				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE COALESCE(ai_class,'') IN ('ad','story'))`); err != nil {
+				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE COALESCE(ai_class,'') IN ('ad','story')`+bmExcludeNoAlias+`)`); err != nil {
 				return nil, fmt.Errorf("reconcile-db normalize ad/story media errors: %w", err)
+			}
+		}
+		// Apply Pass S (Wave 93E): bookmarked media must never stay policy-skipped.
+		if bookmarkedMediaUnskipped > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweet_media SET processed_at = '', error = ''
+				WHERE error = 'skipped_policy_class'
+				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE `+bmOnlyNoAlias+`)`); err != nil {
+				return nil, fmt.Errorf("reconcile-db unskip bookmarked media: %w", err)
 			}
 		}
 		if err := db.Exec("COMMIT"); err != nil {
@@ -1303,6 +1337,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"stale_media_errors_cleared":       staleMediaErrorsCleared,
 		"rejection_rationale_reclassified": len(rejectionRationaleIDs),
 		"ad_story_media_errors_normalized": adStoryMediaErrorsNormalized,
+		"bookmarked_media_unskipped":       bookmarkedMediaUnskipped,
 		"total_changes":                    totalChanges,
 		"elapsed_ms":                       float64(time.Since(started).Milliseconds()),
 	}, nil

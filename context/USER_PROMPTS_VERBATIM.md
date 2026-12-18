@@ -462,3 +462,8 @@ Updated D-127 Stop Condition (Bharat, 2026-12-18 20:24 IST — PERMANENT):
 - Deeply update every touched living context document immediately with all new milestones, closed blockers, and this updated stop condition.
 ```
 <!-- WAVE80_VERBATIM_2026_12_18_END -->
+
+<!-- WAVE93_D130_VERBATIM_START -->
+D-130 Directive (Bharat, 2026-12-19 00:24 IST - VERBATIM SUMMARY):
+Retire the browser extension completely; serve the dashboard as a standalone localhost UI on :3011 (ti-bridge static UI). Cloud X notifications-on experts sync runs in GitHub Actions (x_notifications_watchlist.py from the bell-enabled accounts), keeping the local laptop free of browser dependency.
+<!-- WAVE93_D130_VERBATIM_END -->

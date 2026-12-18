@@ -131,7 +131,7 @@ $taskSpecs = @(
   @{
     Name      = 'TweetIntelLLMDrain'
     Execute   = $bridgeExe
-    Arguments = "--exec-hidden --timeout 20m --workdir `"$RepoRoot`" -- `"$coreExe`" drain-llm -data-dir `"$DataDir`" -limit 40"
+    Arguments = "--exec-hidden --timeout 20m --log `"$RepoRoot\data\task-logs\llm_drain.log`" --workdir `"$RepoRoot`" -- `"$coreExe`" drain-llm -data-dir `"$DataDir`" -limit 40"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt.AddMinutes(8)
     TimeLimit = New-TimeSpan -Minutes 25
   },

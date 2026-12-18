@@ -1053,8 +1053,9 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 		_, _ = e.DB.ExecArgs(`UPDATE linkedin_experts SET last_synced_at = ?, last_error = NULL WHERE handle = ?`, nowISO, slug)
 	}
 	var mediaSyncStats map[string]any
-	if mediaUpserted > 0 {
-		mediaSyncStats = e.SyncLinkedInMedia(20)
+	// Wave 93E: always drain pending LinkedIn carousel images on sync, not only when new rows landed.
+	if linkedInTableExists(e.DB, "linkedin_media") {
+		mediaSyncStats = e.SyncLinkedInMedia(40)
 	}
 	out := map[string]any{
 		"fetched":        len(records),

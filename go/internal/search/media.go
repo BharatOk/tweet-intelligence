@@ -734,13 +734,18 @@ func (e *Engine) readLinkedInMedia(ref string, includeImages bool) (string, []MC
 // MediaStats returns aggregate counts for tweet_media (used by /v1/status).
 func (e *Engine) MediaStats() map[string]any {
 	var total, downloaded, processed, pendingDL, pendingVis, failed int64
+	// Wave 93E: bookmark-aware guard for minimal schemas without is_bookmarked.
+	bmOr := ""
+	if e.hasTableColumn("tweets", "is_bookmarked") {
+		bmOr = " OR COALESCE(t.is_bookmarked,0)=1"
+	}
 	// Wave 72 Area B/I P2-7: Exclude ad/story rows (and already vision-processed rows) from failed count.
 	_ = e.DB.Query(`SELECT
 		COUNT(*),
 		COALESCE(SUM(CASE WHEN COALESCE(m.local_path,'')!='' THEN 1 ELSE 0 END), 0),
 		COALESCE(SUM(CASE WHEN COALESCE(m.processed_at,'')!='' THEN 1 ELSE 0 END), 0),
 		COALESCE(SUM(CASE WHEN COALESCE(m.error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class')
-			AND COALESCE(t.ai_class,'') NOT IN ('ad','story')
+			AND (COALESCE(t.ai_class,'') NOT IN ('ad','story')`+bmOr+`)
 			AND NOT (COALESCE(m.processed_at,'')!='' AND TRIM(COALESCE(m.vision_summary,''))!='')
 			THEN 1 ELSE 0 END), 0)
 		FROM tweet_media m
@@ -764,14 +769,14 @@ func (e *Engine) MediaStats() map[string]any {
 		COALESCE(SUM(CASE WHEN COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.error,'')!='missing local file' THEN 1 ELSE 0 END), 0)
 		FROM tweet_media m
 		JOIN tweets t ON t.tweet_id = m.tweet_id
-		WHERE COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+		WHERE (COALESCE(t.ai_class,'') NOT IN ('ad','story')`+bmOr+`)`+wlCond, func(st *sqlite.Stmt) error {
 		pendingDL, pendingVis = st.ColumnInt64(0), st.ColumnInt64(1)
 		return nil
 	})
 	var unregistered int64
 	_ = e.DB.Query(`SELECT COUNT(*) FROM tweets t
 		LEFT JOIN tweet_media tm ON tm.tweet_id = t.tweet_id
-		WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL AND COALESCE(t.ai_class,'') NOT IN ('ad','story')`+wlCond, func(st *sqlite.Stmt) error {
+		WHERE COALESCE(t.unread_media,0) > 0 AND tm.tweet_id IS NULL AND (COALESCE(t.ai_class,'') NOT IN ('ad','story')`+bmOr+`)`+wlCond, func(st *sqlite.Stmt) error {
 		unregistered = st.ColumnInt64(0)
 		return nil
 	})
