@@ -5,6 +5,7 @@
 - **Auditor**: Neon (independent empirical adversarial audit, `D-124` / `D-126`)
 - **Overwrite-in-Place Law**: This file **always holds ONLY the latest Neon Self-Audit loop** (Bharat's 2026-12-18 directive), zero retained prior-loop prose.
 - **Release Gate (`D-127`)**: **NOT MET** — `0 / 11` areas at `2/2` consecutive honest `>= 9.9 / 10`. Loop 22: **0 P0s, 0 P1s**; Area E is the only streak point ever earned (Loop 21 `9.9 / 10` -> `1/2`).
+- **Auditor Routing & Reporting (`D-131`/`D-132`, locked 2026-12-19)**: primary third-party auditor **Gemini 4 Helium** (`antigravity/gemini-helium`, `thought_level: xhigh`), SubQ Savant 1.4 `max` as temporary quota fallback only; third-party auditors report **gaps/severity/evidence/scores only, never fix proposals** (Neon plans fixes; Neon self-audits exempt); loop number/SHA/scores logged contemporaneously.
 
 ## Honest Empirical Scorecard (Loop 22 @ `c41bb31e`)
 

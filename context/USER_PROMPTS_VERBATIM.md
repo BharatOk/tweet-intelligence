@@ -467,3 +467,11 @@ Updated D-127 Stop Condition (Bharat, 2026-12-18 20:24 IST — PERMANENT):
 D-130 Directive (Bharat, 2026-12-19 00:24 IST - VERBATIM SUMMARY):
 Retire the browser extension completely; serve the dashboard as a standalone localhost UI on :3011 (ti-bridge static UI). Cloud X notifications-on experts sync runs in GitHub Actions (x_notifications_watchlist.py from the bell-enabled accounts), keeping the local laptop free of browser dependency.
 <!-- WAVE93_D130_VERBATIM_END -->
+
+<!-- WAVE95_D131_D132_VERBATIM_START -->
+D-131 Gap-Only Third-Party Audit Reporting (Bharat, LOCKED 2026-12-19 - VERBATIM SUMMARY):
+Third-party auditors must relentlessly and empirically hunt for ANY gaps that would disappoint Bharat when he uses the product, and report gaps, severity, exact empirical evidence, and honest numerical scores ONLY. NEVER ask third-party auditors to propose or suggest fixes. Rationale: Neon (the orchestrator) is the much smarter model; root-cause analysis, architecture, and fix planning are Neon's job. Taking fix suggestions from weaker auditor models risks suboptimal plans and slows iteration. Scope: applies ONLY to third-party auditors, NOT to Neon's own independent adversarial self-audits. Contemporaneous audit logging: every audit loop's exact audit number, SHA, and scores must be logged in context/AUDIT_LOOP_LOG.md at the time the audit completes (never retroactively).
+
+D-132 Primary Auditor Model = Gemini 4 Helium (Bharat, LOCKED 2026-12-19 - VERBATIM SUMMARY):
+Replace SubQ Savant 1.4 max as the primary third-party auditor model with Gemini 4 Helium (antigravity/gemini-helium, thought_level: xhigh) everywhere in the context docs and the D-127 release gate. Keep SubQ Savant 1.4 (max) (provider-before-model fallback: opencode/subq-savant-1.4-free -> subq/subq-savant-1.4 -> freeai/subq-savant-1.4) strictly as the temporary fallback whenever Gemini 4 Helium's 5-hour quota runs out.
+<!-- WAVE95_D131_D132_VERBATIM_END -->

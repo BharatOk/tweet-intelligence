@@ -4,9 +4,11 @@
 
 <!-- WAVE68_STATUS_START -->
 > **Live Status (2026-12-19 — Wave 93F Complete @ `74eca8d6` · Loop 20: Savant `8.7/10` · Neon `8.7/10`, 0 P0s -> Audit Loop 21 Ready):**
-> - **`D-126` & `D-127` (`context/AUDIT_LOOP_PROTOCOL.md` `v1.4` & `AUDIT_LOOP_LOG.md`):** Overwrite-in-place audit docs refreshed for Loop 20 + Wave 93 (`>= 9.9 / 10` x 2 consecutive rounds gate across Neon + SubQ Savant 1.4 `max`).
+> - **`D-126` & `D-127` (`context/AUDIT_LOOP_PROTOCOL.md` `v1.4` & `AUDIT_LOOP_LOG.md`):** Overwrite-in-place audit docs refreshed for Loop 22 + Wave 95 (`>= 9.9 / 10` x 2 consecutive rounds gate across Neon + primary third-party auditor **Gemini 4 Helium** (`antigravity/gemini-helium`, `thought_level: xhigh`), `D-132`).
+> - **`D-131` Gap-Only Third-Party Audits (Locked 2026-12-19):** Third-party auditors report gaps, severity, exact evidence, and honest scores ONLY - never fix proposals (Neon owns root-cause/fix planning); Neon self-audits exempt; audit number/SHA/scores logged contemporaneously in `AUDIT_LOOP_LOG.md`.
+> - **`D-132` Primary Auditor = Gemini 4 Helium (Locked 2026-12-19):** `antigravity/gemini-helium` `xhigh` replaces SubQ Savant 1.4 `max`; Savant is the temporary fallback only when Helium's 5-hour quota runs out.
 > - **`D-130` & Wave 93F Doc Hygiene:** All 10 `work areas/A..J` top status blocks AND bottom snapshots synchronized to `74eca8d6`; both root docs trimmed comfortably below CRLF caps (`<= 35,000` / `<= 15,000`).
-> - **T3 Routing & Sync:** Provider-Before-Model Fallback (`opencode/subq-savant-1.4-free` -> `subq/subq-savant-1.4` -> `freeai/subq-savant-1.4`); never use Brave Bridge for T3 tasks; push edits via GitHub MCP first so local Windows T3 only pulls + builds/verifies.
+> - **T3 Routing & Sync (`D-132`):** Primary auditor **Gemini 4 Helium** (`xhigh`); fallback SubQ Savant 1.4 `max` (Provider-Before-Model: `opencode/subq-savant-1.4-free` -> `subq/subq-savant-1.4` -> `freeai/subq-savant-1.4`) only on Helium quota exhaustion; never use Brave Bridge for T3 tasks; push edits via GitHub MCP first so local Windows T3 only pulls + builds/verifies.
 <!-- WAVE68_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like

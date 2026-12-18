@@ -4,12 +4,13 @@
 
 **Last Updated:** `2026-12-19` (Loop 22 audited `c41bb31e`; Mega-Wave 95 deployed and live-verified)  
 **Governing Protocol:** [`context/AUDIT_LOOP_PROTOCOL.md`](AUDIT_LOOP_PROTOCOL.md) (`v1.4`) · **Latest Neon Self-Audit:** [`context/NEON_SELF_AUDIT.md`](NEON_SELF_AUDIT.md)  
-**T3 Auditor Routing (Provider-Before-Model Fallback Rule):** **SubQ Savant 1.4** (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`) before stepping down to `Gemini 4 Hydrogen` (`high`) -> `DeepSeek 4.1 Flash` (`max`).
+**T3 Auditor Routing (`D-132`, LOCKED 2026-12-19):** Primary third-party auditor = **Gemini 4 Helium** (`antigravity/gemini-helium`, `thought_level: xhigh`). **SubQ Savant 1.4** (`variant="max"`; `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`) is strictly the temporary fallback when Helium's 5-hour quota runs out.  
+**Third-Party Audit Reporting (`D-131`, LOCKED 2026-12-19):** auditors report gaps, severity, exact empirical evidence, and honest scores ONLY — never fix proposals (Neon owns root-cause/fix planning; Neon self-audits exempt). Each loop's number, SHA, and scores are logged here contemporaneously, never retroactively.
 
 ## 1. Live 2x Consecutive Honest >= 9.9/10 Streak Counter (`D-127`)
 
 **Release Gate Status:** **`NOT YET MET (IN PROGRESS)`** — `0 / 11` active areas at `2/2 CERTIFIED`. Loop 22 on `c41bb31e`: **0 P0s, 0 P1s** across the 10 audited areas (A `9.3`, X-BM `9.6`, B `9.2`, C `9.6`, D `9.4`, F `9.5`, G `9.0`, H `9.5`, I `9.6`, J `9.5`; E was not in the Loop 22 list).  
-**Single Mandatory Stop Condition (`D-127`):** An area advances `+1` ONLY when **ALL auditors (Neon independent adversarial self-audit AND SubQ Savant 1.4 `max`)** honestly score it **`>= 9.9 / 10`** in the same round on a locked SHA, for **TWO CONSECUTIVE ROUNDS in a row**. Any score `< 9.9` resets the streak to **`0/2`**. Neon explicitly hunts *"Are there any gaps that would disappoint Bharat?"* every loop.
+**Single Mandatory Stop Condition (`D-127`):** An area advances `+1` ONLY when **ALL auditors (Neon independent adversarial self-audit AND Gemini 4 Helium `xhigh` third-party auditor, `D-132`)** honestly score it **`>= 9.9 / 10`** in the same round on a locked SHA, for **TWO CONSECUTIVE ROUNDS in a row**. Any score `< 9.9` resets the streak to **`0/2`**. Neon explicitly hunts *"Are there any gaps that would disappoint Bharat?"* every loop.
 
 **Loop 21 (2026-12-19, `ba3e5c4f`) record (honest):** Area E scored **`9.9 / 10` -> Streak `1/2`** (its only streak point to date). **Correction:** the earlier statement that Loop 21 had "0 P2s" was **not accurate and is retracted** — Loop 22 subsequently surfaced P2 findings across multiple areas. Loop 21's per-area scores beyond Area E were not recorded here.
 
