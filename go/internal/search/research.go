@@ -2079,7 +2079,9 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 			items = trimmed
 		}
-		items = selectBalancedManifest(items, offset+rpq)
+		// Paginate the ranked list first, then balance within the page: slicing
+		// after selectBalancedManifest(offset+rpq) re-balanced the whole prefix and
+		// overlapped the previous page (4 shared rows in live testing).
 		if offset > 0 {
 			if offset < len(items) {
 				items = items[offset:]
@@ -2087,6 +2089,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 				items = nil
 			}
 		}
+		items = selectBalancedManifest(items, rpq)
 
 		// Deterministic presentation clustering (threshold 0.82).
 		// Preserve unclustered rows (e.g., direct Vision LLM mediaManifestHits whose BestGID==0
