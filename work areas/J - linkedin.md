@@ -4,9 +4,9 @@
 > **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.1).
 
 <!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-18 — Wave 90 Deployed @ `50a00515` · LinkedIn 50/50 Live-Proven (W80 `4efc83ba`) -> Audit Loop 19 Ready, `D-129`):**
+> **Live Status (2026-12-18 - Mega-Wave 92A/B Deployed @ `feb142fa` - LinkedIn `50` posts / `30` media (`pending_media 10`, `pending_vision 0`) - Loop 19 audited `479e224a` (`8.3/10`, code `9.0`) -> Audit Loop 20 Next, `D-129`):**
 > - **CLOSED & LIVE-PROVEN (2026-12-18):** Apify Free account verified live (**`bharat.yadav.10feb`**, `$5/mo` free usage, HTTP 200), token **`t3-tweet-intelligence-ci`** created (`apify_api_po...`, 46 chars) and saved as **`APIFY_TOKEN`** on `BharatOk/tweet-intelligence` (`2026-12-18T14:42:14Z`). Live `workflow_dispatch` of `.github/workflows/linkedin-cloud-collector.yml` — **Run `50318656647`** (`completed` / **`success`**), publishing **`linkedin_feed.json`** and **`linkedin_watchlist.json`** to `origin/cloud-x-feed`.
-> - **Code & Local Surface Verified (`d2f8ae4d`):** `GET /v1/linkedin/status` returns HTTP 200 (14 keys incl. `last_error:null`); `GET /v1/linkedin/experts` returns 2 enabled experts (`nick-abraham`, `outboundphd`); `LinkedInTab.tsx` **`10/10`** Vitest PASS (**`68/68` files / `807/807` tests**, Brave `dist\` reloaded **`ENABLED`**); **`12/12`** Python `unittest` & **9/9** Go packages PASS.
+> - **Code & Local Surface Verified (`feb142fa`):** `GET /v1/linkedin/status` returns HTTP 200 (14 keys incl. `last_error:null`); `GET /v1/linkedin/experts` returns 2 enabled experts (`nick-abraham`, `outboundphd`); `LinkedInTab.tsx` **`10/10`** Vitest PASS (**`70/70` files / `803/803` tests**, Brave `dist\` reloaded **`ENABLED`**); **`12/12`** Python `unittest` & **9/9** Go packages PASS.
 > - **W80 Local Ingestion LIVE-PROVEN (`4efc83ba`):** `linkedin_posts` = **50 rows, `0` blank `author_handle`** (`nick-abraham`: 25, `outboundphd`: 25), `30` LinkedIn media rows; `GET /v1/linkedin/status` → 200 (`post_count:50, media_count:30`). Sibling Cloud Run `50318656647` remains the collector provenance.
 > - **Next (Loop 19):** verify Vision LLM (`D-114`/`D-125`) summaries on carousels and live `extra_vecs` + MCP retrieval for the 50 ingested posts.
 <!-- WAVE72_STATUS_END -->
