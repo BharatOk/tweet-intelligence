@@ -497,6 +497,76 @@ class TestXBookmarksCollector(unittest.TestCase):
         self.assertEqual(rec["quote_tweet_id"], "2130000000000000001")
         self.assertEqual(rec["quoted_tweet"]["clean_text"], "Quoted 2026 text")
 
+    def test_snowflake_posted_at_fallback_when_no_created_fields(self):
+        tid = "2132627568260182416"
+        tweet = {
+            "__typename": "Tweet",
+            "rest_id": tid,
+            "details": {"full_text": "Snowflake dated bookmark text"},
+            "core": {
+                "user_results": {
+                    "result": {
+                        "rest_id": "999",
+                        "core": {"screen_name": "canadaquant", "name": "Canada Quant"},
+                    }
+                }
+            },
+            "legacy": {"id_str": tid},
+        }
+        rec = bm_mod.parse_graphql_tweet(tweet, sort_index="1", bookmarked_at="2026-12-18T17:00:00Z")
+        self.assertIsNotNone(rec)
+        ms = (int(tid) >> 22) + 1288834974657
+        expected = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.assertEqual(rec["posted_at"], expected)
+        self.assertEqual(rec["clean_text"], "Snowflake dated bookmark text")
+
+    def test_watermark_page1_refresh_repairs_later_incomplete_records(self):
+        with tempfile.TemporaryDirectory() as td:
+            out_path = Path(td) / "bookmarks_feed.json"
+            existing = {
+                "generated_at": "2026-12-17T00:00:00+00:00",
+                "collector_status": "ok",
+                "records": [
+                    {
+                        "tweet_id": "200",
+                        "author_handle": "oldauthor",
+                        "clean_text": "Already archived bookmark",
+                        "posted_at": "2026-12-17T12:00:00+00:00",
+                        "bookmark_sort_index": "1500",
+                        "bookmarked_at": "2026-12-17T00:00:00+00:00",
+                    },
+                    {
+                        "tweet_id": "100",
+                        "author_handle": "oldauthor",
+                        "clean_text": "",
+                        "posted_at": "",
+                        "bookmark_sort_index": "1000",
+                        "bookmarked_at": "2026-12-16T00:00:00+00:00",
+                    },
+                ],
+            }
+            out_path.write_text(json.dumps(existing), encoding="utf-8")
+            entries = [
+                _make_graphql_tweet("200", full_text="Already archived bookmark", sort_index="1500"),
+                _make_graphql_tweet("100", full_text="Repaired page one text", sort_index="1000"),
+            ]
+            session = _FakeSession(lambda url, hdrs: _FakeResp(200, _wrap_bookmarks_response(entries)))
+            feed = bm_mod.collect_bookmarks(
+                out_path,
+                auth_token="secret_auth_tok",
+                ct0="secret_ct0_tok",
+                max_pages=3,
+                session_factory=lambda: session,
+            )
+            self.assertTrue(feed["watermark_hit"])
+            self.assertEqual(feed["new_bookmarks"], 0)
+            self.assertEqual(feed["pages_fetched"], 1)
+            by_id = {r["tweet_id"]: r for r in feed["records"]}
+            self.assertIn("Repaired page one text", by_id["100"]["clean_text"])
+            self.assertTrue(str(by_id["100"].get("posted_at") or "").strip())
+            self.assertEqual(by_id["100"]["bookmarked_at"], "2026-12-16T00:00:00+00:00")
+            self.assertEqual(by_id["200"]["bookmarked_at"], "2026-12-17T00:00:00+00:00")
+
 
 class TestLinkedInCloudCollector(unittest.TestCase):
     def test_full_untruncated_text_and_multi_image_carousel_deduped(self):

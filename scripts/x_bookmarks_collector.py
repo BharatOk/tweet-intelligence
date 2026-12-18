@@ -628,11 +628,22 @@ def parse_graphql_tweet(
         and reply_to_user.lower().lstrip("@") == author_handle.lower()
     )
 
-    posted_at = _parse_x_created_at(legacy.get("created_at"))
-    if not posted_at and tw.get("created_at_ms") is not None:
+    posted_at = ""
+    _cms = tw.get("created_at_ms") or details.get("created_at_ms")
+    if _cms is not None:
         try:
-            ms = int(tw["created_at_ms"])
+            ms = int(_cms)
             if ms > 0:
+                posted_at = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError, OSError):
+            posted_at = ""
+    if not posted_at:
+        posted_at = _parse_x_created_at(legacy.get("created_at"))
+    if not posted_at and tid.isdigit():
+        try:
+            tid_int = int(tid)
+            if tid_int > 4194304:
+                ms = (tid_int >> 22) + 1288834974657
                 posted_at = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         except (TypeError, ValueError, OSError):
             posted_at = ""
@@ -1085,15 +1096,16 @@ def collect_bookmarks(
                     continue
                 if tid in existing_by_id:
                     prev = existing_by_id[tid]
-                    prev_incomplete = (
-                        (not str(prev.get("clean_text") or "").strip() and bool(str(rec.get("clean_text") or "").strip()))
-                        or (not str(prev.get("posted_at") or "").strip() and bool(str(rec.get("posted_at") or "").strip()))
-                    )
                     watermark_hit = True
-                    if prev_incomplete:
-                        merged[tid] = rec
-                        continue
-                    break
+                    refreshed = dict(rec)
+                    if prev.get("bookmarked_at"):
+                        refreshed["bookmarked_at"] = prev["bookmarked_at"]
+                    if not str(refreshed.get("clean_text") or "").strip() and prev.get("clean_text"):
+                        refreshed["clean_text"] = prev["clean_text"]
+                    if not str(refreshed.get("raw_text") or "").strip() and prev.get("raw_text"):
+                        refreshed["raw_text"] = prev["raw_text"]
+                    merged[tid] = refreshed
+                    continue
                 if watermark_hit:
                     continue
                 if tid not in merged:
