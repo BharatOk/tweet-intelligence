@@ -514,6 +514,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		body   []byte
 		err    error
 	}
+	proxyURL := ResolveYouTubeProxy(eng.DataDir)
 	rssResults := make([]rssFetchRes, len(channels))
 	if len(channels) > 0 {
 		sem := make(chan struct{}, 4)
@@ -524,10 +525,10 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 				defer wg.Done()
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				st, bd, fe := curlx.Get(fmt.Sprintf(rssURL, chID), 20)
+				st, bd, fe := curlx.GetWithProxy(fmt.Sprintf(rssURL, chID), 20, proxyURL)
 				if fe != nil || st >= 400 {
 					time.Sleep(600 * time.Millisecond)
-					st, bd, fe = curlx.Get(fmt.Sprintf(rssURL, chID), 20)
+					st, bd, fe = curlx.GetWithProxy(fmt.Sprintf(rssURL, chID), 20, proxyURL)
 				}
 				rssResults[i] = rssFetchRes{status: st, body: bd, err: fe}
 			}(idx, ch.id)
@@ -687,7 +688,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 				go func(j transcriptJob) {
 					defer wg.Done()
 					defer func() { <-sem }()
-					resCh <- fetchOneTranscript(j.channelID, j.handle, j.videoID, j.langs, j.allowShorts)
+					resCh <- fetchOneTranscriptWithProxy(j.channelID, j.handle, j.videoID, j.langs, j.allowShorts, proxyURL)
 				}(job)
 			}
 			wg.Wait()
@@ -831,8 +832,12 @@ const browserUA = "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWe
 // Returns (tracks, present, terminalStatus, detail, publishDate, lengthSeconds).
 // terminalStatus != "" means stop with that video status.
 func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, string, int64) {
+	return fetchCaptionTracksWithProxy(vid, "")
+}
+
+func fetchCaptionTracksWithProxy(vid, proxyURL string) ([]captionTrack, bool, string, string, string, int64) {
 	watchURL := "https://www.youtube.com/watch?v=" + vid
-	_, pageBody, err := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60)
+	_, pageBody, err := curlx.DoWithProxy("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60, proxyURL)
 	if err != nil {
 		return nil, false, "failed", err.Error(), "", 0
 	}
@@ -840,7 +845,7 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 	key := ExtractInnertubeKey(page)
 	if key == "" && strings.Contains(page, "consent.youtube.com") {
 		if m := consentValRe.FindStringSubmatch(page); m != nil {
-			_, b2, e2 := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US", "Cookie: CONSENT=YES+" + m[1]}, nil, 60)
+			_, b2, e2 := curlx.DoWithProxy("GET", watchURL, []string{browserUA, "Accept-Language: en-US", "Cookie: CONSENT=YES+" + m[1]}, nil, 60, proxyURL)
 			if e2 == nil {
 				page = string(b2)
 				key = ExtractInnertubeKey(page)
@@ -854,8 +859,8 @@ func fetchCaptionTracks(vid string) ([]captionTrack, bool, string, string, strin
 		"context": map[string]any{"client": map[string]any{"clientName": "ANDROID", "clientVersion": "20.10.38"}},
 		"videoId": vid,
 	})
-	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
-		[]string{browserUA, "Content-Type: application/json"}, payload, 60)
+	code, resp, err := curlx.DoWithProxy("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
+		[]string{browserUA, "Content-Type: application/json"}, payload, 60, proxyURL)
 	if err != nil {
 		return nil, false, "failed", err.Error(), "", 0
 	}
@@ -930,10 +935,54 @@ type transcriptFetchResult struct {
 // fetchOneTranscript performs pure network (curlx) + CPU parsing/compression
 // with zero DB or shared-state access so it can run safely in parallel workers.
 func fetchOneTranscript(channelID, handle, vid string, langs []string, allowShorts bool) transcriptFetchResult {
+	return fetchOneTranscriptWithProxy(channelID, handle, vid, langs, allowShorts, "")
+}
+
+// fetchOneTranscriptWithProxy runs direct InnerTube/timedtext fetch with an
+// optional proxyURL, falling back to yt-dlp when IP-blocked or rate-limited.
+func fetchOneTranscriptWithProxy(channelID, handle, vid string, langs []string, allowShorts bool, proxyURL string) transcriptFetchResult {
+	res := fetchOneTranscriptDirect(channelID, handle, vid, langs, allowShorts, proxyURL)
+	if res.failStatus != "" && !res.skippedShort && shouldFallbackToYtDlp(res.failStatus, res.failMsg) {
+		cues, lang, isGen, err := fetchTranscriptViaYtDlp(vid, langs, proxyURL)
+		if err == nil && len(cues) > 0 {
+			text := ReconstructText(cues)
+			if strings.TrimSpace(text) != "" {
+				spans := GroupSpans(cues)
+				spansJSON, _ := json.Marshal(spans)
+				maxEndMs := int64(0)
+				for _, sp := range spans {
+					if sp.EndMs > maxEndMs {
+						maxEndMs = sp.EndMs
+					}
+				}
+				res.failStatus = ""
+				res.failMsg = ""
+				res.language = lang
+				res.isGen = isGen
+				res.text = text
+				res.spans = spans
+				res.spansJSON = string(spansJSON)
+				res.cuesZ = zlibJSON(cues)
+				res.sha = embed.SHA256Hex([]byte(text))
+				if maxEndMs > 0 {
+					res.maxEndMs = maxEndMs
+				}
+				return res
+			}
+			err = fmt.Errorf("yt-dlp transcript text empty")
+		}
+		if err != nil {
+			res.failMsg = truncate(res.failMsg+"; yt-dlp fallback: "+truncate(err.Error(), 200), 500)
+		}
+	}
+	return res
+}
+
+func fetchOneTranscriptDirect(channelID, handle, vid string, langs []string, allowShorts bool, proxyURL string) transcriptFetchResult {
 	res := transcriptFetchResult{channelID: channelID, handle: handle, videoID: vid}
 	// InnerTube flow (watch-scraped timedtext URLs carry exp=xpe and return
 	// empty bodies; innertube-issued URLs work and mirror the Python library).
-	tracks, present, termStatus, termDetail, publishDate, lengthSec := fetchCaptionTracks(vid)
+	tracks, present, termStatus, termDetail, publishDate, lengthSec := fetchCaptionTracksWithProxy(vid, proxyURL)
 	res.publishDate = publishDate
 	if lengthSec > 0 {
 		res.maxEndMs = lengthSec * 1000
@@ -965,7 +1014,7 @@ func fetchOneTranscript(channelID, handle, vid string, langs []string, allowShor
 		res.failMsg = "caption URL requires PO token (exp=xpe)"
 		return res
 	}
-	_, ttBody, err := curlx.Get(trackURL, 60)
+	_, ttBody, err := curlx.GetWithProxy(trackURL, 60, proxyURL)
 	if err != nil {
 		res.failStatus = "failed"
 		res.failMsg = truncate(err.Error(), 500)
@@ -1131,7 +1180,11 @@ func isUpcomingLiveOrPremiereErr(msg string) bool {
 }
 
 func completeOne(eng *search.Engine, channelID, handle, vid string, langs []string, stats map[string]any) {
-	commitOneTranscript(eng, fetchOneTranscript(channelID, handle, vid, langs, loadIncludeShorts(eng)), stats)
+	dataDir := ""
+	if eng != nil {
+		dataDir = eng.DataDir
+	}
+	commitOneTranscript(eng, fetchOneTranscriptWithProxy(channelID, handle, vid, langs, loadIncludeShorts(eng), ResolveYouTubeProxy(dataDir)), stats)
 }
 
 func boolInt(b bool) int {

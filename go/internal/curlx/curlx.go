@@ -17,6 +17,12 @@ import (
 // Do runs curl with method, headers ("K: V") and optional body bytes.
 // Returns HTTP status code and response body. Transport failures are errors.
 func Do(method, url string, headers []string, body []byte, timeoutSeconds int) (int, []byte, error) {
+	return DoWithProxy(method, url, headers, body, timeoutSeconds, "")
+}
+
+// DoWithProxy runs curl with an optional proxyURL (HTTP/HTTPS/SOCKS5).
+// When proxyURL is non-empty, "--proxy <proxyURL>" is appended to curl.exe args.
+func DoWithProxy(method, url string, headers []string, body []byte, timeoutSeconds int, proxyURL string) (int, []byte, error) {
 	outFile, err := os.CreateTemp("", "ti-curl-out-*")
 	if err != nil {
 		return 0, nil, err
@@ -30,6 +36,9 @@ func Do(method, url string, headers []string, body []byte, timeoutSeconds int) (
 	// unreachable; chain validation still applies (requests/openssl parity).
 	// --compressed: watch pages are ~1.4 MB uncompressed; gzip cuts fetch time.
 	args := []string{"-sS", "--ssl-no-revoke", "--compressed", "--max-time", strconv.Itoa(timeoutSeconds), "-o", outPath, "-w", "%{http_code}", "-X", method}
+	if p := strings.TrimSpace(proxyURL); p != "" {
+		args = append(args, "--proxy", p)
+	}
 	for _, h := range headers {
 		args = append(args, "-H", h)
 	}
@@ -68,5 +77,10 @@ func Do(method, url string, headers []string, body []byte, timeoutSeconds int) (
 
 // Get fetches url with a browser-like User-Agent.
 func Get(url string, timeoutSeconds int) (int, []byte, error) {
-	return Do("GET", url, []string{"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"}, nil, timeoutSeconds)
+	return GetWithProxy(url, timeoutSeconds, "")
+}
+
+// GetWithProxy fetches url with a browser-like User-Agent and optional proxyURL.
+func GetWithProxy(url string, timeoutSeconds int, proxyURL string) (int, []byte, error) {
+	return DoWithProxy("GET", url, []string{"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"}, nil, timeoutSeconds, proxyURL)
 }
