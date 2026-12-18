@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -831,6 +832,8 @@ func isRejectionRationaleSummary(summary string) bool {
 	return false
 }
 
+var negatedClauseRe = regexp.MustCompile("(?i)\\b(?:no|without|neither|lack(?:s|ing)?|missing|not\\s+(?:showing|containing|displaying))\\b[^.;\\n]*")
+
 func isLowSignalVisionSummary(s string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
 	if low == "" {
@@ -838,6 +841,8 @@ func isLowSignalVisionSummary(s string) bool {
 	}
 	// Wave 76 Area E P2-1: Normalize hyphens/underscores so "job-search results" matches "job search results".
 	norm := strings.NewReplacer("-", " ", "_", " ").Replace(low)
+	// Wave 77 Area E P2-1: Strip negated clauses before rescue keyword checks.
+	posNorm := negatedClauseRe.ReplaceAllString(norm, " ")
 	for _, pat := range []string{
 		"blurry",
 		"heavily blurred",
@@ -865,7 +870,7 @@ func isLowSignalVisionSummary(s string) bool {
 		if strings.Contains(norm, pat) {
 			hasDataVisual := false
 			for _, sig := range []string{"chart", "graph", "dashboard", "table", "metric"} {
-				if strings.Contains(norm, sig) {
+				if strings.Contains(posNorm, sig) {
 					hasDataVisual = true
 					break
 				}
@@ -908,7 +913,7 @@ func isLowSignalVisionSummary(s string) bool {
 			"revenue", "reply rate", "open rate", "email", "slide",
 			"diagram", "workflow", "funnel", "inbox", "campaign", "%", "$",
 		} {
-			if strings.Contains(norm, sig) {
+			if strings.Contains(posNorm, sig) {
 				hasGTMSignal = true
 				break
 			}

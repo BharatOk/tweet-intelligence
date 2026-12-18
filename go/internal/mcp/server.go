@@ -150,7 +150,7 @@ func (s *Server) ToolDefs() []ToolDef {
 				"days":          intSchema(0),
 				"per_author":    intSchema(4),
 				"prefer_recent": boolSchema(true),
-			}, "questions"),
+			}),
 		},
 		{
 			Name:        "read_source",
@@ -618,6 +618,9 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		}
 		if len(qs) == 0 {
 			qs = asStringSlice(args["query"])
+		}
+		if len(qs) == 0 {
+			return "Provide at least one research question via 'questions' or 'query'.", true
 		}
 		aw := s.eng.LoadAuthorWeights()
 		res, err := s.eng.Research(search.ResearchParams{

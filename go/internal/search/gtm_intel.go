@@ -654,17 +654,20 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		bestDesc, _ := matchTopicBox(m.topicBox, tokens)
 		blob := strings.ToLower(m.title + " " + bestDesc + " " + trSnippets[m.videoID])
 		mc := countTokenHits(blob, tokens)
-		if mc == 0 {
-			mc = 1
-		}
+		score := 1
 		topicSuffix := ""
 		if bestDesc != "" {
 			topicSuffix = " — [Topic: " + truncateOneLine(bestDesc, 140) + "]"
 		}
+		if mc > 0 {
+			score = mc + 1
+		} else {
+			topicSuffix += " (match deeper in transcript)"
+		}
 		ytCands = append(ytCands, ytCand{
 			line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
 				m.chName, formatDay(m.ts), truncateOneLine(m.title, 180), topicSuffix, m.videoID),
-			score: mc,
+			score: score,
 			ts:    m.ts,
 		})
 	}
@@ -1210,12 +1213,15 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		for _, m := range ytDiagMetas {
 			bestDesc, _ := matchTopicBox(m.topicBox, symTokens)
 			sc := countTokenHits(strings.ToLower(m.title+" "+bestDesc+" "+diagSnippets[m.videoID]), symTokens)
-			if sc == 0 {
-				sc = 1
-			}
+			score := 1
 			suffix := ""
 			if bestDesc != "" {
 				suffix = " — [Topic: " + truncateOneLine(bestDesc, 120) + "]"
+			}
+			if sc > 0 {
+				score = sc + 1
+			} else {
+				suffix += " (match deeper in transcript)"
 			}
 			ak := ""
 			if mappedX, _, ok := CuratedXForYT(m.ytHandle); ok && mappedX != "" {
@@ -1236,7 +1242,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 				line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
 					m.dispName, formatDay(m.ts), truncateOneLine(m.title, 160), suffix, m.videoID),
 				authorKey: ak,
-				score:     sc,
+				score:     score,
 				ts:        m.ts,
 			})
 		}

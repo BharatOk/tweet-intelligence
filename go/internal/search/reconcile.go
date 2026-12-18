@@ -769,6 +769,17 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			return nil
 		})
 
+	// --- Pass R (Wave 77 Area I P2-6): Normalize stale vision errors on ad/story tweet_media rows ---
+	var adStoryMediaErrorsNormalized int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweet_media m
+		JOIN tweets t ON t.tweet_id = m.tweet_id
+		WHERE COALESCE(t.ai_class,'') IN ('ad','story')
+		  AND COALESCE(m.error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class')`,
+		func(st *sqlite.Stmt) error {
+			adStoryMediaErrorsNormalized = st.ColumnInt64(0)
+			return nil
+		})
+
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
 		len(transcriptEntityUpdates) + int(adStoryMediaSkipped) +
@@ -781,7 +792,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		staleChunkAuthorIDs + staleChunkDateTS +
 		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) +
 		int(staleRunningReaped) + len(staleXSchedRunIDs) +
-		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs)
+		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs) + int(adStoryMediaErrorsNormalized)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -1221,6 +1232,14 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				}
 			}
 		}
+		if adStoryMediaErrorsNormalized > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweet_media
+				SET error = 'skipped_policy_class'
+				WHERE COALESCE(error,'') NOT IN ('', 'skipped_blank_frame', 'skipped_policy_class')
+				  AND tweet_id IN (SELECT tweet_id FROM tweets WHERE COALESCE(ai_class,'') IN ('ad','story'))`); err != nil {
+				return nil, fmt.Errorf("reconcile-db normalize ad/story media errors: %w", err)
+			}
+		}
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -1273,6 +1292,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"stale_x_scheduled_runs_reaped":    len(staleXSchedRunIDs),
 		"stale_media_errors_cleared":       staleMediaErrorsCleared,
 		"rejection_rationale_reclassified": len(rejectionRationaleIDs),
+		"ad_story_media_errors_normalized": adStoryMediaErrorsNormalized,
 		"total_changes":                    totalChanges,
 		"elapsed_ms":                       float64(time.Since(started).Milliseconds()),
 	}, nil

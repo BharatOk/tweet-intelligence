@@ -683,10 +683,19 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			txt := firstNonEmpty(rec.CleanText, rec.Text, rec.ContentText, rec.RawText)
 			rawTxt := firstNonEmpty(rec.RawText, txt)
 			cstate := firstNonEmpty(rec.ContentState, "complete")
+			postedAt := strings.TrimSpace(rec.PostedAt)
 			var pts any
-			if rec.PostedAt != "" {
-				if tm, err := time.Parse(time.RFC3339, rec.PostedAt); err == nil {
+			if postedAt != "" {
+				if tm, err := time.Parse(time.RFC3339, postedAt); err == nil {
 					pts = tm.Unix()
+				}
+			}
+			if pts == nil {
+				if tm, ok := search.SnowflakeTime(rec.TweetID); ok {
+					pts = tm.Unix()
+					if postedAt == "" {
+						postedAt = tm.Format(time.RFC3339)
+					}
 				}
 			}
 			spansJSON, _ := json.Marshal([]map[string]any{{"text": txt}})
@@ -718,7 +727,7 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				   content_state=CASE WHEN tweets.content_state='complete' THEN tweets.content_state ELSE excluded.content_state END,
 				   chunk_spans=CASE WHEN length(COALESCE(excluded.clean_text,'')) > length(COALESCE(tweets.clean_text,'')) THEN excluded.chunk_spans ELSE tweets.chunk_spans END,
 				   model_name=COALESCE(excluded.model_name, tweets.model_name)`,
-				rec.TweetID, rec.URL, aid, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, rawTxt, txt, rec.PostedAt, pts, nowISO,
+				rec.TweetID, rec.URL, aid, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, rawTxt, txt, postedAt, pts, nowISO,
 				rec.Likes, rec.Replies, rec.Reposts, nullableStrHTTP(rec.ThreadID), rec.IsThreadRoot, nullableStrHTTP(rec.ReplyTo), nullableStrHTTP(rec.QuoteTo),
 				cstate, string(spansJSON), modelName,
 			)
