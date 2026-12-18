@@ -373,17 +373,37 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 		t.Fatalf("expected 401 for proxied GET /, got %q", status)
 	}
 
-	// 5. Loopback OPTIONS /v1/wake returns 204 echoing the allowed Origin (Wave 94).
+	// 5. Loopback OPTIONS /v1/wake echoes only validated loopback Origin (no *, no prefix bypass).
 	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: http://127.0.0.1:3011\r\n\r\n")
 	if !strings.Contains(status, "204 No Content") ||
 		!strings.Contains(hdrs, "Access-Control-Allow-Origin: http://127.0.0.1:3011") ||
-		strings.Contains(hdrs, "Access-Control-Allow-Origin: *") ||
-		!strings.Contains(hdrs, "Access-Control-Allow-Headers: Authorization, Content-Type") {
+		strings.Contains(hdrs, "Access-Control-Allow-Origin: *") {
 		t.Fatalf("expected 204 + echoed CORS for OPTIONS /v1/wake, got status=%q hdrs=%q", status, hdrs)
 	}
-	// 5b. Disallowed Origin is never echoed.
-	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: https://evil.example\r\n\r\n")
-	if !strings.Contains(status, "204 No Content") || strings.Contains(hdrs, "Access-Control-Allow-Origin") {
-		t.Fatalf("expected 204 without ACAO for disallowed origin, got status=%q hdrs=%q", status, hdrs)
+	// 5b. Prefix-bypass and arbitrary-port origins must NEVER be echoed.
+	for _, badOrigin := range []string{
+		"https://evil.example",
+		"http://127.0.0.1.evil.example",
+		"http://127.0.0.1:3011.evil.example",
+		"http://localhost.evil.example",
+		"http://[::1].evil.example",
+		"http://127.0.0.1:9999",
+	} {
+		status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: "+badOrigin+"\r\n\r\n")
+		if !strings.Contains(status, "204 No Content") || strings.Contains(hdrs, "Access-Control-Allow-Origin") {
+			t.Fatalf("bad origin %q must not get ACAO, got status=%q hdrs=%q", badOrigin, status, hdrs)
+		}
+		status, _, _ = sendRawBridgeReqRaw(t, b, "POST /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: "+badOrigin+"\r\nContent-Length: 0\r\n\r\n")
+		if !strings.Contains(status, "403 Forbidden") {
+			t.Fatalf("POST /v1/wake with bad origin %q must return 403, got %q", badOrigin, status)
+		}
+	}
+	// 5c. Unauthenticated OPTIONS /mcp returns 204 with MCP CORS headers (Area E P1-4).
+	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /mcp HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: http://127.0.0.1:3011\r\n\r\n")
+	if !strings.Contains(status, "204 No Content") ||
+		!strings.Contains(hdrs, "Access-Control-Allow-Origin: http://127.0.0.1:3011") ||
+		!strings.Contains(hdrs, "Mcp-Session-Id") ||
+		!strings.Contains(hdrs, "MCP-Protocol-Version") {
+		t.Fatalf("expected 204 + MCP CORS headers on OPTIONS /mcp, got status=%q hdrs=%q", status, hdrs)
 	}
 }

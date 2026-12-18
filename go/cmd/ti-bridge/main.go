@@ -49,11 +49,12 @@ type bridge struct {
 	coreIdleTimeout time.Duration
 	autoWake        bool
 	wakeMu          sync.Mutex
+	lastSpawn       time.Time
 	wakeFn          func() (bool, int64, error)
 }
 
 var probeHealthTimeout = 5 * time.Second
-var wakeTimeout = 12 * time.Second
+var wakeTimeout = 25 * time.Second
 
 func isLoopbackAddr(addr net.Addr) bool {
 	if addr == nil {
@@ -70,19 +71,58 @@ func isLoopbackAddr(addr net.Addr) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// isAllowedCORSOrigin permits only loopback web origins and browser extensions.
+// isAllowedCORSOrigin permits ONLY exact loopback web origins on ports 3010/3011
+// (or default port 80) and valid chrome-extension://<id> origins.
+// Wave 96: strict host+port parsing prevents prefix bypasses like http://127.0.0.1.evil.example
+// or http://127.0.0.1:3011.evil.example, and supports IPv6 loopback [::1].
 func isAllowedCORSOrigin(origin string) bool {
 	o := strings.ToLower(strings.TrimSpace(origin))
-	if o == "" {
+	if o == "" || strings.ContainsAny(o, " \t\r\n/@?#") {
+		if !strings.HasPrefix(o, "http://") && !strings.HasPrefix(o, "chrome-extension://") {
+			return false
+		}
+	}
+	if strings.HasPrefix(o, "chrome-extension://") {
+		id := strings.TrimPrefix(o, "chrome-extension://")
+		if len(id) < 16 || strings.ContainsAny(id, "/:?#@ \t\r\n") {
+			return false
+		}
+		return true
+	}
+	if !strings.HasPrefix(o, "http://") {
 		return false
 	}
-	if o == "http://127.0.0.1" || strings.HasPrefix(o, "http://127.0.0.1:") {
+	hostPort := strings.TrimPrefix(o, "http://")
+	if hostPort == "" || strings.ContainsAny(hostPort, "/?#@ \t\r\n") {
+		return false
+	}
+	var host, port string
+	if strings.HasPrefix(hostPort, "[") {
+		closeIdx := strings.IndexByte(hostPort, ']')
+		if closeIdx < 0 {
+			return false
+		}
+		host = hostPort[1:closeIdx]
+		rest := hostPort[closeIdx+1:]
+		if rest != "" {
+			if !strings.HasPrefix(rest, ":") {
+				return false
+			}
+			port = rest[1:]
+		}
+	} else if colon := strings.LastIndexByte(hostPort, ':'); colon >= 0 {
+		host = hostPort[:colon]
+		port = hostPort[colon+1:]
+	} else {
+		host = hostPort
+	}
+	if host != "127.0.0.1" && host != "localhost" && host != "::1" {
+		return false
+	}
+	if port == "" || port == "3010" || port == "3011" {
 		return true
 	}
-	if o == "http://localhost" || strings.HasPrefix(o, "http://localhost:") {
-		return true
-	}
-	return strings.HasPrefix(o, "chrome-extension://")
+	return false
 }
 
 func constantTimeEq(a, b string) bool {
@@ -282,6 +322,17 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 		return false, 0, nil
 	}
 	t0 := time.Now()
+	// Wave 96: if we just spawned ti-core.exe recently and it is still booting under
+	// CPU load, wait for it instead of spawning a duplicate ti-core.exe process.
+	if !b.lastSpawn.IsZero() && time.Since(b.lastSpawn) < wakeTimeout {
+		waitDeadline := time.Now().Add(wakeTimeout)
+		for time.Now().Before(waitDeadline) {
+			if b.upstreamAlive() {
+				return false, time.Since(t0).Milliseconds(), nil
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
 	args := []string{"serve", "--host", "127.0.0.1", "--port", b.upstreamPort, "--idle-timeout", b.coreIdleTimeout.String()}
 	if b.dataDir != "" {
 		args = append(args, "--data-dir", b.dataDir)
@@ -294,6 +345,7 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 	if startErr := cmd.Start(); startErr != nil {
 		return false, 0, fmt.Errorf("failed to start %s: %w", b.coreExe, startErr)
 	}
+	b.lastSpawn = time.Now()
 	_ = cmd.Process.Release()
 
 	deadline := time.Now().Add(wakeTimeout)
@@ -414,36 +466,54 @@ func (b *bridge) handleConn(client net.Conn) {
 	// Wave 73 (Area A P1-1): Loopback-only POST /v1/wake before Bearer auth.
 	// Rejects non-loopback or proxy-forwarded (e.g. Cloudflare Tunnel) callers;
 	// wakes ti-core via ensureUpstreamReady() without exposing data or secrets.
+	reqOrigin := ""
+	for _, h := range headers {
+		if strings.EqualFold(h.k, "origin") {
+			reqOrigin = strings.TrimSpace(h.v)
+			break
+		}
+	}
+
+	// Wave 96 (Area E P1-4): Handle CORS preflight OPTIONS /mcp before Bearer auth.
+	if pathOnly == "/mcp" && method == "OPTIONS" {
+		cors := "Vary: Origin\r\nAccess-Control-Allow-Methods: POST, GET, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version\r\n"
+		if isAllowedCORSOrigin(reqOrigin) {
+			cors += "Access-Control-Allow-Origin: " + reqOrigin + "\r\n"
+		}
+		_, _ = fmt.Fprintf(client, "HTTP/1.1 204 No Content\r\n%sConnection: close\r\n\r\n", cors)
+		return
+	}
+
 	if pathOnly == "/v1/wake" && (method == "POST" || method == "OPTIONS") {
 		if !isLoopbackAddr(client.RemoteAddr()) || hasProxyHeader {
 			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "loopback_only"})
 			return
 		}
 		if method == "OPTIONS" {
-			// Wave 94: echo only allowed loopback/extension Origins instead of "*".
-			origin := ""
-			for _, h := range headers {
-				if strings.EqualFold(h.k, "origin") {
-					origin = strings.TrimSpace(h.v)
-					break
-				}
-			}
 			cors := "Vary: Origin\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Authorization, Content-Type\r\n"
-			if isAllowedCORSOrigin(origin) {
-				cors += "Access-Control-Allow-Origin: " + origin + "\r\n"
+			if isAllowedCORSOrigin(reqOrigin) {
+				cors += "Access-Control-Allow-Origin: " + reqOrigin + "\r\n"
 			}
 			_, _ = fmt.Fprintf(client, "HTTP/1.1 204 No Content\r\n%sConnection: close\r\n\r\n", cors)
 			return
 		}
+		if reqOrigin != "" && !isAllowedCORSOrigin(reqOrigin) {
+			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "forbidden_origin"})
+			return
+		}
+		corsHdr := "Vary: Origin\r\n"
+		if reqOrigin != "" {
+			corsHdr += "Access-Control-Allow-Origin: " + reqOrigin + "\r\n"
+		}
 		woke, wakeMS, werr := b.ensureUpstreamReady()
 		if werr != nil {
 			body, _ := json.Marshal(map[string]any{"ok": false, "core": "unavailable", "error": "wake_failed"})
-			_, _ = fmt.Fprintf(client, "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", len(body))
+			_, _ = fmt.Fprintf(client, "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\n%sContent-Length: %d\r\nConnection: close\r\n\r\n", corsHdr, len(body))
 			_, _ = client.Write(body)
 			return
 		}
 		body, _ := json.Marshal(map[string]any{"ok": true, "core": "ready", "woke": woke, "wake_ms": wakeMS})
-		_, _ = fmt.Fprintf(client, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", len(body))
+		_, _ = fmt.Fprintf(client, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n%sContent-Length: %d\r\nConnection: close\r\n\r\n", corsHdr, len(body))
 		_, _ = client.Write(body)
 		return
 	}
@@ -503,16 +573,7 @@ func (b *bridge) handleConn(client net.Conn) {
 	var hdrBuf bytes.Buffer
 	fmt.Fprintf(&hdrBuf, "%s %s %s\r\n", method, target, proto)
 	fmt.Fprintf(&hdrBuf, "Host: %s\r\n", b.upstreamHost)
-	hasOrigin := false
-	for _, h := range headers {
-		if strings.EqualFold(h.k, "origin") {
-			hasOrigin = true
-			break
-		}
-	}
-	if !hasOrigin {
-		fmt.Fprintf(&hdrBuf, "Origin: %s\r\n", b.upstreamBase)
-	}
+
 	if !chunkedReq {
 		fmt.Fprintf(&hdrBuf, "Connection: close\r\n")
 	}

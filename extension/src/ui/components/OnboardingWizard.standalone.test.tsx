@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// Wave 94 (D-130): the dashboard runs standalone at http://127.0.0.1:3011/ where
-// `chrome` is undefined. Every OnboardingWizard action must work or degrade
-// cleanly - never throw `ReferenceError: chrome is not defined`.
+// Wave 94/96 (D-130): standalone localhost UI (chrome undefined) completes the full
+// OnboardingWizard end-to-end without extension dead-ends or ReferenceErrors.
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -30,7 +29,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('renders and clicks through setup actions with chrome undefined and zero errors', async () => {
+it('completes full setup end-to-end with chrome undefined and zero errors', async () => {
   const opened: string[] = [];
   vi.spyOn(window, 'open').mockImplementation(((url: string) => { opened.push(String(url)); return null; }) as any);
   const onClose = vi.fn();
@@ -41,21 +40,23 @@ it('renders and clicks through setup actions with chrome undefined and zero erro
     await act(async () => { root.render(<OnboardingWizard api={apiStub} onClose={onClose} />); });
     // Step 0 -> 1
     await act(async () => { clickByText(container, 'Next').click(); });
-    // Check Core over HTTP works standalone.
     await act(async () => { clickByText(container, 'Check Core').click(); });
     expect(apiStub.getHealth).toHaveBeenCalled();
-    // Start backend in standalone falls back to HTTP check instead of chrome.runtime.
-    await act(async () => { clickByText(container, 'Start backend').click(); });
     // Step 1 -> 2
     await act(async () => { clickByText(container, 'Next').click(); });
-    // Open X uses window.open when chrome.tabs is missing.
     await act(async () => { clickByText(container, 'Open X for setup').click(); });
     expect(opened).toContain('https://x.com/home');
-    // Account check degrades to a clear message, not a crash.
-    await act(async () => { clickByText(container, 'Check signed-in X account').click(); });
-    expect(container.textContent).toContain('browser extension');
-    // No ReferenceError surfaced as an uncaught error: the UI is still interactive.
-    expect(clickByText(container, 'Back')).toBeTruthy();
+    // Step 2 -> 3 (cloud X confirmed in standalone mode, no extension dead-end)
+    await act(async () => { clickByText(container, 'Next').click(); });
+    // Step 3 -> 4
+    await act(async () => { clickByText(container, 'Continue without adding channels').click(); });
+    // Step 4: Save and verify -> Finish setup succeeds
+    await act(async () => { clickByText(container, 'Save and verify').click(); });
+    expect(container.textContent).toContain('Setup verified.');
+    await act(async () => { clickByText(container, 'Run first collection').click(); });
+    expect(container.textContent).toContain('Local X collection is retired');
+    await act(async () => { clickByText(container, 'Finish setup').click(); });
+    expect(onClose).toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
     container.remove();
