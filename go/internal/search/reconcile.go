@@ -81,6 +81,16 @@ func isStrictlyTruncatedStub(txt string, hasArticleRow bool) bool {
 	return false
 }
 
+// IsStrictlyTruncatedStub reports whether text is unambiguously a truncated
+// tweet stub, unescaping legacy HTML entities first to match ReconcileDB Pass A.
+func IsStrictlyTruncatedStub(text string, hasLinkedArticle bool) bool {
+	checkTxt := text
+	if hasLegacyHTMLEntity(text) {
+		checkTxt = unescapeHTMLEntitiesFully(text)
+	}
+	return isStrictlyTruncatedStub(checkTxt, hasLinkedArticle)
+}
+
 func hasLegacyHTMLEntity(s string) bool {
 	return strings.Contains(s, "&amp;") ||
 		strings.Contains(s, "&gt;") ||

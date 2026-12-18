@@ -833,6 +833,11 @@ func isRejectionRationaleSummary(summary string) bool {
 }
 
 var negatedClauseRe = regexp.MustCompile("(?i)\\b(?:no|without|neither|lack(?:s|ing)?|missing|not\\s+(?:showing|containing|displaying))\\b[^.;\\n]*")
+var contrastBreakRe = regexp.MustCompile("(?i)[,;]\\s+(?:but|however|although|though|yet)\\b")
+
+func stripNegatedClauses(norm string) string {
+	return negatedClauseRe.ReplaceAllString(contrastBreakRe.ReplaceAllString(norm, ". "), " ")
+}
 
 func isLowSignalVisionSummary(s string) bool {
 	low := strings.ToLower(strings.TrimSpace(s))
@@ -841,8 +846,8 @@ func isLowSignalVisionSummary(s string) bool {
 	}
 	// Wave 76 Area E P2-1: Normalize hyphens/underscores so "job-search results" matches "job search results".
 	norm := strings.NewReplacer("-", " ", "_", " ").Replace(low)
-	// Wave 77 Area E P2-1: Strip negated clauses before rescue keyword checks.
-	posNorm := negatedClauseRe.ReplaceAllString(norm, " ")
+	// Wave 78 Area E/B P3: Strip negated clauses while preserving positive contrast clauses.
+	posNorm := stripNegatedClauses(norm)
 	for _, pat := range []string{
 		"blurry",
 		"heavily blurred",

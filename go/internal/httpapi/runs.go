@@ -683,6 +683,9 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			txt := firstNonEmpty(rec.CleanText, rec.Text, rec.ContentText, rec.RawText)
 			rawTxt := firstNonEmpty(rec.RawText, txt)
 			cstate := firstNonEmpty(rec.ContentState, "complete")
+			if cstate == "complete" && search.IsStrictlyTruncatedStub(txt, false) {
+				cstate = "partial"
+			}
 			postedAt := strings.TrimSpace(rec.PostedAt)
 			var pts any
 			if postedAt != "" {

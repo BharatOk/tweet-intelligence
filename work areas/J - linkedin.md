@@ -4,9 +4,9 @@
 > **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.0).
 
 <!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-18 — Loop 17 Completed on Mega-Wave 76 `befb10df`, source `bc9a96b6`, `cloud-x-feed` @ `efa9ab1c`: Savant `6.6/10` (`8.9` code) · Neon `6.6/10` (`8.9` code), 0 P0s -> Mega-Wave 77 Active, `D-129`):**
-> - **Wave 76 Verified Live (`befb10df`, 0 P0s):** `origin/cloud-x-feed:linkedin_watchlist.json` **PUBLISHED LIVE** at `efa9ab1c` (`nick-abraham`, `outboundphd`); live `GET /v1/linkedin/status` returns **HTTP 200, 14 keys including `last_error:null`**; `GET /v1/linkedin/experts` returns **HTTP 200, 2 enabled experts**; `LinkedInTab.tsx` **`10/10`** Vitest PASS (**`68/68` files / `807/807` tests** total, built in `dist/`); **`12/12`** Python `unittest` & **9/9** Go packages PASS.
-> - **Wave 77 Status:** Code & cloud watchlist publishing are 100% complete; live Apify collection (`linkedin_feed.json`, `linkedin_posts > 0`) strictly awaits Bharat's user-only GitHub Secret **`APIFY_TOKEN`**.
+> **Live Status (2026-12-18 — Loop 18 Completed on Mega-Wave 77 `32d5acd1`, source `e4f68326`, `cloud-x-feed` @ `efa9ab1c`: Savant `6.6/10` (`8.9` code) · Neon `6.6/10` (`8.9` code), 0 P0s -> Mega-Wave 78 Active, `D-129`):**
+> - **Wave 77 Verified Live (`32d5acd1`, 0 P0s):** `origin/cloud-x-feed:linkedin_watchlist.json` live at `efa9ab1c` (`nick-abraham`, `outboundphd`); live `GET /v1/linkedin/status` returns **HTTP 200, 14 keys including `last_error:null`**; `GET /v1/linkedin/experts` returns **HTTP 200, 2 enabled experts**; `LinkedInTab.tsx` **`10/10`** Vitest PASS (**`68/68` files / `807/807` tests** total, built in `dist/`); **`12/12`** Python `unittest` & **9/9** Go packages PASS.
+> - **Wave 78 Status:** Code & cloud watchlist publishing are 100% complete; live Apify collection (`linkedin_feed.json`, `linkedin_posts > 0`) strictly awaits Bharat's user-only GitHub Secret **`APIFY_TOKEN`**.
 > - **User-Only Secret Needed for Live Cloud Run (Separated from Code Readiness):** `APIFY_TOKEN` (Apify Free $5/mo) GitHub Repository Secret — `0` live Apify runs (`linkedin_feed.json` absent, `linkedin_posts=0`) until Bharat adds `APIFY_TOKEN`.
 <!-- WAVE72_STATUS_END -->
 
@@ -50,8 +50,8 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (2026-12-18 — Loop 17 on Mega-Wave 76 `befb10df`, source `bc9a96b6`: Savant `6.6/10` · Neon `6.6/10`, code `8.9/10`, 0 P0s -> Mega-Wave 77 Active)
-- **Live Verified (`befb10df`):** `origin/cloud-x-feed:linkedin_watchlist.json` **published live** at `efa9ab1c` (2 experts: `nick-abraham`, `outboundphd`); `SyncLinkedInMedia` vision FTS + `extra_vecs` re-embed, `ReadSource` `case "linkedin"`, and by-ref `enabled=1` joins unit-proven (`9/9` Go PASS); live `GET /v1/linkedin/status` returns **14 keys including `last_error:null`** (HTTP 200); `LinkedInTab.tsx` built in `dist/` and passes **`10/10` Vitest** (**`68/68` files / `807/807` tests** total); **`12/12` Python `unittest`** PASS.
+### Current Live State (2026-12-18 — Loop 18 on Mega-Wave 77 `32d5acd1`, source `e4f68326`: Savant `6.6/10` · Neon `6.6/10`, code `8.9/10`, 0 P0s -> Mega-Wave 78 Active)
+- **Live Verified (`32d5acd1`):** `origin/cloud-x-feed:linkedin_watchlist.json` live at `efa9ab1c` (2 experts: `nick-abraham`, `outboundphd`); `SyncLinkedInMedia` vision FTS + `extra_vecs` re-embed, `ReadSource` `case "linkedin"`, and by-ref `enabled=1` joins unit-proven (`9/9` Go PASS); live `GET /v1/linkedin/status` returns **14 keys including `last_error:null`** (HTTP 200); `LinkedInTab.tsx` built in `dist/` and passes **`10/10` Vitest** (**`68/68` files / `807/807` tests** total); **`12/12` Python `unittest`** PASS.
 - **Not Yet Live (Awaiting User Secret `APIFY_TOKEN`):** `.github/workflows/linkedin-cloud-collector.yml` has `0` runs; `origin/cloud-x-feed:linkedin_feed.json` absent; `linkedin_posts = 0`, `linkedin_media = 0`, `linkedin_posts_fts = 0`, `extra_vecs(kind='linkedin') = 0`.
 
 ### Open Loops
