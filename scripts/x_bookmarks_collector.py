@@ -68,8 +68,14 @@ BOOKMARKS_FEATURES: dict[str, bool] = {
 _QUERY_ID_RE = re.compile(
     r'queryId\s*:\s*["\']([A-Za-z0-9_-]+)["\']\s*,\s*operationName\s*:\s*["\']Bookmarks["\']'
 )
+_QUERY_ID_REV_RE = re.compile(
+    r'operationName\s*:\s*["\']Bookmarks["\'][^}]{0,120}?queryId\s*:\s*["\']([A-Za-z0-9_-]+)["\']'
+)
 _MAIN_JS_RE = re.compile(
-    r'https://abs\.twimg\.com/responsive-web/client-web(?:-[a-z]+)?/main\.[A-Za-z0-9._-]+\.js'
+    r'https://abs\.twimg\.com/responsive-web/client-web(?:-[a-z]+)?/(?:main|api|bundle\.Bookmarks|shared~[^"\'\s]+)\.[A-Za-z0-9._-]+\.js'
+)
+_ONDEMAND_S_RE = re.compile(
+    r'["\']ondemand\.s["\']\s*:\s*["\']([A-Za-z0-9_-]+)["\']'
 )
 _CT0_COOKIE_RE = re.compile(r'(?:^|;\s*|,\s*)ct0=([^;\s,]+)', re.IGNORECASE)
 
@@ -137,10 +143,10 @@ def _extract_ct0_from_response(resp: Any, session: Any = None) -> str:
 
 
 def extract_bookmarks_query_id_from_js(js_text: str) -> str | None:
-    """Extract the Bookmarks GraphQL queryId from an X main.*.js bundle."""
+    """Extract the Bookmarks GraphQL queryId from an X JS bundle."""
     if not js_text:
         return None
-    m = _QUERY_ID_RE.search(js_text)
+    m = _QUERY_ID_RE.search(js_text) or _QUERY_ID_REV_RE.search(js_text)
     return m.group(1) if m else None
 
 
@@ -151,19 +157,27 @@ def extract_main_bundle_urls(page_html: str) -> list[str]:
     return _unique(_MAIN_JS_RE.findall(page_html))
 
 
-def discover_bookmarks_query_id(session: Any, timeout: float = TIMEOUT_S) -> str | None:
-    """Fetch x.com -> main.*.js and extract the live Bookmarks GraphQL queryId."""
-    for landing in ("https://x.com/i/bookmarks", "https://x.com"):
+def discover_bookmarks_query_id(
+    session: Any,
+    timeout: float = TIMEOUT_S,
+    auth_token: str = "",
+    ct0: str = "",
+) -> str | None:
+    """Fetch x.com -> client-web JS bundles and extract the live Bookmarks GraphQL queryId."""
+    req_headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
+    if auth_token:
+        req_headers["Cookie"] = _build_cookie_header(auth_token, ct0)
+    for landing in ("https://x.com/home", "https://x.com/i/bookmarks", "https://x.com"):
         try:
             resp = session.get(
                 landing,
-                headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"},
+                headers=req_headers,
                 timeout=timeout,
             )
             if getattr(resp, "status_code", 0) != 200:
                 continue
             urls = extract_main_bundle_urls(getattr(resp, "text", "") or "")
-            for js_url in urls[:4]:
+            for js_url in urls[:10]:
                 js_resp = session.get(js_url, timeout=timeout)
                 if getattr(js_resp, "status_code", 0) != 200:
                     continue
@@ -194,6 +208,61 @@ def _build_cookie_header(auth_token: str, ct0: str) -> str:
     if ct0:
         parts.append(f"ct0={ct0}")
     return "; ".join(parts)
+
+
+def _build_transaction_client(
+    session: Any,
+    auth_token: str,
+    ct0: str,
+    timeout: float = TIMEOUT_S,
+) -> Any:
+    """Best-effort X ClientTransaction helper for x-client-transaction-id header."""
+    try:
+        import bs4  # type: ignore
+        from x_client_transaction import ClientTransaction  # type: ignore
+        try:
+            from x_client_transaction.utils import get_ondemand_file_url  # type: ignore
+        except ImportError:
+            from x_client_transaction import get_ondemand_file_url  # type: ignore
+    except Exception:
+        return None
+    try:
+        req_headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
+        if auth_token:
+            req_headers["Cookie"] = _build_cookie_header(auth_token, ct0)
+        home_resp = session.get("https://x.com/home", headers=req_headers, timeout=timeout)
+        if int(getattr(home_resp, "status_code", 0) or 0) != 200:
+            return None
+        home_html = getattr(home_resp, "text", "") or ""
+        if not home_html:
+            return None
+        soup = bs4.BeautifulSoup(home_html, "html.parser")
+        ondemand_url = ""
+        try:
+            ondemand_url = str(get_ondemand_file_url(response=soup) or "").strip()
+        except Exception:
+            ondemand_url = ""
+        if not ondemand_url:
+            m = _ONDEMAND_S_RE.search(home_html)
+            if m and m.group(1):
+                ondemand_url = (
+                    f"https://abs.twimg.com/responsive-web/client-web/"
+                    f"ondemand.s.{m.group(1)}a.js"
+                )
+        if not ondemand_url:
+            return None
+        od_resp = session.get(ondemand_url, timeout=timeout)
+        if int(getattr(od_resp, "status_code", 0) or 0) != 200:
+            return None
+        ondemand_text = getattr(od_resp, "text", "") or ""
+        if not ondemand_text:
+            return None
+        return ClientTransaction(
+            home_page_response=soup,
+            ondemand_file_response=ondemand_text,
+        )
+    except Exception:
+        return None
 
 
 def hydrate_ct0(session: Any, auth_token: str, ct0: str, timeout: float = TIMEOUT_S) -> str:
@@ -541,6 +610,7 @@ def _fetch_bookmarks_page(
     count: int = DEFAULT_COUNT,
     cursor: str | None = None,
     timeout: float = TIMEOUT_S,
+    tx_client: Any = None,
 ) -> tuple[int, dict[str, Any], str]:
     variables: dict[str, Any] = {"count": count, "includePromotedContent": False}
     if cursor:
@@ -554,6 +624,16 @@ def _fetch_bookmarks_page(
     url = f"https://x.com/i/api/graphql/{query_id}/Bookmarks?{params}"
     headers = _build_api_headers(ct0)
     headers["Cookie"] = _build_cookie_header(auth_token, ct0)
+    if tx_client is not None:
+        try:
+            tid = tx_client.generate_transaction_id(
+                method="GET",
+                path=f"/i/api/graphql/{query_id}/Bookmarks",
+            )
+            if tid:
+                headers["x-client-transaction-id"] = str(tid)
+        except Exception:
+            pass
     resp = session.get(url, headers=headers, timeout=timeout)
     rotated_ct0 = _extract_ct0_from_response(resp, session=session) or ct0
     status = int(getattr(resp, "status_code", 0) or 0)
@@ -655,18 +735,22 @@ def collect_bookmarks(
 
     try:
         csrf = hydrate_ct0(session, token, csrf)
+        try:
+            tx_client = _build_transaction_client(session, token, csrf)
+        except Exception:
+            tx_client = None
         cursor: str | None = None
         for page_idx in range(max(1, max_pages)):
             status, payload, csrf = _fetch_bookmarks_page(
-                session, query_id, token, csrf, count=count, cursor=cursor
+                session, query_id, token, csrf, count=count, cursor=cursor, tx_client=tx_client
             )
             # Self-healing queryId re-discovery on HTTP 400/404
             if status in (400, 404):
-                discovered = discover_bookmarks_query_id(session)
+                discovered = discover_bookmarks_query_id(session, auth_token=token, ct0=csrf)
                 if discovered and discovered != query_id:
                     query_id = discovered
                     status, payload, csrf = _fetch_bookmarks_page(
-                        session, query_id, token, csrf, count=count, cursor=cursor
+                        session, query_id, token, csrf, count=count, cursor=cursor, tx_client=tx_client
                     )
             if status != 200:
                 return _finalize(

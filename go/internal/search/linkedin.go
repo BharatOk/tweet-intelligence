@@ -614,7 +614,7 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 		post_id, author_handle, author_name, post_url, text, posted_at, likes, comments, reposts, media_count, fetched_at
 	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT(post_id) DO UPDATE SET
-		author_handle = excluded.author_handle,
+		author_handle = CASE WHEN excluded.author_handle != '' THEN excluded.author_handle ELSE linkedin_posts.author_handle END,
 		author_name = CASE WHEN excluded.author_name != '' THEN excluded.author_name ELSE linkedin_posts.author_name END,
 		post_url = CASE WHEN excluded.post_url != '' THEN excluded.post_url ELSE linkedin_posts.post_url END,
 		text = CASE WHEN length(excluded.text) >= length(linkedin_posts.text) THEN excluded.text ELSE linkedin_posts.text END,

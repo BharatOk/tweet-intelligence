@@ -45,7 +45,7 @@ jobs:
         if: steps.check_secret.outputs.configured == 'true'
         run: |
           python3 -m pip install --quiet --upgrade pip
-          python3 -m pip install --quiet curl_cffi
+          python3 -m pip install --quiet curl_cffi XClientTransaction beautifulsoup4
 
       - name: Fetch existing cloud-x-feed files (preserving sibling artifacts)
         if: steps.check_secret.outputs.configured == 'true'

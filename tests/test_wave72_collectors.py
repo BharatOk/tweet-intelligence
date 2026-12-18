@@ -287,6 +287,63 @@ class TestXBookmarksCollector(unittest.TestCase):
             self.assertEqual(feed["new_bookmarks"], 1)
             self.assertEqual(feed["records"][0]["tweet_id"], "808")
 
+    def test_wave80_reverse_query_id_and_chunk_bundle_discovery(self):
+        rev_js = '...op:{operationName:"Bookmarks",queryId:"RevQid_80-Zz",operationType:"query"}...'
+        self.assertEqual(bm_mod.extract_bookmarks_query_id_from_js(rev_js), "RevQid_80-Zz")
+
+        page_html = (
+            '<script src="https://abs.twimg.com/responsive-web/client-web/api.111aaa.js"></script>'
+            '<script src="https://abs.twimg.com/responsive-web/client-web/bundle.Bookmarks.222bbb.js"></script>'
+            '<script src="https://abs.twimg.com/responsive-web/client-web/shared~loader.333ccc.js"></script>'
+        )
+        urls = bm_mod.extract_main_bundle_urls(page_html)
+        self.assertEqual(len(urls), 3)
+
+        seen_cookies = []
+
+        def handler(url, hdrs):
+            if url == "https://x.com/home":
+                seen_cookies.append(hdrs.get("Cookie", ""))
+                return _FakeResp(200, page_html)
+            if "bundle.Bookmarks.222bbb.js" in url:
+                return _FakeResp(200, rev_js)
+            return _FakeResp(200, "var x = 1;")
+
+        session = _FakeSession(handler)
+        qid = bm_mod.discover_bookmarks_query_id(session, auth_token="tok_80", ct0="csrf_80")
+        self.assertEqual(qid, "RevQid_80-Zz")
+        self.assertIn("auth_token=tok_80; ct0=csrf_80", seen_cookies)
+
+    def test_wave80_transaction_id_header_injection(self):
+        seen_calls = []
+
+        class _MockTxClient:
+            def generate_transaction_id(self, *, method: str, path: str) -> str:
+                seen_calls.append((method, path))
+                return "mock-tx-id-w80"
+
+        entry = _make_graphql_tweet("909", full_text="Tx header verified")
+        session = _FakeSession(lambda url, hdrs: _FakeResp(200, _wrap_bookmarks_response([entry], cursor="")))
+        status, payload, _ = bm_mod._fetch_bookmarks_page(
+            session, "QidTx80", "tok_80", "csrf_80", tx_client=_MockTxClient()
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(session.calls[0]["headers"].get("x-client-transaction-id"), "mock-tx-id-w80")
+        self.assertEqual(seen_calls, [("GET", "/i/api/graphql/QidTx80/Bookmarks")])
+
+        with tempfile.TemporaryDirectory() as td:
+            out_path = Path(td) / "bookmarks_feed.json"
+            session2 = _FakeSession(lambda url, hdrs: _FakeResp(200, _wrap_bookmarks_response([entry], cursor="")))
+            with mock.patch.object(bm_mod, "_build_transaction_client", return_value=_MockTxClient()):
+                feed = bm_mod.collect_bookmarks(
+                    out_path,
+                    auth_token="tok_80",
+                    ct0="csrf_80",
+                    session_factory=lambda: session2,
+                )
+            self.assertEqual(feed["collector_status"], "ok")
+            self.assertEqual(session2.calls[0]["headers"].get("x-client-transaction-id"), "mock-tx-id-w80")
+
 
 class TestLinkedInCloudCollector(unittest.TestCase):
     def test_full_untruncated_text_and_multi_image_carousel_deduped(self):

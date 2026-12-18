@@ -1,13 +1,13 @@
 # Work Area J — LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
 > **Authoritative Work Area Document** (created 2026-12-18 under **`D-129`**). Owns free, reliable, 100% cloud LinkedIn scraping of full untruncated posts + ALL attached images/multi-image carousels for Bharat's chosen LinkedIn experts, dedicated Extension UI LinkedIn tab management (paired with Area H), local SQLite + Vision LLM (`D-114`) + FTS5 + `extra_vecs` indexing, and unified MCP retrieval (paired with Area E).
-> **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.0).
+> **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.1).
 
 <!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-18 — Loop 18 Completed on Mega-Wave 77 `32d5acd1`, source `e4f68326`, `cloud-x-feed` @ `efa9ab1c`: Savant `6.6/10` (`8.9` code) · Neon `6.6/10` (`8.9` code), 0 P0s -> Mega-Wave 78 Active, `D-129`):**
-> - **Wave 77 Verified Live (`32d5acd1`, 0 P0s):** `origin/cloud-x-feed:linkedin_watchlist.json` live at `efa9ab1c` (`nick-abraham`, `outboundphd`); live `GET /v1/linkedin/status` returns **HTTP 200, 14 keys including `last_error:null`**; `GET /v1/linkedin/experts` returns **HTTP 200, 2 enabled experts**; `LinkedInTab.tsx` **`10/10`** Vitest PASS (**`68/68` files / `807/807` tests** total, built in `dist/`); **`12/12`** Python `unittest` & **9/9** Go packages PASS.
-> - **Wave 78 Status:** Code & cloud watchlist publishing are 100% complete; live Apify collection (`linkedin_feed.json`, `linkedin_posts > 0`) strictly awaits Bharat's user-only GitHub Secret **`APIFY_TOKEN`**.
-> - **User-Only Secret Needed for Live Cloud Run (Separated from Code Readiness):** `APIFY_TOKEN` (Apify Free $5/mo) GitHub Repository Secret — `0` live Apify runs (`linkedin_feed.json` absent, `linkedin_posts=0`) until Bharat adds `APIFY_TOKEN`.
+> **Live Status (2026-12-18 20:25 IST — Mega-Wave 79 Deployed @ `d2f8ae4d`, source `4685f587` · Apify Free + `APIFY_TOKEN` + Run `50318656647` CLOSED & LIVE-PROVEN -> Wave 80 / Loop 19 Next, `D-129`):**
+> - **CLOSED & LIVE-PROVEN (2026-12-18):** Apify Free account verified live (**`bharat.yadav.10feb`**, `$5/mo` free usage, HTTP 200), token **`t3-tweet-intelligence-ci`** created (`apify_api_po...`, 46 chars) and saved as **`APIFY_TOKEN`** on `BharatOk/tweet-intelligence` (`2026-12-18T14:42:14Z`). Live `workflow_dispatch` of `.github/workflows/linkedin-cloud-collector.yml` — **Run `50318656647`** (`completed` / **`success`**), publishing **`linkedin_feed.json`** and **`linkedin_watchlist.json`** to `origin/cloud-x-feed`.
+> - **Code & Local Surface Verified (`d2f8ae4d`):** `GET /v1/linkedin/status` returns HTTP 200 (14 keys incl. `last_error:null`); `GET /v1/linkedin/experts` returns 2 enabled experts (`nick-abraham`, `outboundphd`); `LinkedInTab.tsx` **`10/10`** Vitest PASS (**`68/68` files / `807/807` tests**, Brave `dist\` reloaded **`ENABLED`**); **`12/12`** Python `unittest` & **9/9** Go packages PASS.
+> - **Next (Loop 19):** Run local `ti-core sync-linkedin` / `sync-cloud` to ingest live `linkedin_feed.json`, download multi-image carousels to `data/media/linkedin/`, run Vision LLM (`D-114`/`D-125`), and verify live `extra_vecs` + MCP retrieval.
 <!-- WAVE72_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -29,7 +29,7 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 - **Vision LLM Only (`D-114`):** Zero OCR fallback anywhere; every LinkedIn post image and multi-image carousel slide is analyzed by Vision LLM so charts, slide decks, and copy teardowns are fully searchable.
 - **Zero Silent Truncation (`D-025` equivalent):** Full post text and full carousel image arrays must be preserved; any partial/failed image download or collector error is surfaced in SQLite `errors` and the Extension UI.
 - **Go Binary Invariants (`D-110`):** Zero `net/http`, zero `crypto/*`, PE `.data < 1 MiB`, `vcs.modified=false`.
-- **Empirical Proof Only (`D-126`, `D-127`):** Must pass live Windows 11 + GitHub Actions + Extension UI + MCP empirical verification and score 10/10 two consecutive rounds from Gemini and DeepSeek 4.1 Flash (`max`).
+- **Empirical Proof Only (`D-126`, `D-127`):** Must pass live Windows 11 + GitHub Actions + Extension UI + MCP empirical verification and honestly score **`>= 9.9 / 10` two consecutive rounds** from ALL auditors (both Neon independent adversarial self-audit AND SubQ Savant 1.4 `max`).
 
 ### Architecture Specification
 - **Cloud Collector Pipeline:**
@@ -50,10 +50,10 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (2026-12-18 — Loop 18 on Mega-Wave 77 `32d5acd1`, source `e4f68326`: Savant `6.6/10` · Neon `6.6/10`, code `8.9/10`, 0 P0s -> Mega-Wave 78 Active)
-- **Live Verified (`32d5acd1`):** `origin/cloud-x-feed:linkedin_watchlist.json` live at `efa9ab1c` (2 experts: `nick-abraham`, `outboundphd`); `SyncLinkedInMedia` vision FTS + `extra_vecs` re-embed, `ReadSource` `case "linkedin"`, and by-ref `enabled=1` joins unit-proven (`9/9` Go PASS); live `GET /v1/linkedin/status` returns **14 keys including `last_error:null`** (HTTP 200); `LinkedInTab.tsx` built in `dist/` and passes **`10/10` Vitest** (**`68/68` files / `807/807` tests** total); **`12/12` Python `unittest`** PASS.
-- **Not Yet Live (Awaiting User Secret `APIFY_TOKEN`):** `.github/workflows/linkedin-cloud-collector.yml` has `0` runs; `origin/cloud-x-feed:linkedin_feed.json` absent; `linkedin_posts = 0`, `linkedin_media = 0`, `linkedin_posts_fts = 0`, `extra_vecs(kind='linkedin') = 0`.
+### Current Live State (2026-12-18 20:25 IST — Mega-Wave 79 Deployed @ `d2f8ae4d`, source `4685f587` · Cloud Collection LIVE-PROVEN -> Wave 80 / Loop 19 Next)
+- **Cloud Collector & Secret CLOSED & LIVE-PROVEN (2026-12-18):** Apify Free account verified live (`bharat.yadav.10feb`, `$5/mo` free usage, HTTP 200); token `t3-tweet-intelligence-ci` (`apify_api_po...`, 46 chars) saved as **`APIFY_TOKEN`** on `BharatOk/tweet-intelligence` (`2026-12-18T14:42:14Z`); live `workflow_dispatch` `.github/workflows/linkedin-cloud-collector.yml` **Run `50318656647`** (`completed` / **`success`**), publishing **`linkedin_feed.json`** and **`linkedin_watchlist.json`** to `origin/cloud-x-feed`.
+- **Local Stack Verified (`d2f8ae4d`):** `SyncLinkedInMedia` vision FTS + `extra_vecs` re-embed, `ReadSource` `case "linkedin"`, and by-ref `enabled=1` joins unit-proven (`9/9` Go PASS); live `GET /v1/linkedin/status` returns **14 keys including `last_error:null`** (HTTP 200); `LinkedInTab.tsx` passes **`10/10` Vitest** (**`68/68` / `807/807`**) and Brave unpacked `dist\` is reloaded **`ENABLED`**; **`12/12` Python `unittest`** PASS.
 
 ### Open Loops
-1. **Wave 76 Autonomous Closure (DONE — Loop 17 Verified):** `origin/cloud-x-feed:linkedin_watchlist.json` published live at `efa9ab1c` (`nick-abraham`, `outboundphd`).
-2. **User-Only Secret & Live Cloud Proof (External Blocker):** Once Bharat sets `APIFY_TOKEN` in GitHub Repository Secrets, dispatch `linkedin-cloud-collector.yml`, verify `cloud-x-feed:linkedin_feed.json` with full untruncated posts + carousel slides for `nick-abraham` and `outboundphd`, run `ti-core sync-linkedin`, and verify live Vision + `extra_vecs` + MCP retrieval in Loop 17+.
+1. **Cloud Watchlist & Apify Live Run (DONE — 2026-12-18):** `APIFY_TOKEN` configured (`14:42:14Z`) and `.github/workflows/linkedin-cloud-collector.yml` **Run `50318656647`** succeeded, publishing `linkedin_feed.json` and `linkedin_watchlist.json` to `origin/cloud-x-feed`.
+2. **Loop 19 Local Ingest & E2E Proof (ACTIVE):** Run `ti-core sync-linkedin` on Bharat's laptop to ingest `linkedin_feed.json`, download multi-image carousels to `data/media/linkedin/`, run Vision LLM (`D-114`/`D-125`), and empirically verify `linkedin_posts_fts`, `extra_vecs`, `LinkedInTab`, and MCP retrieval.

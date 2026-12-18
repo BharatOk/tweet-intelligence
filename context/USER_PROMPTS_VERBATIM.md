@@ -419,3 +419,46 @@ Okay, for the bookmarks plan, I do not want it to be done through Brave. I want 
 - **Fast / mechanical:** **1st** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) -> **Fallback** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="high"`).
 - **Reasoning / audits / best-effort (Loop 16+):** **1st** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`) -> **2nd fallback** `Gemini 4 Hydrogen` (`antigravity/gemini-4-hydrogen`, `thought_level="high"`) -> **Last fallback** `DeepSeek 4.1 Flash` (`tokenrouter/deepseek/deepseek-v4.1-flash-1214-free`, `variant="max"`).
 <!-- WAVE75_T3_ROUTING_VERBATIM_END -->
+
+<!-- WAVE80_VERBATIM_2026_12_18_START -->
+---
+
+### 2026-12-18 — DuckDB Deletion Approval, YouTube Proxy / `yt-dlp` IP-Blocking Fallback & Full Brave Authority
+
+```text
+Directive summary (Bharat, 2026-12-18):
+1. Retired DuckDB Cleanup: Approved deleting the retired data\tweet_intelligence.duckdb (+ .wal) to reclaim disk space on C:.
+2. Area D YouTube IP-Blocking Strategy: Implement proxy support (TI_YT_PROXY / data/config.json:youtube_proxy_url) plus a concurrency-1 yt-dlp fallback (D-125) for YouTube transcript/IP-blocking resilience, and install yt-dlp on the laptop.
+3. Full Brave & Browser Authority: Reaffirmed full authority to use Brave (via CDP / browser-use) to unblock external prerequisites — extracting X Bookmarks cookies cleanly without logging raw secrets, setting up Apify Free + APIFY_TOKEN, and reloading the unpacked extension from dist\.
+```
+
+### 2026-12-18 — Elevated UAC `scripts/install-all-tasks.ps1` Execution & Output
+
+```text
+Bharat executed scripts/install-all-tasks.ps1 elevated (UAC Admin) on Windows 11 and provided the live output confirming all 8 \TweetIntel* D-123 hidden tasks registered cleanly, including \TweetIntelMediaSync with --log "...\data\task-logs\media_sync.log" (verified live via Run 455: LastTaskResult=0, media_sync.log grew 481 B -> 962 B, \TweetIntelBridge State=Running, HWND=0).
+```
+
+### 2026-12-18 — Spawning 2 Parallel SubQ Savant `high` `browser-use` Workers
+
+```text
+Directive (Bharat, 2026-12-18): Spawn 2 parallel SubQ Savant 1.4 (high) browser-use workers to close the remaining browser/cloud external blockers in parallel:
+- Worker 1: Extract X_AUTH_TOKEN + X_CT0 via Brave CDP (zero raw secrets logged), set GitHub Secrets on BharatOk/tweet-intelligence, dispatch x-bookmarks-collector.yml (Run 50316562052 green), and reload the unpacked extension from dist\ (verified ENABLED, 0 errors).
+- Worker 2: Verify Apify Free account (bharat.yadav.10feb, $5/mo), create token t3-tweet-intelligence-ci, save APIFY_TOKEN on BharatOk/tweet-intelligence, and dispatch linkedin-cloud-collector.yml (Run 50318656647 green).
+```
+
+### 2026-12-18 — Waking Interrupted Subagents (Ownership & Continuity)
+
+```text
+Directive (Bharat, 2026-12-18): Wake and resume interrupted subagents so they pick up cleanly from where they left off instead of abandoning or ignoring active threads.
+```
+
+### 2026-12-18 (20:24 IST) — Updated `D-127` Stop Condition (`>= 9.9 / 10` × 2 Consecutive Rounds) + Mandatory Disappointment Hunt + Deep Context Update
+
+```text
+Updated D-127 Stop Condition (Bharat, 2026-12-18 20:24 IST — PERMANENT):
+- Single mandatory stop condition: ALL auditors (both Neon's independent adversarial self-audit AND SubQ Savant 1.4 max third-party audits) must honestly give >= 9.9 / 10 to EVERY SINGLE work area TWO CONSECUTIVE ROUNDS in a row (not once).
+- At every single self-audit loop, Neon must explicitly hunt and ask: "Are there any gaps that would disappoint Bharat?"
+- Continue autonomously through build -> deploy -> audit loops until this stop condition arrives.
+- Deeply update every touched living context document immediately with all new milestones, closed blockers, and this updated stop condition.
+```
+<!-- WAVE80_VERBATIM_2026_12_18_END -->

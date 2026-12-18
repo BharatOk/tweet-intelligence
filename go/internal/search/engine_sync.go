@@ -917,6 +917,8 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 		ID           string        `json:"id"`
 		AuthorHandle string        `json:"author_handle"`
 		Handle       string        `json:"handle"`
+		ExpertHandle string        `json:"expert_handle"`
+		ExpertSlug   string        `json:"expert_slug"`
 		AuthorName   string        `json:"author_name"`
 		PostURL      string        `json:"post_url"`
 		URL          string        `json:"url"`
@@ -949,6 +951,12 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 		handle := strings.TrimSpace(rec.AuthorHandle)
 		if handle == "" {
 			handle = strings.TrimSpace(rec.Handle)
+		}
+		if handle == "" {
+			handle = strings.TrimSpace(rec.ExpertHandle)
+		}
+		if handle == "" {
+			handle = strings.TrimSpace(rec.ExpertSlug)
 		}
 		postURL := strings.TrimSpace(rec.PostURL)
 		if postURL == "" {
