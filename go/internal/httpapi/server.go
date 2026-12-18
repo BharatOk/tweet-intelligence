@@ -443,6 +443,9 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 			writeError(w, 405, "METHOD_NOT_ALLOWED", "Unsupported method for /mcp; use POST.", nil)
 		}
 	default:
+		if s.tryServeStaticUI(w, r) {
+			return
+		}
 		writeError(w, 404, "NOT_FOUND", "Endpoint not found: "+p, nil)
 	}
 }
