@@ -481,10 +481,11 @@ def _expand_tco_urls(text: str, legacy: dict, note_result: dict) -> tuple[str, l
     return expanded, links
 
 
-def _extract_media(legacy: dict) -> list[dict[str, Any]]:
+def _extract_media(legacy: dict, tw: dict | None = None) -> list[dict[str, Any]]:
+    tw_media = tw.get("media_entities2") if isinstance(tw, dict) and isinstance(tw.get("media_entities2"), list) else []
     ext = legacy.get("extended_entities") if isinstance(legacy.get("extended_entities"), dict) else {}
     ent = legacy.get("entities") if isinstance(legacy.get("entities"), dict) else {}
-    raw_media = ext.get("media") or ent.get("media") or []
+    raw_media = tw_media or ext.get("media") or ent.get("media") or []
     if not isinstance(raw_media, list):
         return []
     out: list[dict[str, Any]] = []
@@ -560,17 +561,24 @@ def parse_graphql_tweet(
     )
     if not isinstance(note_res, dict):
         note_res = {}
-    raw_text = str(note_res.get("text") or legacy.get("full_text") or legacy.get("text") or "")
+    details = tw.get("details") if isinstance(tw.get("details"), dict) else {}
+    raw_text = str(
+        note_res.get("text")
+        or details.get("full_text")
+        or legacy.get("full_text")
+        or legacy.get("text")
+        or ""
+    )
     expanded_text, links = _expand_tco_urls(raw_text, legacy, note_res)
     clean_text = html.unescape(expanded_text)
 
-    media = _extract_media(legacy)
+    media = _extract_media(legacy, tw=tw)
 
-    # Quoted tweet extraction (preserving full NoteTweet + media)
+    # Quoted tweet extraction (2026 quoted_tweet_results + legacy quoted_status_result)
     quoted_record = None
     quote_id = str(legacy.get("quoted_status_id_str") or "").strip() or None
     if include_quote:
-        q_wrap = tw.get("quoted_status_result")
+        q_wrap = tw.get("quoted_tweet_results") or tw.get("quoted_status_result")
         if isinstance(q_wrap, dict) and isinstance(q_wrap.get("result"), dict):
             quoted_record = parse_graphql_tweet(
                 q_wrap["result"],
@@ -583,12 +591,43 @@ def parse_graphql_tweet(
 
     reply_to_id = str(legacy.get("in_reply_to_status_id_str") or "").strip() or None
     reply_to_user = str(legacy.get("in_reply_to_screen_name") or "").strip() or None
+    if not reply_to_id:
+        r_wrap = tw.get("reply_to_results")
+        if isinstance(r_wrap, dict) and isinstance(r_wrap.get("result"), dict):
+            r_tw = _unwrap_tweet_result(r_wrap["result"])
+            if isinstance(r_tw, dict):
+                r_id = str(r_tw.get("rest_id") or "").strip()
+                if r_id:
+                    reply_to_id = r_id
+                if not reply_to_user:
+                    r_core = r_tw.get("core") if isinstance(r_tw.get("core"), dict) else {}
+                    r_ures = (r_core.get("user_results") or {}).get("result") if isinstance(r_core.get("user_results"), dict) else {}
+                    if isinstance(r_ures, dict):
+                        r_ucore = r_ures.get("core") if isinstance(r_ures.get("core"), dict) else {}
+                        r_uleg = r_ures.get("legacy") if isinstance(r_ures.get("legacy"), dict) else {}
+                        r_sn = str(r_ucore.get("screen_name") or r_uleg.get("screen_name") or "").strip().lstrip("@")
+                        if r_sn:
+                            reply_to_user = r_sn
     conv_id = str(legacy.get("conversation_id_str") or "").strip() or None
     is_self_reply = bool(
         reply_to_id
         and reply_to_user
         and reply_to_user.lower().lstrip("@") == author_handle.lower()
     )
+
+    posted_at = _parse_x_created_at(legacy.get("created_at"))
+    if not posted_at and tw.get("created_at_ms") is not None:
+        try:
+            ms = int(tw["created_at_ms"])
+            if ms > 0:
+                posted_at = datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError, OSError):
+            posted_at = ""
+
+    counts = tw.get("counts") if isinstance(tw.get("counts"), dict) else {}
+    likes_val = int(counts.get("favorite_count") if counts.get("favorite_count") is not None else (legacy.get("favorite_count") or 0))
+    replies_val = int(counts.get("reply_count") if counts.get("reply_count") is not None else (legacy.get("reply_count") or 0))
+    reposts_val = int(counts.get("retweet_count") if counts.get("retweet_count") is not None else (legacy.get("retweet_count") or 0))
 
     record: dict[str, Any] = {
         "kind": "tweet",
@@ -601,12 +640,12 @@ def parse_graphql_tweet(
         "author_name": author_name,
         "raw_text": clean_text,
         "clean_text": clean_text,
-        "posted_at": _parse_x_created_at(legacy.get("created_at")),
+        "posted_at": posted_at,
         "bookmarked_at": bookmarked_at,
         "bookmark_sort_index": str(sort_index or ""),
-        "likes": int(legacy.get("favorite_count") or 0),
-        "replies": int(legacy.get("reply_count") or 0),
-        "reposts": int(legacy.get("retweet_count") or 0),
+        "likes": likes_val,
+        "replies": replies_val,
+        "reposts": reposts_val,
         "quote_tweet_id": quote_id,
         "reply_to_tweet_id": reply_to_id,
         "replying_to_status": reply_to_id,
@@ -1032,8 +1071,18 @@ def collect_bookmarks(
                 if not tid:
                     continue
                 if tid in existing_by_id:
+                    prev = existing_by_id[tid]
+                    prev_incomplete = (
+                        (not str(prev.get("clean_text") or "").strip() and bool(str(rec.get("clean_text") or "").strip()))
+                        or (not str(prev.get("posted_at") or "").strip() and bool(str(rec.get("posted_at") or "").strip()))
+                    )
                     watermark_hit = True
+                    if prev_incomplete:
+                        merged[tid] = rec
+                        continue
                     break
+                if watermark_hit:
+                    continue
                 if tid not in merged:
                     merged[tid] = rec
                     new_count += 1

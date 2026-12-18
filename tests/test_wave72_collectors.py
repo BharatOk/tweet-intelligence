@@ -451,6 +451,52 @@ class TestXBookmarksCollector(unittest.TestCase):
             self.assertTrue(vars_obj["__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider"])
             self.assertEqual(len([k for k in vars_obj if k.startswith("__relay_internal__pv__")]), 14)
 
+    def test_wave86_2026_xweb_tweet_schema_parsing(self) -> None:
+        """2026 x-web BookmarkTimeline Tweet shape (details.full_text, created_at_ms, media_entities2, counts, quoted_tweet_results)."""
+        xweb_tweet = {
+            "__typename": "Tweet",
+            "rest_id": "2132627568260182416",
+            "created_at_ms": 1797609600000,
+            "details": {"full_text": "2026 x-web regular tweet text with https://t.co/abc"},
+            "counts": {"favorite_count": 42, "reply_count": 5, "retweet_count": 11, "quote_count": 2},
+            "core": {
+                "user_results": {
+                    "result": {
+                        "rest_id": "999",
+                        "core": {"screen_name": "canadaquant", "name": "Canada Quant"},
+                    }
+                }
+            },
+            "legacy": {
+                "entities": {
+                    "urls": [{"url": "https://t.co/abc", "expanded_url": "https://example.com/post"}]
+                }
+            },
+            "media_entities2": [
+                {"type": "photo", "media_url_https": "https://pbs.twimg.com/media/test2026.jpg", "ext_alt_text": "Chart"}
+            ],
+            "quoted_tweet_results": {
+                "result": {
+                    "rest_id": "2130000000000000001",
+                    "created_at_ms": 1797523200000,
+                    "details": {"full_text": "Quoted 2026 text"},
+                    "core": {"user_results": {"result": {"core": {"screen_name": "quoteduser", "name": "Quoted"}}}},
+                }
+            },
+        }
+        rec = bm_mod.parse_graphql_tweet(xweb_tweet, sort_index="123", bookmarked_at="2026-12-18T17:00:00Z")
+        self.assertIsNotNone(rec)
+        self.assertEqual(rec["author_handle"], "canadaquant")
+        self.assertEqual(rec["clean_text"], "2026 x-web regular tweet text with https://example.com/post")
+        self.assertEqual(rec["posted_at"], "2026-12-18T16:00:00Z")
+        self.assertEqual(rec["likes"], 42)
+        self.assertEqual(rec["replies"], 5)
+        self.assertEqual(rec["reposts"], 11)
+        self.assertEqual(rec["media_count"], 1)
+        self.assertEqual(rec["media"][0]["url"], "https://pbs.twimg.com/media/test2026.jpg")
+        self.assertEqual(rec["quote_tweet_id"], "2130000000000000001")
+        self.assertEqual(rec["quoted_tweet"]["clean_text"], "Quoted 2026 text")
+
 
 class TestLinkedInCloudCollector(unittest.TestCase):
     def test_full_untruncated_text_and_multi_image_carousel_deduped(self):
