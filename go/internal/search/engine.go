@@ -226,6 +226,14 @@ func (e *Engine) ReleaseEmbedder() {
 	debug.FreeOSMemory()
 }
 
+// ShrinkMemory asks SQLite to release unused page-cache and temp memory back to the OS.
+func (e *Engine) ShrinkMemory() {
+	if e == nil || e.DB == nil {
+		return
+	}
+	_ = e.DB.Exec("PRAGMA shrink_memory")
+}
+
 func (e *Engine) Close() {
 	if e == nil {
 		return

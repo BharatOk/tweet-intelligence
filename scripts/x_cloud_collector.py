@@ -31,7 +31,18 @@ from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+# Wave 75 Area A P1-3: Realistic browser User-Agent rotation pool for FxEmbed 403 resilience
+USER_AGENTS = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+)
+USER_AGENT = USER_AGENTS[0]
+_RETRYABLE_HTTP_CODES = (403, 429, 500, 502, 503, 504)
+_UA_LOCK = threading.Lock()
+_UA_INDEX = 0
 TIMEOUT_S = 15
 MAX_RECORDS = 2000
 MAX_AGE_DAYS = 14
@@ -79,26 +90,38 @@ def _record_rate_limit(delay: float) -> None:
             _RATE_LIMIT_UNTIL = target
 
 
+def _next_user_agent() -> str:
+    global _UA_INDEX
+    with _UA_LOCK:
+        ua = USER_AGENTS[_UA_INDEX % len(USER_AGENTS)]
+        _UA_INDEX += 1
+        return ua
+
+
 def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
-    req = urllib.request.Request(url, headers={
-        "User-Agent": USER_AGENT,
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
-        "Accept-Language": "en-US,en;q=0.9",
-    })
     last_exc = None
     for attempt in range(3):
         _wait_rate_limit()
+        req = urllib.request.Request(url, headers={
+            "User-Agent": _next_user_agent(),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Cache-Control": "no-cache",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "none",
+        })
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read().decode("utf-8", errors="ignore")
         except urllib.error.HTTPError as exc:
             last_exc = exc
-            if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+            if exc.code in _RETRYABLE_HTTP_CODES and attempt < 2:
                 ra = _parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
                 delay = 0.6 * (2 ** attempt)
                 if ra is not None:
                     delay = min(_MAX_RETRY_DELAY_S, max(delay, ra))
-                delay = min(_MAX_RETRY_DELAY_S, delay + random.uniform(0.0, 0.3))
+                delay = min(_MAX_RETRY_DELAY_S, delay + random.uniform(0.15, 0.55))
                 if exc.code == 429:
                     _record_rate_limit(delay)
                 time.sleep(delay)
@@ -107,7 +130,7 @@ def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
         except Exception as exc:
             last_exc = exc
             if attempt < 2:
-                time.sleep(0.4 * (attempt + 1) + random.uniform(0.0, 0.2))
+                time.sleep(0.4 * (attempt + 1) + random.uniform(0.0, 0.25))
                 continue
             raise
     raise last_exc
@@ -179,13 +202,22 @@ def _posted_at_iso(tweet: dict) -> str:
             return datetime.fromtimestamp(int(ts), tz=timezone.utc).isoformat()
         except (TypeError, ValueError, OSError):
             pass
-    raw = tweet.get("created_at") or ""
+    raw = str(tweet.get("created_at") or "").strip()
+    if not raw:
+        return ""
     try:
         dt = parsedate_to_datetime(raw)
         if dt is not None:
             if dt.tzinfo is None:
                 dt = dt.replace(tzinfo=timezone.utc)
             return dt.astimezone(timezone.utc).isoformat()
+    except Exception:
+        pass
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
     except Exception:
         pass
     return ""
@@ -434,6 +466,121 @@ def _dedupe_records(records) -> list:
 dedupe_records = _dedupe_records
 
 
+def _is_http_403(exc: Exception) -> bool:
+    if isinstance(exc, urllib.error.HTTPError) and exc.code == 403:
+        return True
+    msg = str(exc)
+    return "403" in msg and ("forbidden" in msg.lower() or "http" in msg.lower())
+
+
+def _normalize_fallback_status(handle: str, tweet_id: str, raw: dict) -> dict:
+    """Normalize VxTwitter or cdn.syndication.twimg.com status JSON into FxEmbed shape."""
+    if not isinstance(raw, dict):
+        return {"tweet": {}}
+    if isinstance(raw.get("tweet"), dict):
+        return raw
+
+    # VxTwitter shape: tweetID, text, user_screen_name, user_name, date_epoch, media_extended
+    if "tweetID" in raw or "user_screen_name" in raw or "date_epoch" in raw:
+        tid = str(raw.get("tweetID") or tweet_id)
+        screen_name = str(raw.get("user_screen_name") or handle).lstrip("@")
+        media = []
+        for item in raw.get("media_extended") or []:
+            if isinstance(item, dict) and item.get("url"):
+                media.append({
+                    "url": item["url"],
+                    "type": item.get("type") or "photo",
+                    "altText": item.get("altText") or "",
+                })
+        if not media:
+            for u in raw.get("mediaURLs") or []:
+                if isinstance(u, str) and u.startswith("http"):
+                    media.append({"url": u, "type": "photo"})
+        tweet_obj = {
+            "id": tid,
+            "url": raw.get("tweetURL") or f"https://x.com/{screen_name}/status/{tid}",
+            "text": raw.get("text") or "",
+            "created_timestamp": raw.get("date_epoch"),
+            "created_at": raw.get("date") or "",
+            "likes": int(raw.get("likes") or 0),
+            "replies": int(raw.get("replies") or 0),
+            "retweets": int(raw.get("retweets") or 0),
+            "author": {
+                "id": raw.get("user_id") or None,
+                "screen_name": screen_name,
+                "name": raw.get("user_name") or "",
+            },
+            "replying_to": raw.get("replyingTo") or "",
+            "replying_to_status": str(raw.get("replyingToID") or ""),
+            "media": media,
+        }
+        qrt = raw.get("qrt")
+        if isinstance(qrt, dict) and (qrt.get("tweetID") or qrt.get("id")):
+            tweet_obj["quote"] = _normalize_fallback_status(handle, str(qrt.get("tweetID") or qrt.get("id")), qrt).get("tweet")
+        return {"tweet": tweet_obj}
+
+    # Twitter syndication shape: id_str, text, created_at, user, favorite_count, mediaDetails
+    if "id_str" in raw or "user" in raw:
+        user = raw.get("user") if isinstance(raw.get("user"), dict) else {}
+        tid = str(raw.get("id_str") or tweet_id)
+        screen_name = str(user.get("screen_name") or handle).lstrip("@")
+        media = []
+        for item in raw.get("mediaDetails") or []:
+            if isinstance(item, dict) and item.get("media_url_https"):
+                media.append({
+                    "url": item["media_url_https"],
+                    "type": item.get("type") or "photo",
+                })
+        tweet_obj = {
+            "id": tid,
+            "url": f"https://x.com/{screen_name}/status/{tid}",
+            "text": raw.get("text") or "",
+            "created_at": raw.get("created_at") or "",
+            "likes": int(raw.get("favorite_count") or 0),
+            "replies": int(raw.get("conversation_count") or 0),
+            "retweets": int(raw.get("retweet_count") or 0),
+            "entities": raw.get("entities") if isinstance(raw.get("entities"), dict) else {},
+            "author": {
+                "id": user.get("id_str") or user.get("id"),
+                "screen_name": screen_name,
+                "name": user.get("name") or "",
+            },
+            "replying_to": raw.get("in_reply_to_screen_name") or "",
+            "replying_to_status": str(raw.get("in_reply_to_status_id_str") or ""),
+            "media": media,
+        }
+        quoted = raw.get("quoted_tweet")
+        if isinstance(quoted, dict) and quoted.get("id_str"):
+            tweet_obj["quote"] = _normalize_fallback_status(handle, str(quoted["id_str"]), quoted).get("tweet")
+        return {"tweet": tweet_obj}
+
+    return {"tweet": raw}
+
+
+def fetch_status_payload(handle: str, tweet_id: str, fetch=fetch_text) -> dict:
+    """Fetch a single tweet status payload with 403 fallback to VxTwitter & Syndication."""
+    primary_url = f"https://api.fxtwitter.com/{handle}/status/{tweet_id}"
+    try:
+        return json.loads(fetch(primary_url))
+    except Exception as primary_exc:
+        if not _is_http_403(primary_exc):
+            raise
+        fallback_urls = (
+            f"https://api.vxtwitter.com/{handle}/status/{tweet_id}",
+            f"https://cdn.syndication.twimg.com/tweet-result?id={tweet_id}&token=x",
+        )
+        last_err: Exception = primary_exc
+        for fb_url in fallback_urls:
+            try:
+                raw = json.loads(fetch(fb_url))
+                normalized = _normalize_fallback_status(handle, tweet_id, raw)
+                if isinstance(normalized.get("tweet"), dict) and normalized["tweet"].get("id"):
+                    return normalized
+            except Exception as fb_exc:
+                last_err = fb_exc
+        raise last_err
+
+
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
             max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=5, now=None) -> dict:
     handles = load_watchlist(watchlist_path)
@@ -476,7 +623,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
         def _fetch_one(tid_handle: tuple[str, str]):
             t_id, h = tid_handle
             try:
-                return t_id, json.loads(fetch(f"https://api.fxtwitter.com/{h}/status/{t_id}")), None
+                return t_id, fetch_status_payload(h, t_id, fetch=fetch), None
             except Exception as exc:
                 return t_id, None, str(exc)[:200]
         prefetch_workers = min(4, max(1, workers))
@@ -498,7 +645,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
             if tid in prefetched:
                 payload = prefetched.pop(tid)
             else:
-                payload = json.loads(fetch(f"https://api.fxtwitter.com/{handle}/status/{tid}"))
+                payload = fetch_status_payload(handle, tid, fetch=fetch)
             record = map_status(handle, payload)
             if record["tweet_id"]:
                 records[record["tweet_id"]] = record
@@ -540,7 +687,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                             records[parent_id]["thread_id"] = root_id
                         break
                     try:
-                        ppayload = json.loads(fetch(f"https://api.fxtwitter.com/{cur_handle}/status/{parent_id}"))
+                        ppayload = fetch_status_payload(cur_handle, parent_id, fetch=fetch)
                         prec = map_status(cur_handle, ppayload)
                     except Exception as exc:
                         errors.append({"handle": handle, "tweet_id": parent_id, "error": str(exc)[:200]})

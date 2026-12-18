@@ -99,7 +99,13 @@ func BackfillPostedDates(dataDir string) (map[string]any, error) {
 			SET date_ts = (SELECT t.posted_ts FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1)
 			WHERE source LIKE 'tweet:%' AND (date_ts IS NULL OR date_ts <= 0)
 			  AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.posted_ts, 0) > 0)`); uerr == nil {
-			chunkMetaDatesUpdated = int64(n)
+			chunkMetaDatesUpdated += int64(n)
+		}
+		if n, uerr := db.ExecArgs(`UPDATE chunk_meta
+			SET date_ts = (SELECT t.posted_ts FROM tweets t WHERE t.tweet_id = (CASE WHEN instr(substr(chunk_meta.source, 10), ':') > 0 AND (instr(substr(chunk_meta.source, 10), '|') = 0 OR instr(substr(chunk_meta.source, 10), ':') < instr(substr(chunk_meta.source, 10), '|')) THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), ':') - 1) WHEN instr(substr(chunk_meta.source, 10), '|') > 0 THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), '|') - 1) ELSE substr(chunk_meta.source, 10) END) LIMIT 1)
+			WHERE source LIKE 'ai|tweet:%' AND (date_ts IS NULL OR date_ts <= 0)
+			  AND EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = (CASE WHEN instr(substr(chunk_meta.source, 10), ':') > 0 AND (instr(substr(chunk_meta.source, 10), '|') = 0 OR instr(substr(chunk_meta.source, 10), ':') < instr(substr(chunk_meta.source, 10), '|')) THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), ':') - 1) WHEN instr(substr(chunk_meta.source, 10), '|') > 0 THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), '|') - 1) ELSE substr(chunk_meta.source, 10) END) AND COALESCE(t.posted_ts, 0) > 0)`); uerr == nil {
+			chunkMetaDatesUpdated += int64(n)
 		}
 	}
 

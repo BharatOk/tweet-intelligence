@@ -13,8 +13,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+import urllib.error
+from unittest import mock
+
 import linkedin_cloud_collector as li_mod
 import x_bookmarks_collector as bm_mod
+import x_cloud_collector as xc_mod
 
 
 class _FakeResp:
@@ -425,6 +429,131 @@ class TestAreaAWorkflowAndWatchlistHygiene(unittest.TestCase):
         self.assertIn("blackhatwizardd", x_wl["handles"])
         self.assertIn("danielfazio", x_wl["handles"])
         self.assertIn("maxmaxionlabs", x_wl["handles"])
+
+
+class TestXCloudCollector403Fallback(unittest.TestCase):
+    def _make_403(self, url: str) -> urllib.error.HTTPError:
+        return urllib.error.HTTPError(url, 403, "Forbidden", hdrs=None, fp=None)
+
+    def test_fxembed_403_falls_back_to_vxtwitter_and_syndication(self):
+        called_urls = []
+
+        def fake_fetch_vx(url: str) -> str:
+            called_urls.append(url)
+            if "api.fxtwitter.com" in url:
+                raise self._make_403(url)
+            if "api.vxtwitter.com" in url:
+                return json.dumps({
+                    "tweetID": "1900000000000000001",
+                    "tweetURL": "https://x.com/nickabraham12/status/1900000000000000001",
+                    "text": "Recovered cleanly from VxTwitter after FxEmbed 403.",
+                    "user_screen_name": "nickabraham12",
+                    "user_name": "Nick Abraham",
+                    "date_epoch": 1797508800,
+                    "likes": 88,
+                    "replies": 9,
+                    "retweets": 14,
+                    "media_extended": [{"url": "https://pbs.twimg.com/media/vx1.jpg", "type": "image"}],
+                })
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        payload_vx = xc_mod.fetch_status_payload("nickabraham12", "1900000000000000001", fetch=fake_fetch_vx)
+        rec_vx = xc_mod.map_status("nickabraham12", payload_vx)
+        self.assertEqual(rec_vx["tweet_id"], "1900000000000000001")
+        self.assertEqual(rec_vx["author_handle"], "nickabraham12")
+        self.assertEqual(rec_vx["likes"], 88)
+        self.assertEqual(rec_vx["media_count"], 1)
+        self.assertIn("VxTwitter", rec_vx["clean_text"])
+        self.assertTrue(any("api.vxtwitter.com" in u for u in called_urls))
+
+        # When both FxEmbed and VxTwitter return 403, fall back to cdn.syndication.twimg.com
+        called_syn = []
+
+        def fake_fetch_syn(url: str) -> str:
+            called_syn.append(url)
+            if "api.fxtwitter.com" in url or "api.vxtwitter.com" in url:
+                raise self._make_403(url)
+            if "cdn.syndication.twimg.com/tweet-result" in url:
+                return json.dumps({
+                    "id_str": "1900000000000000002",
+                    "text": "Recovered cleanly from Syndication after double 403.",
+                    "created_at": "2026-12-17T12:00:00.000Z",
+                    "user": {"id_str": "42", "screen_name": "nickabraham12", "name": "Nick Abraham"},
+                    "favorite_count": 31,
+                    "conversation_count": 4,
+                    "mediaDetails": [{"media_url_https": "https://pbs.twimg.com/media/syn1.jpg", "type": "photo"}],
+                })
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        payload_syn = xc_mod.fetch_status_payload("nickabraham12", "1900000000000000002", fetch=fake_fetch_syn)
+        rec_syn = xc_mod.map_status("nickabraham12", payload_syn)
+        self.assertEqual(rec_syn["tweet_id"], "1900000000000000002")
+        self.assertEqual(rec_syn["likes"], 31)
+        self.assertEqual(rec_syn["posted_at"], "2026-12-17T12:00:00+00:00")
+        self.assertEqual(rec_syn["media_count"], 1)
+        self.assertTrue(any("cdn.syndication.twimg.com" in u for u in called_syn))
+
+    def test_all_endpoints_403_preserves_prior_records(self):
+        with tempfile.TemporaryDirectory() as td:
+            wl_path = Path(td) / "watchlist.json"
+            out_path = Path(td) / "feed.json"
+            wl_path.write_text(json.dumps({"handles": ["nickabraham12"]}), encoding="utf-8")
+            prior_record = {
+                "kind": "tweet",
+                "tweet_id": "1900000000000000099",
+                "author_handle": "nickabraham12",
+                "clean_text": "Prior record preserved during 403 wave",
+                "raw_text": "Prior record preserved during 403 wave",
+                "posted_at": "2026-12-17T10:00:00+00:00",
+            }
+            out_path.write_text(json.dumps({"records": [prior_record]}), encoding="utf-8")
+
+            def always_403(url: str) -> str:
+                if "fxtwitter.com/nickabraham12" in url and "/status/" not in url and not url.endswith(".xml"):
+                    return '<a href="/nickabraham12/status/1900000000000000100">post</a>'
+                raise self._make_403(url)
+
+            summary = xc_mod.collect(
+                wl_path,
+                out_path,
+                fetch=always_403,
+                workers=1,
+                now=datetime(2026, 12, 18, 0, 0, tzinfo=timezone.utc),
+            )
+            self.assertEqual(summary["records_total"], 1)
+            self.assertGreaterEqual(len(summary["errors"]), 1)
+            saved = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(saved["records"]), 1)
+            self.assertEqual(saved["records"][0]["tweet_id"], "1900000000000000099")
+
+    def test_fetch_text_retries_403_with_rotated_user_agents(self):
+        seen_uas = []
+        sleeps = []
+
+        class _FakeUrlopenResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b'{"ok": true}'
+
+        def fake_urlopen(req, timeout=None):
+            seen_uas.append(req.get_header("User-agent"))
+            if len(seen_uas) < 3:
+                raise self._make_403(req.full_url)
+            return _FakeUrlopenResp()
+
+        with mock.patch.object(xc_mod.urllib.request, "urlopen", side_effect=fake_urlopen),              mock.patch.object(xc_mod.time, "sleep", side_effect=lambda s: sleeps.append(s)):
+            body = xc_mod.fetch_text("https://api.fxtwitter.com/nickabraham12/status/123")
+
+        self.assertEqual(body, '{"ok": true}')
+        self.assertEqual(len(seen_uas), 3)
+        self.assertEqual(len(set(seen_uas)), 3)
+        self.assertEqual(len(sleeps), 2)
+        self.assertTrue(all(s > 0 for s in sleeps))
 
 
 if __name__ == "__main__":

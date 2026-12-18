@@ -55,9 +55,11 @@ func (s *Server) reclaimAfterCall(toolName string) {
 	if !isHeavyMemoryTool(toolName) {
 		return
 	}
-	if s.eng != nil && s.eng.EmbedderLoaded() {
-		s.eng.ReleaseEmbedder()
-		return
+	if s.eng != nil {
+		if s.eng.EmbedderLoaded() {
+			s.eng.ReleaseEmbedder()
+		}
+		s.eng.ShrinkMemory()
 	}
 	runtime.GC()
 	debug.FreeOSMemory()
@@ -117,7 +119,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "read_media",
-			Description: "Read attached X images (vision analysis, extracted text, download status, and native MCP image blocks) for a tweet, thread, or article ref.",
+			Description: "Read attached X or LinkedIn images (vision analysis, extracted text, download status, and native MCP image blocks) for a tweet, thread, article, or LinkedIn post ref.",
 			InputSchema: objSchema(map[string]any{
 				"ref":            strSchema(),
 				"include_images": boolSchema(true),
@@ -138,7 +140,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "research",
-			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, and YouTube transcripts.",
+			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, YouTube transcripts, and LinkedIn posts.",
 			InputSchema: objSchema(map[string]any{
 				"questions":     strArrSchema(),
 				"max_tokens":    intSchema(6000),
@@ -170,7 +172,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "list_experts",
-			Description: "List X authors and YouTube channels with counts and latest dates.",
+			Description: "List X authors, YouTube channels, and LinkedIn experts with counts and latest dates.",
 			InputSchema: objSchema(map[string]any{"limit": intSchema(40)}),
 		},
 		{
@@ -190,7 +192,7 @@ func (s *Server) ToolDefs() []ToolDef {
 		},
 		{
 			Name:        "expert_dossier",
-			Description: "Single-call cross-platform creator dossier: X posts, X articles, visual frameworks, YouTube videos/topic boxes, and pinned playbooks for one expert.",
+			Description: "Single-call cross-platform creator dossier: X posts, X articles, visual frameworks, YouTube videos/topic boxes, LinkedIn posts, and pinned playbooks for one expert.",
 			InputSchema: objSchema(map[string]any{
 				"author": strSchema(),
 				"days":   intSchema(0),
@@ -612,6 +614,9 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		if len(qs) == 0 {
 			qs = asStringSlice(args["question"])
 		}
+		if len(qs) == 0 {
+			qs = asStringSlice(args["query"])
+		}
 		aw := s.eng.LoadAuthorWeights()
 		res, err := s.eng.Research(search.ResearchParams{
 			Queries:       qs,
@@ -678,7 +683,11 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 
 	case "expert_dossier":
 		defer debug.FreeOSMemory()
-		return s.eng.ExpertDossier(asString(args["author"]), asInt(args["days"], 0), asInt(args["limit"], 8)), false
+		author := strings.TrimSpace(asString(args["author"]))
+		if author == "" {
+			author = strings.TrimSpace(asString(args["handle"]))
+		}
+		return s.eng.ExpertDossier(author, asInt(args["days"], 0), asInt(args["limit"], 8)), false
 
 	case "pinned_playbooks":
 		return s.eng.FormatPinnedPlaybooks(asString(args["tag"]), asInt(args["limit"], 50)), false

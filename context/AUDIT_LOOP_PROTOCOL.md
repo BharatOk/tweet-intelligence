@@ -1,8 +1,8 @@
 # Mandatory Audit Loop Protocol (`D-126`) & 2× Consecutive Honest 10/10 Release Gate (`D-127`)
 
-**Version:** `v1.1`  
+**Version:** `v1.2`  
 **Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat, 2026-12-18)  
-**Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`DeepSeek 4.1 Flash`, `max` effort)  
+**Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`SubQ Savant 1.4`, `max` effort starting Loop 16+; `DeepSeek 4.1 Flash` `max` through Loop 15)  
 **Companion Docs:** [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md) (permanent ledger & streak counter), [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](../docs/T3-SYNC-AND-AUDIT-PROTOCOL.md) (`D-119`/`D-120` 3-way SHA lock), [`project intelligence.md`](../project%20intelligence.md) (`D-118`, `D-119`, `D-124`, `D-126`, `D-127`).
 
 > **Invocation Rule:** Read and execute this protocol **BEFORE EVERY SINGLE AUDIT ROUND** without miss, exception, or shortcut. Skipping any rule below invalidates the audit round and resets affected streaks to `0/2`.
@@ -32,7 +32,7 @@ Every T3 auditor MUST receive the **absolute latest working product** AND read t
 At **every single audit round**, aside from T3 workers, **Gemini itself MUST run its own independent adversarial empirical audit and gap hunt without being asked**:
 - Never treat T3 Code auditor reports as sufficient on their own.
 - Gemini independently audits live runtime behavior, SQLite state, HTTP/MCP endpoints, scheduled task state, extension dist/UI behavior, binary hygiene, RAM/CPU footprint, and doc-vs-reality parity against every active directive (`D-001`–`D-129+`).
-- Both Gemini's independent score AND DeepSeek 4.1 Flash (`max`) score are logged separately per work area in [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md).
+- Both Gemini's independent score AND the T3 auditor score (`SubQ Savant 1.4 max` starting Loop 16+; `DeepSeek 4.1 Flash max` through Loop 15) are logged separately per work area in [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md).
 
 ### Rule 3 — Relentless Empirical Live Gap Hunting (Zero Code-Only Audits)
 Every single gap MUST be **empirically looked for, relentlessly hunted for, and proven live** — **NEVER** merely inferred from code inspection, unit test mocks, or file-existence checks:
@@ -54,16 +54,31 @@ Both **Gemini** and **every subagent handling T3 threads** MUST read every T3 fi
 
 | Requirement | Threshold |
 |---|---|
-| **Auditors Required per Area per Round** | **BOTH** DeepSeek 4.1 Flash (`max` effort — NEVER `high`) **AND** Gemini Independent Empirical Auditor (`D-124`) |
-| **Required Score per Area** | **`10.0 / 10`** from DeepSeek `max` **AND** **`10.0 / 10`** from Gemini |
+| **Auditors Required per Area per Round** | **BOTH** T3 Reasoning Auditor (`SubQ Savant 1.4` `max` starting Loop 16+; fallback `Gemini 4 Hydrogen` `high` -> `DeepSeek 4.1 Flash` `max`; DeepSeek `max` used through Loop 15) **AND** Gemini Independent Empirical Auditor (`D-124`) |
+| **Required Score per Area** | **`10.0 / 10`** from T3 Reasoning Auditor (`max`) **AND** **`10.0 / 10`** from Gemini |
 | **Consecutive Streak Required** | **`2` consecutive full audit rounds** (`2/2 CERTIFIED`) on locked, clean SHAs with live empirical proof |
 | **P0 / P1 / P2 Open Gaps Allowed at 10/10** | **`0` P0, `0` P1, `0` unaddressed P2**; zero doc overclaims; zero untested live surfaces |
 
 ### Streak Reset & Honesty Rules
-1. **Strict Reset:** If ANY auditor (DeepSeek `max` OR Gemini) scores an area `< 10.0` (e.g., `9.8/10`) or discovers a live gap, that area's consecutive streak immediately resets to **`0/2`**.
+1. **Strict Reset:** If ANY auditor (T3 Reasoning Auditor `max` OR Gemini) scores an area `< 10.0` (e.g., `9.8/10`) or discovers a live gap, that area's consecutive streak immediately resets to **`0/2`**.
 2. **Code-Change Re-Verification:** Any code change touching an area (or shared core/infra affecting it) requires fresh empirical verification in the next round; a prior `10/10` cannot be carried forward blindly over unverified code changes.
 3. **Zero Grade Inflation:** Neither Gemini nor DeepSeek may round up a `9.5` to `10/10` to finish early. A `10/10` means: if Bharat opens the app, runs any MCP query, inspects Task Manager, or checks logs right now, he encounters **zero defects, zero surprises, and zero missing capabilities** across every facet of that area's `What "Done" looks like` and `All user standards`.
 4. **Automatic Loop Continuation (`D-099`, `D-105`):** While ANY area has streak `< 2/2`, do NOT pause or ask Bharat whether to continue — immediately fix all surfaced gaps, deploy, lock the new SHA, update living docs, and launch the next audit round.
+
+---
+
+<!-- WAVE75_T3_ROUTING_START -->
+## 2A. Approved T3 Model Routing Policy (Bharat Override, 2026-12-18)
+
+- **Rationale:** `SubQ Savant 1.4` is much more reliable and gets things done vs DeepSeek with only marginal reasoning loss; DeepSeek is still stronger for creative reasoning but ~10× slower.
+- **Fast / mechanical tasks (builds, deploys, fixes, doc sync, tests):**
+  1. **1st:** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`)
+  2. **Fallback:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, `variant="high"`)
+- **Reasoning / audits / best-effort (starting Loop 16+):**
+  1. **1st:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, `variant="max"`)
+  2. **2nd fallback:** `Gemini 4 Hydrogen` (`antigravity/gemini-4-hydrogen`, `thought_level="high"`)
+  3. **Last fallback:** `DeepSeek 4.1 Flash` (`tokenrouter/deepseek/deepseek-v4.1-flash-1214-free`, `variant="max"`)
+<!-- WAVE75_T3_ROUTING_END -->
 
 ---
 
@@ -78,7 +93,7 @@ Complete every box **in order** before sending a single message to any T3 audito
   - Laptop `git rev-parse HEAD` == `<LOCKED_SHA>` (and `git status -s` clean for context/tracked files)
 - [ ] **Step 3 — Live Laptop Services Current:** `\TweetIntelBridge` running the `<LOCKED_SHA>` binary under Task Scheduler (`State=Running`, `RestartOnFailure=999`); extension reloaded/verified on `<LOCKED_SHA>` `dist/`.
 - [ ] **Step 4 — Auditor Assignment Verified:**
-  - DeepSeek 4.1 Flash (**`max`** effort — verify model + reasoning effort, NEVER `high`) on active audit threads:
+  - `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, **`max`** effort starting Loop 16+; fallbacks: `Gemini 4 Hydrogen` `thought_level="high"` -> `DeepSeek 4.1 Flash` `max`) on active audit threads:
     - Thread `08c3f068-7074-4642-8c62-a46249faed4d` → Areas **A, D, I** (and **J** or dedicated Area J thread once LinkedIn ships)
     - Thread `5e9cc145-1da4-4205-b36b-611042907bb0` → Areas **B, C, F, H**
     - Thread `c1919447-3f4f-4767-8500-9751ace52bd3` → Area **E**
@@ -113,10 +128,10 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 
 1. **Read 100% Verbatim (Rule 4):** Read every T3 auditor response from first character to last (`textTruncated: false`, `hasMore: false`). Record confirmation (`Full A-to-Z Read: YES`) in `context/AUDIT_LOOP_LOG.md`.
 2. **Execute & Record Gemini Independent Audit (Rule 2):** Run Gemini's independent live empirical probes and assign Gemini's honest per-area scores.
-3. **Update `context/AUDIT_LOOP_LOG.md` (Overwrite-in-Place):** Overwrite `context/AUDIT_LOOP_LOG.md` in place with the prior-vs-current round DeepSeek + Neon scores, locked SHA, updated `2× 10/10` streak counters, and primary gaps (zero appended past-audit prose).
+3. **Update `context/AUDIT_LOOP_LOG.md` (Overwrite-in-Place):** Overwrite `context/AUDIT_LOOP_LOG.md` in place with the prior-vs-current round T3 Auditor + Neon scores, locked SHA, updated `2× 10/10` streak counters, and primary gaps (zero appended past-audit prose).
 4. **Gate Decision (`D-127`):**
    - If **ANY** area has streak `< 2/2` → Immediately launch the next fix wave + deploy + SHA lock + next audit round.
-   - Only when **EVERY** active area shows **`2/2 CERTIFIED`** from **BOTH** DeepSeek `max` and Gemini → Release Gate PASSED.
+   - Only when **EVERY** active area shows **`2/2 CERTIFIED`** from **BOTH** T3 Reasoning Auditor (`max`) and Gemini → Release Gate PASSED.
 
 ---
 
@@ -126,6 +141,7 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 |---|---|---|
 | `v1.0` | `2026-12-18` | Initial permanent codification of Bharat's 4-rule Audit Loop Protocol (`D-126`) and 2× Consecutive Honest 10/10 Release Gate (`D-127`). |
 | `v1.1` | `2026-12-18` | Added mandatory overwrite-in-place persistence rule for `context/NEON_SELF_AUDIT.md` and `context/AUDIT_LOOP_LOG.md` (zero appended past-audit history). |
+| `v1.2` | `2026-12-18` | Recorded Bharat's approved T3 Model Routing Policy override: `Muse Ember 1.1` (`max`) -> `SubQ Savant 1.4` (`high`) for fast/mechanical; `SubQ Savant 1.4` (`max`) -> `Gemini 4 Hydrogen` (`high`) -> `DeepSeek 4.1 Flash` (`max`) for reasoning/audits starting Loop 16+. |
 
 ## Mandatory Neon Self-Audit Persistence Rule (Overwrite-in-Place)
 

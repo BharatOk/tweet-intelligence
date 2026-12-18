@@ -44,9 +44,9 @@ func resolveDataDir(explicit string) string {
 }
 
 func main() {
-	// Wave 74 Area E P1-1: Strict 16 MiB soft memory limit + aggressive GC
+	// Wave 75 Area E P1-1: Strict 12 MiB soft memory limit + aggressive GC
 	// so 36-call back-to-back stdio sessions stay strictly < 24 MiB Peak WS & Private.
-	debug.SetMemoryLimit(16 << 20)
+	debug.SetMemoryLimit(12 << 20)
 	debug.SetGCPercent(10)
 
 	defaultIdle := 30 * time.Minute

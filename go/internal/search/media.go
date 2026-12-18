@@ -649,15 +649,22 @@ func (e *Engine) readLinkedInMedia(ref string, includeImages bool) (string, []MC
 		return fmt.Sprintf("No LinkedIn media attachments recorded for '%s'.", ref), nil, nil
 	}
 	var handle, authorName, postedAt, text string
-	if linkedInTableExists(e.DB, "linkedin_posts") {
-		_ = e.DB.Query(`SELECT COALESCE(author_handle,''), COALESCE(author_name,''), COALESCE(NULLIF(posted_at,''), fetched_at, ''), COALESCE(text,'')
-			FROM linkedin_posts WHERE post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+	foundPost := false
+	if linkedInTableExists(e.DB, "linkedin_posts") && linkedInTableExists(e.DB, "linkedin_experts") {
+		_ = e.DB.Query(`SELECT COALESCE(lp.author_handle,''), COALESCE(lp.author_name,''), COALESCE(NULLIF(lp.posted_at,''), lp.fetched_at, ''), COALESCE(lp.text,'')
+			FROM linkedin_posts lp
+			JOIN linkedin_experts le ON lower(le.handle) = lower(lp.author_handle) AND le.enabled = 1
+			WHERE lp.post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+			foundPost = true
 			handle = st.ColumnText(0)
 			authorName = st.ColumnText(1)
 			postedAt = st.ColumnText(2)
 			text = st.ColumnText(3)
 			return nil
 		}, postID)
+	}
+	if !foundPost {
+		return fmt.Sprintf("No media attachments recorded for '%s'.", ref), nil, nil
 	}
 	var items []LinkedInMedia
 	_ = e.DB.Query(`SELECT id, post_id, media_index, COALESCE(media_type,'image'), COALESCE(url,''),

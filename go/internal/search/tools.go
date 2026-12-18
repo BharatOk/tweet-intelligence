@@ -181,6 +181,49 @@ func (e *Engine) ReadSource(ref string, maxTokens int, cursor *int) (string, err
 		}
 		return fmt.Sprintf("[Article] %s | %s | %s | %s\n%s\n\n%s%s", title, who, formatDateStr(pub), state, url, body[start:end], more), nil
 
+	case "linkedin":
+		postID := strings.Join(pr.parts, ":")
+		if !linkedInTableExists(e.DB, "linkedin_posts") || !linkedInTableExists(e.DB, "linkedin_experts") {
+			return fmt.Sprintf("LinkedIn post %s not found.", postID), nil
+		}
+		var handle, name, postURL, text, postedAt string
+		var likes, comments, reposts int64
+		found := false
+		_ = e.DB.Query(`SELECT lp.author_handle, COALESCE(lp.author_name,''), COALESCE(lp.post_url,''), lp.text,
+			COALESCE(NULLIF(lp.posted_at,''), lp.fetched_at, ''), COALESCE(lp.likes,0), COALESCE(lp.comments,0), COALESCE(lp.reposts,0)
+			FROM linkedin_posts lp
+			JOIN linkedin_experts le ON lower(le.handle) = lower(lp.author_handle) AND le.enabled = 1
+			WHERE lp.post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+			found = true
+			handle, name, postURL, text, postedAt = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4)
+			likes, comments, reposts = st.ColumnInt64(5), st.ColumnInt64(6), st.ColumnInt64(7)
+			return nil
+		}, postID)
+		if !found {
+			return fmt.Sprintf("LinkedIn post %s not found.", postID), nil
+		}
+		who := "@" + handle
+		if strings.TrimSpace(name) != "" {
+			who = strings.TrimSpace(name) + " (@" + handle + ")"
+		}
+		var mediaNotes []string
+		if linkedInTableExists(e.DB, "linkedin_media") {
+			_ = e.DB.Query(`SELECT media_index, COALESCE(vision_summary,'') FROM linkedin_media WHERE post_id=? ORDER BY media_index ASC`,
+				func(st *sqlite.Stmt) error {
+					if vs := strings.TrimSpace(st.ColumnText(1)); vs != "" {
+						mediaNotes = append(mediaNotes, fmt.Sprintf("[LinkedIn Image %d] %s", st.ColumnInt64(0)+1, vs))
+					}
+					return nil
+				}, postID)
+		}
+		body := strings.TrimSpace(text)
+		if len(mediaNotes) > 0 {
+			body += "\n\n" + strings.Join(mediaNotes, "\n")
+		}
+		txt := fmt.Sprintf("[LinkedIn] %s | %s | likes:%d comments:%d reposts:%d\n%s\n\n%s",
+			who, formatDateStr(postedAt), likes, comments, reposts, postURL, body)
+		return clipRunes(txt, budgetChars+600), nil
+
 	default: // youtube
 		vid := pr.parts[0]
 		sqlStr := "SELECT t.language, t.is_generated, COALESCE(t.content_state,'complete'), t.cues_z, COALESCE(t.chunk_spans,'[]'), COALESCE(t.topic_boxes,''), COALESCE(v.title, t.title, ''), COALESCE(v.url,''), COALESCE(v.published_at,''), COALESCE(y.name,'') " +
@@ -827,6 +870,11 @@ func isLowSignalVisionSummary(s string) bool {
 		"close-up of a person",
 		"man smiling",
 		"woman smiling",
+		"qr code",
+		"job search results",
+		"title card",
+		"promotional card",
+		"job board",
 	} {
 		if strings.Contains(low, pat) {
 			isPortraitStill = true

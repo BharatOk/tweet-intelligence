@@ -493,7 +493,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			WHERE (kind = 'tweet' AND source LIKE 'tweet:%'
 			       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7)))
 			   OR (source LIKE 'ai|tweet:%'
-			       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 10)))
+			       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = (CASE WHEN instr(substr(chunk_meta.source, 10), ':') > 0 AND (instr(substr(chunk_meta.source, 10), '|') = 0 OR instr(substr(chunk_meta.source, 10), ':') < instr(substr(chunk_meta.source, 10), '|')) THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), ':') - 1) WHEN instr(substr(chunk_meta.source, 10), '|') > 0 THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), '|') - 1) ELSE substr(chunk_meta.source, 10) END)))
 			   OR (kind = 'article' AND source LIKE 'article:%'
 			       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))
 			   OR (source LIKE 'ai|article:%'
@@ -611,7 +611,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 	if hasChunkMetaTbl > 0 {
 		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON cm.source = 'tweet:'||t.tweet_id WHERE COALESCE(t.author_id,'') != '' AND COALESCE(cm.author_id,'') != t.author_id`,
 			func(st *sqlite.Stmt) error { staleChunkAuthorIDs = int(st.ColumnInt64(0)); return nil })
-		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON cm.source = 'tweet:'||t.tweet_id WHERE (cm.date_ts IS NULL OR cm.date_ts <= 0) AND COALESCE(t.posted_ts, 0) > 0`,
+		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON ((cm.source LIKE 'tweet:%' AND cm.source = 'tweet:'||t.tweet_id) OR (cm.source LIKE 'ai|tweet:%' AND t.tweet_id = (CASE WHEN instr(substr(cm.source, 10), ':') > 0 AND (instr(substr(cm.source, 10), '|') = 0 OR instr(substr(cm.source, 10), ':') < instr(substr(cm.source, 10), '|')) THEN substr(substr(cm.source, 10), 1, instr(substr(cm.source, 10), ':') - 1) WHEN instr(substr(cm.source, 10), '|') > 0 THEN substr(substr(cm.source, 10), 1, instr(substr(cm.source, 10), '|') - 1) ELSE substr(cm.source, 10) END))) WHERE (cm.date_ts IS NULL OR cm.date_ts <= 0) AND COALESCE(t.posted_ts, 0) > 0`,
 			func(st *sqlite.Stmt) error { staleChunkDateTS = int(st.ColumnInt64(0)); return nil })
 	}
 	var wlCount int64
@@ -988,7 +988,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				WHERE (kind = 'tweet' AND source LIKE 'tweet:%'
 				       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 7)))
 				   OR (source LIKE 'ai|tweet:%'
-				       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = substr(chunk_meta.source, 10)))
+				       AND NOT EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = (CASE WHEN instr(substr(chunk_meta.source, 10), ':') > 0 AND (instr(substr(chunk_meta.source, 10), '|') = 0 OR instr(substr(chunk_meta.source, 10), ':') < instr(substr(chunk_meta.source, 10), '|')) THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), ':') - 1) WHEN instr(substr(chunk_meta.source, 10), '|') > 0 THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), '|') - 1) ELSE substr(chunk_meta.source, 10) END)))
 				   OR (kind = 'article' AND source LIKE 'article:%'
 				       AND NOT EXISTS (SELECT 1 FROM articles a WHERE a.article_id = substr(chunk_meta.source, 9)))
 				   OR (source LIKE 'ai|article:%'
@@ -1172,6 +1172,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		}
 		if staleChunkDateTS > 0 && hasChunkMetaTbl > 0 {
 			_, _ = db.ExecArgs(`UPDATE chunk_meta SET date_ts = (SELECT t.posted_ts FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1) WHERE source LIKE 'tweet:%' AND (date_ts IS NULL OR date_ts <= 0) AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.posted_ts, 0) > 0)`)
+			_, _ = db.ExecArgs(`UPDATE chunk_meta SET date_ts = (SELECT t.posted_ts FROM tweets t WHERE t.tweet_id = (CASE WHEN instr(substr(chunk_meta.source, 10), ':') > 0 AND (instr(substr(chunk_meta.source, 10), '|') = 0 OR instr(substr(chunk_meta.source, 10), ':') < instr(substr(chunk_meta.source, 10), '|')) THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), ':') - 1) WHEN instr(substr(chunk_meta.source, 10), '|') > 0 THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), '|') - 1) ELSE substr(chunk_meta.source, 10) END) LIMIT 1) WHERE source LIKE 'ai|tweet:%' AND (date_ts IS NULL OR date_ts <= 0) AND EXISTS (SELECT 1 FROM tweets t WHERE t.tweet_id = (CASE WHEN instr(substr(chunk_meta.source, 10), ':') > 0 AND (instr(substr(chunk_meta.source, 10), '|') = 0 OR instr(substr(chunk_meta.source, 10), ':') < instr(substr(chunk_meta.source, 10), '|')) THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), ':') - 1) WHEN instr(substr(chunk_meta.source, 10), '|') > 0 THEN substr(substr(chunk_meta.source, 10), 1, instr(substr(chunk_meta.source, 10), '|') - 1) ELSE substr(chunk_meta.source, 10) END) AND COALESCE(t.posted_ts, 0) > 0)`)
 		}
 		if staleRunningReaped > 0 && hasRunsStatus && hasRunsStartedAt {
 			nowISO := time.Now().UTC().Format(time.RFC3339)

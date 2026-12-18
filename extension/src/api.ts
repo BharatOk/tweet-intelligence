@@ -466,6 +466,7 @@ export interface LinkedInStatusData {
   posts_total?: number;
   media_total?: number;
   last_synced_at?: string | null;
+  last_error?: string | null;
   missing_optional?: boolean;
   linkedin_feed_missing?: boolean;
   [key: string]: unknown;

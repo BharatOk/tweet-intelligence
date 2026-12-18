@@ -268,4 +268,51 @@ describe('LinkedInTab', () => {
     expect(el.querySelector('[data-testid="linkedin-setup-banner"]')).toBeNull();
     expect(el.textContent).not.toContain('Cloud feed not yet populated');
   });
+
+  it('renders linkedin-error-banner when getLinkedInStatus reports a non-empty last_error and hides it when null or empty', async () => {
+    const { el } = await mountTab({
+      getLinkedInStatus: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          expert_count: 2,
+          enabled_experts: 2,
+          post_count: 18,
+          linkedin_feed_missing: false,
+          missing_optional: false,
+          last_error: 'Apify monthly usage quota exceeded (HTTP 402)',
+        },
+      }),
+    });
+
+    const errBanner = el.querySelector('[data-testid="linkedin-error-banner"]');
+    expect(errBanner).toBeTruthy();
+    expect(errBanner?.getAttribute('role')).toBe('alert');
+    expect(errBanner?.textContent).toContain('Apify monthly usage quota exceeded (HTTP 402)');
+
+    // Clean unmount before testing null and whitespace-only last_error
+    act(() => root?.unmount());
+    root = undefined;
+    container?.remove();
+    container = undefined;
+
+    for (const emptyErr of [null, '', '   ']) {
+      const { el: elEmpty } = await mountTab({
+        getLinkedInStatus: vi.fn().mockResolvedValue({
+          ok: true,
+          data: {
+            expert_count: 2,
+            enabled_experts: 2,
+            post_count: 18,
+            linkedin_feed_missing: false,
+            missing_optional: false,
+            last_error: emptyErr,
+          },
+        }),
+      });
+      expect(elEmpty.querySelector('[data-testid="linkedin-error-banner"]')).toBeNull();
+      act(() => root?.unmount());
+      root = undefined;
+      elEmpty.remove();
+    }
+  });
 });

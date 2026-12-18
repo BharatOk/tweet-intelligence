@@ -3353,9 +3353,11 @@ func (e *Engine) renderPullRef(ref string, emitted map[string]bool) (string, str
 		var handle, name, postURL, text, postedAt string
 		var likes, comments, reposts int64
 		found := false
-		_ = e.DB.Query(`SELECT author_handle, COALESCE(author_name,''), COALESCE(post_url,''), text,
-			COALESCE(NULLIF(posted_at,''), fetched_at, ''), COALESCE(likes,0), COALESCE(comments,0), COALESCE(reposts,0)
-			FROM linkedin_posts WHERE post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+		_ = e.DB.Query(`SELECT lp.author_handle, COALESCE(lp.author_name,''), COALESCE(lp.post_url,''), lp.text,
+			COALESCE(NULLIF(lp.posted_at,''), lp.fetched_at, ''), COALESCE(lp.likes,0), COALESCE(lp.comments,0), COALESCE(lp.reposts,0)
+			FROM linkedin_posts lp
+			JOIN linkedin_experts le ON lower(le.handle) = lower(lp.author_handle) AND le.enabled = 1
+			WHERE lp.post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
 			found = true
 			handle, name, postURL, text, postedAt = st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4)
 			likes, comments, reposts = st.ColumnInt64(5), st.ColumnInt64(6), st.ColumnInt64(7)

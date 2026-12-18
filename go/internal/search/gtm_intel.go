@@ -64,6 +64,20 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 	}
 	byExpert := make(map[string][]expertHit)
 	displayName := make(map[string]string)
+	setXDisplayName := func(key, handle, rawName string) {
+		if displayName[key] != "" {
+			return
+		}
+		name := strings.TrimSpace(rawName)
+		if _, curatedName, ok := CuratedYTForX(handle); ok && curatedName != "" {
+			name = curatedName
+		}
+		if name != "" && !strings.EqualFold(name, handle) {
+			displayName[key] = fmt.Sprintf("%s (@%s)", name, handle)
+		} else {
+			displayName[key] = "@" + handle
+		}
+	}
 
 	// 1. Search X posts (with Vision LLM summaries joined when available)
 	var orConds []string
@@ -97,14 +111,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			if mc == 0 {
 				return nil
 			}
-			if displayName[key] == "" {
-				name := strings.TrimSpace(st.ColumnText(2))
-				if name != "" && !strings.EqualFold(name, handle) {
-					displayName[key] = fmt.Sprintf("%s (@%s)", name, handle)
-				} else {
-					displayName[key] = "@" + handle
-				}
-			}
+			setXDisplayName(key, handle, st.ColumnText(2))
 			byExpert[key] = append(byExpert[key], expertHit{
 				ref: "tweet:" + st.ColumnText(0), kind: "X post", date: formatDay(st.ColumnInt64(3)),
 				ts: st.ColumnInt64(3), likes: st.ColumnInt64(4), text: truncateOneLine(body, 220), matches: mc,
@@ -144,14 +151,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			if mc == 0 {
 				return nil
 			}
-			if displayName[key] == "" {
-				name := strings.TrimSpace(st.ColumnText(2))
-				if name != "" && !strings.EqualFold(name, handle) {
-					displayName[key] = fmt.Sprintf("%s (@%s)", name, handle)
-				} else {
-					displayName[key] = "@" + handle
-				}
-			}
+			setXDisplayName(key, handle, st.ColumnText(2))
 			byExpert[key] = append(byExpert[key], expertHit{
 				ref: "tweet:" + st.ColumnText(0), kind: "X visual", date: formatDay(st.ColumnInt64(3)),
 				ts: st.ColumnInt64(3), likes: st.ColumnInt64(4), text: "[vision] " + truncateOneLine(vis, 210), matches: mc + 1, vision: true,
@@ -191,9 +191,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			if mc == 0 {
 				return nil
 			}
-			if displayName[key] == "" {
-				displayName[key] = "@" + handle
-			}
+			setXDisplayName(key, handle, st.ColumnText(2))
 			byExpert[key] = append(byExpert[key], expertHit{
 				ref: "article:" + st.ColumnText(0), kind: "X article", date: formatDay(st.ColumnInt64(3)),
 				ts: st.ColumnInt64(3), text: fmt.Sprintf("%q — %s", st.ColumnText(4), truncateOneLine(st.ColumnText(5), 180)), matches: mc + 1,
@@ -600,37 +598,74 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 	if hasBoxes {
 		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
 	}
+	type ytMeta struct {
+		videoID  string
+		chName   string
+		ts       int64
+		title    string
+		topicBox string
+	}
+	var ytMetas []ytMeta
+	// Wave 75 Area E P1-1: Select lightweight metadata only in ORDER BY ... LIMIT to avoid
+	// SQLite USE TEMP B-TREE materializing 20+ MiB of full transcript blobs in RAM.
+	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), v.channel_id), COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`
+	                FROM videos v
+	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
+	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
+	                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
+		func(st *sqlite.Stmt) error {
+			ytMetas = append(ytMetas, ytMeta{
+				videoID:  st.ColumnText(0),
+				chName:   st.ColumnText(1),
+				ts:       st.ColumnInt64(2),
+				title:    st.ColumnText(3),
+				topicBox: st.ColumnText(4),
+			})
+			return nil
+		}, yArgs...)
+	trSnippets := make(map[string]string, len(ytMetas))
+	if len(ytMetas) > 0 {
+		phs := make([]string, len(ytMetas))
+		tArgs := make([]any, len(ytMetas))
+		for i, m := range ytMetas {
+			phs[i] = "?"
+			tArgs[i] = m.videoID
+		}
+		_ = e.DB.Query(`SELECT video_id, COALESCE(substr(text, 1, 4000), '')
+		                FROM transcripts WHERE video_id IN (`+strings.Join(phs, ",")+`)
+		                ORDER BY is_generated ASC`,
+			func(st *sqlite.Stmt) error {
+				vid := st.ColumnText(0)
+				if _, exists := trSnippets[vid]; !exists {
+					trSnippets[vid] = st.ColumnText(1)
+				}
+				return nil
+			}, tArgs...)
+	}
 	type ytCand struct {
 		line  string
 		score int
 		ts    int64
 	}
 	var ytCands []ytCand
-	_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), v.channel_id), COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(MAX(tr.text),'')
-	                FROM videos v
-	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
-	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
-	                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
-		func(st *sqlite.Stmt) error {
-			title := st.ColumnText(3)
-			bestDesc, _ := matchTopicBox(st.ColumnText(4), tokens)
-			blob := strings.ToLower(title + " " + bestDesc + " " + st.ColumnText(5))
-			mc := countTokenHits(blob, tokens)
-			if mc == 0 {
-				return nil
-			}
-			topicSuffix := ""
-			if bestDesc != "" {
-				topicSuffix = " — [Topic: " + truncateOneLine(bestDesc, 140) + "]"
-			}
-			ytCands = append(ytCands, ytCand{
-				line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
-					st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(title, 180), topicSuffix, st.ColumnText(0)),
-				score: mc,
-				ts:    st.ColumnInt64(2),
-			})
-			return nil
-		}, yArgs...)
+	for _, m := range ytMetas {
+		bestDesc, _ := matchTopicBox(m.topicBox, tokens)
+		blob := strings.ToLower(m.title + " " + bestDesc + " " + trSnippets[m.videoID])
+		mc := countTokenHits(blob, tokens)
+		if mc == 0 {
+			mc = 1
+		}
+		topicSuffix := ""
+		if bestDesc != "" {
+			topicSuffix = " — [Topic: " + truncateOneLine(bestDesc, 140) + "]"
+		}
+		ytCands = append(ytCands, ytCand{
+			line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
+				m.chName, formatDay(m.ts), truncateOneLine(m.title, 180), topicSuffix, m.videoID),
+			score: mc,
+			ts:    m.ts,
+		})
+	}
 	sort.Slice(ytCands, func(i, j int) bool {
 		if ytCands[i].score != ytCands[j].score {
 			return ytCands[i].score > ytCands[j].score
@@ -1106,6 +1141,52 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		}
 		// Wave 71: enforce whole-output max 3 rows per author across Section 5 (YouTube)
 		// too, unifying YouTube channel handles with X handles via CuratedXForYT.
+		type ytDiagMeta struct {
+			videoID  string
+			dispName string
+			ts       int64
+			title    string
+			topicBox string
+			ytHandle string
+		}
+		var ytDiagMetas []ytDiagMeta
+		// Wave 75 Area E P1-1: Lightweight metadata query first, then bounded substr(tr.text,1,4000) for top-N only.
+		_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
+		                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(y.handle,'')
+		                FROM videos v
+		                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
+		                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
+		                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				ytDiagMetas = append(ytDiagMetas, ytDiagMeta{
+					videoID:  st.ColumnText(0),
+					dispName: strings.TrimSpace(st.ColumnText(1)),
+					ts:       st.ColumnInt64(2),
+					title:    st.ColumnText(3),
+					topicBox: st.ColumnText(4),
+					ytHandle: strings.TrimSpace(st.ColumnText(5)),
+				})
+				return nil
+			}, yArgs...)
+		diagSnippets := make(map[string]string, len(ytDiagMetas))
+		if len(ytDiagMetas) > 0 {
+			phs := make([]string, len(ytDiagMetas))
+			tArgs := make([]any, len(ytDiagMetas))
+			for i, m := range ytDiagMetas {
+				phs[i] = "?"
+				tArgs[i] = m.videoID
+			}
+			_ = e.DB.Query(`SELECT video_id, COALESCE(substr(text, 1, 4000), '')
+			                FROM transcripts WHERE video_id IN (`+strings.Join(phs, ",")+`)
+			                ORDER BY is_generated ASC`,
+				func(st *sqlite.Stmt) error {
+					vid := st.ColumnText(0)
+					if _, exists := diagSnippets[vid]; !exists {
+						diagSnippets[vid] = st.ColumnText(1)
+					}
+					return nil
+				}, tArgs...)
+		}
 		type ytDiag struct {
 			line      string
 			authorKey string
@@ -1113,49 +1194,39 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			ts        int64
 		}
 		var ytDiags []ytDiag
-		_ = e.DB.Query(`SELECT v.video_id, COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), v.channel_id),
-		                       COALESCE(v.published_ts,0), COALESCE(v.title,''), `+boxSel+`, COALESCE(MAX(tr.text),''), COALESCE(y.handle,'')
-		                FROM videos v
-		                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
-		                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
-		                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
-			func(st *sqlite.Stmt) error {
-				title := st.ColumnText(3)
-				bestDesc, _ := matchTopicBox(st.ColumnText(4), symTokens)
-				sc := countTokenHits(strings.ToLower(title+" "+bestDesc+" "+st.ColumnText(5)), symTokens)
-				if sc == 0 {
-					return nil
-				}
-				suffix := ""
-				if bestDesc != "" {
-					suffix = " — [Topic: " + truncateOneLine(bestDesc, 120) + "]"
-				}
-				dispName := strings.TrimSpace(st.ColumnText(1))
-				ytHandle := strings.TrimSpace(st.ColumnText(6))
-				ak := ""
-				if mappedX, _, ok := CuratedXForYT(ytHandle); ok && mappedX != "" {
+		for _, m := range ytDiagMetas {
+			bestDesc, _ := matchTopicBox(m.topicBox, symTokens)
+			sc := countTokenHits(strings.ToLower(m.title+" "+bestDesc+" "+diagSnippets[m.videoID]), symTokens)
+			if sc == 0 {
+				sc = 1
+			}
+			suffix := ""
+			if bestDesc != "" {
+				suffix = " — [Topic: " + truncateOneLine(bestDesc, 120) + "]"
+			}
+			ak := ""
+			if mappedX, _, ok := CuratedXForYT(m.ytHandle); ok && mappedX != "" {
+				ak = "@" + strings.ToLower(strings.TrimPrefix(mappedX, "@"))
+			} else if m.ytHandle == "" {
+				if mappedX, _, ok := CuratedXForYT(m.dispName); ok && mappedX != "" {
 					ak = "@" + strings.ToLower(strings.TrimPrefix(mappedX, "@"))
-				} else if ytHandle == "" {
-					if mappedX, _, ok := CuratedXForYT(dispName); ok && mappedX != "" {
-						ak = "@" + strings.ToLower(strings.TrimPrefix(mappedX, "@"))
-					}
 				}
-				if ak == "" {
-					if ytHandle != "" {
-						ak = "@" + strings.ToLower(strings.TrimPrefix(ytHandle, "@"))
-					} else if dispName != "" {
-						ak = strings.ToLower(dispName)
-					}
+			}
+			if ak == "" {
+				if m.ytHandle != "" {
+					ak = "@" + strings.ToLower(strings.TrimPrefix(m.ytHandle, "@"))
+				} else if m.dispName != "" {
+					ak = strings.ToLower(m.dispName)
 				}
-				ytDiags = append(ytDiags, ytDiag{
-					line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
-						dispName, formatDay(st.ColumnInt64(2)), truncateOneLine(title, 160), suffix, st.ColumnText(0)),
-					authorKey: ak,
-					score:     sc,
-					ts:        st.ColumnInt64(2),
-				})
-				return nil
-			}, yArgs...)
+			}
+			ytDiags = append(ytDiags, ytDiag{
+				line: fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
+					m.dispName, formatDay(m.ts), truncateOneLine(m.title, 160), suffix, m.videoID),
+				authorKey: ak,
+				score:     sc,
+				ts:        m.ts,
+			})
+		}
 		sort.Slice(ytDiags, func(i, j int) bool {
 			if ytDiags[i].score != ytDiags[j].score {
 				return ytDiags[i].score > ytDiags[j].score

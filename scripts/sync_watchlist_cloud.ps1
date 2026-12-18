@@ -150,19 +150,34 @@ finally:
     conn.close()
 '@
 
+    # Wave 75 Area J P1-1: Write Python helper to a UTF-8 no-BOM temp .py file
+    # instead of `python -c $pyScript` (Windows PowerShell 5.1 strips embedded
+    # double quotes from multi-line here-strings passed to native commands).
+    $tmpBase = [System.IO.Path]::GetTempFileName()
+    $tmpPy = $tmpBase + ".py"
     $prevEap = $ErrorActionPreference
     try {
+        [System.IO.File]::WriteAllText($tmpPy, $pyScript, (New-Object System.Text.UTF8Encoding($false)))
         $ErrorActionPreference = "Continue"
-        $out = & $pyExe -c $pyScript $dbPath 2>$null
+        $pyRaw = & $pyExe $tmpPy $dbPath 2>&1
         $pyExit = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $prevEap
+        Remove-Item -LiteralPath $tmpPy -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $tmpBase -ErrorAction SilentlyContinue
     }
-    if ($pyExit -ne 0 -or [string]::IsNullOrWhiteSpace(($out -join ""))) {
-        Write-Host "[warn] Could not read linkedin_experts from $dbPath; skipping LinkedIn watchlist sync." -ForegroundColor Yellow
-        return $null
+    $stdoutLines = @($pyRaw | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ })
+    $stderrLines = @($pyRaw | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] } | ForEach-Object { $_.ToString() })
+    if ($pyExit -ne 0) {
+        $errDetail = (($stderrLines + $stdoutLines) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join "`n"
+        throw "LinkedIn watchlist export failed (python exit $pyExit) reading ${dbPath}: $errDetail"
     }
-    $parsed = ($out -join "`n") | ConvertFrom-Json
+    $outText = ($stdoutLines -join "`n").Trim()
+    if ([string]::IsNullOrWhiteSpace($outText)) {
+        $errDetail = ($stderrLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) -join "`n"
+        throw "LinkedIn watchlist export returned empty output reading ${dbPath}: $errDetail"
+    }
+    $parsed = $outText | ConvertFrom-Json
     if (-not $parsed.table_exists) {
         return $null
     }

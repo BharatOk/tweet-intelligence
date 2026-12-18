@@ -267,6 +267,11 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
     }
   };
 
+  const statusLastError =
+    typeof linkedInStatus?.last_error === 'string' && linkedInStatus.last_error.trim().length > 0
+      ? linkedInStatus.last_error.trim()
+      : null;
+
   const showFeedSetupBanner = Boolean(
     !syncMessage &&
       linkedInStatus &&
@@ -367,6 +372,26 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
           </div>
         )}
       </div>
+
+      {statusLastError && (
+        <div
+          role="alert"
+          data-testid="linkedin-error-banner"
+          className="ti-card"
+          style={{
+            padding: '10px 12px',
+            fontSize: '12px',
+            color: '#F87171',
+            borderColor: 'var(--status-error, #EF4444)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          <AlertCircle size={14} style={{ flexShrink: 0 }} />
+          <span>{statusLastError}</span>
+        </div>
+      )}
 
       {showFeedSetupBanner && (
         <div

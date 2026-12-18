@@ -111,12 +111,17 @@ func New(eng *search.Engine, idleTimeout time.Duration) *Server {
 }
 
 // reapStaleScheduledXRuns marks any x/scheduled run stuck in 'running' for >5m with saved=0
-// as failed so stale scheduled X runs never linger in /v1/status active_run until 03:30 AM.
+// as failed, and auto-retires x/scheduled runs stuck in 'paused' for >30m (completed if saved>0,
+// else failed) while NEVER touching manual (trigger='manual') paused runs (D-021).
 func (s *Server) reapStaleScheduledXRuns() int {
 	if s == nil || s.eng == nil || s.eng.DB == nil {
 		return 0
 	}
-	cutoff := time.Now().UTC().Add(-5 * time.Minute).Format(time.RFC3339)
+	nowUTC := time.Now().UTC()
+	nowISO := nowUTC.Format(time.RFC3339)
+	reaped := 0
+
+	cutoff := nowUTC.Add(-5 * time.Minute).Format(time.RFC3339)
 	var staleIDs []string
 	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(counts,'') FROM runs
 		WHERE status = 'running' AND source = 'x' AND trigger = 'scheduled'
@@ -136,15 +141,48 @@ func (s *Server) reapStaleScheduledXRuns() int {
 			}
 			return nil
 		}, cutoff)
-	if len(staleIDs) == 0 {
-		return 0
-	}
-	nowISO := time.Now().UTC().Format(time.RFC3339)
-	reaped := 0
 	for _, rid := range staleIDs {
 		if n, err := s.eng.DB.ExecArgs(
 			`UPDATE runs SET status='failed', finished_at=?, stop_reason='stale_scheduled_x_timeout' WHERE run_id=? AND status='running'`,
 			nowISO, rid,
+		); err == nil && n > 0 {
+			reaped++
+		}
+	}
+
+	// Wave 75 Area B P1-2: Auto-retire stale paused scheduled X runs > 30m (never touch trigger='manual').
+	pausedCutoff := nowUTC.Add(-30 * time.Minute).Format(time.RFC3339)
+	type stalePaused struct {
+		runID string
+		saved int
+	}
+	var stalePausedRuns []stalePaused
+	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(counts,'') FROM runs
+		WHERE status = 'paused' AND source = 'x' AND trigger = 'scheduled'
+		  AND COALESCE(started_at,'') != '' AND started_at < ?`,
+		func(st *sqlite.Stmt) error {
+			rid := st.ColumnText(0)
+			rawCounts := strings.TrimSpace(st.ColumnText(1))
+			savedVal := 0
+			if rawCounts != "" {
+				var cm map[string]any
+				if json.Unmarshal([]byte(rawCounts), &cm) == nil {
+					savedVal = int(toInt64(cm["saved"]))
+				}
+			}
+			stalePausedRuns = append(stalePausedRuns, stalePaused{runID: rid, saved: savedVal})
+			return nil
+		}, pausedCutoff)
+	const retiredMsg = "auto-retired stale paused scheduled run (>30m)"
+	const retiredErrJSON = `[{"source":"httpapi","code":"STALE_PAUSED_SCHEDULED_RETIRED","message":"auto-retired stale paused scheduled run (>30m)"}]`
+	for _, sp := range stalePausedRuns {
+		nextStatus := "failed"
+		if sp.saved > 0 {
+			nextStatus = "completed"
+		}
+		if n, err := s.eng.DB.ExecArgs(
+			`UPDATE runs SET status=?, finished_at=?, stop_reason=?, errors=CASE WHEN COALESCE(errors,'')='' OR errors='[]' THEN ? ELSE errors END WHERE run_id=? AND status='paused' AND trigger='scheduled'`,
+			nextStatus, nowISO, retiredMsg, retiredErrJSON, sp.runID,
 		); err == nil && n > 0 {
 			reaped++
 		}

@@ -278,6 +278,7 @@ func (e *Engine) LinkedInStatus() map[string]any {
 			"posts_total":           int64(0),
 			"media_total":           int64(0),
 			"last_synced_at":        nil,
+			"last_error":            (*string)(nil),
 			"missing_optional":      true,
 			"linkedin_feed_missing": true,
 		}
@@ -309,6 +310,19 @@ func (e *Engine) LinkedInStatus() map[string]any {
 		pendingVision = st.ColumnInt64(2)
 		return nil
 	})
+	var latestErr string
+	_ = e.DB.Query(`SELECT COALESCE(last_error,'') FROM linkedin_experts
+		WHERE trim(COALESCE(last_error,'')) != ''
+		ORDER BY COALESCE(NULLIF(last_synced_at,''), added_at, '') DESC, handle ASC LIMIT 1`,
+		func(st *sqlite.Stmt) error {
+			latestErr = strings.TrimSpace(st.ColumnText(0))
+			return nil
+		})
+	var lastError *string
+	if latestErr != "" {
+		eCopy := latestErr
+		lastError = &eCopy
+	}
 	var lastSyncedVal any
 	if lastSyncedAt != "" {
 		lastSyncedVal = lastSyncedAt
@@ -326,6 +340,7 @@ func (e *Engine) LinkedInStatus() map[string]any {
 		"posts_total":           postCount,
 		"media_total":           mediaCount,
 		"last_synced_at":        lastSyncedVal,
+		"last_error":            lastError,
 		"missing_optional":      feedMissing,
 		"linkedin_feed_missing": feedMissing,
 	}
@@ -472,17 +487,19 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 	const maxVisionWorkers = 1
 	type visTask struct {
 		id        int64
+		postID    string
 		localPath string
 	}
 	var visTasks []visTask
-	_ = e.DB.Query(`SELECT id, local_path FROM linkedin_media
+	_ = e.DB.Query(`SELECT id, post_id, local_path FROM linkedin_media
 		WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')=''
 		ORDER BY id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
-		visTasks = append(visTasks, visTask{id: st.ColumnInt64(0), localPath: st.ColumnText(1)})
+		visTasks = append(visTasks, visTask{id: st.ColumnInt64(0), postID: st.ColumnText(1), localPath: st.ColumnText(2)})
 		return nil
 	}, limit)
 
 	visionProcessed := 0
+	refreshedPosts := map[string]bool{}
 	if LinkedInVisionFunc != nil {
 		for _, vt := range visTasks {
 			absPath := vt.localPath
@@ -493,8 +510,14 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 				_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET vision_summary=?, processed_at=? WHERE id=?`,
 					strings.TrimSpace(summary), time.Now().UTC().Format(time.RFC3339), vt.id)
 				visionProcessed++
+				if strings.TrimSpace(vt.postID) != "" {
+					refreshedPosts[vt.postID] = true
+				}
 			}
 		}
+	}
+	for pid := range refreshedPosts {
+		e.refreshLinkedInPostVisionIndex(pid)
 	}
 
 	var pendingVision int64
@@ -632,6 +655,51 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 	return true, mediaUpserted
 }
 
+// refreshLinkedInPostVisionIndex updates linkedin_posts_fts and extra_vecs with
+// combined post text + aggregated LinkedIn vision summaries after Vision LLM runs.
+func (e *Engine) refreshLinkedInPostVisionIndex(postID string) {
+	if e == nil || e.DB == nil || strings.TrimSpace(postID) == "" {
+		return
+	}
+	var post LinkedInPost
+	found := false
+	_ = e.DB.Query(`SELECT post_id, author_handle, COALESCE(author_name,''), COALESCE(post_url,''),
+		COALESCE(text,''), COALESCE(posted_at,''), COALESCE(fetched_at,'')
+		FROM linkedin_posts WHERE post_id = ? LIMIT 1`, func(st *sqlite.Stmt) error {
+		found = true
+		post = LinkedInPost{
+			PostID:       st.ColumnText(0),
+			AuthorHandle: st.ColumnText(1),
+			AuthorName:   st.ColumnText(2),
+			PostURL:      st.ColumnText(3),
+			Text:         st.ColumnText(4),
+			PostedAt:     st.ColumnText(5),
+			FetchedAt:    st.ColumnText(6),
+		}
+		return nil
+	}, postID)
+	if !found {
+		return
+	}
+	var visParts []string
+	_ = e.DB.Query(`SELECT COALESCE(vision_summary,'') FROM linkedin_media WHERE post_id = ? ORDER BY media_index ASC`,
+		func(st *sqlite.Stmt) error {
+			if vs := strings.TrimSpace(st.ColumnText(0)); vs != "" {
+				visParts = append(visParts, vs)
+			}
+			return nil
+		}, postID)
+	combined := strings.TrimSpace(post.Text)
+	if len(visParts) > 0 {
+		combined = strings.TrimSpace(combined + "\n\n[LinkedIn Vision]\n" + strings.Join(visParts, "\n"))
+	}
+	_, _ = e.DB.ExecArgs(`DELETE FROM linkedin_posts_fts WHERE post_id = ?`, post.PostID)
+	_, _ = e.DB.ExecArgs(`INSERT INTO linkedin_posts_fts(post_id, author_handle, author_name, text) VALUES (?, ?, ?, ?)`,
+		post.PostID, post.AuthorHandle, post.AuthorName, combined)
+	post.Text = combined
+	_ = e.EmbedLinkedInPost(post)
+}
+
 // EmbedLinkedInPost writes a kind='linkedin' MiniLM embedding into extra_vecs
 // when the local INT8 embedder is available.
 func (e *Engine) EmbedLinkedInPost(post LinkedInPost) bool {
@@ -707,10 +775,10 @@ func (e *Engine) ListLinkedInPosts(handleFilter, query string, limit, offset int
 		whereParts = append(whereParts, "LOWER(p.author_handle) = LOWER(?)")
 		args = append(args, hf)
 	}
-	fromClause := "FROM linkedin_posts p"
+	fromClause := "FROM linkedin_posts p JOIN linkedin_experts le ON lower(le.handle) = lower(p.author_handle) AND le.enabled = 1"
 	if q := strings.TrimSpace(query); q != "" {
 		if ftsQ := FTS5Query(q, false); ftsQ != "" {
-			fromClause = "FROM linkedin_posts p JOIN linkedin_posts_fts f ON f.post_id = p.post_id"
+			fromClause = "FROM linkedin_posts p JOIN linkedin_experts le ON lower(le.handle) = lower(p.author_handle) AND le.enabled = 1 JOIN linkedin_posts_fts f ON f.post_id = p.post_id"
 			whereParts = append(whereParts, "linkedin_posts_fts MATCH ?")
 			args = append(args, ftsQ)
 		}
