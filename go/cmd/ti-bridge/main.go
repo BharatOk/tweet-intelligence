@@ -45,6 +45,7 @@ type bridge struct {
 	upstreamPort    string
 	coreExe         string
 	dataDir         string
+	uiDir           string
 	coreIdleTimeout time.Duration
 	autoWake        bool
 	wakeMu          sync.Mutex
@@ -127,6 +128,118 @@ func resolveCoreExe(explicit string) string {
 		}
 	}
 	return filepath.Join("bin", "ti-core.exe")
+}
+
+func resolveUIDir(explicit string) string {
+	cands := []string{}
+	if explicit != "" {
+		cands = append(cands, explicit)
+	}
+	if env := strings.TrimSpace(os.Getenv("TI_UI_DIR")); env != "" {
+		cands = append(cands, env)
+	}
+	if exe, err := os.Executable(); err == nil {
+		dir := filepath.Dir(exe)
+		cands = append(cands,
+			filepath.Join(dir, "..", "dist"),
+			filepath.Join(dir, "dist"),
+		)
+	}
+	cands = append(cands, "dist")
+	for _, c := range cands {
+		if c == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(c, "app.html")); err == nil {
+			return c
+		}
+		if _, err := os.Stat(filepath.Join(c, "index.html")); err == nil {
+			return c
+		}
+	}
+	return ""
+}
+
+func contentTypeForExt(ext string) string {
+	switch strings.ToLower(ext) {
+	case ".html", ".htm":
+		return "text/html; charset=utf-8"
+	case ".js", ".mjs":
+		return "application/javascript; charset=utf-8"
+	case ".css":
+		return "text/css; charset=utf-8"
+	case ".json":
+		return "application/json; charset=utf-8"
+	case ".svg":
+		return "image/svg+xml"
+	case ".png":
+		return "image/png"
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".ico":
+		return "image/x-icon"
+	case ".woff2":
+		return "font/woff2"
+	default:
+		return "application/octet-stream"
+	}
+}
+
+func writeStaticResp(w io.Writer, status int, reason, contentType, cacheControl string, body []byte, headOnly bool) {
+	_, _ = fmt.Fprintf(w, "HTTP/1.1 %d %s\r\nContent-Type: %s\r\nCache-Control: %s\r\nX-Content-Type-Options: nosniff\r\nContent-Length: %d\r\nConnection: close\r\n\r\n",
+		status, reason, contentType, cacheControl, len(body))
+	if !headOnly && len(body) > 0 {
+		_, _ = w.Write(body)
+	}
+}
+
+// tryServeStaticUI serves the D-130 standalone localhost Dashboard UI on loopback
+// without waking ti-core or requiring Bearer auth. Never called for proxied/remote traffic.
+func (b *bridge) tryServeStaticUI(client net.Conn, method, pathOnly string) bool {
+	if method != "GET" && method != "HEAD" {
+		return false
+	}
+	var rel string
+	cacheControl := "no-cache"
+	switch {
+	case pathOnly == "/" || pathOnly == "/index.html" || pathOnly == "/app.html":
+		rel = "app.html"
+	case pathOnly == "/favicon.ico":
+		rel = "favicon.ico"
+	case strings.HasPrefix(pathOnly, "/assets/"):
+		rel = strings.TrimPrefix(pathOnly, "/")
+		cacheControl = "public, max-age=31536000, immutable"
+	default:
+		return false
+	}
+	if b.uiDir == "" {
+		return false
+	}
+	absBase, err := filepath.Abs(b.uiDir)
+	if err != nil {
+		return false
+	}
+	cleaned := filepath.Clean(rel)
+	if strings.HasPrefix(cleaned, "..") || filepath.IsAbs(cleaned) {
+		writeJSONResp(client, 403, "Forbidden", map[string]any{"error": "invalid_path"})
+		return true
+	}
+	full := filepath.Join(absBase, cleaned)
+	if full != absBase && !strings.HasPrefix(full, absBase+string(filepath.Separator)) {
+		writeJSONResp(client, 403, "Forbidden", map[string]any{"error": "invalid_path"})
+		return true
+	}
+	data, err := os.ReadFile(full)
+	if err != nil && rel == "app.html" {
+		full = filepath.Join(absBase, "index.html")
+		data, err = os.ReadFile(full)
+	}
+	if err != nil {
+		writeJSONResp(client, 404, "Not Found", map[string]any{"error": "ui_asset_not_found"})
+		return true
+	}
+	writeStaticResp(client, 200, "OK", contentTypeForExt(filepath.Ext(full)), cacheControl, data, method == "HEAD")
+	return true
 }
 
 func (b *bridge) upstreamAlive() bool {
@@ -286,18 +399,34 @@ func (b *bridge) handleConn(client net.Conn) {
 	// Wave 73 (Area A P1-1): Loopback-only POST /v1/wake before Bearer auth.
 	// Rejects non-loopback or proxy-forwarded (e.g. Cloudflare Tunnel) callers;
 	// wakes ti-core via ensureUpstreamReady() without exposing data or secrets.
-	if pathOnly == "/v1/wake" && method == "POST" {
+	if pathOnly == "/v1/wake" && (method == "POST" || method == "OPTIONS") {
 		if !isLoopbackAddr(client.RemoteAddr()) || hasProxyHeader {
 			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "loopback_only"})
 			return
 		}
-		woke, wakeMS, werr := b.ensureUpstreamReady()
-		if werr != nil {
-			writeJSONResp(client, 503, "Service Unavailable", map[string]any{"ok": false, "core": "unavailable", "error": "wake_failed"})
+		if method == "OPTIONS" {
+			_, _ = fmt.Fprintf(client, "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n")
 			return
 		}
-		writeJSONResp(client, 200, "OK", map[string]any{"ok": true, "core": "ready", "woke": woke, "wake_ms": wakeMS})
+		woke, wakeMS, werr := b.ensureUpstreamReady()
+		if werr != nil {
+			body, _ := json.Marshal(map[string]any{"ok": false, "core": "unavailable", "error": "wake_failed"})
+			_, _ = fmt.Fprintf(client, "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", len(body))
+			_, _ = client.Write(body)
+			return
+		}
+		body, _ := json.Marshal(map[string]any{"ok": true, "core": "ready", "woke": woke, "wake_ms": wakeMS})
+		_, _ = fmt.Fprintf(client, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", len(body))
+		_, _ = client.Write(body)
 		return
+	}
+
+	// D-130: Serve standalone localhost Dashboard UI on loopback only (zero proxy headers).
+	// Remote/Cloudflare Tunnel callers still hit Bearer auth below and receive 401.
+	if (method == "GET" || method == "HEAD") && isLoopbackAddr(client.RemoteAddr()) && !hasProxyHeader {
+		if b.tryServeStaticUI(client, method, pathOnly) {
+			return
+		}
 	}
 
 	provided := ""
@@ -504,6 +633,7 @@ func main() {
 	dataDir := flag.String("data-dir", "", "Optional data dir passed to ti-core")
 	idleTimeout := flag.Duration("core-idle-timeout", 60*time.Second, "Idle timeout passed when auto-waking ti-core")
 	autoWake := flag.Bool("auto-wake", true, "Auto-start ti-core serve when upstream port is sleeping")
+	uiDirFlag := flag.String("ui-dir", "", "Optional directory containing built Dashboard UI (dist/)")
 	flag.Parse()
 
 	listenAddr := *listenFlag
@@ -538,6 +668,7 @@ func main() {
 		upstreamPort:    uPort,
 		coreExe:         resolveCoreExe(*coreExe),
 		dataDir:         *dataDir,
+		uiDir:           resolveUIDir(*uiDirFlag),
 		coreIdleTimeout: *idleTimeout,
 		autoWake:        *autoWake,
 	}
