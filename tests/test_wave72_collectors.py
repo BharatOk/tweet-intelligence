@@ -488,6 +488,45 @@ class TestAreaAWorkflowAndWatchlistHygiene(unittest.TestCase):
         self.assertIn("maxmaxionlabs", x_wl["handles"])
 
 
+    def test_wave81_xweb_vite_relay_backtick_discovery(self):
+        """Wave 81: discover Bookmarks queryId from 2026 Vite x-web entry-client -> startup -> chunk."""
+        html = (
+            '<html><script type="module" '
+            'src="https://abs.twimg.com/x-web/x-web/entry-client-abc123.js"></script></html>'
+        )
+        entry_js = 'const deps=["assets/startup-111.js","assets/startup-dynamic-222.js"];'
+        startup_js = 'params:{id:`dtlRz5MqxjwWNFevJierMw`,name:`bookmarksAddToFolderFoldersQuery`,text:null}'
+        startup_dyn_js = 'IBookmarksIndexRoute:()=>import("./bm-chunk-999.js")'
+        bm_chunk_js = 'const op={params:{id:`LiveViteBmQid2026XYZ`,name:`Bookmarks`,text:null}};'
+
+        class FakeSession:
+            def __init__(self):
+                self.cookies = {}
+                self.urls = []
+
+            def get(self, url, headers=None, timeout=20):
+                self.urls.append(url)
+                if url == "https://x.com/home":
+                    return _FakeResp(200, text=html, url=url)
+                if url.endswith("entry-client-abc123.js"):
+                    return _FakeResp(200, text=entry_js, url=url)
+                if url.endswith("startup-111.js"):
+                    return _FakeResp(200, text=startup_js, url=url)
+                if url.endswith("startup-dynamic-222.js"):
+                    return _FakeResp(200, text=startup_dyn_js, url=url)
+                if url.endswith("bm-chunk-999.js"):
+                    return _FakeResp(200, text=bm_chunk_js, url=url)
+                return _FakeResp(404, text="", url=url)
+
+        sess = FakeSession()
+        qid = bm_mod.discover_bookmarks_query_id(
+            sess, auth_token="tok", ct0="csrf"
+        )
+        self.assertEqual(qid, "LiveViteBmQid2026XYZ")
+        # Ensure bookmarksAddToFolderFoldersQuery is NOT mistaken for Bookmarks
+        self.assertIsNone(bm_mod.extract_bookmarks_query_id_from_js(startup_js))
+
+
 class TestXCloudCollector403Fallback(unittest.TestCase):
     def _make_403(self, url: str) -> urllib.error.HTTPError:
         return urllib.error.HTTPError(url, 403, "Forbidden", hdrs=None, fp=None)

@@ -66,14 +66,29 @@ BOOKMARKS_FEATURES: dict[str, bool] = {
 }
 
 _QUERY_ID_RE = re.compile(
-    r'queryId\s*:\s*["\']([A-Za-z0-9_-]+)["\']\s*,\s*operationName\s*:\s*["\']Bookmarks["\']'
+    r'queryId\s*:\s*["\'`]([A-Za-z0-9_-]+)["\'`]\s*,\s*operationName\s*:\s*["\'`]Bookmarks["\'`]'
 )
 _QUERY_ID_REV_RE = re.compile(
-    r'operationName\s*:\s*["\']Bookmarks["\'][^}]{0,120}?queryId\s*:\s*["\']([A-Za-z0-9_-]+)["\']'
+    r'operationName\s*:\s*["\'`]Bookmarks["\'`][^}]{0,120}?queryId\s*:\s*["\'`]([A-Za-z0-9_-]+)["\'`]'
+)
+# 2026 Vite x-web Relay persisted-query artifacts: params:{id:`...`, name:`Bookmarks...`}
+_RELAY_ANY_BOOKMARK_ID_FIRST_RE = re.compile(
+    r'params\s*:\s*\{[^}]{0,120}?\bid\s*:\s*["\'`]([A-Za-z0-9_-]{12,64})["\'`][^}]{0,120}?\bname\s*:\s*["\'`]([A-Za-z0-9_]*[Bb]ookmark[A-Za-z0-9_]*)["\'`]'
+)
+_RELAY_ANY_BOOKMARK_NAME_FIRST_RE = re.compile(
+    r'params\s*:\s*\{[^}]{0,120}?\bname\s*:\s*["\'`]([A-Za-z0-9_]*[Bb]ookmark[A-Za-z0-9_]*)["\'`][^}]{0,120}?\bid\s*:\s*["\'`]([A-Za-z0-9_-]{12,64})["\'`]'
+)
+_RELAY_EXCLUDE_SUBSTRS = (
+    "addtofolder", "folder", "create", "delete", "remove", "mutation", "search", "edit", "rename"
 )
 _MAIN_JS_RE = re.compile(
     r'https://abs\.twimg\.com/responsive-web/client-web(?:-[a-z]+)?/(?:main|api|bundle\.Bookmarks|shared~[^"\'\s]+)\.[A-Za-z0-9._-]+\.js'
 )
+_XWEB_JS_RE = re.compile(
+    r'https://abs\.twimg\.com/x-web/x-web/(?:assets/)?[A-Za-z0-9._-]+\.js'
+)
+_XWEB_ASSET_BASE = "https://abs.twimg.com/x-web/x-web/assets/"
+_VITE_JS_CHUNK_RE = re.compile(r'["\'`](?:\.?/)?(?:assets/)?([A-Za-z0-9._-]+\.js)["\'`]')
 _ONDEMAND_S_RE = re.compile(
     r'["\']ondemand\.s["\']\s*:\s*["\']([A-Za-z0-9_-]+)["\']'
 )
@@ -142,19 +157,76 @@ def _extract_ct0_from_response(resp: Any, session: Any = None) -> str:
     return ""
 
 
+def _extract_relay_bookmark_ops(js_text: str) -> list[tuple[str, str]]:
+    """Return list of (query_id, operation_name) for Relay bookmark artifacts in JS."""
+    found: list[tuple[str, str]] = []
+    if not js_text:
+        return found
+    for m in _RELAY_ANY_BOOKMARK_ID_FIRST_RE.finditer(js_text):
+        found.append((m.group(1), m.group(2)))
+    for m in _RELAY_ANY_BOOKMARK_NAME_FIRST_RE.finditer(js_text):
+        found.append((m.group(2), m.group(1)))
+    return _unique(found)
+
+
 def extract_bookmarks_query_id_from_js(js_text: str) -> str | None:
-    """Extract the Bookmarks GraphQL queryId from an X JS bundle."""
+    """Extract the Bookmarks GraphQL queryId from an X JS bundle (legacy or Vite x-web Relay)."""
     if not js_text:
         return None
     m = _QUERY_ID_RE.search(js_text) or _QUERY_ID_REV_RE.search(js_text)
-    return m.group(1) if m else None
+    if m:
+        return m.group(1)
+    ops = _extract_relay_bookmark_ops(js_text)
+    if not ops:
+        return None
+    # Prefer exact "Bookmarks" first, then clean list/timeline bookmark queries.
+    for qid, name in ops:
+        if name == "Bookmarks":
+            return qid
+    for qid, name in ops:
+        low = name.lower()
+        if any(bad in low for bad in _RELAY_EXCLUDE_SUBSTRS):
+            continue
+        if "bookmark" in low:
+            return qid
+    return None
 
 
 def extract_main_bundle_urls(page_html: str) -> list[str]:
-    """Find X web main.*.js bundle URLs in an x.com HTML page."""
+    """Find X web JS bundle URLs (both legacy client-web and 2026 Vite x-web) in HTML."""
     if not page_html:
         return []
-    return _unique(_MAIN_JS_RE.findall(page_html))
+    return _unique(_XWEB_JS_RE.findall(page_html) + _MAIN_JS_RE.findall(page_html))
+
+
+def _extract_xweb_priority_chunks(entry_js: str) -> list[str]:
+    """Extract prioritized x-web asset chunk URLs from an entry-client or startup JS file."""
+    if not entry_js:
+        return []
+    names = _unique(_VITE_JS_CHUNK_RE.findall(entry_js))
+    priority: list[str] = []
+    rest: list[str] = []
+    for name in names:
+        low = name.lower()
+        if low.startswith("startup") or "bookmark" in low or "graphql" in low or "timeline" in low:
+            priority.append(_XWEB_ASSET_BASE + name)
+        else:
+            rest.append(_XWEB_ASSET_BASE + name)
+    return _unique(priority + rest)
+
+
+def _extract_bookmark_adjacent_chunks(startup_js: str) -> list[str]:
+    """Find chunk filenames referenced near Bookmark/IBookmarksIndexRoute in startup-dynamic JS."""
+    if not startup_js:
+        return []
+    out: list[str] = []
+    for m in re.finditer(r'(?:IBookmarks|Bookmarks|bookmarks)', startup_js):
+        start = max(0, m.start() - 400)
+        end = min(len(startup_js), m.end() + 400)
+        window = startup_js[start:end]
+        for fname in _VITE_JS_CHUNK_RE.findall(window):
+            out.append(_XWEB_ASSET_BASE + fname)
+    return _unique(out)
 
 
 def discover_bookmarks_query_id(
@@ -163,10 +235,12 @@ def discover_bookmarks_query_id(
     auth_token: str = "",
     ct0: str = "",
 ) -> str | None:
-    """Fetch x.com -> client-web JS bundles and extract the live Bookmarks GraphQL queryId."""
+    """Fetch x.com -> client-web / Vite x-web JS bundles and extract the live Bookmarks queryId."""
     req_headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
     if auth_token:
         req_headers["Cookie"] = _build_cookie_header(auth_token, ct0)
+    seen_js: set[str] = set()
+    debug_ops: list[tuple[str, str]] = []
     for landing in ("https://x.com/home", "https://x.com/i/bookmarks", "https://x.com"):
         try:
             resp = session.get(
@@ -174,18 +248,51 @@ def discover_bookmarks_query_id(
                 headers=req_headers,
                 timeout=timeout,
             )
-            if getattr(resp, "status_code", 0) != 200:
+            status = int(getattr(resp, "status_code", 0) or 0)
+            if status != 200:
+                print(f"[x_bookmarks_discovery] landing={landing} status={status}", file=sys.stderr)
                 continue
-            urls = extract_main_bundle_urls(getattr(resp, "text", "") or "")
-            for js_url in urls[:10]:
-                js_resp = session.get(js_url, timeout=timeout)
-                if getattr(js_resp, "status_code", 0) != 200:
+            html_text = getattr(resp, "text", "") or ""
+            urls = extract_main_bundle_urls(html_text)
+            print(f"[x_bookmarks_discovery] landing={landing} html_len={len(html_text)} entry_urls={urls[:5]}", file=sys.stderr)
+            queue: list[str] = list(urls[:10])
+            idx = 0
+            max_fetch = 40
+            fetched = 0
+            while idx < len(queue) and fetched < max_fetch:
+                js_url = queue[idx]
+                idx += 1
+                if js_url in seen_js:
                     continue
-                qid = extract_bookmarks_query_id_from_js(getattr(js_resp, "text", "") or "")
+                seen_js.add(js_url)
+                fetched += 1
+                js_resp = session.get(js_url, timeout=timeout)
+                if int(getattr(js_resp, "status_code", 0) or 0) != 200:
+                    continue
+                js_text = getattr(js_resp, "text", "") or ""
+                qid = extract_bookmarks_query_id_from_js(js_text)
                 if qid:
+                    print(f"[x_bookmarks_discovery] FOUND queryId={qid} in {js_url}", file=sys.stderr)
                     return qid
-        except Exception:
+                for op in _extract_relay_bookmark_ops(js_text):
+                    if op not in debug_ops:
+                        debug_ops.append(op)
+                # Expand Vite x-web entry-client / startup chunks dynamically.
+                if "/x-web/x-web/" in js_url:
+                    fname = js_url.rsplit("/", 1)[-1]
+                    if fname.startswith("entry-client"):
+                        for ch in _extract_xweb_priority_chunks(js_text)[:15]:
+                            if ch not in seen_js and ch not in queue:
+                                queue.append(ch)
+                    elif fname.startswith("startup"):
+                        for ch in _extract_bookmark_adjacent_chunks(js_text)[:20]:
+                            if ch not in seen_js and ch not in queue:
+                                queue.append(ch)
+        except Exception as exc:
+            print(f"[x_bookmarks_discovery] landing={landing} exc={type(exc).__name__}", file=sys.stderr)
             continue
+    if debug_ops:
+        print(f"[x_bookmarks_discovery] candidate_bookmark_ops={debug_ops[:10]}", file=sys.stderr)
     return None
 
 
