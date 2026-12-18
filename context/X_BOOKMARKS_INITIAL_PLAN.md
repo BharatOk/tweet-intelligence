@@ -1,8 +1,8 @@
 # Feature #1: X Account Bookmarks Fetching — Initial Architecture Plan (`D-128`)
 
-**Version:** `v1.2` *(Updated 2026-12-18 20:25 IST — Secrets Configured & Live Run `50316562052` Green)*  
+**Version:** `v1.3` *(Updated 2026-12-18 — 2026 x-web `BookmarkTimeline` Live-Proven 20/20; Run `50350079280`)*  
 **Date:** `2026-12-18`  
-**Status:** **LIVE-PROVEN (Former External Blocker CLOSED 2026-12-18)** — `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, pushed `2026-12-18T14:33:07Z`) & `X_CT0` (`len=160`, pushed `2026-12-18T14:33:10Z`) configured on `BharatOk/tweet-intelligence` via Brave CDP (`127.0.0.1:6726` from `DevToolsActivePort`, zero raw secrets logged); live `workflow_dispatch` `.github/workflows/x-bookmarks-collector.yml` **Run `50316562052`** (`completed` / **`success`**)  
+**Status:** **LIVE-PROVEN (Former External Blocker CLOSED 2026-12-18)** — `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, pushed `2026-12-18T14:33:07Z`) & `X_CT0` (`len=160`, pushed `2026-12-18T14:33:10Z`) configured on `BharatOk/tweet-intelligence` via Brave CDP (`127.0.0.1:6726` from `DevToolsActivePort`, zero raw secrets logged); live `workflow_dispatch` `.github/workflows/x-bookmarks-collector.yml` **Run `50316562052`** (`completed` / **`success`**); **W90 20/20 LIVE-PROVEN** (Run `50350079280` @ `50a00515`: `BookmarkTimeline` `rghRTHwjOcm9lSMWjHmpBg` + 14 `providedVariables`; feed `blank_text=0, blank_posted_at=0, with_media=11, with_quote=4, likes>0=20`; SQLite 20/20 complete + **20/20 FTS5-indexed**; W87 `54cc061a` retired extension local-X runs)  
 **Owner:** Tweet Intelligence (`Area A — X Capture & Cloud Collector` + `Area C — Core/SQLite` + `Area E — MCP/Retrieval` + `Area I — X Media & Vision`)
 
 ---
