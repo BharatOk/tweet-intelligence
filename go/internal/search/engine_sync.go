@@ -791,6 +791,8 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 		Reposts      int64           `json:"reposts"`
 		Media        json.RawMessage `json:"media"`
 		MediaCount   int64           `json:"media_count"`
+		QuoteTweetID string          `json:"quote_tweet_id"`
+		ReplyToTweetID string        `json:"reply_to_tweet_id"`
 	}
 	var records []bmRec
 	var wrapper struct {
@@ -817,19 +819,6 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 			bmAt = nowISO
 		}
 		mediaItems := ExtractMediaFromJSON(rec.Media)
-		var exists int64
-		_ = e.DB.Query(`SELECT COUNT(*) FROM tweets WHERE tweet_id = ?`, func(st *sqlite.Stmt) error {
-			exists = st.ColumnInt64(0)
-			return nil
-		}, tid)
-		if exists > 0 {
-			_, _ = e.DB.ExecArgs(`UPDATE tweets SET is_bookmarked = 1, bookmarked_at = COALESCE(NULLIF(bookmarked_at,''), ?) WHERE tweet_id = ?`, bmAt, tid)
-			if len(mediaItems) > 0 {
-				mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
-			}
-			updated++
-			continue
-		}
 		txt := strings.TrimSpace(rec.CleanText)
 		if txt == "" {
 			txt = strings.TrimSpace(rec.Text)
@@ -843,7 +832,6 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 			rawTxt = txt
 		}
 		authorHandle := CanonicalHandle(rec.AuthorHandle)
-		aid := e.upsertCloudAuthor(rec.AuthorID, authorHandle, rec.AuthorName, nowISO)
 		var pts any
 		postedAt := strings.TrimSpace(rec.PostedAt)
 		if postedAt != "" {
@@ -863,11 +851,50 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 		if int64(len(mediaItems)) > mCnt {
 			mCnt = int64(len(mediaItems))
 		}
+		qID := strings.TrimSpace(rec.QuoteTweetID)
+		rID := strings.TrimSpace(rec.ReplyToTweetID)
+		var exists int64
+		_ = e.DB.Query(`SELECT COUNT(*) FROM tweets WHERE tweet_id = ?`, func(st *sqlite.Stmt) error {
+			exists = st.ColumnInt64(0)
+			return nil
+		}, tid)
+		if exists > 0 {
+			var prevClean string
+			_ = e.DB.Query(`SELECT COALESCE(clean_text,'') FROM tweets WHERE tweet_id = ?`, func(st *sqlite.Stmt) error {
+				prevClean = st.ColumnText(0)
+				return nil
+			}, tid)
+			_, _ = e.DB.ExecArgs(`UPDATE tweets SET
+				is_bookmarked = 1,
+				bookmarked_at = COALESCE(NULLIF(bookmarked_at,''), ?),
+				clean_text = CASE WHEN TRIM(COALESCE(clean_text,''))='' AND ? != '' THEN ? ELSE clean_text END,
+				raw_text = CASE WHEN TRIM(COALESCE(raw_text,''))='' AND ? != '' THEN ? ELSE raw_text END,
+				posted_at = COALESCE(NULLIF(posted_at,''), NULLIF(?, '')),
+				posted_ts = COALESCE(posted_ts, ?),
+				likes = MAX(COALESCE(likes,0), ?),
+				replies = MAX(COALESCE(replies,0), ?),
+				reposts = MAX(COALESCE(reposts,0), ?),
+				unread_media = MAX(COALESCE(unread_media,0), ?),
+				quote_tweet_id = COALESCE(NULLIF(quote_tweet_id,''), NULLIF(?, '')),
+				reply_to_tweet_id = COALESCE(NULLIF(reply_to_tweet_id,''), NULLIF(?, ''))
+			WHERE tweet_id = ?`,
+				bmAt, txt, txt, rawTxt, rawTxt, postedAt, pts, rec.Likes, rec.Replies, rec.Reposts, mCnt, qID, rID, tid)
+			if strings.TrimSpace(prevClean) == "" && txt != "" {
+				_, _ = e.DB.ExecArgs(`DELETE FROM fts WHERE kind='tweet' AND ext_id=?`, tid)
+				_, _ = e.DB.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)`, tid, authorHandle, txt)
+			}
+			if len(mediaItems) > 0 {
+				mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)
+			}
+			updated++
+			continue
+		}
+		aid := e.upsertCloudAuthor(rec.AuthorID, authorHandle, rec.AuthorName, nowISO)
 		_, err := e.DB.ExecArgs(
-			`INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,content_state,unread_media,is_bookmarked,bookmarked_at)
-			 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'complete',?,1,?)`,
+			`INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,content_state,unread_media,is_bookmarked,bookmarked_at,quote_tweet_id,reply_to_tweet_id)
+			 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'complete',?,1,?,NULLIF(?,''),NULLIF(?,''))`,
 			tid, rec.URL, aid, authorHandle, rec.AuthorName, rawTxt, txt, postedAt, pts, nowISO,
-			rec.Likes, rec.Replies, rec.Reposts, mCnt, bmAt,
+			rec.Likes, rec.Replies, rec.Reposts, mCnt, bmAt, qID, rID,
 		)
 		if err == nil {
 			if txt != "" {

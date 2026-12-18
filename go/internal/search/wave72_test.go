@@ -275,3 +275,71 @@ func TestWave72LinkedInSchemaSeedCRUDAndSync(t *testing.T) {
 		t.Fatalf("DeleteLinkedInExpert = (%q, %v, %v)", slug, deleted, err)
 	}
 }
+
+func TestWave90SyncBookmarksFeedRepairsExistingRow(t *testing.T) {
+	dir := t.TempDir()
+	db, err := sqlite.Open(filepath.Join(dir, "w90_bm.sqlite"), false)
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	for _, stmt := range []string{
+		`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, url TEXT, author_id TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, clean_text TEXT, posted_at TEXT, posted_ts INTEGER, collected_at TEXT, likes INTEGER DEFAULT 0, replies INTEGER DEFAULT 0, reposts INTEGER DEFAULT 0, thread_id TEXT, content_state TEXT, ai_class TEXT, ai_summary TEXT, unread_media INTEGER DEFAULT 0, quote_tweet_id TEXT, reply_to_tweet_id TEXT)`,
+		`CREATE TABLE authors (author_id TEXT PRIMARY KEY, platform TEXT, handle TEXT, name TEXT, aliases TEXT, first_seen_at TEXT, last_seen_at TEXT)`,
+		`CREATE TABLE watchlist (handle TEXT PRIMARY KEY)`,
+		`CREATE VIRTUAL TABLE fts USING fts5(kind, ext_id, title, author, body, tokenize='unicode61')`,
+	} {
+		if err := db.Exec(stmt); err != nil {
+			t.Fatalf("schema failed: %v", err)
+		}
+	}
+	EnsureWave72Schema(db)
+	tid := "2130000000000000099"
+	_, _ = db.ExecArgs(`INSERT INTO tweets(tweet_id, author_handle, author_name, raw_text, clean_text, posted_at, posted_ts, content_state, ai_class, likes, replies, reposts, quote_tweet_id, is_bookmarked, bookmarked_at)
+		VALUES (?, '@canadaquant', 'Canada Quant', '', '', '', NULL, 'complete', 'keep', 0, 0, 0, NULL, 1, '2026-12-16T00:00:00Z')`, tid)
+
+	feedJSON := `{"records":[{` +
+		`"tweet_id":"` + tid + `","author_handle":"canadaquant","author_name":"Canada Quant",` +
+		`"clean_text":"Repaired bookmark text with 6.8% reply rate","raw_text":"Repaired bookmark text with 6.8% reply rate",` +
+		`"posted_at":"2026-12-15T00:03:29Z","bookmarked_at":"2026-12-18T00:00:00Z",` +
+		`"likes":42,"replies":5,"reposts":11,"media_count":0,"quote_tweet_id":"2130000000000000001","reply_to_tweet_id":""}]}`
+	feedPath := filepath.Join(dir, "bookmarks_feed.json")
+	if err := os.WriteFile(feedPath, []byte(feedJSON), 0o644); err != nil {
+		t.Fatalf("write feed: %v", err)
+	}
+
+	eng := &Engine{DB: db, DataDir: dir}
+	st := eng.SyncBookmarksFeed("", feedPath)
+	if st["updated"] != 1 {
+		t.Fatalf("expected updated=1, got %+v", st)
+	}
+	var cleanText, rawText, quoteID string
+	var likes int64
+	_ = db.Query(`SELECT COALESCE(clean_text,''), COALESCE(raw_text,''), COALESCE(quote_tweet_id,''), COALESCE(likes,0) FROM tweets WHERE tweet_id=?`, func(st *sqlite.Stmt) error {
+		cleanText = st.ColumnText(0)
+		rawText = st.ColumnText(1)
+		quoteID = st.ColumnText(2)
+		likes = st.ColumnInt64(3)
+		return nil
+	}, tid)
+	if !strings.Contains(cleanText, "Repaired bookmark text") {
+		t.Fatalf("clean_text not repaired: %q", cleanText)
+	}
+	if !strings.Contains(rawText, "Repaired bookmark text") {
+		t.Fatalf("raw_text not repaired: %q", rawText)
+	}
+	if likes != 42 {
+		t.Fatalf("likes not repaired: %d", likes)
+	}
+	if quoteID != "2130000000000000001" {
+		t.Fatalf("quote_tweet_id not repaired: %q", quoteID)
+	}
+	var ftsCount int64
+	_ = db.Query(`SELECT COUNT(*) FROM fts WHERE kind='tweet' AND ext_id=? AND body LIKE '%Repaired bookmark text%'`, func(st *sqlite.Stmt) error {
+		ftsCount = st.ColumnInt64(0)
+		return nil
+	}, tid)
+	if ftsCount != 1 {
+		t.Fatalf("expected 1 fts tweet row after repair, got %d", ftsCount)
+	}
+}
