@@ -91,6 +91,46 @@ def parse_twid_user_id(raw: str | None) -> str:
     return m.group(1) if m else ""
 
 
+def _set_cookie_values(resp: Any, session: Any = None) -> list[str]:
+    headers = getattr(resp, "headers", None) or {}
+    vals: list[str] = []
+    if hasattr(headers, "get_list"):
+        try:
+            vals.extend(headers.get_list("set-cookie") or [])
+        except Exception:
+            pass
+    for k, v in (headers.items() if hasattr(headers, "items") else []):
+        if str(k).lower() == "set-cookie":
+            if isinstance(v, (list, tuple)):
+                vals.extend(str(x) for x in v)
+            else:
+                vals.append(str(v))
+    # Cookie jars exposed by the session/response (fallback for rotated values).
+    for container in (getattr(resp, "cookies", None), getattr(session, "cookies", None)):
+        if container is None:
+            continue
+        try:
+            items = container.items() if hasattr(container, "items") else []
+            for name, value in items:
+                if value:
+                    vals.append(f"{name}={value}")
+        except Exception:
+            pass
+    return vals
+
+
+_TWID_COOKIE_RE = re.compile(r"(?:^|;\s*|,\s*)twid=([^;\s,]+)", re.IGNORECASE)
+
+
+def _extract_twid_from_response(resp: Any, session: Any = None) -> str:
+    """Wave 95: read the rotated twid cookie (u=<user_id>) without 1.1/account endpoints."""
+    for raw in _set_cookie_values(resp, session):
+        m = _TWID_COOKIE_RE.search(raw)
+        if m and m.group(1):
+            return m.group(1).strip()
+    return ""
+
+
 def _extract_ct0_from_response(resp: Any, session: Any = None) -> str:
     headers = getattr(resp, "headers", None) or {}
     set_cookie_vals: list[str] = []
@@ -146,10 +186,11 @@ def _check_auth_payload(status: int, payload: Any) -> None:
                     raise AuthExpiredError(f"X API auth error code {err.get('code')}")
 
 
-def fetch_home_page(session: Any, auth_token: str, ct0: str) -> tuple[str, str]:
-    """Warm up https://x.com/home; return (html, active_ct0).
+def fetch_home_page(session: Any, auth_token: str, ct0: str) -> tuple[str, str, str]:
+    """Warm up https://x.com/home; return (html, active_ct0, twid_cookie).
 
-    Wave 94: the home HTML is also the identity source (1.1/account/* is retired).
+    Wave 94/95: the home HTML and the rotated `twid` cookie are the identity
+    source (1.1/account/* endpoints are retired -> HTTP 404).
     """
     cookie_parts = [f"auth_token={auth_token}"]
     if ct0:
@@ -165,17 +206,18 @@ def fetch_home_page(session: Any, auth_token: str, ct0: str) -> tuple[str, str]:
             allow_redirects=True,
         )
     except Exception:
-        return "", ct0
+        return "", ct0, ""
     final_url = str(getattr(resp, "url", "") or "").lower()
     if "/i/flow/login" in final_url or "/login" in final_url:
         raise AuthExpiredError("X redirected /home to login (auth_token expired)")
     rotated = _extract_ct0_from_response(resp, session)
-    return str(getattr(resp, "text", "") or ""), rotated or ct0
+    twid = _extract_twid_from_response(resp, session)
+    return str(getattr(resp, "text", "") or ""), rotated or ct0, twid
 
 
 def hydrate_ct0(session: Any, auth_token: str, ct0: str) -> str:
     """Warm up https://x.com/home to pick up any rotated ct0 cookie."""
-    _html, active = fetch_home_page(session, auth_token, ct0)
+    _html, active, _twid = fetch_home_page(session, auth_token, ct0)
     return active
 
 
@@ -367,15 +409,17 @@ def resolve_account_identity(
     ct0: str,
     twid: str = "",
     home_html: str = "",
+    home_twid: str = "",
 ) -> tuple[str, str, str]:
     """Return (user_id, screen_name, active_ct0).
 
-    Wave 94: home-page HTML first (1.1/account/* endpoints were retired -> 404);
-    the legacy endpoints remain only as a last-resort fallback.
+    Wave 94/95: home-page HTML + rotated twid cookie first (1.1/account/*
+    endpoints were retired -> 404); the legacy endpoints remain a last resort.
     """
     active_ct0 = ct0
-    uid_home, sn_home = extract_identity_from_home_html(home_html, twid)
-    if uid_home and sn_home:
+    effective_twid = twid or home_twid
+    uid_home, sn_home = extract_identity_from_home_html(home_html, effective_twid)
+    if uid_home or sn_home:
         return uid_home, sn_home, active_ct0
     headers = _build_api_headers(auth_token, active_ct0)
     resp = session.get(VERIFY_CREDENTIALS_URL, headers=headers, timeout=TIMEOUT_S)
@@ -447,9 +491,9 @@ def sync_notifications_watchlist(
     session = session_factory()
     home_html = ""
     try:
-        home_html, active_ct0 = fetch_home_page(session, auth_token, ct0)
+        home_html, active_ct0, home_twid = fetch_home_page(session, auth_token, ct0)
         user_id, screen_name, active_ct0 = resolve_account_identity(
-            session, auth_token, active_ct0, twid=twid, home_html=home_html
+            session, auth_token, active_ct0, twid=twid, home_html=home_html, home_twid=home_twid
         )
     except AuthExpiredError as exc:
         return {

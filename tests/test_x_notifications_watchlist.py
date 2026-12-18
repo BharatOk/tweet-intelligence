@@ -205,6 +205,21 @@ class TestXNotificationsWatchlist(unittest.TestCase):
         self.assertIn("user_id=777777", sess.calls[1][0])
         self.assertFalse(any("verify_credentials" in c[0] or "settings.json" in c[0] for c in sess.calls))
 
+    def test_home_twid_cookie_identity_without_legacy_endpoints(self):
+        sess = _FakeSession(
+            [
+                _FakeResp(200, {}, headers={"set-cookie": "twid=u%3D888888; Path=/; Secure; HttpOnly"}),
+                _FakeResp(200, {"users": [{"id_str": "1", "screen_name": "bell_user", "notifications": True}], "next_cursor_str": "0"}),
+            ]
+        )
+        res = xnw.sync_notifications_watchlist(
+            "secret_auth", "ct0_val", page_delay_s=0, session_factory=lambda: sess
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["handles"], ["bell_user"])
+        self.assertIn("user_id=888888", sess.calls[1][0])
+        self.assertFalse(any("verify_credentials" in c[0] or "settings.json" in c[0] for c in sess.calls))
+
     def test_parse_following_graphql_reads_bell_and_cursor(self):
         payload = {
             "data": {

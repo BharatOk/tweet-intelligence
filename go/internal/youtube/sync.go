@@ -1321,3 +1321,112 @@ func BackfillPublished(eng *search.Engine, limit int) (map[string]any, error) {
 	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
 	return stats, nil
 }
+
+// parseDescriptionJSON extracts the video description from an Innertube player
+// response (videoDetails.shortDescription, falling back to microformat).
+func parseDescriptionJSON(body []byte) string {
+	// Parse each source independently: microformat.renderer.description can be an
+	// object, and a shared struct would fail the whole unmarshal (Wave 95 fix).
+	var data struct {
+		VideoDetails struct {
+			ShortDescription string `json:"shortDescription"`
+		} `json:"videoDetails"`
+	}
+	if err := json.Unmarshal(body, &data); err == nil {
+		if s := strings.TrimSpace(data.VideoDetails.ShortDescription); s != "" {
+			return s
+		}
+	}
+	var mf struct {
+		Microformat struct {
+			Renderer struct {
+				Description any `json:"description"`
+			} `json:"playerMicroformatRenderer"`
+		} `json:"microformat"`
+	}
+	if err := json.Unmarshal(body, &mf); err == nil {
+		if s, ok := mf.Microformat.Renderer.Description.(string); ok {
+			return strings.TrimSpace(s)
+		}
+	}
+	return ""
+}
+
+// fetchDescriptionWEB POSTs the Innertube player (WEB client) once for the
+// video description.
+func fetchDescriptionWEB(vid, key string) (string, error) {
+	payload, _ := json.Marshal(map[string]any{
+		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en"}},
+		"videoId": vid,
+	})
+	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
+		[]string{browserUA, "Content-Type: application/json"}, payload, 30)
+	if err != nil {
+		return "", err
+	}
+	if code >= 400 {
+		return "", fmt.Errorf("innertube HTTP %d", code)
+	}
+	return parseDescriptionJSON(resp), nil
+}
+
+// BackfillDescriptions fills blank videos.description for complete videos via
+// Innertube (WEB), bounded by limit, paced to avoid bursts, writing only blank
+// columns (idempotent). Zero visible windows (curlx hidden).
+func BackfillDescriptions(eng *search.Engine, limit int) (map[string]any, error) {
+	started := time.Now()
+	stats := map[string]any{
+		"checked": 0, "updated": 0, "no_description": 0, "errors": 0,
+		"error_samples": []any{},
+	}
+	var ids []string
+	q := "SELECT video_id FROM videos WHERE TRIM(COALESCE(description,''))='' AND COALESCE(transcript_status,'')='complete' ORDER BY published_ts ASC, video_id ASC"
+	args := []any{}
+	if limit > 0 {
+		q += " LIMIT ?"
+		args = append(args, limit)
+	}
+	_ = eng.DB.Query(q, func(st *sqlite.Stmt) error {
+		ids = append(ids, st.ColumnText(0))
+		return nil
+	}, args...)
+	var errSamples []any
+	key := ""
+	for _, vid := range ids {
+		stats["checked"] = stats["checked"].(int) + 1
+		if key == "" {
+			key = innertubeKeyFor(vid)
+		}
+		if key == "" {
+			stats["errors"] = stats["errors"].(int) + 1
+			if len(errSamples) < 20 {
+				errSamples = append(errSamples, map[string]any{"video_id": vid, "error": "no INNERTUBE_API_KEY in watch page"})
+			}
+			continue
+		}
+		desc, err := fetchDescriptionWEB(vid, key)
+		if err != nil {
+			key = innertubeKeyFor(vid)
+			if key != "" {
+				desc, err = fetchDescriptionWEB(vid, key)
+			}
+		}
+		if err != nil {
+			stats["errors"] = stats["errors"].(int) + 1
+			if len(errSamples) < 20 {
+				errSamples = append(errSamples, map[string]any{"video_id": vid, "error": truncate(err.Error(), 200)})
+			}
+			continue
+		}
+		if desc == "" {
+			stats["no_description"] = stats["no_description"].(int) + 1
+			continue
+		}
+		_, _ = eng.DB.ExecArgs("UPDATE videos SET description=? WHERE video_id=? AND TRIM(COALESCE(description,''))=''", desc, vid)
+		stats["updated"] = stats["updated"].(int) + 1
+		time.Sleep(250 * time.Millisecond)
+	}
+	stats["error_samples"] = errSamples
+	stats["elapsed_ms"] = float64(time.Since(started).Milliseconds())
+	return stats, nil
+}
