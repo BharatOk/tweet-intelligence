@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"tweet-intelligence/internal/embed"
 	"tweet-intelligence/internal/sqlite"
 )
 
@@ -188,7 +189,7 @@ func (e *Engine) ListLinkedInExperts() []LinkedInExpert {
 	}
 	EnsureWave72Schema(e.DB)
 	out := []LinkedInExpert{}
-	_ = e.DB.Query(`SELECT le.handle, le.profile_url, COALESCE(le.display_name,''), COALESCE(le.enabled,1),
+	_ = e.DB.Query(`SELECT le.handle, le.profile_url, COALESCE(le.display_name,''), le.enabled,
 		COALESCE(le.last_synced_at,''), COALESCE(le.last_error,''), COALESCE(le.added_at,''),
 		COUNT(DISTINCT p.post_id), COUNT(DISTINCT m.id)
 		FROM linkedin_experts le
@@ -235,7 +236,7 @@ func (e *Engine) SetLinkedInExpertEnabled(rawHandle string, enabled bool) (*Link
 	}
 	var rec LinkedInExpert
 	found := false
-	_ = e.DB.Query(`SELECT le.handle, le.profile_url, COALESCE(le.display_name,''), COALESCE(le.enabled,1),
+	_ = e.DB.Query(`SELECT le.handle, le.profile_url, COALESCE(le.display_name,''), le.enabled,
 		COALESCE(le.last_synced_at,''), COALESCE(le.last_error,''), COALESCE(le.added_at,''),
 		COUNT(DISTINCT p.post_id), COUNT(DISTINCT m.id)
 		FROM linkedin_experts le
@@ -261,29 +262,44 @@ func (e *Engine) SetLinkedInExpertEnabled(rawHandle string, enabled bool) (*Link
 	return &rec, found, nil
 }
 
-// LinkedInStatus returns live aggregate counts for GET /v1/linkedin/status.
+// LinkedInStatus returns live aggregate counts for GET /v1/linkedin/status
+// matching both legacy 6-key consumers and extension/src/api.ts LinkedInStatusData.
 func (e *Engine) LinkedInStatus() map[string]any {
 	if e == nil || e.DB == nil {
 		return map[string]any{
-			"expert_count":    int64(0),
-			"enabled_experts": int64(0),
-			"post_count":      int64(0),
-			"media_count":     int64(0),
-			"pending_media":   int64(0),
-			"pending_vision":  int64(0),
+			"expert_count":          int64(0),
+			"enabled_experts":       int64(0),
+			"post_count":            int64(0),
+			"media_count":           int64(0),
+			"pending_media":         int64(0),
+			"pending_vision":        int64(0),
+			"experts_total":         int64(0),
+			"experts_enabled":       int64(0),
+			"posts_total":           int64(0),
+			"media_total":           int64(0),
+			"last_synced_at":        nil,
+			"missing_optional":      true,
+			"linkedin_feed_missing": true,
 		}
 	}
 	EnsureWave72Schema(e.DB)
 	var expertCount, enabledExperts, postCount, mediaCount, pendingMedia, pendingVision int64
-	_ = e.DB.Query(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(enabled,1)!=0 THEN 1 ELSE 0 END),0) FROM linkedin_experts`, func(st *sqlite.Stmt) error {
+	var lastSyncedAt string
+	_ = e.DB.Query(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END),0), COALESCE(MAX(NULLIF(last_synced_at,'')),'') FROM linkedin_experts`, func(st *sqlite.Stmt) error {
 		expertCount = st.ColumnInt64(0)
 		enabledExperts = st.ColumnInt64(1)
+		lastSyncedAt = strings.TrimSpace(st.ColumnText(2))
 		return nil
 	})
-	_ = e.DB.Query(`SELECT COUNT(*) FROM linkedin_posts`, func(st *sqlite.Stmt) error {
+	var lastFetchedAt string
+	_ = e.DB.Query(`SELECT COUNT(*), COALESCE(MAX(NULLIF(fetched_at,'')),'') FROM linkedin_posts`, func(st *sqlite.Stmt) error {
 		postCount = st.ColumnInt64(0)
+		lastFetchedAt = strings.TrimSpace(st.ColumnText(1))
 		return nil
 	})
+	if lastSyncedAt == "" {
+		lastSyncedAt = lastFetchedAt
+	}
 	_ = e.DB.Query(`SELECT COUNT(*),
 		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')='' AND COALESCE(url,'')!='' THEN 1 ELSE 0 END),0),
 		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')='' THEN 1 ELSE 0 END),0)
@@ -293,13 +309,25 @@ func (e *Engine) LinkedInStatus() map[string]any {
 		pendingVision = st.ColumnInt64(2)
 		return nil
 	})
+	var lastSyncedVal any
+	if lastSyncedAt != "" {
+		lastSyncedVal = lastSyncedAt
+	}
+	feedMissing := postCount == 0
 	return map[string]any{
-		"expert_count":    expertCount,
-		"enabled_experts": enabledExperts,
-		"post_count":      postCount,
-		"media_count":     mediaCount,
-		"pending_media":   pendingMedia,
-		"pending_vision":  pendingVision,
+		"expert_count":          expertCount,
+		"enabled_experts":       enabledExperts,
+		"post_count":            postCount,
+		"media_count":           mediaCount,
+		"pending_media":         pendingMedia,
+		"pending_vision":        pendingVision,
+		"experts_total":         expertCount,
+		"experts_enabled":       enabledExperts,
+		"posts_total":           postCount,
+		"media_total":           mediaCount,
+		"last_synced_at":        lastSyncedVal,
+		"missing_optional":      feedMissing,
+		"linkedin_feed_missing": feedMissing,
 	}
 }
 
@@ -507,7 +535,7 @@ func (e *Engine) UpsertLinkedInExpert(rawInput, displayName string) (*LinkedInEx
 		return nil, err
 	}
 	var rec LinkedInExpert
-	_ = e.DB.Query(`SELECT handle, profile_url, COALESCE(display_name,''), COALESCE(enabled,1),
+	_ = e.DB.Query(`SELECT handle, profile_url, COALESCE(display_name,''), enabled,
 		COALESCE(last_synced_at,''), COALESCE(last_error,''), COALESCE(added_at,'')
 		FROM linkedin_experts WHERE handle = ? LIMIT 1`, func(st *sqlite.Stmt) error {
 		rec = LinkedInExpert{
@@ -602,6 +630,56 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 		}
 	}
 	return true, mediaUpserted
+}
+
+// EmbedLinkedInPost writes a kind='linkedin' MiniLM embedding into extra_vecs
+// when the local INT8 embedder is available.
+func (e *Engine) EmbedLinkedInPost(post LinkedInPost) bool {
+	if e == nil || e.DB == nil || strings.TrimSpace(post.PostID) == "" || strings.TrimSpace(post.Text) == "" {
+		return false
+	}
+	if !e.EmbedderReady() {
+		return false
+	}
+	vec, ok := e.EmbedText(post.Text)
+	if !ok || len(vec) == 0 {
+		return false
+	}
+	_, _ = e.DB.ExecArgs(`CREATE TABLE IF NOT EXISTS extra_vecs (
+		source TEXT PRIMARY KEY,
+		kind TEXT NOT NULL,
+		author_id TEXT,
+		date_ts INTEGER,
+		vec BLOB NOT NULL
+	)`)
+	handle, _, okSlug := NormalizeLinkedInHandle(post.AuthorHandle)
+	if !okSlug {
+		handle = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(post.AuthorHandle, "@")))
+	}
+	var dateTS int64
+	for _, rawDt := range []string{strings.TrimSpace(post.PostedAt), strings.TrimSpace(post.FetchedAt)} {
+		if rawDt == "" {
+			continue
+		}
+		if tm, err := time.Parse(time.RFC3339, rawDt); err == nil {
+			dateTS = tm.Unix()
+			break
+		}
+		if len(rawDt) >= 10 {
+			if tm, err := time.Parse("2006-01-02", rawDt[:10]); err == nil {
+				dateTS = tm.Unix()
+				break
+			}
+		}
+	}
+	if dateTS == 0 {
+		dateTS = time.Now().Unix()
+	}
+	_, err := e.DB.ExecArgs(
+		`INSERT OR REPLACE INTO extra_vecs(source, kind, author_id, date_ts, vec) VALUES (?, 'linkedin', ?, ?, ?)`,
+		"linkedin:"+strings.TrimSpace(post.PostID), "linkedin:"+handle, dateTS, embed.EncodeVec(vec),
+	)
+	return err == nil
 }
 
 // ListLinkedInPosts returns full untruncated LinkedIn posts with their nested media array.

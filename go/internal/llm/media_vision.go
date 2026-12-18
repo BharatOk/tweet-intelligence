@@ -422,6 +422,69 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 	return out, nil
 }
 
+// AnalyzeImageFile runs the Multimodal Vision LLM pipeline on a single local image file
+// (Gemini HTTP inlineData -> fallback key -> AGY CLI adapter), used by LinkedInVisionFunc
+// sequentially under D-125's 1-worker CLI cap.
+func AnalyzeImageFile(cfg *Config, absPath string) (string, string, error) {
+	if cfg == nil {
+		return "", "", fmt.Errorf("no vision provider configured")
+	}
+	info, err := os.Stat(absPath)
+	if err != nil || info.IsDir() || info.Size() == 0 {
+		return "", "", fmt.Errorf("missing local file")
+	}
+	mimeType := "image/jpeg"
+	switch strings.ToLower(filepath.Ext(absPath)) {
+	case ".png":
+		mimeType = "image/png"
+	case ".webp":
+		mimeType = "image/webp"
+	case ".gif":
+		mimeType = "image/gif"
+	}
+	runCtx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+
+	var visSummary, ocrText string
+	var verr error
+	if cfg.APIKey != "" && !strings.EqualFold(strings.TrimSpace(cfg.Provider), "agy") {
+		visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, mimeType)
+		if verr != nil && isTransientVisionErr(verr.Error()) && runCtx.Err() == nil {
+			time.Sleep(1500 * time.Millisecond)
+			if runCtx.Err() == nil {
+				visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, mimeType)
+			}
+		}
+		if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey && runCtx.Err() == nil {
+			time.Sleep(1200 * time.Millisecond)
+			if runCtx.Err() == nil {
+				fbCfg := *cfg
+				fbCfg.APIKey = cfg.FallbackAPIKey
+				visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, mimeType)
+			}
+		}
+		if verr != nil && cfg.AgyBin != "" && runCtx.Err() == nil {
+			visSummary, ocrText, verr = callAgyVisionCtx(runCtx, cfg, absPath)
+		}
+	} else if cfg.AgyBin != "" {
+		visSummary, ocrText, verr = callAgyVisionCtx(runCtx, cfg, absPath)
+		if verr != nil && cfg.APIKey != "" && runCtx.Err() == nil {
+			visSummary, ocrText, verr = callGeminiVisionFile(cfg, absPath, mimeType)
+		}
+		if verr != nil && cfg.FallbackAPIKey != "" && cfg.FallbackAPIKey != cfg.APIKey && runCtx.Err() == nil {
+			time.Sleep(1200 * time.Millisecond)
+			if runCtx.Err() == nil {
+				fbCfg := *cfg
+				fbCfg.APIKey = cfg.FallbackAPIKey
+				visSummary, ocrText, verr = callGeminiVisionFile(&fbCfg, absPath, mimeType)
+			}
+		}
+	} else {
+		verr = fmt.Errorf("no vision provider configured")
+	}
+	return strings.TrimSpace(visSummary), strings.TrimSpace(ocrText), verr
+}
+
 func callGeminiVisionFile(cfg *Config, absPath string, mimeType string) (string, string, error) {
 	rawBytes, err := os.ReadFile(absPath)
 	if err != nil || len(rawBytes) == 0 {

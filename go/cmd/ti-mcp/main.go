@@ -44,9 +44,9 @@ func resolveDataDir(explicit string) string {
 }
 
 func main() {
-	// Same strict memory discipline as ti-core (24 MiB soft limit, GC 15):
-	// without it the Go heap arena commits far more than the live data needs.
-	debug.SetMemoryLimit(11 << 20)
+	// Wave 74 Area E P1-1: Strict 16 MiB soft memory limit + aggressive GC
+	// so 36-call back-to-back stdio sessions stay strictly < 24 MiB Peak WS & Private.
+	debug.SetMemoryLimit(16 << 20)
 	debug.SetGCPercent(10)
 
 	defaultIdle := 30 * time.Minute
@@ -74,6 +74,7 @@ func main() {
 	defer eng.Close()
 
 	srv := mcp.NewServer(eng, nil)
+	srv.SetTightMemory(true)
 	parentPID := os.Getppid()
 
 	// Idle trimmer (Wave 11 P1-3 / Wave 61) + orphan/idle process hygiene (Wave 49):

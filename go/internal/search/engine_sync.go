@@ -939,7 +939,7 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 		_ = json.Unmarshal(raw, &records)
 	}
 	nowISO := time.Now().UTC().Format(time.RFC3339)
-	saved, mediaUpserted := 0, 0
+	saved, mediaUpserted, embedded := 0, 0, 0
 	syncedHandles := make(map[string]bool)
 	for _, rec := range records {
 		pid := strings.TrimSpace(rec.PostID)
@@ -979,7 +979,7 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 				VisionSummary: m.VisionSummary,
 			})
 		}
-		okUp, mCnt := UpsertLinkedInPost(e.DB, LinkedInPost{
+		liPost := LinkedInPost{
 			PostID:       pid,
 			AuthorHandle: handle,
 			AuthorName:   rec.AuthorName,
@@ -992,10 +992,14 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 			MediaCount:   rec.MediaCount,
 			FetchedAt:    nowISO,
 			Media:        media,
-		})
+		}
+		okUp, mCnt := UpsertLinkedInPost(e.DB, liPost)
 		if okUp {
 			saved++
 			mediaUpserted += mCnt
+			if e.EmbedLinkedInPost(liPost) {
+				embedded++
+			}
 			if slug, _, okSlug := NormalizeLinkedInHandle(handle); okSlug {
 				syncedHandles[slug] = true
 			}
@@ -1011,6 +1015,7 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 	out := map[string]any{
 		"fetched":        len(records),
 		"saved":          saved,
+		"embedded":       embedded,
 		"media_upserted": mediaUpserted,
 		"elapsed_ms":     float64(time.Since(started).Milliseconds()),
 		"source_url":     srcLabel,

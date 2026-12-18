@@ -607,9 +607,12 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				})
 		}
 	}
+	staleChunkDateTS := 0
 	if hasChunkMetaTbl > 0 {
 		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON cm.source = 'tweet:'||t.tweet_id WHERE COALESCE(t.author_id,'') != '' AND COALESCE(cm.author_id,'') != t.author_id`,
 			func(st *sqlite.Stmt) error { staleChunkAuthorIDs = int(st.ColumnInt64(0)); return nil })
+		_ = db.Query(`SELECT COUNT(*) FROM chunk_meta cm JOIN tweets t ON cm.source = 'tweet:'||t.tweet_id WHERE (cm.date_ts IS NULL OR cm.date_ts <= 0) AND COALESCE(t.posted_ts, 0) > 0`,
+			func(st *sqlite.Stmt) error { staleChunkDateTS = int(st.ColumnInt64(0)); return nil })
 	}
 	var wlCount int64
 	_ = db.Query(`SELECT COUNT(*) FROM watchlist`, func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
@@ -775,7 +778,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		int(legacyYTExtraVecs) + int(ytMissingAuthorID) + int(ytMissingAuthorRows) +
 		len(strayNonWLTweetIDs) +
 		len(orphanVideoIDs) + len(orphanYTChunkGIDs) + len(orphanYTFTSRowIDs) + len(orphanYTExtraVecSources) +
-		staleChunkAuthorIDs +
+		staleChunkAuthorIDs + staleChunkDateTS +
 		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) +
 		int(staleRunningReaped) + len(staleXSchedRunIDs) +
 		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs)
@@ -1167,6 +1170,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		if staleChunkAuthorIDs > 0 && hasChunkMetaTbl > 0 {
 			_, _ = db.ExecArgs(`UPDATE chunk_meta SET author_id = (SELECT t.author_id FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1) WHERE source LIKE 'tweet:%' AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.author_id,'') != '' AND COALESCE(chunk_meta.author_id,'') != t.author_id)`)
 		}
+		if staleChunkDateTS > 0 && hasChunkMetaTbl > 0 {
+			_, _ = db.ExecArgs(`UPDATE chunk_meta SET date_ts = (SELECT t.posted_ts FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1) WHERE source LIKE 'tweet:%' AND (date_ts IS NULL OR date_ts <= 0) AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.posted_ts, 0) > 0)`)
+		}
 		if staleRunningReaped > 0 && hasRunsStatus && hasRunsStartedAt {
 			nowISO := time.Now().UTC().Format(time.RFC3339)
 			reapErr := `[{"source":"reconcile","code":"STALE_RUNNING_REAPED","message":"Reaped stale running run older than 20 minutes"}]`
@@ -1261,6 +1267,7 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"yt_tweet_author_ids_fixed":        len(ytAuthorTweets),
 		"stuck_live_videos_reset":          stuckLiveVideos,
 		"chunk_meta_author_id_synced":      staleChunkAuthorIDs,
+		"chunk_meta_date_ts_backfilled":    staleChunkDateTS,
 		"stale_running_runs_reaped":        staleRunningReaped + int64(len(staleXSchedRunIDs)),
 		"stale_x_scheduled_runs_reaped":    len(staleXSchedRunIDs),
 		"stale_media_errors_cleared":       staleMediaErrorsCleared,

@@ -23,9 +23,44 @@ type Server struct {
 	eng        *search.Engine
 	mu         sync.Mutex
 	sessions   map[string]chan []byte
-	onActivity func(delta int)
-	lastCall   atomic.Int64
-	startedAt  time.Time
+	onActivity  func(delta int)
+	lastCall    atomic.Int64
+	startedAt   time.Time
+	tightMemory bool
+}
+
+// SetTightMemory enables per-call embedder release + GC/FreeOSMemory after heavy
+// tool calls in stdio mode (when ti-core serve is not running) so back-to-back
+// stdio sessions stay strictly under 24 MiB Peak WS & Private.
+func (s *Server) SetTightMemory(enabled bool) {
+	s.tightMemory = enabled
+}
+
+func isHeavyMemoryTool(name string) bool {
+	switch name {
+	case "search", "research", "related_content", "narrow", "whats_new",
+		"daily_brief", "weekly_pulse", "expert_dossier", "compare_experts",
+		"playbook_synthesis", "trending_topics", "campaign_diagnose", "hook_bank",
+		"pull", "read_source", "read_media":
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Server) reclaimAfterCall(toolName string) {
+	if !s.tightMemory && s.onActivity != nil {
+		return
+	}
+	if !isHeavyMemoryTool(toolName) {
+		return
+	}
+	if s.eng != nil && s.eng.EmbedderLoaded() {
+		s.eng.ReleaseEmbedder()
+		return
+	}
+	runtime.GC()
+	debug.FreeOSMemory()
 }
 
 // IdleFor reports time since the last JSON-RPC call (or server start before any call).
@@ -447,6 +482,7 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
 			return replyErr(-32602, "Invalid params: "+err.Error())
 		}
 		content, isErr := s.callToolContent(call.Name, call.Arguments)
+		s.reclaimAfterCall(call.Name)
 		return reply(map[string]any{
 			"content": content,
 			"isError": isErr,

@@ -125,6 +125,7 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 | Version | Date | Summary |
 |---|---|---|
 | `v1.0` | `2026-12-18` | Initial permanent codification of Bharat's 4-rule Audit Loop Protocol (`D-126`) and 2× Consecutive Honest 10/10 Release Gate (`D-127`). |
+| `v1.1` | `2026-12-18` | Added mandatory overwrite-in-place persistence rule for `context/NEON_SELF_AUDIT.md` and `context/AUDIT_LOOP_LOG.md` (zero appended past-audit history). |
 
 ## Mandatory Neon Self-Audit Persistence Rule (Overwrite-in-Place)
 

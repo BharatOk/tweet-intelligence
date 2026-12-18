@@ -88,6 +88,21 @@ func BackfillPostedDates(dataDir string) (map[string]any, error) {
 		_ = db.Exec("COMMIT")
 	}
 
+	var hasChunkMeta int64
+	_ = db.Query(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='chunk_meta'`, func(st *sqlite.Stmt) error {
+		hasChunkMeta = st.ColumnInt64(0)
+		return nil
+	})
+	var chunkMetaDatesUpdated int64
+	if hasChunkMeta > 0 {
+		if n, uerr := db.ExecArgs(`UPDATE chunk_meta
+			SET date_ts = (SELECT t.posted_ts FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id LIMIT 1)
+			WHERE source LIKE 'tweet:%' AND (date_ts IS NULL OR date_ts <= 0)
+			  AND EXISTS (SELECT 1 FROM tweets t WHERE chunk_meta.source = 'tweet:'||t.tweet_id AND COALESCE(t.posted_ts, 0) > 0)`); uerr == nil {
+			chunkMetaDatesUpdated = int64(n)
+		}
+	}
+
 	var remaining int64
 	_ = db.Query(
 		`SELECT COUNT(*) FROM tweets WHERE posted_at IS NULL OR TRIM(COALESCE(posted_at,''))='' OR posted_ts IS NULL OR posted_ts=0`,
@@ -98,10 +113,11 @@ func BackfillPostedDates(dataDir string) (map[string]any, error) {
 	)
 
 	return map[string]any{
-		"scanned":        len(cands),
-		"updated":        updated,
-		"skipped":        skipped,
-		"remaining_null": remaining,
-		"elapsed_ms":     float64(time.Since(started).Milliseconds()),
+		"scanned":                     len(cands),
+		"updated":                     updated,
+		"skipped":                     skipped,
+		"chunk_meta_dates_backfilled": chunkMetaDatesUpdated,
+		"remaining_null":              remaining,
+		"elapsed_ms":                  float64(time.Since(started).Milliseconds()),
 	}, nil
 }

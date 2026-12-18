@@ -48,6 +48,7 @@ type ResearchPassage struct {
 
 type ResearchResult struct {
 	Queries         []string          `json:"queries"`
+	Kind            string            `json:"kind,omitempty"`
 	Passages        []ResearchPassage `json:"passages"`
 	IndexChunks     int               `json:"index_chunks"`
 	Degraded        bool              `json:"degraded"`
@@ -558,6 +559,10 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	res.Kind = wantedKind
+	if wantedKind == "linkedin" {
+		return e.researchLinkedIn(res, qs, p.Author, p.Days, maxTok, perAuth), nil
+	}
 	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
 		ar := e.ResolveAuthorFilter(p.Author)
@@ -994,6 +999,28 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		}
 		badges := e.tweetBadges(ids)
 		visByTweet := e.tweetVisionSummaries(ids)
+		var missingDateIDs []string
+		for _, p := range passages {
+			if p.Kind == "tweet" && p.Date == "unknown date" {
+				if idx := strings.IndexByte(p.Source, ':'); idx > 0 {
+					missingDateIDs = append(missingDateIDs, strings.TrimSpace(p.Source[idx+1:]))
+				}
+			}
+		}
+		fallbackTweetDates := make(map[string]int64)
+		if len(missingDateIDs) > 0 && e.DB != nil {
+			phs := make([]string, len(missingDateIDs))
+			dArgs := make([]any, len(missingDateIDs))
+			for i, id := range missingDateIDs {
+				phs[i] = "?"
+				dArgs[i] = id
+			}
+			_ = e.DB.Query("SELECT tweet_id, COALESCE(posted_ts, 0) FROM tweets WHERE tweet_id IN ("+strings.Join(phs, ",")+") AND COALESCE(posted_ts, 0) > 0",
+				func(st *sqlite.Stmt) error {
+					fallbackTweetDates[st.ColumnText(0)] = st.ColumnInt64(1)
+					return nil
+				}, dArgs...)
+		}
 		for i := range passages {
 			if passages[i].Kind != "tweet" {
 				continue
@@ -1002,6 +1029,11 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 				tid := strings.TrimSpace(passages[i].Source[idx+1:])
 				passages[i].Badges = badges[tid]
 				passages[i].VisionSummary = visByTweet[tid]
+				if passages[i].Date == "unknown date" {
+					if ts := fallbackTweetDates[tid]; ts > 0 {
+						passages[i].Date = formatDay(ts)
+					}
+				}
 			}
 		}
 	}
@@ -1092,6 +1124,116 @@ func (e *Engine) queryYTTitleHits(q string, authorIDs []string, getSynthGID func
 	return ytTitleHits, ytExactHits
 }
 
+// researchLinkedIn serves Research(kind="linkedin") exclusively from
+// linkedin_posts_fts / linkedin_posts joined to enabled linkedin_experts,
+// never falling through to X tweets or articles.
+func (e *Engine) researchLinkedIn(res *ResearchResult, qs []string, author string, days int, maxTok int, perAuth int) *ResearchResult {
+	if e == nil || e.DB == nil || !linkedInTableExists(e.DB, "linkedin_posts") {
+		return res
+	}
+	seen := make(map[string]bool)
+	perAuthCnt := make(map[string]int)
+	usedTok := 0
+	var allPassages []ResearchPassage
+
+	queryOnce := func(matchExpr string) {
+		if matchExpr == "" {
+			return
+		}
+		var args []any
+		where := "WHERE linkedin_posts_fts MATCH ? AND le.enabled = 1"
+		args = append(args, matchExpr)
+		if strings.TrimSpace(author) != "" {
+			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
+			if slug, _, ok := NormalizeLinkedInHandle(author); ok {
+				aNorm = slug
+			}
+			where += " AND (LOWER(p.author_handle)=? OR LOWER(COALESCE(p.author_name,'')) LIKE ?)"
+			args = append(args, aNorm, "%"+aNorm+"%")
+		}
+		if days > 0 {
+			cutISO := time.Now().UTC().Add(-time.Duration(days) * 24 * time.Hour).Format(time.RFC3339)
+			where += " AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?"
+			args = append(args, cutISO)
+		}
+		args = append(args, 24)
+		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(p.post_url,''),
+			COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
+			FROM linkedin_posts_fts f
+			JOIN linkedin_posts p ON p.post_id = f.post_id
+			JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
+			`+where+`
+			ORDER BY bm25(linkedin_posts_fts) ASC, COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC
+			LIMIT ?`, func(st *sqlite.Stmt) error {
+			pid := st.ColumnText(0)
+			if seen[pid] {
+				return nil
+			}
+			handle := st.ColumnText(1)
+			authKey := strings.ToLower(handle)
+			if perAuthCnt[authKey] >= perAuth {
+				return nil
+			}
+			name := strings.TrimSpace(st.ColumnText(2))
+			authorDisp := "@" + handle
+			if name != "" {
+				authorDisp = name + " (@" + handle + ")"
+			}
+			postURL := strings.TrimSpace(st.ColumnText(3))
+			dt := formatDateStr(st.ColumnText(4))
+			txt := strings.TrimSpace(st.ColumnText(5))
+			cost := int(float64(len(txt))/CharsPerToken) + 32
+			if usedTok+cost > maxTok && len(allPassages) > 0 {
+				res.NotShown++
+				return nil
+			}
+			seen[pid] = true
+			perAuthCnt[authKey]++
+			usedTok += cost
+			rel := math.Round(math.Max(0.45, 1.0-float64(len(allPassages))*0.05)*1000) / 1000
+			allPassages = append(allPassages, ResearchPassage{
+				Ref:     "linkedin:" + pid,
+				Source:  "linkedin:" + pid,
+				Kind:    "linkedin",
+				Author:  authorDisp,
+				Date:    dt,
+				URL:     postURL,
+				Text:    txt,
+				StartMS: -1,
+				State:   "complete",
+				Score:   rel,
+			})
+			return nil
+		}, args...)
+	}
+
+	for _, q := range qs {
+		before := len(allPassages)
+		fq := FTS5Query(q, false)
+		queryOnce(fq)
+		if len(allPassages) == before {
+			fqOr := FTS5Query(q, true)
+			if fqOr != fq {
+				queryOnce(fqOr)
+			}
+		}
+	}
+
+	if len(allPassages) > 0 && linkedInTableExists(e.DB, "linkedin_media") {
+		for i := range allPassages {
+			pid := strings.TrimPrefix(allPassages[i].Ref, "linkedin:")
+			_ = e.DB.Query(`SELECT COALESCE(vision_summary,'') FROM linkedin_media WHERE post_id=? AND COALESCE(vision_summary,'')!='' ORDER BY media_index ASC LIMIT 1`,
+				func(st *sqlite.Stmt) error {
+					allPassages[i].VisionSummary = strings.TrimSpace(st.ColumnText(0))
+					return nil
+				}, pid)
+		}
+	}
+	res.Passages = allPassages
+	res.Tokens = usedTok
+	return res
+}
+
 // FormatPack formats a ResearchResult into the agent-facing Evidence Pack text.
 func FormatPack(res *ResearchResult) string {
 	if len(res.Ambiguous) > 0 {
@@ -1105,10 +1247,18 @@ func FormatPack(res *ResearchResult) string {
 	if res.AuthorNotFound != "" {
 		return fmt.Sprintf("Author '%s' is not in the archive. Call list_experts to see who is.", res.AuthorNotFound)
 	}
+	kindTag := ""
+	if strings.TrimSpace(res.Kind) != "" {
+		kindTag = " | kind=" + strings.TrimSpace(res.Kind)
+	}
 	if len(res.Passages) == 0 {
 		note := ""
 		if res.Degraded {
 			note = " Semantic model unavailable; keyword matching only."
+		}
+		if res.Kind == "linkedin" {
+			return fmt.Sprintf("EVIDENCE PACK%s | queries: %v | 0 passages (no matching LinkedIn posts found). Try different wording or drop filters.",
+				kindTag, res.Queries)
 		}
 		if len(res.Queries) == 0 {
 			return fmt.Sprintf("No relevant passages found for this reference (index: %d chunks).%s Try searching by topic keywords, dropping filters, or calling archive_status to check coverage.",
@@ -1129,12 +1279,12 @@ func FormatPack(res *ResearchResult) string {
 			res.BestSem, WeakCovSim)
 	}
 	var out []string
-	out = append(out, fmt.Sprintf("EVIDENCE PACK | queries: %v | %d passages, %d sources, %d authors | ~%d/%d tokens",
-		res.Queries, len(res.Passages), len(srcs), len(auths), res.Tokens, res.MaxTokens))
+	out = append(out, fmt.Sprintf("EVIDENCE PACK%s | queries: %v | %d passages, %d sources, %d authors | ~%d/%d tokens",
+		kindTag, res.Queries, len(res.Passages), len(srcs), len(auths), res.Tokens, res.MaxTokens))
 	if res.Degraded {
 		out = append(out, "[DEGRADED: semantic model unavailable; keyword retrieval only]")
 	}
-	kindLabel := map[string]string{"tweet": "X", "article": "X Article", "youtube": "YouTube"}
+	kindLabel := map[string]string{"tweet": "X", "article": "X Article", "youtube": "YouTube", "linkedin": "LinkedIn"}
 	currentCluster := ""
 	for i, p := range res.Passages {
 		if p.Cluster != "" && p.Cluster != currentCluster {
@@ -2179,8 +2329,9 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 		if matchExpr == "" {
 			return nil
 		}
+		// strict enabled=1 LinkedIn manifest query
 		var args []any
-		where := "WHERE linkedin_posts_fts MATCH ? AND COALESCE(le.enabled,1)=1"
+		where := "WHERE linkedin_posts_fts MATCH ? AND le.enabled = 1"
 		args = append(args, matchExpr)
 		if strings.TrimSpace(author) != "" {
 			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
@@ -2197,7 +2348,7 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
 			FROM linkedin_posts_fts f
 			JOIN linkedin_posts p ON p.post_id = f.post_id
-			LEFT JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
+			JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
 			`+where+`
 			ORDER BY bm25(linkedin_posts_fts) ASC, COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC
 			LIMIT ?`, func(st *sqlite.Stmt) error {

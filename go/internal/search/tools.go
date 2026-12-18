@@ -333,8 +333,14 @@ func (e *Engine) ListExperts(limit int) string {
 			if exact, ok := wlCase[strings.ToLower(strings.TrimPrefix(handle, "@"))]; ok && exact != strings.ToLower(exact) {
 				handle = exact
 			}
+			dispName := strings.TrimSpace(st.ColumnText(1))
+			if _, curatedName, ok := CuratedYTForX(handle); ok && curatedName != "" {
+				if dispName == "" || !strings.Contains(dispName, " ") {
+					dispName = curatedName
+				}
+			}
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
-				handle, st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(handle, false)))
+				handle, dispName, st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(handle, false)))
 			return nil
 		}, limit)
 	if xCnt == 0 {
@@ -363,12 +369,17 @@ func (e *Engine) ListExperts(limit int) string {
 		_ = e.DB.Query(`SELECT le.handle, COALESCE(le.display_name,''), COUNT(p.post_id), COALESCE(MAX(COALESCE(NULLIF(p.posted_at,''), p.fetched_at)),'')
 			FROM linkedin_experts le
 			LEFT JOIN linkedin_posts p ON LOWER(p.author_handle)=LOWER(le.handle)
-			WHERE COALESCE(le.enabled,1)=1
+			WHERE le.enabled = 1
 			GROUP BY le.handle, le.display_name
 			ORDER BY COUNT(p.post_id) DESC, le.handle ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 			liCnt++
+			postCnt := st.ColumnInt64(2)
+			latestDisp := formatDateStr(st.ColumnText(3))
+			if postCnt == 0 {
+				latestDisp = "no posts yet"
+			}
 			out = append(out, fmt.Sprintf("  [LinkedIn] %s | %s | %d | %s",
-				st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), formatDateStr(st.ColumnText(3))))
+				st.ColumnText(0), st.ColumnText(1), postCnt, latestDisp))
 			return nil
 		}, limit)
 		if liCnt == 0 {
@@ -526,8 +537,8 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 			cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
 			_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
 				FROM linkedin_posts p
-				LEFT JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
-				WHERE COALESCE(le.enabled,1)=1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
+				JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
+				WHERE le.enabled = 1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
 				ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 40`, func(st *sqlite.Stmt) error {
 				pid := st.ColumnText(0)
 				auth := "@" + st.ColumnText(1)
@@ -553,6 +564,9 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 		return items[i].ts > items[j].ts
 	})
 	if len(items) == 0 {
+		if bookmarkedOnly {
+			return fmt.Sprintf("No bookmarked posts in the last %d days.", days)
+		}
 		return fmt.Sprintf("Nothing added in the last %d days.", days)
 	}
 	// Reserve up to 6 YouTube slots and 4 Article slots so X volume never crowds out cross-platform updates.
@@ -1529,8 +1543,8 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		_ = e.DB.Query(`SELECT p.post_id, COALESCE(p.post_url,''), p.author_handle, COALESCE(p.author_name,''),
 			COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
 			FROM linkedin_posts p
-			LEFT JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
-			WHERE COALESCE(le.enabled,1)=1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
+			JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
+			WHERE le.enabled = 1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
 			ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 30`, func(st *sqlite.Stmt) error {
 			pid := st.ColumnText(0)
 			who := "@" + st.ColumnText(2)
@@ -1917,15 +1931,33 @@ func (e *Engine) ArchiveStatus() string {
 	if arOtherNoEmb < 0 {
 		arOtherNoEmb = 0
 	}
+	liLine := ""
+	if linkedInTableExists(e.DB, "linkedin_experts") || linkedInTableExists(e.DB, "linkedin_posts") {
+		var liExp, liEn, liPosts, liMedia, liVis int64
+		if linkedInTableExists(e.DB, "linkedin_experts") {
+			_ = e.DB.Query(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN enabled = 1 THEN 1 ELSE 0 END), 0) FROM linkedin_experts`,
+				func(st *sqlite.Stmt) error { liExp, liEn = st.ColumnInt64(0), st.ColumnInt64(1); return nil })
+		}
+		if linkedInTableExists(e.DB, "linkedin_posts") {
+			_ = e.DB.Query(`SELECT COUNT(*) FROM linkedin_posts`,
+				func(st *sqlite.Stmt) error { liPosts = st.ColumnInt64(0); return nil })
+		}
+		if linkedInTableExists(e.DB, "linkedin_media") {
+			_ = e.DB.Query(`SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(vision_summary,'')!='' THEN 1 ELSE 0 END), 0) FROM linkedin_media`,
+				func(st *sqlite.Stmt) error { liMedia, liVis = st.ColumnInt64(0), st.ColumnInt64(1); return nil })
+		}
+		liLine = fmt.Sprintf("linkedin: experts=%d (enabled=%d), posts=%d, media=%d (vision=%d)\n", liExp, liEn, liPosts, liMedia, liVis)
+	}
 	return fmt.Sprintf("ARCHIVE STATUS\n"+
 		"tweets: complete=%d, partial=%d | without embeddings: %d (watchlist=%d, other=%d)\n"+
 		"articles: complete=%d, preview=%d | without embeddings: %d (watchlist=%d, other=%d)\n"+
 		"%s\n"+
+		"%s"+
 		"video transcript status: %s\n"+
 		"tweet date range: %s .. %s\n"+
 		"search index: %d IVF16 chunks + %d extra_vecs (hybrid ready)\n"+
 		"Items without embeddings are keyword-searchable only. Non-complete items are flagged in results.",
-		twComp, twPart, twNoEmb, twWlNoEmb, twOtherNoEmb, arComp, arPrev, arNoEmb, arWlNoEmb, arOtherNoEmb, trLine, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
+		twComp, twPart, twNoEmb, twWlNoEmb, twOtherNoEmb, arComp, arPrev, arNoEmb, arWlNoEmb, arOtherNoEmb, trLine, liLine, strings.Join(vs, ", "), minD, maxD, chunks, extraCnt)
 }
 
 func (e *Engine) ErrorsText(unresolvedOnly bool, facet, source string, limit int, staleOnly bool) string {

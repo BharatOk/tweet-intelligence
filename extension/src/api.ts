@@ -455,6 +455,12 @@ export interface LinkedInSyncResult {
 }
 
 export interface LinkedInStatusData {
+  expert_count?: number;
+  enabled_experts?: number;
+  post_count?: number;
+  media_count?: number;
+  pending_media?: number;
+  pending_vision?: number;
   experts_total?: number;
   experts_enabled?: number;
   posts_total?: number;
@@ -511,13 +517,14 @@ export class ApiClient {
     return /^http:\/\/(127\.0\.0\.1|localhost):3010$/i.test(this.baseUrl) && this.bridgeUrl.length > 0;
   }
 
-  // Wave 73 Area A P1-1: when ti-core.exe (:3010) has auto-exited after 60s
-  // idle, call ti-bridge.exe's loopback-only unauthenticated POST /v1/wake
-  // endpoint on :3011 so it auto-spawns Core before we retry the original
-  // request once.
+  // Wave 73 Area A P1-1 + Wave 74 Area F P2-2: when ti-core.exe (:3010) has
+  // auto-exited after 60s idle, call ti-bridge.exe's loopback-only
+  // unauthenticated POST /v1/wake endpoint on :3011 so it auto-spawns Core
+  // before we retry the original request once (12s budget for cold wakes
+  // under concurrent load).
   private async wakeCoreViaBridge(): Promise<boolean> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4500);
+    const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(`${this.bridgeUrl}/v1/wake`, {
         method: 'POST',

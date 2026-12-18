@@ -1618,7 +1618,7 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 	}
 
 	if !p.HasMedia && !p.BookmarkedOnly && (wantedKind == "" || wantedKind == "linkedin") && linkedInTableExists(e.DB, "linkedin_posts") {
-		liWhere := "FROM linkedin_posts p LEFT JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle) WHERE COALESCE(le.enabled,1)=1"
+		liWhere := "FROM linkedin_posts p JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle) WHERE le.enabled = 1"
 		var liArgs []any
 		if strings.TrimSpace(p.Author) != "" {
 			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(p.Author), "@"))

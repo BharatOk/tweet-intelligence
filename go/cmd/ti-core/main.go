@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -86,6 +87,27 @@ func run(argv []string) int {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			debug.SetMemoryLimit(int64(n) << 20)
 		}
+	}
+
+	// Wave 74 Area J P1-1: Wire real Vision LLM pipeline for LinkedIn media
+	// (invoked sequentially by SyncLinkedInMedia respecting D-125 1-worker CLI cap).
+	search.LinkedInVisionFunc = func(eng *search.Engine, _ int64, absPath string) (string, error) {
+		if eng == nil {
+			return "", fmt.Errorf("engine unavailable")
+		}
+		cfg, err := llmpkg.LoadConfig(eng.DataDir)
+		if err != nil {
+			return "", err
+		}
+		vis, ocr, err := llmpkg.AnalyzeImageFile(cfg, absPath)
+		if err != nil {
+			return "", err
+		}
+		summary := strings.TrimSpace(vis)
+		if summary == "" {
+			summary = strings.TrimSpace(ocr)
+		}
+		return summary, nil
 	}
 
 	if len(argv) < 1 {

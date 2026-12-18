@@ -7,7 +7,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, AlertCircle, RefreshCw, ExternalLink } from 'lucide-react';
-import { ApiClient, LinkedInExpert, defaultApiClient } from '../../api';
+import { ApiClient, LinkedInExpert, LinkedInStatusData, defaultApiClient } from '../../api';
 import { formatFriendlyDate } from '../state';
 
 export interface LinkedInValidationResult {
@@ -92,12 +92,16 @@ function expertBadgeLabel(expert: LinkedInExpert): string {
   return expert.enabled === false ? 'Paused' : 'Active';
 }
 
+const CLOUD_FEED_SETUP_MESSAGE =
+  'Cloud feed not yet populated — add APIFY_TOKEN in GitHub Secrets and run the LinkedIn Cloud Collector workflow.';
+
 export interface LinkedInTabProps {
   api?: ApiClient;
 }
 
 export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient }) => {
   const [experts, setExperts] = useState<LinkedInExpert[]>([]);
+  const [linkedInStatus, setLinkedInStatus] = useState<LinkedInStatusData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -126,8 +130,15 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
     const seq = ++loadSeqRef.current;
     setIsLoading(true);
     try {
-      const res = await api.getLinkedInExperts();
+      const statusPromise =
+        typeof api.getLinkedInStatus === 'function'
+          ? api.getLinkedInStatus().catch(() => null)
+          : Promise.resolve(null);
+      const [res, statusRes] = await Promise.all([api.getLinkedInExperts(), statusPromise]);
       if (!mountedRef.current || seq !== loadSeqRef.current) return;
+      if (statusRes && statusRes.ok && statusRes.data) {
+        setLinkedInStatus(statusRes.data);
+      }
       if (res.ok && res.data) {
         setExperts(res.data.experts || []);
         setLoadError(null);
@@ -234,9 +245,7 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
       if (res.ok) {
         const data = res.data;
         if (data?.missing_optional || data?.linkedin_feed_missing) {
-          setSyncMessage(
-            'Cloud feed not yet populated — add APIFY_TOKEN in GitHub Secrets and run the LinkedIn Cloud Collector workflow.'
-          );
+          setSyncMessage(CLOUD_FEED_SETUP_MESSAGE);
         } else {
           const posts = typeof data?.posts_fetched === 'number' ? data.posts_fetched : data?.fetched;
           const msg =
@@ -257,6 +266,14 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
       if (mountedRef.current) setIsSyncing(false);
     }
   };
+
+  const showFeedSetupBanner = Boolean(
+    !syncMessage &&
+      linkedInStatus &&
+      (linkedInStatus.missing_optional ||
+        linkedInStatus.linkedin_feed_missing ||
+        linkedInStatus.post_count === 0)
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -350,6 +367,22 @@ export const LinkedInTab: React.FC<LinkedInTabProps> = ({ api = defaultApiClient
           </div>
         )}
       </div>
+
+      {showFeedSetupBanner && (
+        <div
+          role="status"
+          data-testid="linkedin-setup-banner"
+          className="ti-card"
+          style={{
+            padding: '10px 12px',
+            fontSize: '12px',
+            color: 'var(--text-primary)',
+            borderColor: 'var(--border-subtle, rgba(148, 163, 184, 0.35))',
+          }}
+        >
+          {CLOUD_FEED_SETUP_MESSAGE}
+        </div>
+      )}
 
       {syncMessage && (
         <div

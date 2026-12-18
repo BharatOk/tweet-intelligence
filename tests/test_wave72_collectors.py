@@ -421,7 +421,8 @@ class TestAreaAWorkflowAndWatchlistHygiene(unittest.TestCase):
         self.assertTrue(all(e["enabled"] for e in li_wl["experts"]))
 
         x_wl = json.loads((REPO_ROOT / "config" / "x_watchlist.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(x_wl["handles"]), 32)
+        self.assertGreaterEqual(len(x_wl["handles"]), 33)
+        self.assertIn("blackhatwizardd", x_wl["handles"])
         self.assertIn("danielfazio", x_wl["handles"])
         self.assertIn("maxmaxionlabs", x_wl["handles"])
 

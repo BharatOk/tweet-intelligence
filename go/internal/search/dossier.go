@@ -126,8 +126,34 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		}
 	}
 
-	if xHandle == "" && ytChannelID == "" {
-		return fmt.Sprintf("No creator matching %q found in the archive. Call list_experts to see available X authors and YouTube channels.", raw)
+	// Resolve matching enabled LinkedIn expert (Wave 74 Area J P2-1).
+	var liHandle, liName string
+	var liPosts int64
+	if linkedInTableExists(e.DB, "linkedin_experts") {
+		liSlug := clean
+		if normSlug, _, ok := NormalizeLinkedInHandle(raw); ok {
+			liSlug = normSlug
+		}
+		liLike := "%" + liSlug + "%"
+		_ = e.DB.Query(
+			`SELECT le.handle, COALESCE(le.display_name,''), COUNT(p.post_id)
+			 FROM linkedin_experts le
+			 LEFT JOIN linkedin_posts p ON LOWER(p.author_handle) = LOWER(le.handle)
+			 WHERE le.enabled = 1 AND (LOWER(le.handle) = ? OR LOWER(le.handle) LIKE ? OR LOWER(COALESCE(le.display_name,'')) LIKE ?)
+			 GROUP BY le.handle, le.display_name
+			 ORDER BY (CASE WHEN LOWER(le.handle) = ? THEN 0 ELSE 1 END), COUNT(p.post_id) DESC
+			 LIMIT 1`,
+			func(st *sqlite.Stmt) error {
+				liHandle = st.ColumnText(0)
+				liName = strings.TrimSpace(st.ColumnText(1))
+				liPosts = st.ColumnInt64(2)
+				return nil
+			}, liSlug, liLike, like, liSlug,
+		)
+	}
+
+	if xHandle == "" && ytChannelID == "" && liHandle == "" {
+		return fmt.Sprintf("No creator matching %q found in the archive. Call list_experts to see available X authors, YouTube channels, and LinkedIn experts.", raw)
 	}
 
 	if xHandle != "" {
@@ -158,6 +184,13 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	if title == "" {
 		title = ytName
 	}
+	if title == "" && liHandle != "" {
+		if liName != "" && !strings.EqualFold(liName, liHandle) {
+			title = fmt.Sprintf("%s (LinkedIn: %s)", liName, liHandle)
+		} else {
+			title = "LinkedIn: " + liHandle
+		}
+	}
 	if xHandle != "" {
 		if title != "" && !strings.EqualFold(title, xHandle) {
 			title = fmt.Sprintf("%s (@%s)", title, xHandle)
@@ -168,6 +201,8 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	watchTag := "archive-only"
 	if inWatchlist {
 		watchTag = "WATCHED [A30]"
+	} else if liHandle != "" && xHandle == "" {
+		watchTag = "LINKEDIN EXPERT"
 	}
 	winNote := "all time"
 	if days > 0 {
@@ -176,6 +211,9 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	b.WriteString(fmt.Sprintf("EXPERT DOSSIER: %s | %s | window: %s\n", title, watchTag, winNote))
 	b.WriteString(fmt.Sprintf("Coverage: %d X posts | %d X articles | %d media (%d vision-analyzed) | %d YouTube videos (%d topic boxes)",
 		totalTweets, totalArticles, totalMedia, totalVision, ytVideos, ytBoxes))
+	if liHandle != "" {
+		b.WriteString(fmt.Sprintf(" | %d LinkedIn posts", liPosts))
+	}
 	if latestTS > 0 {
 		b.WriteString(" | latest X: " + formatDay(latestTS))
 	}
@@ -318,10 +356,14 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			   AND (?=0 OR COALESCE(t.posted_ts,0) >= ?)
 			 ORDER BY COALESCE(t.posted_ts,0) DESC, m.media_index ASC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				sum := strings.TrimSpace(st.ColumnText(2))
+				if isLowSignalVisionSummary(sum) {
+					return nil
+				}
 				rawVis = append(rawVis, visualHighlightRow{
 					TweetID: st.ColumnText(0),
 					TS:      st.ColumnInt64(1),
-					Summary: truncateOneLine(st.ColumnText(2), 200),
+					Summary: truncateOneLine(sum, 200),
 				})
 				return nil
 			}, strings.ToLower(xHandle), cutoff, cutoff, max(visCap*4, 24),
@@ -385,6 +427,31 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 		)
 		if vCount == 0 {
 			b.WriteString("- (none in window)\n")
+		}
+	}
+
+	// 6. LinkedIn Posts (Wave 74 Area J P2-1)
+	if liHandle != "" && linkedInTableExists(e.DB, "linkedin_posts") {
+		b.WriteString(fmt.Sprintf("\n== LinkedIn Posts (%s) ==\n", liHandle))
+		liShown := 0
+		cutISO := ""
+		if cutoff > 0 {
+			cutISO = time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
+		}
+		_ = e.DB.Query(
+			`SELECT post_id, COALESCE(NULLIF(posted_at,''), fetched_at, ''), COALESCE(likes, 0), text
+			 FROM linkedin_posts
+			 WHERE LOWER(author_handle) = LOWER(?) AND (?='' OR COALESCE(NULLIF(posted_at,''), fetched_at, '') >= ?)
+			 ORDER BY COALESCE(NULLIF(posted_at,''), fetched_at, '') DESC LIMIT ?`,
+			func(st *sqlite.Stmt) error {
+				b.WriteString(fmt.Sprintf("- [%s | %d likes] %s | ref: linkedin:%s\n",
+					formatDateStr(st.ColumnText(1)), st.ColumnInt64(2), truncateOneLine(st.ColumnText(3), 200), st.ColumnText(0)))
+				liShown++
+				return nil
+			}, liHandle, cutISO, cutISO, limit,
+		)
+		if liShown == 0 {
+			b.WriteString("- (no posts yet)\n")
 		}
 	}
 

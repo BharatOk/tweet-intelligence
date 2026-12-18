@@ -57,6 +57,17 @@ describe('LinkedInTab', () => {
         ok: true,
         data: { experts: SEED_EXPERTS, total: SEED_EXPERTS.length },
       }),
+      getLinkedInStatus: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          expert_count: SEED_EXPERTS.length,
+          enabled_experts: SEED_EXPERTS.length,
+          post_count: 23,
+          media_count: 6,
+          linkedin_feed_missing: false,
+          missing_optional: false,
+        },
+      }),
       addLinkedInExpert: vi.fn().mockResolvedValue({
         ok: true,
         data: {
@@ -219,5 +230,42 @@ describe('LinkedInTab', () => {
     expect(alert?.textContent).toContain('Cannot reach Tweet Intelligence core');
     expect(el.textContent).toContain('TRACKED EXPERTS (Unavailable)');
     expect(el.textContent).toContain('Retry');
+  });
+
+  it('renders initial-load setup banner when getLinkedInStatus reports linkedin_feed_missing', async () => {
+    const { el, api } = await mountTab({
+      getLinkedInStatus: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { expert_count: 2, enabled_experts: 2, post_count: 0, linkedin_feed_missing: true },
+      }),
+    });
+
+    expect(api.getLinkedInStatus).toHaveBeenCalledTimes(1);
+    expect(api.syncLinkedInNow).not.toHaveBeenCalled();
+    const banner = el.querySelector('[data-testid="linkedin-setup-banner"]');
+    expect(banner).toBeTruthy();
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toContain(
+      'Cloud feed not yet populated — add APIFY_TOKEN in GitHub Secrets and run the LinkedIn Cloud Collector workflow.'
+    );
+  });
+
+  it('hides initial-load setup banner when getLinkedInStatus reports post_count > 0', async () => {
+    const { el, api } = await mountTab({
+      getLinkedInStatus: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          expert_count: 2,
+          enabled_experts: 2,
+          post_count: 18,
+          linkedin_feed_missing: false,
+          missing_optional: false,
+        },
+      }),
+    });
+
+    expect(api.getLinkedInStatus).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('[data-testid="linkedin-setup-banner"]')).toBeNull();
+    expect(el.textContent).not.toContain('Cloud feed not yet populated');
   });
 });

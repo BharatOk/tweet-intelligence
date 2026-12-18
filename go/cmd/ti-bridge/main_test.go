@@ -245,3 +245,27 @@ func TestWave73ProbeHealthTimeoutDeadline(t *testing.T) {
 		t.Fatalf("probeHealth did not honor deadline: elapsed=%v detail=%q", elapsed, detail)
 	}
 }
+
+func TestWave74WakeRejectsRFC7239ForwardedAndBudget(t *testing.T) {
+	if wakeTimeout < 12*time.Second {
+		t.Fatalf("expected cold-wake budget >= 12s, got %v", wakeTimeout)
+	}
+	wakeCalled := false
+	b := &bridge{
+		token:        "secret-bridge-token-9876543210",
+		upstreamHost: "127.0.0.1:1",
+		upstreamBase: "http://127.0.0.1:1",
+		autoWake:     true,
+		wakeFn: func() (bool, int64, error) {
+			wakeCalled = true
+			return true, 10, nil
+		},
+	}
+	status, payload := sendRawBridgeReq(t, b, "POST /v1/wake HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nForwarded: for=203.0.113.9;proto=https\r\nContent-Length: 0\r\n\r\n")
+	if !strings.Contains(status, "403 Forbidden") || wakeCalled {
+		t.Fatalf("expected 403 Forbidden for RFC 7239 Forwarded header without waking, got status=%q wakeCalled=%v payload=%+v", status, wakeCalled, payload)
+	}
+	if payload["error"] != "loopback_only" {
+		t.Fatalf("expected error=loopback_only, got %+v", payload)
+	}
+}

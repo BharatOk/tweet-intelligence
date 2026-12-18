@@ -52,6 +52,7 @@ type bridge struct {
 }
 
 var probeHealthTimeout = 5 * time.Second
+var wakeTimeout = 12 * time.Second
 
 func isLoopbackAddr(addr net.Addr) bool {
 	if addr == nil {
@@ -167,14 +168,14 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 	}
 	_ = cmd.Process.Release()
 
-	deadline := time.Now().Add(4 * time.Second)
+	deadline := time.Now().Add(wakeTimeout)
 	for time.Now().Before(deadline) {
 		if b.upstreamAlive() {
 			return true, time.Since(t0).Milliseconds(), nil
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream failed to wake within 4s")
+	return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream failed to wake within %s", wakeTimeout)
 }
 
 func writeJSONResp(w io.Writer, status int, reason string, obj any) {
@@ -251,7 +252,7 @@ func (b *bridge) handleConn(client net.Conn) {
 		switch low {
 		case "authorization":
 			authHeader = hv
-		case "cf-connecting-ip", "x-forwarded-for", "x-real-ip":
+		case "cf-connecting-ip", "x-forwarded-for", "x-real-ip", "forwarded":
 			if hv != "" {
 				hasProxyHeader = true
 			}

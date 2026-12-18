@@ -563,9 +563,12 @@ func formatParentTweetMediaHeader(handle, postedAt, cleanText string) string {
 
 // ReadMedia returns formatted media metadata + OCR/vision text AND native MCP image blocks for a ref.
 func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBlock, error) {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(ref)), "linkedin:") {
+		return e.readLinkedInMedia(ref, includeImages)
+	}
 	tids := e.resolveTweetIDsFromRefs([]string{ref})
 	if len(tids) == 0 {
-		return fmt.Sprintf("No tweet media reference resolved from '%s'. Pass tweet:<id>, thread:<id>, or article:<id>.", ref), nil, nil
+		return fmt.Sprintf("No media reference resolved from '%s'. Pass tweet:<id>, thread:<id>, article:<id>, or linkedin:<id>.", ref), nil, nil
 	}
 	var sb strings.Builder
 	var blockRefs []string
@@ -635,6 +638,92 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 	return strings.TrimSpace(sb.String()), blocks, nil
 }
 
+func (e *Engine) readLinkedInMedia(ref string, includeImages bool) (string, []MCPImageBlock, error) {
+	if e == nil || e.DB == nil {
+		return fmt.Sprintf("No media attachments recorded for '%s'.", ref), nil, nil
+	}
+	r := strings.TrimSpace(ref)
+	postID := strings.TrimSpace(r[len("linkedin:"):])
+	postID = strings.SplitN(strings.SplitN(postID, "#", 2)[0], "@", 2)[0]
+	if postID == "" || !linkedInTableExists(e.DB, "linkedin_media") {
+		return fmt.Sprintf("No LinkedIn media attachments recorded for '%s'.", ref), nil, nil
+	}
+	var handle, authorName, postedAt, text string
+	if linkedInTableExists(e.DB, "linkedin_posts") {
+		_ = e.DB.Query(`SELECT COALESCE(author_handle,''), COALESCE(author_name,''), COALESCE(NULLIF(posted_at,''), fetched_at, ''), COALESCE(text,'')
+			FROM linkedin_posts WHERE post_id=? LIMIT 1`, func(st *sqlite.Stmt) error {
+			handle = st.ColumnText(0)
+			authorName = st.ColumnText(1)
+			postedAt = st.ColumnText(2)
+			text = st.ColumnText(3)
+			return nil
+		}, postID)
+	}
+	var items []LinkedInMedia
+	_ = e.DB.Query(`SELECT id, post_id, media_index, COALESCE(media_type,'image'), COALESCE(url,''),
+		COALESCE(local_path,''), COALESCE(vision_summary,''), COALESCE(downloaded_at,''), COALESCE(processed_at,'')
+		FROM linkedin_media WHERE post_id=? ORDER BY media_index ASC`, func(st *sqlite.Stmt) error {
+		items = append(items, LinkedInMedia{
+			ID:            st.ColumnInt64(0),
+			PostID:        st.ColumnText(1),
+			MediaIndex:    int(st.ColumnInt64(2)),
+			MediaType:     st.ColumnText(3),
+			URL:           st.ColumnText(4),
+			LocalPath:     st.ColumnText(5),
+			VisionSummary: st.ColumnText(6),
+			DownloadedAt:  st.ColumnText(7),
+			ProcessedAt:   st.ColumnText(8),
+		})
+		return nil
+	}, postID)
+	if len(items) == 0 {
+		return fmt.Sprintf("No media attachments recorded for '%s'.", ref), nil, nil
+	}
+	var sb strings.Builder
+	who := handle
+	if strings.TrimSpace(authorName) != "" {
+		who = strings.TrimSpace(authorName)
+	}
+	if hdr := formatParentTweetMediaHeader(who, postedAt, text); hdr != "" {
+		sb.WriteString(hdr + "\n")
+	}
+	sb.WriteString(fmt.Sprintf("[Media for linkedin:%s] (%d item(s))", postID, len(items)))
+	var blocks []MCPImageBlock
+	usedBytes := 0
+	for _, it := range items {
+		sb.WriteString(fmt.Sprintf("\n- #%d [%s]", it.MediaIndex+1, it.MediaType))
+		if it.LocalPath != "" {
+			sb.WriteString(" | downloaded=true")
+		} else if it.URL != "" {
+			sb.WriteString(" | downloaded=false | remote: " + it.URL)
+		}
+		if strings.TrimSpace(it.VisionSummary) != "" {
+			sb.WriteString("\n  vision_summary: " + strings.TrimSpace(it.VisionSummary))
+		}
+		if includeImages && it.LocalPath != "" && len(blocks) < 6 {
+			fullPath := it.LocalPath
+			if !filepath.IsAbs(fullPath) {
+				fullPath = filepath.Join(e.DataDir, fullPath)
+			}
+			if info, serr := os.Stat(fullPath); serr == nil && !info.IsDir() && info.Size() > 0 && info.Size() <= 4500000 {
+				if usedBytes+int(info.Size()) <= 4500000 || len(blocks) == 0 {
+					if raw, rerr := os.ReadFile(fullPath); rerr == nil && len(raw) > 0 {
+						blocks = append(blocks, MCPImageBlock{
+							TweetID:    "linkedin:" + postID,
+							MediaIndex: it.MediaIndex,
+							LocalPath:  it.LocalPath,
+							MimeType:   detectImageMime(fullPath, raw),
+							Base64Data: base64.StdEncoding.EncodeToString(raw),
+						})
+						usedBytes += len(raw)
+					}
+				}
+			}
+		}
+	}
+	return strings.TrimSpace(sb.String()), blocks, nil
+}
+
 // MediaStats returns aggregate counts for tweet_media (used by /v1/status).
 func (e *Engine) MediaStats() map[string]any {
 	var total, downloaded, processed, pendingDL, pendingVis, failed int64
@@ -656,7 +745,11 @@ func (e *Engine) MediaStats() map[string]any {
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
 	wlCond := ""
 	if wlCount > 0 {
-		wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		if e.hasTableColumn("tweets", "is_bookmarked") {
+			wlCond = " AND (lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) OR COALESCE(t.is_bookmarked, 0) = 1)"
+		} else {
+			wlCond = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
+		}
 	}
 	// Align pending_download and pending_vision 1:1 with SyncMedia and DrainMedia filters.
 	_ = e.DB.Query(`SELECT
