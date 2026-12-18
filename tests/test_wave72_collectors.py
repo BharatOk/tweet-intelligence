@@ -497,7 +497,7 @@ class TestAreaAWorkflowAndWatchlistHygiene(unittest.TestCase):
         entry_js = 'const deps=["assets/startup-111.js","assets/startup-dynamic-222.js"];'
         startup_js = 'params:{id:`dtlRz5MqxjwWNFevJierMw`,name:`bookmarksAddToFolderFoldersQuery`,text:null}'
         startup_dyn_js = 'IBookmarksIndexRoute:()=>import("./bm-chunk-999.js")'
-        bm_chunk_js = 'const op={params:{id:`LiveViteBmQid2026XYZ`,name:`Bookmarks`,text:null}};'
+        bm_chunk_js = 'const op={params:{id:`LiveViteBmQid2026XYZ`,metadata:{},name:`bookmarkCollectionQuery`,operationKind:`query`,text:null}};'
 
         class FakeSession:
             def __init__(self):

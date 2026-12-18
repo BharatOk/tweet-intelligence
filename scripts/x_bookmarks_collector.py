@@ -71,12 +71,14 @@ _QUERY_ID_RE = re.compile(
 _QUERY_ID_REV_RE = re.compile(
     r'operationName\s*:\s*["\'`]Bookmarks["\'`][^}]{0,120}?queryId\s*:\s*["\'`]([A-Za-z0-9_-]+)["\'`]'
 )
-# 2026 Vite x-web Relay persisted-query artifacts: params:{id:`...`, name:`Bookmarks...`}
+# 2026 Vite x-web Relay persisted-query artifacts: params:{id:`...`,metadata:{},name:`bookmarkCollectionQuery`,...}
 _RELAY_ANY_BOOKMARK_ID_FIRST_RE = re.compile(
-    r'params\s*:\s*\{[^}]{0,120}?\bid\s*:\s*["\'`]([A-Za-z0-9_-]{12,64})["\'`][^}]{0,120}?\bname\s*:\s*["\'`]([A-Za-z0-9_]*[Bb]ookmark[A-Za-z0-9_]*)["\'`]'
+    r'params\s*:\s*\{(?:[^{}]|\{[^{}]*\}){0,180}?\bid\s*:\s*["\'`]([A-Za-z0-9_-]{12,64})["\'`]'
+    r'(?:[^{}]|\{[^{}]*\}){0,180}?\bname\s*:\s*["\'`]([A-Za-z0-9_]*[Bb]ookmark[A-Za-z0-9_]*)["\'`]'
 )
 _RELAY_ANY_BOOKMARK_NAME_FIRST_RE = re.compile(
-    r'params\s*:\s*\{[^}]{0,120}?\bname\s*:\s*["\'`]([A-Za-z0-9_]*[Bb]ookmark[A-Za-z0-9_]*)["\'`][^}]{0,120}?\bid\s*:\s*["\'`]([A-Za-z0-9_-]{12,64})["\'`]'
+    r'params\s*:\s*\{(?:[^{}]|\{[^{}]*\}){0,180}?\bname\s*:\s*["\'`]([A-Za-z0-9_]*[Bb]ookmark[A-Za-z0-9_]*)["\'`]'
+    r'(?:[^{}]|\{[^{}]*\}){0,180}?\bid\s*:\s*["\'`]([A-Za-z0-9_-]{12,64})["\'`]'
 )
 _RELAY_EXCLUDE_SUBSTRS = (
     "addtofolder", "folder", "create", "delete", "remove", "mutation", "search", "edit", "rename"
@@ -216,16 +218,29 @@ def _extract_xweb_priority_chunks(entry_js: str) -> list[str]:
 
 
 def _extract_bookmark_adjacent_chunks(startup_js: str) -> list[str]:
-    """Find chunk filenames referenced near Bookmark/IBookmarksIndexRoute in startup-dynamic JS."""
+    """Find chunk filenames referenced near Bookmark/IBookmarksIndexRoute/history-bookmarks in startup JS."""
     if not startup_js:
         return []
     out: list[str] = []
-    for m in re.finditer(r'(?:IBookmarks|Bookmarks|bookmarks)', startup_js):
+    # Also resolve __vite__mapDeps([...]) indices when present in startup-dynamic.
+    dep_list: list[str] = []
+    dm = re.search(r'm\.f=\[([^\]]+)\]', startup_js)
+    if dm:
+        dep_list = re.findall(r'["\'`]assets/([A-Za-z0-9._-]+\.js)["\'`]', dm.group(1))
+    for m in re.finditer(r'(?:IBookmarks|Bookmarks|bookmarks|bookmark-timelines)', startup_js):
         start = max(0, m.start() - 400)
         end = min(len(startup_js), m.end() + 400)
         window = startup_js[start:end]
         for fname in _VITE_JS_CHUNK_RE.findall(window):
             out.append(_XWEB_ASSET_BASE + fname)
+        if dep_list:
+            for im in re.finditer(r'__vite__mapDeps\(\[([0-9,\s]+)\]\)', window):
+                for raw_i in im.group(1).split(","):
+                    raw_i = raw_i.strip()
+                    if raw_i.isdigit():
+                        idx = int(raw_i)
+                        if 0 <= idx < len(dep_list):
+                            out.append(_XWEB_ASSET_BASE + dep_list[idx])
     return _unique(out)
 
 
@@ -257,7 +272,7 @@ def discover_bookmarks_query_id(
             print(f"[x_bookmarks_discovery] landing={landing} html_len={len(html_text)} entry_urls={urls[:5]}", file=sys.stderr)
             queue: list[str] = list(urls[:10])
             idx = 0
-            max_fetch = 40
+            max_fetch = 60
             fetched = 0
             while idx < len(queue) and fetched < max_fetch:
                 js_url = queue[idx]
@@ -285,7 +300,7 @@ def discover_bookmarks_query_id(
                             if ch not in seen_js and ch not in queue:
                                 queue.append(ch)
                     elif fname.startswith("startup"):
-                        for ch in _extract_bookmark_adjacent_chunks(js_text)[:20]:
+                        for ch in _extract_bookmark_adjacent_chunks(js_text)[:35]:
                             if ch not in seen_js and ch not in queue:
                                 queue.append(ch)
         except Exception as exc:
