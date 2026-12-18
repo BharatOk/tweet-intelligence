@@ -1,6 +1,6 @@
 # Mandatory Audit Loop Protocol (`D-126`) & 2× Consecutive Honest 10/10 Release Gate (`D-127`)
 
-**Version:** `v1.2`  
+**Version:** `v1.3`  
 **Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat, 2026-12-18)  
 **Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`SubQ Savant 1.4`, `max` effort starting Loop 16+; `DeepSeek 4.1 Flash` `max` through Loop 15)  
 **Companion Docs:** [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md) (permanent ledger & streak counter), [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](../docs/T3-SYNC-AND-AUDIT-PROTOCOL.md) (`D-119`/`D-120` 3-way SHA lock), [`project intelligence.md`](../project%20intelligence.md) (`D-118`, `D-119`, `D-124`, `D-126`, `D-127`).
@@ -71,11 +71,12 @@ Both **Gemini** and **every subagent handling T3 threads** MUST read every T3 fi
 ## 2A. Approved T3 Model Routing Policy (Bharat Override, 2026-12-18)
 
 - **Rationale:** `SubQ Savant 1.4` is much more reliable and gets things done vs DeepSeek with only marginal reasoning loss; DeepSeek is still stronger for creative reasoning but ~10× slower.
+- **Provider-Before-Model Fallback Rule (2026-12-18, PERMANENT):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to Gemini 4 Hydrogen).
 - **Fast / mechanical tasks (builds, deploys, fixes, doc sync, tests):**
-  1. **1st:** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`)
-  2. **Fallback:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, `variant="high"`)
+  1. **1st:** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) — exhaust other providers offering Muse Ember 1.1 first if quota runs out
+  2. **Fallback:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="high"`)
 - **Reasoning / audits / best-effort (starting Loop 16+):**
-  1. **1st:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, `variant="max"`)
+  1. **1st:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`)
   2. **2nd fallback:** `Gemini 4 Hydrogen` (`antigravity/gemini-4-hydrogen`, `thought_level="high"`)
   3. **Last fallback:** `DeepSeek 4.1 Flash` (`tokenrouter/deepseek/deepseek-v4.1-flash-1214-free`, `variant="max"`)
 <!-- WAVE75_T3_ROUTING_END -->
@@ -142,6 +143,7 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 | `v1.0` | `2026-12-18` | Initial permanent codification of Bharat's 4-rule Audit Loop Protocol (`D-126`) and 2× Consecutive Honest 10/10 Release Gate (`D-127`). |
 | `v1.1` | `2026-12-18` | Added mandatory overwrite-in-place persistence rule for `context/NEON_SELF_AUDIT.md` and `context/AUDIT_LOOP_LOG.md` (zero appended past-audit history). |
 | `v1.2` | `2026-12-18` | Recorded Bharat's approved T3 Model Routing Policy override: `Muse Ember 1.1` (`max`) -> `SubQ Savant 1.4` (`high`) for fast/mechanical; `SubQ Savant 1.4` (`max`) -> `Gemini 4 Hydrogen` (`high`) -> `DeepSeek 4.1 Flash` (`max`) for reasoning/audits starting Loop 16+. |
+| `v1.3` | `2026-12-18` | Added Bharat's **Provider-Before-Model Fallback Rule**: when a model's usage/quota runs out on the current provider, exhaust alternate providers for the **same model** first (e.g., `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`) before stepping down to the next model (`Gemini 4 Hydrogen`). |
 
 ## Mandatory Neon Self-Audit Persistence Rule (Overwrite-in-Place)
 

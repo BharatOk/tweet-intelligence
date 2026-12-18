@@ -836,18 +836,43 @@ func isLowSignalVisionSummary(s string) bool {
 	if low == "" {
 		return true
 	}
+	// Wave 76 Area E P2-1: Normalize hyphens/underscores so "job-search results" matches "job search results".
+	norm := strings.NewReplacer("-", " ", "_", " ").Replace(low)
 	for _, pat := range []string{
 		"blurry",
 		"heavily blurred",
 		"overexposed",
 		"unreadable",
 		"mock fallback",
-		"plain, neutral-colored surface",
+		"plain, neutral colored surface",
 		"blank frame",
 		"no readable text",
+		// Unconditional low-signal classes (never rescued by generic "slide"/"email"/"%"):
+		"qr code",
+		"job search results",
+		"job board",
 	} {
-		if strings.Contains(low, pat) {
+		if strings.Contains(norm, pat) {
 			return true
+		}
+	}
+	// Promo / title-card class: only rescued by explicit quantitative visual terms (chart/graph/dashboard/table/metrics).
+	for _, pat := range []string{
+		"title card",
+		"promotional card",
+		"promotional slide",
+	} {
+		if strings.Contains(norm, pat) {
+			hasDataVisual := false
+			for _, sig := range []string{"chart", "graph", "dashboard", "table", "metric"} {
+				if strings.Contains(norm, sig) {
+					hasDataVisual = true
+					break
+				}
+			}
+			if !hasDataVisual {
+				return true
+			}
 		}
 	}
 	// Wave 72 Area E P2: Filter selfie / webcam / video-call / headshot stills with no GTM text/charts/data.
@@ -867,16 +892,11 @@ func isLowSignalVisionSummary(s string) bool {
 		"person speaking to camera",
 		"person looking at camera",
 		"smiling at the camera",
-		"close-up of a person",
+		"close up of a person",
 		"man smiling",
 		"woman smiling",
-		"qr code",
-		"job search results",
-		"title card",
-		"promotional card",
-		"job board",
 	} {
-		if strings.Contains(low, pat) {
+		if strings.Contains(norm, pat) {
 			isPortraitStill = true
 			break
 		}
@@ -888,7 +908,7 @@ func isLowSignalVisionSummary(s string) bool {
 			"revenue", "reply rate", "open rate", "email", "slide",
 			"diagram", "workflow", "funnel", "inbox", "campaign", "%", "$",
 		} {
-			if strings.Contains(low, sig) {
+			if strings.Contains(norm, sig) {
 				hasGTMSignal = true
 				break
 			}

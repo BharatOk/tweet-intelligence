@@ -427,6 +427,39 @@ async function setCollectorPaused(runId: string, collector: ActiveXCollector, pa
     throw new Error('The live X collector did not acknowledge its pause state.');
 }
 
+const X_TARGET_CLOSED_MAX_RECOVERIES = 1;
+
+function isXTabUrl(url?: string): boolean {
+  return /^https:\/\/(?:x\.com|twitter\.com)\//.test(url || '');
+}
+
+async function waitForTabXUrl(tabId: number, timeoutMs: number, collector?: ActiveXCollector): Promise<void> {
+  const current = await chrome.tabs.get(tabId);
+  if (isXTabUrl(current?.pendingUrl || current?.url)) return;
+  let cleanup = () => {};
+  try {
+    await withTimeout(new Promise<void>((resolve, reject) => {
+      const onUpdated = (updatedId: number, info: any, tab?: any) => {
+        if (updatedId === tabId && isXTabUrl(info?.url || tab?.pendingUrl || tab?.url)) resolve();
+      };
+      const onRemoved = (removedId: number) => {
+        if (removedId === tabId) reject(new Error('The temporary X tab closed before navigating to X.'));
+      };
+      cleanup = () => {
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+      };
+      chrome.tabs.onUpdated.addListener(onUpdated);
+      chrome.tabs.onRemoved.addListener(onRemoved);
+      chrome.tabs.get(tabId).then((tab: any) => {
+        if (isXTabUrl(tab?.pendingUrl || tab?.url)) resolve();
+      }).catch(reject);
+    }), timeoutMs, 'The temporary X tab did not navigate to X within its online-time budget.',
+    () => collector ? xCollectorPaused(collector) : typeof navigator !== 'undefined' && navigator.onLine === false,
+    () => collector?.cancelRequested === true);
+  } finally { cleanup(); }
+}
+
 async function waitForTabComplete(tabId: number, timeoutMs: number, collector?: ActiveXCollector, previousDocumentId?: string): Promise<void> {
   const current = await chrome.tabs.get(tabId);
   if (current.status === 'complete' && !previousDocumentId) return;
@@ -1530,124 +1563,177 @@ async function collectXRun(
     if (apiResult) {
       result = apiResult;
     } else {
-    if (typeof chrome === 'undefined' || !chrome.tabs) {
-      throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
-    }
-    collector.focus = new XBackgroundFocus(chrome, (message) => {
-      if(message.includes('detach_reason=canceled_by_user')) void chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:true});
-      if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
-      if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
-    });
+      if (typeof chrome === 'undefined' || !chrome.tabs) {
+        throw new Error('Browser tab access is unavailable; X collection was not dispatched.');
+      }
+      let isScheduledRun = trigger === 'scheduled';
+      let targetClosedRecoveryAttempts = 0;
+      while (true) {
+        let attemptAborted = false;
+        try {
+          collector.focus = new XBackgroundFocus(chrome, (message) => {
+            if (message.includes('detach_reason=canceled_by_user')) void chrome.storage.local.set({[`x_focus_cancelled_${runId}`]:true});
+            if (collector.tabId != null) void chrome.tabs.sendMessage(collector.tabId, { type: 'STOP_X_COLLECTION', payload: { run_id: runId } }).catch(() => {});
+            if (collector.detailTabId != null) void chrome.tabs.remove(collector.detailTabId).catch(() => {});
+          });
 
-    // Keep collection rendering independent of the user's minimized window and working tabs.
-    await waitForCollectorResume(collector);
-    let restoredTab;
-    if (resume?.tab_id != null) {
-      try { restoredTab = await chrome.tabs.get(resume.tab_id); }
-      catch (error: any) {
-        // Browser restarts replace tab IDs; the committed cursor remains valid.
-        if (!/^No tab with id:/.test(error?.message || '')) throw error;
-      }
-    }
-    if (restoredTab && (restoredTab.windowId !== resume?.window_id || !/^https:\/\/(?:x\.com|twitter\.com)\//.test(restoredTab.url || ''))) {
-      throw new Error('Resume tab does not belong to the selected X collection window.');
-    }
-    collector.sourceStarted = Boolean(restoredTab);
-    let collectionWindow: { id: number; tabs?: Array<{ id?: number; windowId?: number; url?: string }> } | null = restoredTab ? {id:restoredTab.windowId} : null;
-    let lastFocusedError: Error | undefined;
-    if (!collectionWindow) {
-      try {
-        collectionWindow = await chrome.windows.getLastFocused({windowTypes:['normal']});
-      } catch (error: any) {
-        // No normal window (e.g. the laptop lid closed when the scheduled run fired).
-        lastFocusedError = error;
-      }
-    }
-    if (!collectionWindow) {
-      // Scheduled runs open their own window; manual runs keep the loud failure as before.
-      const isScheduled = trigger === 'scheduled' || await defaultApiClient.getRun(runId)
-        .then((run) => Boolean(run.ok && run.data?.trigger === 'scheduled'))
-        .catch(() => false);
-      if (isScheduled) {
-        collectionWindow = await chrome.windows.create({type:'normal', focused:true});
-      } else if (lastFocusedError) {
-        throw lastFocusedError;
-      }
-    }
-    collector.windowId = collectionWindow?.id;
-    if (collector.windowId == null) throw new Error('No existing browser window is available for X collection.');
-    await recordXActivity(runId, 'Opening notifications');
-    // A just-created scheduled window already owns its target tab; reuse it.
-    const createdTab = collectionWindow?.tabs?.[0];
-    const targetTab = restoredTab || createdTab || await chrome.tabs.create({url:'https://x.com/notifications',windowId:collector.windowId,active:false});
-    if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
-    const tabId = targetTab.id;
-    collector.tabId = tabId;
-    if (!resume) {
-      collector.checkpoint={run_id:runId,captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0,window_id:collector.windowId,tab_id:tabId,browser_session_id:browserSessionId};
-      await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
-    } else {
-      collector.checkpoint={...resume,browser_session_id:browserSessionId,window_id:collector.windowId,tab_id:tabId,detail_tab_id:undefined};
-      await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
-    }
-    if (resume && restoredTab) {
-      // The retained coordinator must not observe focus loss during owner replacement.
-      try {
-        const stopped = await withTimeout<ExtensionResponse<any>>(chrome.tabs.sendMessage(tabId, {type:'STOP_X_COLLECTION',payload:{run_id:runId}}), 2000, 'Previous X collector did not acknowledge recovery handoff.');
-        if (!stopped?.ok) throw new Error('Previous X collector rejected recovery handoff.');
-      } catch(error:any) {
-        if (!/Receiving end does not exist/.test(error?.message || '')) throw error;
-      }
-      collector.sourceStarted = false;
-      // Only this extension can detach its previous session. Other debuggers remain untouched.
-      try { await chrome.debugger.detach({tabId}); }
-      catch(error:any) { if(!/not attached|No tab with id/i.test(error?.message||''))throw error; }
-      if(resume.detail_tab_id!=null && resume.detail_tab_id!==tabId){
-        const detail=await chrome.tabs.get(resume.detail_tab_id).catch(()=>null);
-        if(detail?.windowId===collector.windowId && /^https:\/\/(?:x\.com|twitter\.com)\//.test(detail.url||''))await chrome.tabs.remove(detail.id);
-      }
-    }
-    if (collector.cancelRequested) {
-      await markTerminal('interrupted');
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
-    }
-    await collector.focus.enable(tabId);
-    if (resume && restoredTab && /\/notifications(?:[/?#]|$)/.test(targetTab.url||'')) await chrome.tabs.reload(tabId);
-    if (resume || !targetTab.url || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetTab.url)) {
-      await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
-    }
-    // Main collector tab budget raised 60s -> 180s (recurring main-tab load failures, journal 2026-11-21);
-    // matches the detail-tab budget (X_DETAIL_TAB_LOAD_TIMEOUT_MS = 180_000).
-    await Promise.race([waitForTabComplete(tabId, 180_000, collector), collector.focus.failure]);
+          // Keep collection rendering independent of the user's minimized window and working tabs.
+          await waitForCollectorResume(collector);
+          let restoredTab;
+          if (resume?.tab_id != null) {
+            try { restoredTab = await chrome.tabs.get(resume.tab_id); }
+            catch (error: any) {
+              // Browser restarts replace tab IDs; the committed cursor remains valid.
+              if (!/^No tab with id:/.test(error?.message || '')) throw error;
+            }
+          }
+          if (restoredTab && (restoredTab.windowId !== resume?.window_id || !isXTabUrl(restoredTab.url))) {
+            throw new Error('Resume tab does not belong to the selected X collection window.');
+          }
+          collector.sourceStarted = Boolean(restoredTab);
+          let collectionWindow: { id: number; tabs?: Array<{ id?: number; windowId?: number; url?: string; pendingUrl?: string }> } | null = restoredTab ? {id:restoredTab.windowId} : null;
+          let lastFocusedError: Error | undefined;
+          if (!collectionWindow) {
+            try {
+              collectionWindow = await chrome.windows.getLastFocused({windowTypes:['normal']});
+            } catch (error: any) {
+              // No normal window (e.g. the laptop lid closed when the scheduled run fired).
+              lastFocusedError = error;
+            }
+          }
+          if (!collectionWindow) {
+            // Scheduled runs open their own window; manual runs keep the loud failure as before.
+            if (!isScheduledRun) {
+              isScheduledRun = await defaultApiClient.getRun(runId)
+                .then((run) => Boolean(run.ok && run.data?.trigger === 'scheduled'))
+                .catch(() => false);
+            }
+            if (isScheduledRun) {
+              collectionWindow = await chrome.windows.create({type:'normal', focused:true, url:'https://x.com/notifications'});
+            } else if (lastFocusedError) {
+              throw lastFocusedError;
+            }
+          }
+          collector.windowId = collectionWindow?.id;
+          if (collector.windowId == null) throw new Error('No existing browser window is available for X collection.');
+          await recordXActivity(runId, 'Opening notifications');
+          // A just-created scheduled window already owns its target tab; reuse it.
+          const createdTab = collectionWindow?.tabs?.[0];
+          const targetTab = restoredTab || createdTab || await chrome.tabs.create({url:'https://x.com/notifications',windowId:collector.windowId,active:false});
+          if (targetTab?.id == null || collector.windowId == null) throw new Error('Could not open the X collection window.');
+          const tabId = targetTab.id;
+          collector.tabId = tabId;
+          if (!resume) {
+            collector.checkpoint={run_id:runId,captured_root_ids:[],seen_tweet_ids:[],after_tweet_id:'',saved_count:0,window_id:collector.windowId,tab_id:tabId,browser_session_id:browserSessionId};
+            await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
+          } else {
+            collector.checkpoint={...resume,browser_session_id:browserSessionId,window_id:collector.windowId,tab_id:tabId,detail_tab_id:undefined};
+            await chrome.storage.local.set({[`x_resume_${runId}`]:collector.checkpoint});
+          }
+          if (resume && restoredTab) {
+            // The retained coordinator must not observe focus loss during owner replacement.
+            try {
+              const stopped = await withTimeout<ExtensionResponse<any>>(chrome.tabs.sendMessage(tabId, {type:'STOP_X_COLLECTION',payload:{run_id:runId}}), 2000, 'Previous X collector did not acknowledge recovery handoff.');
+              if (!stopped?.ok) throw new Error('Previous X collector rejected recovery handoff.');
+            } catch(error:any) {
+              if (!/Receiving end does not exist/.test(error?.message || '')) throw error;
+            }
+            collector.sourceStarted = false;
+            // Only this extension can detach its previous session. Other debuggers remain untouched.
+            try { await chrome.debugger.detach({tabId}); }
+            catch(error:any) { if(!/not attached|No tab with id/i.test(error?.message||''))throw error; }
+            if(resume.detail_tab_id!=null && resume.detail_tab_id!==tabId){
+              const detail=await chrome.tabs.get(resume.detail_tab_id).catch(()=>null);
+              if(detail?.windowId===collector.windowId && isXTabUrl(detail.url))await chrome.tabs.remove(detail.id);
+            }
+          }
+          if (collector.cancelRequested) {
+            await markTerminal('interrupted');
+            return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
+          }
+          // Wave 76 (P1-1): navigate non-X tabs (e.g. chrome://newtab in a freshly created scheduled window)
+          // to X and await X URL readiness BEFORE calling focus.enable(tabId), which rejects non-X tabs.
+          const targetUrl = targetTab.pendingUrl || targetTab.url || '';
+          if (resume && restoredTab && /\/notifications(?:[/?#]|$)/.test(targetUrl)) await chrome.tabs.reload(tabId);
+          if (resume || !isXTabUrl(targetUrl) || !/\/(?:notifications|i\/timeline)(?:[/?#]|$)/.test(targetUrl)) {
+            await chrome.tabs.update(tabId, { url: 'https://x.com/notifications' });
+          }
+          await waitForTabXUrl(tabId, 30_000, collector);
+          if (collector.cancelRequested) {
+            await markTerminal('interrupted');
+            return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
+          }
+          await collector.focus.enable(tabId);
+          // Main collector tab budget raised 60s -> 180s (recurring main-tab load failures, journal 2026-11-21);
+          // matches the detail-tab budget (X_DETAIL_TAB_LOAD_TIMEOUT_MS = 180_000).
+          await Promise.race([waitForTabComplete(tabId, 180_000, collector), collector.focus.failure]);
 
-    if (collector.cancelRequested) {
-      await markTerminal('interrupted');
-      return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
-    }
+          if (collector.cancelRequested) {
+            await markTerminal('interrupted');
+            return { ok: true, data: { run_id: runId, status: 'interrupted', cancelled: true, ...xStopReport(collector) } };
+          }
 
-    await waitForCollectorResume(collector);
-    await recordXActivity(runId, 'Reading followed posts');
-    const message = {
-      type: 'START_X_COLLECTION',
-      payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, build_mode: buildMode, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count,scrollY:resume.scroll_y,lastItemId:resume.last_item_id}} : {}) },
-    };
-    if (resume && chrome.scripting?.executeScript) {
-      try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
-      catch {
-        await new Promise((r) => setTimeout(r, 500));
-        try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
-        catch { throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).'); }
+          await waitForCollectorResume(collector);
+          await recordXActivity(runId, 'Reading followed posts');
+          const message = {
+            type: 'START_X_COLLECTION',
+            payload: { run_id: runId, knownCheckpointIds, max_posts_per_run: maxPostsPerRun, build_mode: buildMode, expected_account: collector.expectedAccount, ...(resume ? {resume:{seenTweetIds:resume.seen_tweet_ids,afterTweetId:resume.after_tweet_id,capturedCount:resume.captured_root_ids.length,savedCount:resume.saved_count,scrollY:resume.scroll_y,lastItemId:resume.last_item_id}} : {}) },
+          };
+          if (resume && chrome.scripting?.executeScript) {
+            try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
+            catch {
+              await new Promise((r) => setTimeout(r, 500));
+              try { await chrome.scripting.executeScript({target:{tabId},files:['content_x.js']}); }
+              catch { throw new Error('X collection dispatch failed at inject_content_script (X_DISPATCH_INJECTION_FAILED).'); }
+            }
+          }
+          await waitForCollectorResume(collector);
+          collector.sourceStarted = true;
+          result = await Promise.race([
+            collector.focus.failure,
+            withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested || attemptAborted),
+              30 * 60_000, 'X content script did not return a result within 30 online minutes.',
+              () => xCollectorPaused(collector), () => collector.cancelRequested || attemptAborted,
+              () => collector.onlineBudgetGeneration ?? 0),
+          ]);
+          break;
+        } catch (domError: any) {
+          attemptAborted = true;
+          // Wave 76 (P1-2): bounded (max 1) automatic recovery when Chrome closes a scheduled X tab
+          // (detach_reason=target_closed), while strictly respecting canceled_by_user and D-021 pauses.
+          const errMsg = String(domError?.message || '');
+          const isTargetClosed = /detach_reason=target_closed\b/.test(errMsg) && !errMsg.includes('detach_reason=canceled_by_user');
+          if (isTargetClosed && targetClosedRecoveryAttempts < X_TARGET_CLOSED_MAX_RECOVERIES && !collector.cancelRequested && !collector.paused) {
+            if (!isScheduledRun) {
+              isScheduledRun = await defaultApiClient.getRun(runId)
+                .then((run) => Boolean(run.ok && run.data?.trigger === 'scheduled'))
+                .catch(() => false);
+            }
+            const focusStored = await chrome.storage.local.get([`x_focus_cancelled_${runId}`]).catch(() => ({} as Record<string, unknown>));
+            const focusCancelled = Boolean(focusStored?.[`x_focus_cancelled_${runId}`]);
+            if (isScheduledRun && !focusCancelled && !collector.cancelRequested && !collector.paused) {
+              targetClosedRecoveryAttempts += 1;
+              await collector.focus?.dispose();
+              collector.focus = undefined;
+              if (collector.detailTabId != null) {
+                try { await chrome.tabs.remove(collector.detailTabId); } catch { /* Already closed. */ }
+                collector.detailTabId = undefined;
+              }
+              collector.tabId = undefined;
+              collector.sourceStarted = false;
+              if (collector.checkpoint) {
+                resume = { ...collector.checkpoint, tab_id: undefined, detail_tab_id: undefined };
+              }
+              await recordXActivity(runId, 'Recovering X collection tab after unexpected tab close');
+              await xRunJournal.append(runId, 'run_started', {
+                detail: { resumed: Boolean(resume), recovered_target_closed: true, attempt: targetClosedRecoveryAttempts },
+              });
+              continue;
+            }
+          }
+          throw domError;
+        }
       }
-    }
-    await waitForCollectorResume(collector);
-    collector.sourceStarted = true;
-    result = await Promise.race([
-      collector.focus.failure,
-      withTimeout(sendXCollectionMessageWithRecovery(chrome, tabId, message, () => collector.cancelRequested),
-        30 * 60_000, 'X content script did not return a result within 30 online minutes.',
-        () => xCollectorPaused(collector), () => collector.cancelRequested,
-        () => collector.onlineBudgetGeneration ?? 0),
-    ]);
     }
 
     // A live collector received the result: its durable copy is no longer

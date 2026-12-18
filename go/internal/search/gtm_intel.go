@@ -3,6 +3,8 @@ package search
 import (
 	"encoding/json"
 	"fmt"
+	"runtime"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"time"
@@ -1023,7 +1025,8 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			where += " AND COALESCE(t.posted_ts,0) >= ?"
 			args = append(args, cutoff)
 		}
-		args = append(args, 120)
+		// Wave 76 Area E P1-1: Cap selected text to 1500 chars and LIMIT 40 (only 4 rows/section print).
+		args = append(args, 40)
 		type cand struct {
 			ref, author, date, text string
 			likes                   int64
@@ -1032,7 +1035,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		var cands []cand
 		_ = e.DB.Query(`SELECT t.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 		                       COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
-		                       COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, '')
+		                       substr(COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, ''), 1, 1500)
 		                FROM tweets t `+where+` ORDER BY COALESCE(t.likes,0) DESC, COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
 				ref := "tweet:" + st.ColumnText(0)
@@ -1063,31 +1066,36 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		b.WriteString(fmt.Sprintf("\n== %s ==\n", dim.title))
 		if len(cands) == 0 {
 			b.WriteString("- (no watched-expert matches in window)\n")
-			continue
-		}
-		picked := 0
-		for _, c := range cands {
-			if picked >= 4 {
-				break
+		} else {
+			picked := 0
+			for _, c := range cands {
+				if picked >= 4 {
+					break
+				}
+				ak := strings.ToLower(strings.TrimSpace(c.author))
+				if authorCap[ak] >= 3 {
+					continue
+				}
+				authorCap[ak]++
+				usedRefs[c.ref] = true
+				totalHits++
+				picked++
+				b.WriteString(fmt.Sprintf("- [%s | %s | %d likes] %s | ref: %s\n", c.author, c.date, c.likes, c.text, c.ref))
 			}
-			ak := strings.ToLower(strings.TrimSpace(c.author))
-			if authorCap[ak] >= 3 {
-				continue
+			if picked == 0 {
+				b.WriteString("- (no additional diverse watched-expert matches in window)\n")
 			}
-			authorCap[ak]++
-			usedRefs[c.ref] = true
-			totalHits++
-			picked++
-			b.WriteString(fmt.Sprintf("- [%s | %s | %d likes] %s | ref: %s\n", c.author, c.date, c.likes, c.text, c.ref))
 		}
-		if picked == 0 {
-			b.WriteString("- (no additional diverse watched-expert matches in window)\n")
-		}
+		// Wave 76 Area E P1-1: Reclaim transient SQLite/Go pages between dimension queries.
+		e.ShrinkMemory()
+		runtime.GC()
+		debug.FreeOSMemory()
 	}
 
 	// 4. Visual Benchmarks (Vision LLM)
 	// Wave 70: enforce whole-output max 3 rows per author across Vision section too.
-	visHits := e.mediaManifestHits(sym+" "+niche, "", days, 16)
+	// Wave 76 Area E P1-1: Lower vision manifest limit from 320 -> 120 (12 * 10).
+	visHits := e.mediaManifestHits(sym+" "+niche, "", days, 12)
 	var visPicked []int
 	for idx, vh := range visHits {
 		if len(visPicked) >= 4 {
@@ -1113,6 +1121,11 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			b.WriteString(fmt.Sprintf("- [%s | %s] %s | ref: %s\n", vh.Author, vh.Date, vh.Desc, vh.Ref))
 		}
 	}
+
+	// Wave 76 Area E P1-1: Reclaim transient pages right before Section 5 (YouTube pass).
+	e.ShrinkMemory()
+	runtime.GC()
+	debug.FreeOSMemory()
 
 	// 5. YouTube Diagnostic Breakdowns (enabled channels + {"boxes":[...]} topic boxes)
 	if len(symTokens) > 0 {

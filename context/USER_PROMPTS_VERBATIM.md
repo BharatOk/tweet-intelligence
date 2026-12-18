@@ -412,9 +412,10 @@ Okay, for the bookmarks plan, I do not want it to be done through Brave. I want 
 <!-- WAVE72_VERBATIM_2026_12_18_END -->
 
 <!-- WAVE75_T3_ROUTING_VERBATIM_START -->
-### 2026-12-18 — Approved Override: T3 Code Model Routing Policy (Loop 16+)
+### 2026-12-18 — Approved Override: T3 Code Model Routing Policy (Loop 16+) & Provider-Before-Model Fallback Rule
 
 - **Rationale:** SubQ Savant 1.4 is much more reliable and gets things done vs DeepSeek with only marginal reasoning loss; DeepSeek is still stronger for creative reasoning but ~10× slower.
-- **Fast / mechanical:** **1st** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) -> **Fallback** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, `variant="high"`).
-- **Reasoning / audits / best-effort (Loop 16+):** **1st** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, `variant="max"`) -> **2nd fallback** `Gemini 4 Hydrogen` (`antigravity/gemini-4-hydrogen`, `thought_level="high"`) -> **Last fallback** `DeepSeek 4.1 Flash` (`tokenrouter/deepseek/deepseek-v4.1-flash-1214-free`, `variant="max"`).
+- **Provider-Before-Model Fallback Rule (2026-12-18):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to Gemini 4 Hydrogen).
+- **Fast / mechanical:** **1st** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) -> **Fallback** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="high"`).
+- **Reasoning / audits / best-effort (Loop 16+):** **1st** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`) -> **2nd fallback** `Gemini 4 Hydrogen` (`antigravity/gemini-4-hydrogen`, `thought_level="high"`) -> **Last fallback** `DeepSeek 4.1 Flash` (`tokenrouter/deepseek/deepseek-v4.1-flash-1214-free`, `variant="max"`).
 <!-- WAVE75_T3_ROUTING_VERBATIM_END -->

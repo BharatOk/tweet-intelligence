@@ -105,6 +105,10 @@ func New(eng *search.Engine, idleTimeout time.Duration) *Server {
 		s.touch()
 		httpLogf("%s MCP_ACTIVITY delta=%d active=%d", time.Now().UTC().Format(time.RFC3339Nano), delta, s.activeReqs.Load())
 	})
+	// Wave 76 Area B P2-1: Idempotent paused_at column migration for accurate paused-run aging (D-021).
+	if eng != nil && eng.DB != nil {
+		_, _ = eng.DB.ExecArgs(`ALTER TABLE runs ADD COLUMN paused_at TEXT`)
+	}
 	// Wave 73: Reap stale >5m x/scheduled runs with saved=0 on startup so /v1/status stays clean.
 	s.reapStaleScheduledXRuns()
 	return s
@@ -157,9 +161,11 @@ func (s *Server) reapStaleScheduledXRuns() int {
 		saved int
 	}
 	var stalePausedRuns []stalePaused
+	// Wave 76 Area B P2-1: Age paused scheduled runs by paused_at (falling back to started_at for legacy rows).
 	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(counts,'') FROM runs
 		WHERE status = 'paused' AND source = 'x' AND trigger = 'scheduled'
-		  AND COALESCE(started_at,'') != '' AND started_at < ?`,
+		  AND COALESCE(NULLIF(paused_at,''), started_at, '') != ''
+		  AND COALESCE(NULLIF(paused_at,''), started_at) < ?`,
 		func(st *sqlite.Stmt) error {
 			rid := st.ColumnText(0)
 			rawCounts := strings.TrimSpace(st.ColumnText(1))

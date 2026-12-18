@@ -143,6 +143,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, YouTube transcripts, and LinkedIn posts.",
 			InputSchema: objSchema(map[string]any{
 				"questions":     strArrSchema(),
+				"query":         map[string]any{"type": "string", "description": "Optional single-query alias for questions (e.g. 'cold email deliverability')."},
 				"max_tokens":    intSchema(6000),
 				"kind":          strSchema(),
 				"author":        strSchema(),
@@ -195,6 +196,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Description: "Single-call cross-platform creator dossier: X posts, X articles, visual frameworks, YouTube videos/topic boxes, LinkedIn posts, and pinned playbooks for one expert.",
 			InputSchema: objSchema(map[string]any{
 				"author": strSchema(),
+				"handle": map[string]any{"type": "string", "description": "Optional alias for author (X handle with/without @, YouTube channel name/handle, or LinkedIn slug)."},
 				"days":   intSchema(0),
 				"limit":  intSchema(8),
 			}, "author"),

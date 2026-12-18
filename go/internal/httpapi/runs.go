@@ -264,7 +264,8 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			writeError(w, 409, "RUN_NOT_ACTIVE", "Only a running run can be paused.", nil)
 			return
 		}
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='paused' WHERE run_id=?", runID)
+		nowStr := time.Now().UTC().Format(time.RFC3339)
+		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='paused', paused_at=? WHERE run_id=?", nowStr, runID)
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -273,7 +274,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			writeError(w, 409, "RUN_NOT_ACTIVE", "Run cannot be resumed from status "+curStatus, nil)
 			return
 		}
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='running' WHERE run_id=?", runID)
+		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='running', paused_at=NULL WHERE run_id=?", runID)
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 

@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"syscall"
 	"unsafe"
@@ -156,6 +158,13 @@ func Open(path string, readOnly bool) (*DB, error) {
 	cachePragma := "PRAGMA cache_size=-1500"
 	if readOnly {
 		cachePragma = "PRAGMA cache_size=-1000"
+	}
+	// Wave 76 Area E P1-1: Honor negative TI_SQLITE_CACHE_KB (e.g. -500 for ti-mcp stdio)
+	// without changing ti-core.exe defaults.
+	if envCache := strings.TrimSpace(os.Getenv("TI_SQLITE_CACHE_KB")); envCache != "" {
+		if kb, perr := strconv.Atoi(envCache); perr == nil && kb < 0 {
+			cachePragma = fmt.Sprintf("PRAGMA cache_size=%d", kb)
+		}
 	}
 	pragmas := []string{
 		cachePragma,

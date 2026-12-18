@@ -2507,7 +2507,8 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		where += " AND COALESCE(t.posted_ts,0) >= ?"
 		args = append(args, cutoff)
 	}
-	args = append(args, max(250, limit*20))
+	// Wave 76 Area E P1-1: Cap media manifest SQL scan (320 -> 120 for CampaignDiagnose).
+	args = append(args, max(120, limit*10))
 
 	type hit struct {
 		tweetID string
@@ -2587,7 +2588,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 			ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 			ftsArgs = append(ftsArgs, cutoff)
 		}
-		ftsArgs = append(ftsArgs, max(250, limit*20))
+		ftsArgs = append(ftsArgs, max(120, limit*10))
 		ftsSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
 		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,''), CAST(bm25(tweet_media_fts) AS TEXT)
 		           FROM tweet_media_fts f
