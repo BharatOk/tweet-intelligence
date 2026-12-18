@@ -5,6 +5,29 @@ import { readAllChannels } from '../channel-list';
 
 const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'Schedule and verification'];
 
+// Wave 94: the dashboard also runs standalone at http://127.0.0.1:3011/ where
+// `chrome` is undefined - never reference it unguarded.
+const chromeAvailable = (): boolean =>
+  typeof chrome !== 'undefined' && Boolean((chrome as any)?.runtime?.sendMessage);
+
+const openTab = (url: string): void => {
+  if (typeof chrome !== 'undefined' && (chrome as any)?.tabs?.create) {
+    void chrome.tabs.create({ url });
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+};
+
+const persistOnboarding = async (value: Record<string, unknown>): Promise<void> => {
+  if (typeof chrome !== 'undefined' && (chrome as any)?.storage?.local) {
+    await chrome.storage.local.set(value as any);
+    return;
+  }
+  try {
+    localStorage.setItem('onboarding', JSON.stringify(value.onboarding ?? value));
+  } catch { /* storage may be unavailable; setup still completes. */ }
+};
+
 export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }> = ({ api, onClose }) => {
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -44,6 +67,7 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
     try { new Intl.DateTimeFormat('en', { timeZone: schedule.time_zone }); }
     catch { throw new Error('Enter a valid time zone, such as America/New_York.'); }
     // Recheck the current identity before changing the binding.
+    if (!chromeAvailable()) throw new Error('X account checks need the browser extension; open the dashboard from the extension.');
     const observed = await chrome.runtime.sendMessage({ type: 'GET_SETUP_ACCOUNT' });
     if (!observed?.ok || observed.data?.handle?.toLowerCase() !== handle.toLowerCase()) throw new Error(observed?.error?.message || 'X account changed. Go back and confirm it again.');
     const saved = await api.putSettings({ schedule, accounts: { expected_x_handle: handle } } as any);
@@ -66,6 +90,11 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
       <p>Core runs locally at http://127.0.0.1:3010. Install it using scripts/install-startup.ps1 from the project folder. To start it manually, run scripts/start.ps1 -Background.</p>
       <button type="button" disabled={busy} onClick={() => perform(checkCore)}>Check Core</button>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
+        if (!chromeAvailable()) {
+          // Standalone localhost UI: Core is reached over HTTP directly.
+          await checkCore();
+          return;
+        }
         const result = await chrome.runtime.sendMessage({ type: 'START_BACKEND' });
         if (!result?.ok) throw new Error(result?.error?.message || 'Could not start Core. Use the installation instructions above.');
         await checkCore();
@@ -75,10 +104,11 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
     {step === 2 && <>
       <p>Open a signed-in X tab in this browser profile. Collection always blocks an account mismatch.</p>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
-        await chrome.tabs.create({ url: 'https://x.com/home' });
+        openTab('https://x.com/home');
       })}>Open X for setup</button>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
         setConfirmed(false); setHandle(''); setVerified(false);
+        if (!chromeAvailable()) throw new Error('X account checks need the browser extension; open the dashboard from the extension.');
         const result = await chrome.runtime.sendMessage({ type: 'GET_SETUP_ACCOUNT' });
         if (!result?.ok || !result.data?.handle) throw new Error(result?.error?.message || 'No signed-in X account detected.');
         setHandle(result.data.handle);
@@ -89,7 +119,11 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
     {step === 3 && <>
       <p>YouTube is optional. Add channels using the existing channel manager, then return here. Adding a channel starts discovery; unavailable captions or source blocks remain visible in Diagnostics.</p>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
-        await chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/channels') });
+        if (chromeAvailable() && chrome.tabs?.create) {
+          await chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/channels') });
+        } else {
+          window.location.hash = '#/channels';
+        }
       })}>Open channel manager</button>
       <button type="button" disabled={busy} onClick={() => perform(async () => {
         setChannelCount(null);
@@ -109,6 +143,11 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
       <button type="button" disabled={busy || !verified || collectionRequested} onClick={() => {
         setCollectionRequested(true); setError('');
         setCollection('X collection requested. Open Overview to observe progress; extraction is not yet verified.');
+        if (!chromeAvailable()) {
+          setCollection('Local X collection is retired; cloud collection runs via GitHub Actions.');
+          setCollectionRequested(false);
+          return;
+        }
         // RUN_NOW resolves when collection ends; keep setup navigation responsive meanwhile.
         chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x' } }).then((result: ExtensionResponse) => {
           if (!result?.ok) { setError(result?.error?.message || 'Could not start first collection.'); setCollectionRequested(false); }
@@ -122,7 +161,7 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
       {step < 4 ? <button type="button" disabled={busy || (step === 1 && !coreReady) || (step === 2 && !confirmed)} onClick={() => setStep(step + 1)}>{step === 3 ? 'Continue without adding channels' : 'Next'}</button>
         : <button type="button" disabled={busy || !verified} onClick={() => perform(async () => {
           const checks = await verify();
-          await chrome.storage.local.set({ onboarding: { completed_at: new Date().toISOString(), checks } });
+          await persistOnboarding({ onboarding: { completed_at: new Date().toISOString(), checks } });
           onClose();
         })}>Finish setup</button>}
     </div>

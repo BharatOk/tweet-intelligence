@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT / "scripts") not in sys.path:
@@ -16,12 +17,13 @@ import x_notifications_watchlist as xnw  # noqa: E402
 
 
 class _FakeResp:
-    def __init__(self, status_code: int, payload=None, headers=None, url: str = "https://x.com/home"):
+    def __init__(self, status_code: int, payload=None, headers=None, url: str = "https://x.com/home", text: str = ""):
         self.status_code = status_code
         self._payload = payload
         self.headers = headers or {}
         self.url = url
         self.cookies = {}
+        self.text = text
 
     def json(self):
         if isinstance(self._payload, Exception):
@@ -186,6 +188,86 @@ class TestXNotificationsWatchlist(unittest.TestCase):
         )
         self.assertTrue(forced["ok"])
         self.assertEqual(forced["handles"], ["e1"])
+
+    def test_home_html_identity_without_legacy_endpoints(self):
+        home = '<script>{"user":{"rest_id":"777777","core":{"screen_name":"BharatOk"}}}</script>'
+        sess = _FakeSession(
+            [
+                _FakeResp(200, {}, text=home),
+                _FakeResp(200, {"users": [{"id_str": "1", "screen_name": "bell_user", "notifications": True}], "next_cursor_str": "0"}),
+            ]
+        )
+        res = xnw.sync_notifications_watchlist(
+            "secret_auth", "ct0_val", twid="u%3D777777", page_delay_s=0, session_factory=lambda: sess
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["account_screen_name"], "bharatok")
+        self.assertIn("user_id=777777", sess.calls[1][0])
+        self.assertFalse(any("verify_credentials" in c[0] or "settings.json" in c[0] for c in sess.calls))
+
+    def test_parse_following_graphql_reads_bell_and_cursor(self):
+        payload = {
+            "data": {
+                "user": {
+                    "result": {
+                        "timeline": {
+                            "timeline": {
+                                "instructions": [
+                                    {
+                                        "entries": [
+                                            {"content": {"itemContent": {"user_results": {"result": {
+                                                "rest_id": "1", "core": {"screen_name": "AlphaDev"},
+                                                "legacy": {"notifications": True}}}}}},
+                                            {"content": {"itemContent": {"user_results": {"result": {
+                                                "rest_id": "2", "core": {"screen_name": "QuietUser"},
+                                                "relationship_perspectives": {"notifications": True}}}}}},
+                                            {"content": {"itemContent": {"user_results": {"result": {
+                                                "rest_id": "3", "legacy": {"screen_name": "NoBell", "notifications": False}}}}}},
+                                            {"content": {"cursorType": "Bottom", "value": "12345"}},
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        users, cur = xnw.parse_following_graphql(payload)
+        self.assertEqual(cur, "12345")
+        by_handle = {u["screen_name"]: u["notifications"] for u in users}
+        self.assertEqual(by_handle, {"AlphaDev": True, "QuietUser": True, "NoBell": False})
+
+    def test_graphql_following_path_when_query_id_discovered(self):
+        home = '<script>{"user":{"rest_id":"424242","core":{"screen_name":"BharatOk"}}}</script>'
+        gql_payload = {
+            "data": {
+                "user": {
+                    "result": {
+                        "timeline": {
+                            "timeline": {
+                                "instructions": [
+                                    {
+                                        "entries": [
+                                            {"content": {"itemContent": {"user_results": {"result": {"rest_id": "9", "core": {"screen_name": "GqlBell"}, "legacy": {"notifications": True}}}}}},
+                                            {"content": {"cursorType": "Bottom", "value": "0"}},
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        sess = _FakeSession([_FakeResp(200, {}, text=home), _FakeResp(200, gql_payload)])
+        with mock.patch.object(xnw, "discover_following_query_id", return_value="QID123"):
+            res = xnw.sync_notifications_watchlist(
+                "secret_auth", "ct0_val", twid="u%3D424242", page_delay_s=0, session_factory=lambda: sess
+            )
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["handles"], ["gqlbell"])
+        self.assertIn("/graphql/QID123/Following", sess.calls[1][0])
 
     def test_min_interval_check_skips_fresh_watchlist(self):
         now = datetime(2026, 12, 19, 1, 0, 0, tzinfo=timezone.utc)

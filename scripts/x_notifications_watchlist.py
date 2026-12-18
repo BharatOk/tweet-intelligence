@@ -42,6 +42,16 @@ VERIFY_CREDENTIALS_URL = (
 )
 ACCOUNT_SETTINGS_URL = "https://x.com/i/api/1.1/account/settings.json"
 FRIENDS_LIST_URL = "https://x.com/i/api/1.1/friends/list.json"
+HOME_URL = "https://x.com/home"
+FOLLOWING_GRAPHQL_URL = "https://x.com/i/api/graphql/{query_id}/Following"
+_JS_CHUNK_RE = re.compile(r"https://abs\.twimg\.com/x-web/[^\s\"'<>]+\.js")
+_MAPDEPS_RE = re.compile(r"m\.f=\[([^\]]+)\]")
+_FOLLOWING_ARTIFACT_RES = (
+    re.compile(r"params:\{id:`([A-Za-z0-9_-]{8,})`,metadata:\{\},name:`Following`"),
+    re.compile(r"queryId\s*:\s*[`'\"]([A-Za-z0-9_-]{8,})[`'\"]\s*,\s*operationName\s*:\s*[`'\"]Following[`'\"]"),
+    re.compile(r"operationName\s*:\s*[`'\"]Following[`'\"]\s*,\s*queryId\s*:\s*[`'\"]([A-Za-z0-9_-]{8,})[`'\"]"),
+)
+_MAX_DISCOVERY_CHUNKS = 80
 
 DEFAULT_PAGE_COUNT = 200
 DEFAULT_MAX_PAGES = 25
@@ -136,14 +146,17 @@ def _check_auth_payload(status: int, payload: Any) -> None:
                     raise AuthExpiredError(f"X API auth error code {err.get('code')}")
 
 
-def hydrate_ct0(session: Any, auth_token: str, ct0: str) -> str:
-    """Warm up https://x.com/home to pick up any rotated ct0 cookie."""
+def fetch_home_page(session: Any, auth_token: str, ct0: str) -> tuple[str, str]:
+    """Warm up https://x.com/home; return (html, active_ct0).
+
+    Wave 94: the home HTML is also the identity source (1.1/account/* is retired).
+    """
     cookie_parts = [f"auth_token={auth_token}"]
     if ct0:
         cookie_parts.append(f"ct0={ct0}")
     try:
         resp = session.get(
-            "https://x.com/home",
+            HOME_URL,
             headers={
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Cookie": "; ".join(cookie_parts),
@@ -152,12 +165,18 @@ def hydrate_ct0(session: Any, auth_token: str, ct0: str) -> str:
             allow_redirects=True,
         )
     except Exception:
-        return ct0
+        return "", ct0
     final_url = str(getattr(resp, "url", "") or "").lower()
     if "/i/flow/login" in final_url or "/login" in final_url:
         raise AuthExpiredError("X redirected /home to login (auth_token expired)")
     rotated = _extract_ct0_from_response(resp, session)
-    return rotated or ct0
+    return str(getattr(resp, "text", "") or ""), rotated or ct0
+
+
+def hydrate_ct0(session: Any, auth_token: str, ct0: str) -> str:
+    """Warm up https://x.com/home to pick up any rotated ct0 cookie."""
+    _html, active = fetch_home_page(session, auth_token, ct0)
+    return active
 
 
 def load_existing_watchlist(path: Path | None) -> tuple[list[str], str]:
@@ -212,14 +231,152 @@ def build_friends_list_url(
     return f"{FRIENDS_LIST_URL}?{urllib.parse.urlencode(params)}"
 
 
+def extract_identity_from_home_html(html: str, twid: str = "") -> tuple[str, str]:
+    """Wave 94: pull (user_id, screen_name) out of x.com/home HTML (no 1.1 endpoints).
+
+    X retired `1.1/account/verify_credentials.json` and `settings.json` (HTTP 404),
+    so the authenticated identity now lives in the home page payload / twid cookie.
+    """
+    uid = parse_twid_user_id(twid)
+    if not html:
+        return uid, ""
+    text = str(html).replace("&quot;", '"')
+    sn = ""
+    if uid:
+        for pat in (
+            r'"rest_id"\s*:\s*"' + re.escape(uid) + r'"(.{0,4000}?)"screen_name"\s*:\s*"([A-Za-z0-9_]+)"',
+            r'"screen_name"\s*:\s*"([A-Za-z0-9_]+)"(.{0,4000}?)"rest_id"\s*:\s*"' + re.escape(uid) + r'"',
+            r'"user_id"\s*:\s*"' + re.escape(uid) + r'"(.{0,2500}?)"screen_name"\s*:\s*"([A-Za-z0-9_]+)"',
+        ):
+            m = re.search(pat, text, re.S)
+            if m:
+                sn = m.group(2) if m.lastindex and m.lastindex >= 2 else m.group(1)
+                if sn:
+                    break
+    if not uid:
+        mu = re.search(r'"user_id"\s*:\s*"(\d{4,25})"', text) or re.search(r'"rest_id"\s*:\s*"(\d{4,25})"', text)
+        if mu:
+            uid = mu.group(1)
+        if uid:
+            m = re.search(r'"rest_id"\s*:\s*"' + re.escape(uid) + r'"(.{0,4000}?)"screen_name"\s*:\s*"([A-Za-z0-9_]+)"', text, re.S)
+            if m:
+                sn = m.group(2)
+    return uid, normalize_handle(sn)
+
+
+def discover_following_query_id(session: Any, headers: dict[str, str], home_html: str) -> str:
+    """Wave 94: bounded dynamic discovery of the 2026 GraphQL `Following` queryId.
+
+    Mirrors scripts/x_bookmarks_collector.py: follow x.com's Vite x-web entry +
+    mapDeps chunks and match the Relay artifact `params:{id:`…`,name:`Following`}`.
+    Returns "" when unavailable (caller falls back to 1.1/friends/list.json).
+    """
+    urls = list(dict.fromkeys(_JS_CHUNK_RE.findall(home_html or "")))
+    if not urls:
+        return ""
+    safe_headers = {k: v for k, v in (headers or {}).items() if k.lower() != "cookie"}
+    texts: list[str] = []
+    queue = list(urls)
+    seen: set[str] = set()
+    fetched = 0
+    while queue and fetched < _MAX_DISCOVERY_CHUNKS:
+        url = queue.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        try:
+            resp = session.get(url, headers=safe_headers, timeout=TIMEOUT_S)
+            txt = getattr(resp, "text", "") or ""
+        except Exception:
+            continue
+        fetched += 1
+        texts.append(txt)
+        m = _MAPDEPS_RE.search(txt)
+        if m:
+            for f in re.findall(r'"assets/([^"]+\.js)"', m.group(1)):
+                cand = f"https://abs.twimg.com/x-web/x-web/assets/{f}"
+                if cand not in seen:
+                    queue.append(cand)
+    for txt in texts:
+        for pat in _FOLLOWING_ARTIFACT_RES:
+            m = pat.search(txt)
+            if m:
+                return m.group(1)
+    return ""
+
+
+def build_following_graphql_url(query_id: str, user_id: str, count: int, cursor: str) -> str:
+    variables = {
+        "userId": user_id,
+        "count": max(1, min(100, count)),
+        "cursor": cursor or None,
+        "withGrokTranslatedBio": False,
+    }
+    params = urllib.parse.urlencode({"variables": json.dumps(variables, separators=(",", ":"))})
+    return f"{FOLLOWING_GRAPHQL_URL.format(query_id=query_id)}?{params}"
+
+
+def parse_following_graphql(payload: Any) -> tuple[list[dict], str]:
+    """Extract (users, next_cursor) from a 2026 Following GraphQL response.
+
+    Users carry `screen_name` + `notifications` in the 1.1 shape so the caller's
+    bell-on logic stays identical; `core.screen_name` / `legacy.notifications` /
+    `relationship_perspectives` are read from the Relay payload.
+    """
+    users: list[dict] = []
+    next_cursor = ""
+    if not isinstance(payload, dict):
+        return users, next_cursor
+    data = payload.get("data") or {}
+    user = ((data.get("user") or {}).get("result") or {}) if isinstance(data.get("user"), dict) else {}
+    timeline = ((user.get("timeline") or {}).get("timeline") or {}) if isinstance(user.get("timeline"), dict) else {}
+    instructions = timeline.get("instructions") or []
+    for inst in instructions if isinstance(instructions, list) else []:
+        if not isinstance(inst, dict):
+            continue
+        for entry in inst.get("entries") or []:
+            if not isinstance(entry, dict):
+                continue
+            content = entry.get("content") or {}
+            if isinstance(content, dict) and content.get("cursorType") == "Bottom" and content.get("value"):
+                next_cursor = str(content.get("value")).strip()
+            item = content.get("itemContent") if isinstance(content, dict) else None
+            if not isinstance(item, dict):
+                continue
+            tres = ((item.get("user_results") or {}).get("result") or {}) if isinstance(item.get("user_results"), dict) else {}
+            if not isinstance(tres, dict) or not tres:
+                continue
+            core = tres.get("core") if isinstance(tres.get("core"), dict) else {}
+            legacy = tres.get("legacy") if isinstance(tres.get("legacy"), dict) else {}
+            perspectives = tres.get("relationship_perspectives") if isinstance(tres.get("relationship_perspectives"), dict) else {}
+            sn = core.get("screen_name") or legacy.get("screen_name") or ""
+            notif = legacy.get("notifications")
+            if notif is None:
+                notif = perspectives.get("notifications")
+            users.append({
+                "id_str": str(tres.get("rest_id") or legacy.get("id_str") or ""),
+                "screen_name": sn,
+                "notifications": bool(notif) if notif is not None else False,
+            })
+    return users, next_cursor
+
+
 def resolve_account_identity(
     session: Any,
     auth_token: str,
     ct0: str,
     twid: str = "",
+    home_html: str = "",
 ) -> tuple[str, str, str]:
-    """Return (user_id, screen_name, active_ct0)."""
+    """Return (user_id, screen_name, active_ct0).
+
+    Wave 94: home-page HTML first (1.1/account/* endpoints were retired -> 404);
+    the legacy endpoints remain only as a last-resort fallback.
+    """
     active_ct0 = ct0
+    uid_home, sn_home = extract_identity_from_home_html(home_html, twid)
+    if uid_home and sn_home:
+        return uid_home, sn_home, active_ct0
     headers = _build_api_headers(auth_token, active_ct0)
     resp = session.get(VERIFY_CREDENTIALS_URL, headers=headers, timeout=TIMEOUT_S)
     rotated = _extract_ct0_from_response(resp, session)
@@ -288,10 +445,11 @@ def sync_notifications_watchlist(
         }
 
     session = session_factory()
+    home_html = ""
     try:
-        active_ct0 = hydrate_ct0(session, auth_token, ct0)
+        home_html, active_ct0 = fetch_home_page(session, auth_token, ct0)
         user_id, screen_name, active_ct0 = resolve_account_identity(
-            session, auth_token, active_ct0, twid=twid
+            session, auth_token, active_ct0, twid=twid, home_html=home_html
         )
     except AuthExpiredError as exc:
         return {
@@ -324,6 +482,12 @@ def sync_notifications_watchlist(
             "updated_at": now_iso,
         }
 
+    # Wave 94: prefer the 2026 GraphQL Following timeline; 1.1/friends/list.json is the fallback.
+    following_query_id = discover_following_query_id(
+        session, _build_api_headers(auth_token, active_ct0), home_html
+    )
+    use_graphql = bool(following_query_id) and bool(user_id)
+
     bell_on: set[str] = set()
     seen_following: set[str] = set()
     seen_cursors: set[str] = set()
@@ -346,12 +510,15 @@ def sync_notifications_watchlist(
         if page_idx > 0 and page_delay_s > 0:
             time.sleep(page_delay_s)
 
-        url = build_friends_list_url(
-            user_id=user_id,
-            screen_name="" if user_id else screen_name,
-            cursor=cursor,
-            count=page_count,
-        )
+        if use_graphql:
+            url = build_following_graphql_url(following_query_id, user_id, page_count, cursor)
+        else:
+            url = build_friends_list_url(
+                user_id=user_id,
+                screen_name="" if user_id else screen_name,
+                cursor=cursor,
+                count=page_count,
+            )
         try:
             resp = session.get(url, headers=_build_api_headers(auth_token, active_ct0), timeout=TIMEOUT_S)
         except Exception as exc:
@@ -404,19 +571,62 @@ def sync_notifications_watchlist(
                 "updated_at": now_iso,
             }
 
-        if not isinstance(payload, dict) or not isinstance(payload.get("users"), list):
-            return {
-                "ok": False,
-                "aborted": True,
-                "reason": "invalid_payload",
-                "total_following": len(seen_following),
-                "pages_fetched": pages_fetched,
-                "handles": existing,
-                "updated_at": now_iso,
-            }
+        page_users: list = []
+        next_cursor = ""
+        if use_graphql:
+            gql_users, gql_next = parse_following_graphql(payload)
+            if gql_users or gql_next:
+                page_users, next_cursor = gql_users, gql_next
+            else:
+                # Unexpected GraphQL shape -> fall back to 1.1 for this page.
+                use_graphql = False
+                try:
+                    resp = session.get(
+                        build_friends_list_url(
+                            user_id=user_id,
+                            screen_name="" if user_id else screen_name,
+                            cursor=cursor,
+                            count=page_count,
+                        ),
+                        headers=_build_api_headers(auth_token, active_ct0),
+                        timeout=TIMEOUT_S,
+                    )
+                except Exception as exc:
+                    return {
+                        "ok": False,
+                        "aborted": True,
+                        "reason": "fetch_error",
+                        "error": str(exc),
+                        "total_following": len(seen_following),
+                        "pages_fetched": pages_fetched,
+                        "handles": existing,
+                        "updated_at": now_iso,
+                    }
+                status = int(getattr(resp, "status_code", 0) or 0)
+                try:
+                    payload = resp.json()
+                except Exception:
+                    payload = None
+        if not use_graphql:
+            if not isinstance(payload, dict) or not isinstance(payload.get("users"), list):
+                return {
+                    "ok": False,
+                    "aborted": True,
+                    "reason": "invalid_payload",
+                    "total_following": len(seen_following),
+                    "pages_fetched": pages_fetched,
+                    "handles": existing,
+                    "updated_at": now_iso,
+                }
+            page_users = payload["users"]
+            next_cursor = str(
+                payload.get("next_cursor_str")
+                if payload.get("next_cursor_str") is not None
+                else (payload.get("next_cursor") if payload.get("next_cursor") is not None else "")
+            ).strip()
 
         pages_fetched += 1
-        for user in payload["users"]:
+        for user in page_users:
             if not isinstance(user, dict):
                 continue
             handle = normalize_handle(user.get("screen_name"))
@@ -426,13 +636,7 @@ def sync_notifications_watchlist(
             if user.get("notifications") is True and handle:
                 bell_on.add(handle)
 
-        next_cursor = str(
-            payload.get("next_cursor_str")
-            if payload.get("next_cursor_str") is not None
-            else (payload.get("next_cursor") if payload.get("next_cursor") is not None else "")
-        ).strip()
-
-        if next_cursor == "0":
+        if next_cursor == "0" or (use_graphql and not next_cursor):
             complete_pagination = True
             break
         if not next_cursor:

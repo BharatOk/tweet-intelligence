@@ -70,6 +70,21 @@ func isLoopbackAddr(addr net.Addr) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// isAllowedCORSOrigin permits only loopback web origins and browser extensions.
+func isAllowedCORSOrigin(origin string) bool {
+	o := strings.ToLower(strings.TrimSpace(origin))
+	if o == "" {
+		return false
+	}
+	if o == "http://127.0.0.1" || strings.HasPrefix(o, "http://127.0.0.1:") {
+		return true
+	}
+	if o == "http://localhost" || strings.HasPrefix(o, "http://localhost:") {
+		return true
+	}
+	return strings.HasPrefix(o, "chrome-extension://")
+}
+
 func constantTimeEq(a, b string) bool {
 	if len(a) == 0 || len(a) != len(b) {
 		return false
@@ -405,7 +420,19 @@ func (b *bridge) handleConn(client net.Conn) {
 			return
 		}
 		if method == "OPTIONS" {
-			_, _ = fmt.Fprintf(client, "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n")
+			// Wave 94: echo only allowed loopback/extension Origins instead of "*".
+			origin := ""
+			for _, h := range headers {
+				if strings.EqualFold(h.k, "origin") {
+					origin = strings.TrimSpace(h.v)
+					break
+				}
+			}
+			cors := "Vary: Origin\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Authorization, Content-Type\r\n"
+			if isAllowedCORSOrigin(origin) {
+				cors += "Access-Control-Allow-Origin: " + origin + "\r\n"
+			}
+			_, _ = fmt.Fprintf(client, "HTTP/1.1 204 No Content\r\n%sConnection: close\r\n\r\n", cors)
 			return
 		}
 		woke, wakeMS, werr := b.ensureUpstreamReady()

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import threading
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -871,8 +872,78 @@ class TestXCloudCollector403Fallback(unittest.TestCase):
         self.assertEqual(body, '{"ok": true}')
         self.assertEqual(len(seen_uas), 3)
         self.assertEqual(len(set(seen_uas)), 3)
-        self.assertEqual(len(sleeps), 2)
+        # Wave 94: 403 also records a shared rate-limit cooldown, so _wait_rate_limit
+        # may add extra sleeps on top of the 2 retry backoffs.
+        self.assertGreaterEqual(len(sleeps), 2)
         self.assertTrue(all(s > 0 for s in sleeps))
+
+    def test_curl_cffi_sends_no_mismatched_user_agent(self):
+        captured = {}
+        ua_calls = []
+
+        class _FakeResp:
+            status_code = 200
+            text = "<html>ok</html>"
+            headers = {}
+
+        class _FakeSession:
+            def get(self, url, headers=None, timeout=None, allow_redirects=True):
+                captured["headers"] = dict(headers or {})
+                return _FakeResp()
+
+        class _FakeCurlRequests:
+            @staticmethod
+            def Session(impersonate=None):
+                captured["impersonate"] = impersonate
+                return _FakeSession()
+
+        def _fake_ua():
+            ua_calls.append(1)
+            return "Mozilla/5.0 Firefox/131"
+
+        with mock.patch.object(xc_mod, "_curl_requests", _FakeCurlRequests), \
+             mock.patch.object(xc_mod, "_TLS_SESSIONS", threading.local()), \
+             mock.patch.object(xc_mod, "_wait_rate_limit", lambda: None), \
+             mock.patch.object(xc_mod, "_next_user_agent", _fake_ua):
+            body = xc_mod.fetch_text("https://fxtwitter.com/nickabraham12")
+
+        self.assertEqual(body, "<html>ok</html>")
+        self.assertEqual(ua_calls, [], "curl_cffi path must not rotate/override User-Agent")
+        hdrs = {k.lower() for k in captured["headers"]}
+        self.assertNotIn("user-agent", hdrs)
+        self.assertFalse(any(h.startswith("sec-fetch") for h in hdrs))
+        self.assertIn("accept", hdrs)
+        self.assertIn("accept-language", hdrs)
+        self.assertEqual(captured["impersonate"], "chrome")
+
+    def test_403_triggers_rate_limit_backoff(self):
+        recorded = []
+
+        class _FakeResp:
+            status_code = 403
+            text = ""
+            headers = {}
+
+        class _FakeSession:
+            def get(self, *a, **k):
+                return _FakeResp()
+
+        class _FakeCurlRequests:
+            @staticmethod
+            def Session(impersonate=None):
+                return _FakeSession()
+
+        with mock.patch.object(xc_mod, "_curl_requests", _FakeCurlRequests), \
+             mock.patch.object(xc_mod, "_TLS_SESSIONS", threading.local()), \
+             mock.patch.object(xc_mod, "_wait_rate_limit", lambda: None), \
+             mock.patch.object(xc_mod, "_record_rate_limit", recorded.append), \
+             mock.patch.object(xc_mod.time, "sleep", lambda s: None):
+            with self.assertRaises(urllib.error.HTTPError):
+                xc_mod.fetch_text("https://fxtwitter.com/nickabraham12")
+
+        self.assertEqual(len(recorded), 2, f"403 must record backoff on each retry, got {recorded}")
+        for d in recorded:
+            self.assertGreaterEqual(d, 1.2)
 
 
 if __name__ == "__main__":

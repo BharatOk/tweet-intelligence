@@ -373,9 +373,17 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 		t.Fatalf("expected 401 for proxied GET /, got %q", status)
 	}
 
-	// 5. Loopback OPTIONS /v1/wake returns 204 with CORS header.
-	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\n\r\n")
-	if !strings.Contains(status, "204 No Content") || !strings.Contains(hdrs, "Access-Control-Allow-Origin: *") {
-		t.Fatalf("expected 204 + CORS for OPTIONS /v1/wake, got status=%q hdrs=%q", status, hdrs)
+	// 5. Loopback OPTIONS /v1/wake returns 204 echoing the allowed Origin (Wave 94).
+	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: http://127.0.0.1:3011\r\n\r\n")
+	if !strings.Contains(status, "204 No Content") ||
+		!strings.Contains(hdrs, "Access-Control-Allow-Origin: http://127.0.0.1:3011") ||
+		strings.Contains(hdrs, "Access-Control-Allow-Origin: *") ||
+		!strings.Contains(hdrs, "Access-Control-Allow-Headers: Authorization, Content-Type") {
+		t.Fatalf("expected 204 + echoed CORS for OPTIONS /v1/wake, got status=%q hdrs=%q", status, hdrs)
+	}
+	// 5b. Disallowed Origin is never echoed.
+	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: https://evil.example\r\n\r\n")
+	if !strings.Contains(status, "204 No Content") || strings.Contains(hdrs, "Access-Control-Allow-Origin") {
+		t.Fatalf("expected 204 without ACAO for disallowed origin, got status=%q hdrs=%q", status, hdrs)
 	}
 }

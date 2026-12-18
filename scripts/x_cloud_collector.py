@@ -115,19 +115,31 @@ def _tls_session():
     return sess
 
 
+_BLOCK_BACKOFF_S = (1.2, 2.5, 5.0)
+
+
 def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
     last_exc = None
     for attempt in range(3):
         _wait_rate_limit()
-        headers = {
-            "User-Agent": _next_user_agent(),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Cache-Control": "no-cache",
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "none",
-        }
+        # Wave 94: curl_cffi already sends a Chrome UA + Sec-CH-UA matching its
+        # TLS/HTTP2 fingerprint - overriding it with a Firefox/Safari UA causes
+        # instant Cloudflare 403. Only the urllib fallback rotates UAs.
+        if _curl_requests is not None:
+            headers = {
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+        else:
+            headers = {
+                "User-Agent": _next_user_agent(),
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
+                "Accept-Language": "en-US,en;q=0.9",
+                "Cache-Control": "no-cache",
+                "Sec-Fetch-Dest": "document",
+                "Sec-Fetch-Mode": "navigate",
+                "Sec-Fetch-Site": "none",
+            }
         req = urllib.request.Request(url, headers=headers)
         try:
             if _curl_requests is not None:
@@ -142,12 +154,18 @@ def fetch_text(url: str, timeout: float = TIMEOUT_S) -> str:
             last_exc = exc
             if exc.code in _RETRYABLE_HTTP_CODES and attempt < 2:
                 ra = _parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
-                delay = 0.6 * (2 ** attempt)
-                if ra is not None:
-                    delay = min(_MAX_RETRY_DELAY_S, max(delay, ra))
-                delay = min(_MAX_RETRY_DELAY_S, delay + random.uniform(0.15, 0.55))
-                if exc.code == 429:
+                # Wave 94: Cloudflare 403 bursts share the 429 cooldown path.
+                if exc.code in (403, 429):
+                    delay = _BLOCK_BACKOFF_S[min(attempt, len(_BLOCK_BACKOFF_S) - 1)]
+                    if ra is not None:
+                        delay = min(_MAX_RETRY_DELAY_S, max(delay, ra))
+                    delay = min(_MAX_RETRY_DELAY_S, delay + random.uniform(0.15, 0.55))
                     _record_rate_limit(delay)
+                else:
+                    delay = 0.6 * (2 ** attempt)
+                    if ra is not None:
+                        delay = min(_MAX_RETRY_DELAY_S, max(delay, ra))
+                    delay = min(_MAX_RETRY_DELAY_S, delay + random.uniform(0.15, 0.55))
                 time.sleep(delay)
                 continue
             raise
@@ -196,6 +214,12 @@ def discover_ids_with_status(handle: str, fetch=fetch_text):
             ids = extract_rss_status_ids(body)
             if ids:
                 return ids, None
+    except Exception as exc:
+        err = err or str(exc)[:300]
+    try:
+        ids = extract_status_ids(fetch(f"https://vxtwitter.com/{handle}"), handle)
+        if ids:
+            return ids, None
     except Exception as exc:
         err = err or str(exc)[:300]
     try:
@@ -606,7 +630,7 @@ def fetch_status_payload(handle: str, tweet_id: str, fetch=fetch_text) -> dict:
 
 
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
-            max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=3, now=None) -> dict:
+            max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=2, now=None) -> dict:
     handles = load_watchlist(watchlist_path)
     if not handles:
         raise ValueError(f"Watchlist {watchlist_path} contains no valid handles.")
@@ -623,8 +647,8 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
         except Exception as exc:  # belt and braces
             return handle, [], str(exc)[:300]
         finally:
-            # Wave 92A: gentle jitter between handle requests to avoid 403 bursts.
-            time.sleep(random.uniform(0.2, 0.5))
+            # Wave 94: gentler pacing between handle requests to avoid 403 bursts.
+            time.sleep(random.uniform(0.35, 0.75))
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {pool.submit(_discover, h): h for h in handles}
