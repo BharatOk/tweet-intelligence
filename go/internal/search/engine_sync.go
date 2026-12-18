@@ -519,7 +519,9 @@ func (e *Engine) SyncCloud(feedURL, feedPath string) (map[string]any, error) {
 			// drain-llm selects ai_class IS NULL, so reset it (and ai_done_at)
 			// to force reclassification on the full untruncated text.
 			if longer && len(txt) > ex.cleanLen+40 {
-				_, _ = e.DB.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_done_at=NULL WHERE tweet_id=?", tid)
+				_, _ = e.DB.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_summary=NULL, ai_done_at=NULL WHERE tweet_id=?", tid)
+			} else if txt != "" {
+				_, _ = e.DB.ExecArgs("UPDATE tweets SET ai_class=NULL, ai_summary=NULL, ai_done_at=NULL WHERE tweet_id=? AND COALESCE(ai_summary,'') LIKE 'No text content%'", tid)
 			}
 			if longer {
 				_, _ = e.DB.ExecArgs("UPDATE tweets SET chunk_spans=?, content_state=? WHERE tweet_id=?", string(spansJSON), cstate, tid)
@@ -891,6 +893,9 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 			if strings.TrimSpace(prevClean) == "" && txt != "" {
 				_, _ = e.DB.ExecArgs(`DELETE FROM fts WHERE kind='tweet' AND ext_id=?`, tid)
 				_, _ = e.DB.ExecArgs(`INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)`, tid, authorHandle, txt)
+			}
+			if txt != "" {
+				_, _ = e.DB.ExecArgs(`UPDATE tweets SET ai_class=NULL, ai_summary=NULL, ai_done_at=NULL WHERE tweet_id=? AND COALESCE(ai_summary,'') LIKE 'No text content%'`, tid)
 			}
 			if len(mediaItems) > 0 {
 				mediaUpserted += UpsertTweetMedia(e.DB, tid, mediaItems)

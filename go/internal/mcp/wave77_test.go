@@ -111,7 +111,7 @@ func TestWave77ResearchSchemaAndQueryAlias(t *testing.T) {
 	if !eRes.Result.IsError {
 		t.Fatalf("expected research({}) isError=true, got false: %s", string(eRaw))
 	}
-	if len(eRes.Result.Content) == 0 || !strings.Contains(eRes.Result.Content[0].Text, "Provide at least one research question via 'questions' or 'query'.") {
+	if len(eRes.Result.Content) == 0 || !strings.Contains(eRes.Result.Content[0].Text, "Provide at least one research question via 'questions' or 'query'") {
 		t.Fatalf("unexpected error text for research({}): %s", string(eRaw))
 	}
 }

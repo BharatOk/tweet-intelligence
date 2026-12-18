@@ -484,7 +484,19 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 		maxTotalBytes = 3500000
 	}
 	tids := e.resolveTweetIDsFromRefs(refs)
-	if len(tids) == 0 {
+	var liPostIDs []string
+	seenLI := map[string]bool{}
+	for _, r := range refs {
+		r = strings.TrimSpace(r)
+		if strings.HasPrefix(strings.ToLower(r), "linkedin:") {
+			pid := strings.TrimSpace(r[len("linkedin:"):])
+			if pid != "" && !seenLI[pid] {
+				seenLI[pid] = true
+				liPostIDs = append(liPostIDs, pid)
+			}
+		}
+	}
+	if len(tids) == 0 && len(liPostIDs) == 0 {
 		return nil
 	}
 	var blocks []MCPImageBlock
@@ -527,6 +539,53 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 				Base64Data: base64.StdEncoding.EncodeToString(raw),
 			})
 			usedBytes += len(raw)
+		}
+	}
+	// Wave 96 (Area E P2-1): also collect native MCP image blocks for linkedin:<post_id> refs.
+	if len(liPostIDs) > 0 && len(blocks) < maxImages && linkedInTableExists(e.DB, "linkedin_media") {
+		for _, pid := range liPostIDs {
+			if len(blocks) >= maxImages {
+				break
+			}
+			_ = e.DB.Query(`SELECT media_index, COALESCE(local_path,''), COALESCE(mime_type,'') FROM linkedin_media WHERE post_id=? ORDER BY media_index ASC`,
+				func(st *sqlite.Stmt) error {
+					if len(blocks) >= maxImages {
+						return nil
+					}
+					idx := int(st.ColumnInt64(0))
+					lp := strings.TrimSpace(st.ColumnText(1))
+					mime := strings.TrimSpace(st.ColumnText(2))
+					if lp == "" {
+						return nil
+					}
+					fullPath := lp
+					if !filepath.IsAbs(fullPath) {
+						fullPath = filepath.Join(e.DataDir, fullPath)
+					}
+					info, err := os.Stat(fullPath)
+					if err != nil || info.IsDir() || info.Size() == 0 || info.Size() > int64(maxTotalBytes) {
+						return nil
+					}
+					if usedBytes+int(info.Size()) > maxTotalBytes && len(blocks) > 0 {
+						return nil
+					}
+					raw, err := os.ReadFile(fullPath)
+					if err != nil || len(raw) == 0 {
+						return nil
+					}
+					if mime == "" {
+						mime = detectImageMime(fullPath, raw)
+					}
+					blocks = append(blocks, MCPImageBlock{
+						TweetID:    "linkedin:" + pid,
+						MediaIndex: idx,
+						LocalPath:  lp,
+						MimeType:   mime,
+						Base64Data: base64.StdEncoding.EncodeToString(raw),
+					})
+					usedBytes += len(raw)
+					return nil
+				}, pid)
 		}
 	}
 	return blocks

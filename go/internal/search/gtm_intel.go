@@ -38,6 +38,28 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 			a := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(part), "@"))
 			if a != "" {
 				authorFilter[a] = true
+				// Wave 96 (Area E P2-6): expand curated display names & cross-platform aliases.
+				if cx, cyt, ok := curatedHandlesByDisplayName(a); ok {
+					authorFilter[cx] = true
+					authorFilter[cyt] = true
+				}
+				if cyt, _, ok := CuratedYTForX(a); ok {
+					authorFilter[cyt] = true
+				}
+				if cx, _, ok := CuratedXForYT(a); ok {
+					authorFilter[cx] = true
+				}
+				compact := strings.ReplaceAll(a, " ", "")
+				if compact != a {
+					authorFilter[compact] = true
+				}
+				if a == "nick abraham" || a == "nick-abraham" {
+					authorFilter["nickabraham12"] = true
+					authorFilter["nick-abraham"] = true
+				} else if a == "eric nowoslawski" || a == "outboundphd" {
+					authorFilter["ericnowoslawski"] = true
+					authorFilter["outboundphd"] = true
+				}
 			}
 		}
 	}

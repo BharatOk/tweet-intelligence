@@ -1019,8 +1019,14 @@ func Drain(eng *search.Engine, cfg *Config, limit int) (map[string]any, error) {
 	// Deterministically classified without an LLM call: there is no content
 	// to describe, and the short/long queries below exclude them by design.
 	{
+		// Wave 96 (P1-2): Heal any poisoned 'No text content%' classifications on tweets that now have real text or Vision summaries.
+		_, _ = eng.DB.ExecArgs(`UPDATE tweets SET ai_class=NULL, ai_summary=NULL, ai_done_at=NULL
+			WHERE COALESCE(ai_summary,'') LIKE 'No text content%'
+			  AND (length(trim(coalesce(clean_text,''))) > 0
+			    OR length(trim(coalesce(raw_text,''))) > 0
+			    OR tweet_id IN (SELECT tweet_id FROM tweet_media WHERE length(trim(coalesce(vision_summary,''))) > 0))`)
 		var emptyIDs []string
-		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0 AND COALESCE(unread_media,0) = 0 AND tweet_id NOT IN (SELECT tweet_id FROM tweet_media)"+watchlistTweetFilter+" ORDER BY posted_at DESC LIMIT ?",
+		_ = eng.DB.Query("SELECT tweet_id FROM tweets WHERE ai_class IS NULL AND COALESCE(is_bookmarked,0) = 0 AND length(trim(coalesce(clean_text,''))) = 0 AND length(trim(coalesce(raw_text,''))) = 0 AND COALESCE(unread_media,0) = 0 AND tweet_id NOT IN (SELECT tweet_id FROM tweet_media)"+watchlistTweetFilter+" ORDER BY posted_at DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
 				emptyIDs = append(emptyIDs, st.ColumnText(0))
 				return nil

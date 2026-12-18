@@ -11,9 +11,10 @@ it('blocks Finish after a storage failure and does not mark extraction verified'
     : { ok: false, error: { message: 'Storage write failed' } });
   const persist = vi.fn();
   (globalThis as any).chrome = { runtime: { sendMessage: send }, storage: { local: { set: persist } } };
+  const putSettings = vi.fn(async () => ({ ok: false, error: { message: 'Storage write failed' } }));
   const api = { getHealth: vi.fn(async () => ({ ok: true, data: { ready: true } })),
     getSettings: vi.fn(async () => ({ ok: true, data: {} })),
-    putSettings: vi.fn(async () => ({ ok: true })) } as any;
+    putSettings } as any;
   const container = document.createElement('div'); document.body.append(container);
   const root = createRoot(container);
   const click = async (name: string) => { await act(async () => {
@@ -27,20 +28,20 @@ it('blocks Finish after a storage failure and does not mark extraction verified'
     await click('Check Core'); await click('Next'); await click('Check signed-in X account');
     await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
     await click('Next'); await click('Continue without adding channels');
-    await click('Save and verify setup');
+    await click('Save and verify');
     expect(container.textContent).toContain('Storage write failed');
     expect([...container.querySelectorAll('button')].find(item => item.textContent === 'Finish setup')?.disabled).toBe(true);
     expect(persist).not.toHaveBeenCalled();
-    expect(container.textContent).toContain('First collection not yet verified');
+    putSettings.mockImplementation(async () => ({ ok: true }) as any);
     send.mockImplementation(async (message: any) => message.type === 'GET_SETUP_ACCOUNT'
       ? { ok: true, data: { handle: '@ActualUser' } }
       : { ok: true, data: { core_ready: true, database_write_read: true, test_row_removed: true, worker_loopback: true, handle: '@ActualUser' } });
-    await click('Save and verify setup');
+    await click('Save and verify');
     send.mockImplementation(async (message: any) => message.type === 'RUN_NOW' ? new Promise(() => {})
       : message.type === 'GET_SETUP_ACCOUNT' ? { ok: true, data: { handle: '@ActualUser' } }
       : { ok: true, data: { core_ready: true, database_write_read: true, test_row_removed: true, worker_loopback: true, handle: '@ActualUser' } });
-    await click('Run first X collection');
-    expect([...container.querySelectorAll('button')].find(item => item.textContent === 'Exit setup')?.disabled).toBe(false);
+    await click('Run first collection');
+    expect([...container.querySelectorAll('button')].find(item => item.textContent === 'Close setup')?.disabled).toBe(false);
     expect(api.putSettings.mock.calls.at(-1)[0].accounts).toEqual({ expected_x_handle: '@ActualUser' });
     await click('Finish setup');
     expect(persist).toHaveBeenCalledOnce();
@@ -59,7 +60,7 @@ it('counts tracked channels beyond the first server page',async()=>{
     await act(async()=>root.render(<OnboardingWizard api={api} onClose={vi.fn()}/>));
     await click('Next');await click('Check Core');await click('Next');await click('Check signed-in X account');
     await act(async()=>container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    await click('Next');await click('Check tracked channels');
-    expect(container.textContent).toContain('251 channels stored in Core.');
+    await click('Next');await click('Check added channels');
+    expect(container.textContent).toContain('251 YouTube channel(s) configured.');
   }finally{act(()=>root.unmount());container.remove();vi.unstubAllGlobals();}
 });

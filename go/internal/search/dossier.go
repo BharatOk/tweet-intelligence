@@ -31,14 +31,32 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	}
 
 	clean := strings.ToLower(strings.TrimPrefix(raw, "@"))
+	// Wave 96 (Area E P2-5): unify curated LinkedIn slugs with X/YT identities.
+	curatedLIToX := map[string]string{
+		"nick-abraham": "nickabraham12",
+		"outboundphd":  "ericnowoslawski",
+	}
+	curatedXToLI := map[string]string{
+		"nickabraham12":   "nick-abraham",
+		"ericnowoslawski": "outboundphd",
+	}
 	like := "%" + clean + "%"
 	xLookup := clean
 	ytCurated := ""
-	if cx, cyt, ok := curatedHandlesByDisplayName(clean); ok {
+	liCurated := ""
+	if mappedX, ok := curatedLIToX[clean]; ok {
+		xLookup = mappedX
+		liCurated = clean
+	} else if cx, cyt, ok := curatedHandlesByDisplayName(clean); ok {
 		xLookup = cx
 		ytCurated = cyt
 	} else if mappedX, _, ok := CuratedXForYT(clean); ok {
 		xLookup = mappedX
+	}
+	if liCurated == "" {
+		if ml, ok := curatedXToLI[xLookup]; ok {
+			liCurated = ml
+		}
 	}
 	xLike := "%" + xLookup + "%"
 
@@ -131,7 +149,11 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	var liPosts int64
 	if linkedInTableExists(e.DB, "linkedin_experts") {
 		liSlug := clean
-		if normSlug, _, ok := NormalizeLinkedInHandle(raw); ok {
+		if liCurated != "" {
+			liSlug = liCurated
+		} else if ml, ok := curatedXToLI[strings.ToLower(xHandle)]; ok {
+			liSlug = ml
+		} else if normSlug, _, ok := NormalizeLinkedInHandle(raw); ok {
 			liSlug = normSlug
 		}
 		liLike := "%" + liSlug + "%"

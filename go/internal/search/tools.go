@@ -657,6 +657,9 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 	for _, it := range chosen {
 		out = append(out, it.line)
 	}
+	if bookmarkedOnly {
+		return fmt.Sprintf("BOOKMARKS (all saved, %d/%d items)\n", len(out), len(items)) + strings.Join(out, "\n")
+	}
 	return fmt.Sprintf("WHATS NEW (last %d days, %d/%d items)\n", days, len(out), len(items)) + strings.Join(out, "\n")
 }
 

@@ -894,6 +894,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 	}
 	perSrcCnt := make(map[string]int)
 	perAuthCnt := make(map[string]int)
+	seenRef := make(map[string]bool)
 	var chosen []uint32
 	usedTok := 0
 	ytTok := 0
@@ -924,9 +925,19 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		if wantedKind == "" && hasX && c.Kind == "youtube" && ytTok+cost > maxTok/2 {
 			continue
 		}
-		authKey := c.AuthorID
+		// Wave 96 (Area E P2-4): never return duplicate passages for the same canonical ref
+		// (e.g. raw tweet text + ai_summary for the same tweet), and unify X+YT author keys.
+		if c.Ref != "" && seenRef[c.Ref] {
+			continue
+		}
+		authKey := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(c.Author), "@"))
+		if cx, _, ok := curatedHandlesByDisplayName(authKey); ok {
+			authKey = cx
+		} else if cx, _, ok := CuratedXForYT(authKey); ok {
+			authKey = cx
+		}
 		if authKey == "" {
-			authKey = c.Author
+			authKey = c.AuthorID
 		}
 		if perSrcCnt[c.Source] >= perSrc || perAuthCnt[authKey] >= perAuth {
 			continue
@@ -950,6 +961,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		usedTok += cost
 		if c.Kind == "youtube" {
 			ytTok += cost
+		}
+		if c.Ref != "" {
+			seenRef[c.Ref] = true
 		}
 		perSrcCnt[c.Source]++
 		perAuthCnt[authKey]++
@@ -982,7 +996,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			Text:    c.Text,
 			StartMS: c.StartMS,
 			State:   c.State,
-			Thread:  c.ThreadID,
+			Thread:  e.validThreadID(c.ThreadID),
 			Score:   math.Round((fused[g]/topScore)*1000) / 1000,
 			Cluster: labelOf[g],
 		})
@@ -3927,6 +3941,8 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 					k = "youtube"
 				} else if strings.HasPrefix(src, "article:") {
 					k = "article"
+				} else if strings.HasPrefix(src, "linkedin:") {
+					k = "linkedin"
 				}
 				synthMap := e.hydrateSynthSources([]uint32{0x80000001}, map[uint32]string{0x80000001: src})
 				desc := "(indexed in extra_vecs)"
@@ -4346,6 +4362,7 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 	}
 	tweetGIDs := make(map[string]uint32)
 	articleGIDs := make(map[string]uint32)
+	linkedinGIDs := make(map[string]uint32)
 	type ytSynthReq struct {
 		gid     uint32
 		rawSrc  string
@@ -4364,6 +4381,8 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 			tweetGIDs[strings.TrimPrefix(src, "tweet:")] = g
 		} else if strings.HasPrefix(src, "article:") {
 			articleGIDs[strings.TrimPrefix(src, "article:")] = g
+		} else if strings.HasPrefix(src, "linkedin:") {
+			linkedinGIDs[strings.TrimPrefix(src, "linkedin:")] = g
 		} else if strings.HasPrefix(src, "youtube:") {
 			base := src
 			idx := 0
@@ -4525,6 +4544,25 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 				}, args...)
 		}
 	}
+	if len(linkedinGIDs) > 0 && linkedInTableExists(e.DB, "linkedin_posts") {
+		for pid, g := range linkedinGIDs {
+			_ = e.DB.Query(`SELECT COALESCE(NULLIF(author_name,''), author_handle, ''), COALESCE(author_handle,''), COALESCE(text,''), COALESCE(posted_ts,0), COALESCE(post_url,'') FROM linkedin_posts WHERE post_id=? LIMIT 1`,
+				func(st *sqlite.Stmt) error {
+					out[g] = &ChunkRow{
+						GID:    g,
+						Source: "linkedin:" + pid,
+						Kind:   "linkedin",
+						Ref:    "linkedin:" + pid,
+						Author: st.ColumnText(0),
+						Text:   st.ColumnText(2),
+						DateTS: st.ColumnInt64(3),
+						URL:    st.ColumnText(4),
+						Usable: true,
+					}
+					return nil
+				}, pid)
+		}
+	}
 	return out
 }
 
@@ -4608,4 +4646,22 @@ func (e *Engine) tweetVisionSummaries(ids []string) map[string]string {
 			}, args...)
 	}
 	return out
+}
+
+// validThreadID returns tid only if a matching row exists in `threads`,
+// preventing broken `(in thread:<id>)` citations in research() output (Wave 96).
+func (e *Engine) validThreadID(tid string) string {
+	tid = strings.TrimSpace(tid)
+	if tid == "" || e == nil || e.DB == nil {
+		return ""
+	}
+	var exists int64
+	_ = e.DB.Query("SELECT 1 FROM threads WHERE thread_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+		exists = 1
+		return nil
+	}, tid)
+	if exists == 1 {
+		return tid
+	}
+	return ""
 }

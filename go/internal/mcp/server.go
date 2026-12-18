@@ -106,6 +106,7 @@ func (s *Server) ToolDefs() []ToolDef {
 				"days":            intSchema(0),
 				"prefer_recent":   boolSchema(true),
 				"bookmarked_only": boolSchema(false),
+				"offset":          intSchema(0),
 			}),
 		},
 		{
@@ -199,7 +200,7 @@ func (s *Server) ToolDefs() []ToolDef {
 				"handle": map[string]any{"type": "string", "description": "Optional alias for author (X handle with/without @, YouTube channel name/handle, or LinkedIn slug)."},
 				"days":   intSchema(0),
 				"limit":  intSchema(8),
-			}, "author"),
+			}),
 		},
 		{
 			Name:        "pinned_playbooks",
@@ -361,6 +362,7 @@ var mcpParamDescriptions = map[string]string{
 	"days":            "Lookback window in days (0 = all time).",
 	"hours":           "Lookback window in hours (default 24, max 336).",
 	"limit":           "Maximum number of items to return.",
+	"offset":          "Result offset for paginating browse results (default 0).",
 	"rows_per_query":  "Maximum manifest rows returned per query (default 8).",
 	"per_author":      "Maximum passages per author to keep results diverse.",
 	"prefer_recent":   "When true, applies a gentle recency boost to recent archive items.",
@@ -383,7 +385,6 @@ var mcpParamDescriptions = map[string]string{
 	"historical":      "When true, includes resolved/historical ledger entries.",
 	"items":           "List of items or refs to inspect.",
 	"niche":           "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
-	"offset":          "Pagination offset for list queries (default 0).",
 	"source":          "Source filter (x, youtube, llm, media, core).",
 	"stale_only":      "When true, returns only stale error ledger rows.",
 	"symptom":         "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
@@ -580,7 +581,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		}
 		bookmarkedOnly := asBool(args["bookmarked_only"], false)
 		if len(qs) == 0 {
-			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq, bookmarkedOnly)
+			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq, asInt(args["offset"], 0), bookmarkedOnly)
 		}
 		aw := s.eng.LoadAuthorWeights()
 		out, err := s.eng.ManifestSearch(search.ManifestParams{
@@ -631,7 +632,13 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			qs = asStringSlice(args["query"])
 		}
 		if len(qs) == 0 {
-			return "Provide at least one research question via 'questions' or 'query'.", true
+			rKind := strings.TrimSpace(asString(args["kind"]))
+			rAuth := strings.TrimSpace(asString(args["author"]))
+			rDays := asInt(args["days"], 0)
+			if rKind != "" || rAuth != "" || rDays > 0 {
+				return s.browseManifest(rKind, rAuth, rDays, 12, 0, false)
+			}
+			return "Provide at least one research question via 'questions' or 'query' (or filter by 'kind'/'author'/'days').", true
 		}
 		aw := s.eng.LoadAuthorWeights()
 		res, err := s.eng.Research(search.ResearchParams{
@@ -844,7 +851,10 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 	}
 }
 
-func (s *Server) browseManifest(kind, author string, days, limit int, bookmarkedOnly bool) (string, bool) {
+func (s *Server) browseManifest(kind, author string, days, limit, offset int, bookmarkedOnly bool) (string, bool) {
+	if offset < 0 {
+		offset = 0
+	}
 	if limit <= 0 {
 		limit = 8
 	}
@@ -860,6 +870,7 @@ func (s *Server) browseManifest(kind, author string, days, limit int, bookmarked
 		Author:         author,
 		Days:           days,
 		Limit:          limit,
+		Offset:         offset,
 		WatchlistOnly:  true,
 		BookmarkedOnly: bookmarkedOnly,
 		AuthorWeights:  s.eng.LoadAuthorWeights(),
@@ -884,6 +895,9 @@ func (s *Server) browseManifest(kind, author string, days, limit int, bookmarked
 			dt = dt[:10]
 		}
 		label := "X post"
+		if bookmarkedOnly {
+			label = "X bookmark"
+		}
 		ref := "tweet:" + cid
 		summary := ""
 		if sVal, ok := it["ai_summary"].(string); ok && strings.TrimSpace(sVal) != "" {
@@ -909,8 +923,8 @@ func (s *Server) browseManifest(kind, author string, days, limit int, bookmarked
 		if summary == "" {
 			if ct, _ := it["clean_text"].(string); strings.TrimSpace(ct) != "" {
 				summary = strings.Join(strings.Fields(ct), " ")
-				if len(summary) > 160 {
-					summary = summary[:157] + "..."
+				if rs := []rune(summary); len(rs) > 160 {
+					summary = string(rs[:157]) + "..."
 				}
 			}
 		}

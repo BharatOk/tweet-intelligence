@@ -275,12 +275,7 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 	}
 	origin := strings.TrimSpace(r.Header["origin"])
 	if origin != "" {
-		ol := strings.ToLower(origin)
-		allowedOrigin := strings.HasPrefix(ol, "chrome-extension://") ||
-			strings.HasPrefix(ol, "http://127.0.0.1") ||
-			strings.HasPrefix(ol, "http://localhost") ||
-			strings.HasPrefix(ol, "http://[::1]")
-		if !allowedOrigin {
+		if !isAllowedLoopbackOrigin(origin) {
 			writeError(w, 403, "FORBIDDEN_ORIGIN", "Origin not allowed on loopback API.", nil)
 			return
 		}
@@ -288,7 +283,7 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		w.SetHeader("Vary", "Origin")
 	}
 	w.SetHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-	w.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+	w.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Mcp-Session-Id, MCP-Protocol-Version")
 	if r.Method == httpMethodOptions && r.Path != "/mcp" {
 		w.WriteStatus(204)
 		return
@@ -586,7 +581,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	// subtraction also subtracted resolved stale rows, pinning this at 0.)
 	// Ensure lightweight covering indexes exist so /v1/status never full-scans multi-MB text blobs.
 	s.ensureStatusIndexes()
-	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
+	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
 		func(st *sqlite.Stmt) error {
 			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 			return nil
@@ -740,13 +735,17 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			_ = s.eng.DB.Query("SELECT COUNT(DISTINCT channel_id) FROM videos WHERE channel_id IN (SELECT channel_id FROM youtube_channels WHERE COALESCE(enabled,0)=1)", func(st *sqlite.Stmt) error { ytWithVideos = st.ColumnInt64(0); return nil })
 			var xCoverage, ytCoverage any
 			if wlTotal > 0 {
-				xCoverage = fmt.Sprintf("%d/%d watched handles · Cloud + Local", wlActive, wlTotal)
+				xCoverage = fmt.Sprintf("%d/%d watched handles · Cloud", wlActive, wlTotal)
 			}
 			if ytTracked > 0 {
 				ytCoverage = fmt.Sprintf("%d/%d tracked channels", ytWithVideos, ytTracked)
 			}
+			xState := deriveSourceState("x", activeRuns)
+			if xState == "idle" && (cloudCollectorStatus == "degraded_all_failed" || cloudCollectorStatus == "degraded_partial") {
+				xState = cloudCollectorStatus
+			}
 			return map[string]any{
-				"x":       map[string]any{"status": deriveSourceState("x", activeRuns), "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": []any{}},
+				"x":       map[string]any{"status": xState, "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": []any{}},
 				"youtube": map[string]any{"status": deriveSourceState("youtube", activeRuns), "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": []any{}},
 			}
 		}(),
@@ -1936,4 +1935,49 @@ func deriveSourceState(source string, activeRuns []any) string {
 		}
 	}
 	return "idle"
+}
+
+// isAllowedLoopbackOrigin strictly validates exact loopback hosts (127.0.0.1,
+// localhost, [::1]) on allowed ports (3010/3011/default) or chrome-extension://<id>.
+// Wave 96: blocks prefix-bypass origins such as http://127.0.0.1.evil.example.
+func isAllowedLoopbackOrigin(origin string) bool {
+	o := strings.ToLower(strings.TrimSpace(origin))
+	if o == "" {
+		return false
+	}
+	if strings.HasPrefix(o, "chrome-extension://") {
+		id := strings.TrimPrefix(o, "chrome-extension://")
+		return len(id) >= 16 && !strings.ContainsAny(id, "/:?#@ \t\r\n")
+	}
+	if !strings.HasPrefix(o, "http://") {
+		return false
+	}
+	hostPort := strings.TrimPrefix(o, "http://")
+	if hostPort == "" || strings.ContainsAny(hostPort, "/?#@ \t\r\n") {
+		return false
+	}
+	var host, port string
+	if strings.HasPrefix(hostPort, "[") {
+		closeIdx := strings.IndexByte(hostPort, ']')
+		if closeIdx < 0 {
+			return false
+		}
+		host = hostPort[1:closeIdx]
+		rest := hostPort[closeIdx+1:]
+		if rest != "" {
+			if !strings.HasPrefix(rest, ":") {
+				return false
+			}
+			port = rest[1:]
+		}
+	} else if colon := strings.LastIndexByte(hostPort, ':'); colon >= 0 {
+		host = hostPort[:colon]
+		port = hostPort[colon+1:]
+	} else {
+		host = hostPort
+	}
+	if host != "127.0.0.1" && host != "localhost" && host != "::1" {
+		return false
+	}
+	return port == "" || port == "3010" || port == "3011"
 }

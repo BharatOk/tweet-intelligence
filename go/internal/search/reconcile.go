@@ -815,6 +815,28 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 			return nil
 		})
 
+	// Pass T (Wave 96): count poisoned 'No text content%' AI summaries on tweets with real text or Vision.
+	var poisonedEmptyAIReset int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweets
+		WHERE COALESCE(ai_summary,'') LIKE 'No text content%'
+		  AND (length(trim(coalesce(clean_text,''))) > 0
+		    OR length(trim(coalesce(raw_text,''))) > 0
+		    OR tweet_id IN (SELECT tweet_id FROM tweet_media WHERE length(trim(coalesce(vision_summary,''))) > 0))`,
+		func(st *sqlite.Stmt) error { poisonedEmptyAIReset = st.ColumnInt64(0); return nil })
+	// Pass U (Wave 96): count completely empty tweets marked content_state='complete'.
+	var emptyCompleteDowngraded int64
+	_ = db.Query(`SELECT COUNT(*) FROM tweets
+		WHERE content_state='complete'
+		  AND length(trim(coalesce(clean_text,''))) = 0
+		  AND length(trim(coalesce(raw_text,''))) = 0`,
+		func(st *sqlite.Stmt) error { emptyCompleteDowngraded = st.ColumnInt64(0); return nil })
+	// Pass V (Wave 96): count duplicate FTS5 rows sharing (kind, ext_id).
+	var ftsDupesRemoved int64
+	_ = db.Query(`SELECT COUNT(*) - COUNT(DISTINCT kind || ':' || ext_id) FROM fts`,
+		func(st *sqlite.Stmt) error { ftsDupesRemoved = st.ColumnInt64(0); return nil })
+	if ftsDupesRemoved < 0 {
+		ftsDupesRemoved = 0
+	}
 	totalChanges := len(stubIDs) + len(entityUpdates) + handlesTotal + int(orphanedMedia) +
 		len(missingFTSTweets) + len(visionResyncIDs) + len(bareYouTubeFTS) +
 		len(transcriptEntityUpdates) + int(adStoryMediaSkipped) +
@@ -828,7 +850,8 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		int(mockSummariesScrubbed) + len(ytAuthorTweets) + int(stuckLiveVideos) +
 		int(staleRunningReaped) + len(staleXSchedRunIDs) +
 		int(staleMediaErrorsCleared) + len(rejectionRationaleIDs) + int(adStoryMediaErrorsNormalized) +
-		int(bookmarkedMediaUnskipped)
+		int(bookmarkedMediaUnskipped) +
+		int(poisonedEmptyAIReset + emptyCompleteDowngraded + ftsDupesRemoved)
 	ftsAuthorResynced := 0
 
 	if !dryRun && totalChanges > 0 {
@@ -1284,6 +1307,31 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 				return nil, fmt.Errorf("reconcile-db unskip bookmarked media: %w", err)
 			}
 		}
+		// Apply Pass T (Wave 96): reset poisoned 'No text content%' AI summaries on tweets with real text or Vision.
+		if poisonedEmptyAIReset > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweets SET ai_class=NULL, ai_summary=NULL, ai_done_at=NULL
+				WHERE COALESCE(ai_summary,'') LIKE 'No text content%'
+				  AND (length(trim(coalesce(clean_text,''))) > 0
+				    OR length(trim(coalesce(raw_text,''))) > 0
+				    OR tweet_id IN (SELECT tweet_id FROM tweet_media WHERE length(trim(coalesce(vision_summary,''))) > 0))`); err != nil {
+				return nil, fmt.Errorf("reconcile-db reset poisoned empty ai: %w", err)
+			}
+		}
+		// Apply Pass U (Wave 96): downgrade completely empty tweets marked content_state='complete'.
+		if emptyCompleteDowngraded > 0 {
+			if _, err := db.ExecArgs(`UPDATE tweets SET content_state='partial'
+				WHERE content_state='complete'
+				  AND length(trim(coalesce(clean_text,''))) = 0
+				  AND length(trim(coalesce(raw_text,''))) = 0`); err != nil {
+				return nil, fmt.Errorf("reconcile-db downgrade empty complete tweets: %w", err)
+			}
+		}
+		// Apply Pass V (Wave 96): deduplicate duplicate FTS5 rows sharing (kind, ext_id).
+		if ftsDupesRemoved > 0 {
+			if _, err := db.ExecArgs(`DELETE FROM fts WHERE rowid NOT IN (SELECT MIN(rowid) FROM fts GROUP BY kind, ext_id)`); err != nil {
+				return nil, fmt.Errorf("reconcile-db dedupe fts: %w", err)
+			}
+		}
 		if err := db.Exec("COMMIT"); err != nil {
 			return nil, fmt.Errorf("reconcile-db commit: %w", err)
 		}
@@ -1338,6 +1386,9 @@ func ReconcileDB(dataDir string, dryRun bool) (map[string]any, error) {
 		"rejection_rationale_reclassified": len(rejectionRationaleIDs),
 		"ad_story_media_errors_normalized": adStoryMediaErrorsNormalized,
 		"bookmarked_media_unskipped":       bookmarkedMediaUnskipped,
+		"poisoned_empty_ai_reset":          poisonedEmptyAIReset,
+		"empty_complete_downgraded":        emptyCompleteDowngraded,
+		"fts_dupes_removed":                ftsDupesRemoved,
 		"total_changes":                    totalChanges,
 		"elapsed_ms":                       float64(time.Since(started).Milliseconds()),
 	}, nil
