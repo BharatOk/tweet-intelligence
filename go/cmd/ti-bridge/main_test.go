@@ -380,7 +380,7 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 		strings.Contains(hdrs, "Access-Control-Allow-Origin: *") {
 		t.Fatalf("expected 204 + echoed CORS for OPTIONS /v1/wake, got status=%q hdrs=%q", status, hdrs)
 	}
-	// 5b. Prefix-bypass and arbitrary-port origins must NEVER be echoed.
+	// 5b. Prefix-bypass, arbitrary-port, portless, and retired chrome-extension:// origins must return 403 with no CORS headers.
 	for _, badOrigin := range []string{
 		"https://evil.example",
 		"http://127.0.0.1.evil.example",
@@ -388,10 +388,16 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 		"http://localhost.evil.example",
 		"http://[::1].evil.example",
 		"http://127.0.0.1:9999",
+		"http://127.0.0.1",
+		"chrome-extension://abcdefghijklmnop",
 	} {
 		status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: "+badOrigin+"\r\n\r\n")
-		if !strings.Contains(status, "204 No Content") || strings.Contains(hdrs, "Access-Control-Allow-Origin") {
-			t.Fatalf("bad origin %q must not get ACAO, got status=%q hdrs=%q", badOrigin, status, hdrs)
+		if !strings.Contains(status, "403 Forbidden") || strings.Contains(hdrs, "Access-Control-Allow-Origin") {
+			t.Fatalf("OPTIONS /v1/wake bad origin %q must return 403 without ACAO, got status=%q hdrs=%q", badOrigin, status, hdrs)
+		}
+		status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /mcp HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: "+badOrigin+"\r\n\r\n")
+		if !strings.Contains(status, "403 Forbidden") || strings.Contains(hdrs, "Access-Control-Allow-Origin") {
+			t.Fatalf("OPTIONS /mcp bad origin %q must return 403 without ACAO, got status=%q hdrs=%q", badOrigin, status, hdrs)
 		}
 		status, _, _ = sendRawBridgeReqRaw(t, b, "POST /v1/wake HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: "+badOrigin+"\r\nContent-Length: 0\r\n\r\n")
 		if !strings.Contains(status, "403 Forbidden") {

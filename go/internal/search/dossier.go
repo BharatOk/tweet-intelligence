@@ -34,10 +34,11 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	// Wave 96 (Area E P2-5): unify curated LinkedIn slugs with X/YT identities.
 	curatedLIToX := map[string]string{
 		"nick-abraham": "nickabraham12",
-		"outboundphd":  "ericnowoslawski",
+		"outboundphd":  "enowoslawski",
 	}
 	curatedXToLI := map[string]string{
 		"nickabraham12":   "nick-abraham",
+		"enowoslawski":    "outboundphd",
 		"ericnowoslawski": "outboundphd",
 	}
 	like := "%" + clean + "%"

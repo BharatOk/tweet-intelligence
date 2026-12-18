@@ -82,13 +82,7 @@ func isAllowedCORSOrigin(origin string) bool {
 			return false
 		}
 	}
-	if strings.HasPrefix(o, "chrome-extension://") {
-		id := strings.TrimPrefix(o, "chrome-extension://")
-		if len(id) < 16 || strings.ContainsAny(id, "/:?#@ \t\r\n") {
-			return false
-		}
-		return true
-	}
+	// D-130: Browser extension retired; chrome-extension:// origins are no longer permitted.
 	if !strings.HasPrefix(o, "http://") {
 		return false
 	}
@@ -119,7 +113,7 @@ func isAllowedCORSOrigin(origin string) bool {
 	if host != "127.0.0.1" && host != "localhost" && host != "::1" {
 		return false
 	}
-	if port == "" || port == "3010" || port == "3011" {
+	if port == "3010" || port == "3011" {
 		return true
 	}
 	return false
@@ -474,9 +468,13 @@ func (b *bridge) handleConn(client net.Conn) {
 		}
 	}
 
-	// Wave 96 (Area E P1-4): Handle CORS preflight OPTIONS /mcp before Bearer auth.
+	// Wave 97 (Area C/E/I P2): Reject disallowed origins on OPTIONS /mcp with 403 and unify CORS headers.
 	if pathOnly == "/mcp" && method == "OPTIONS" {
-		cors := "Vary: Origin\r\nAccess-Control-Allow-Methods: POST, GET, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version\r\n"
+		if reqOrigin != "" && !isAllowedCORSOrigin(reqOrigin) {
+			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "forbidden_origin"})
+			return
+		}
+		cors := "Vary: Origin\r\nAccess-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Mcp-Session-Id, MCP-Protocol-Version\r\n"
 		if isAllowedCORSOrigin(reqOrigin) {
 			cors += "Access-Control-Allow-Origin: " + reqOrigin + "\r\n"
 		}
@@ -487,6 +485,10 @@ func (b *bridge) handleConn(client net.Conn) {
 	if pathOnly == "/v1/wake" && (method == "POST" || method == "OPTIONS") {
 		if !isLoopbackAddr(client.RemoteAddr()) || hasProxyHeader {
 			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "loopback_only"})
+			return
+		}
+		if reqOrigin != "" && !isAllowedCORSOrigin(reqOrigin) {
+			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "forbidden_origin"})
 			return
 		}
 		if method == "OPTIONS" {
@@ -578,6 +580,9 @@ func (b *bridge) handleConn(client net.Conn) {
 		fmt.Fprintf(&hdrBuf, "Connection: close\r\n")
 	}
 	for _, h := range headers {
+		if strings.EqualFold(h.k, "cf-connecting-ip") || strings.EqualFold(h.k, "x-forwarded-for") {
+			continue
+		}
 		fmt.Fprintf(&hdrBuf, "%s: %s\r\n", h.k, h.v)
 	}
 	hdrBuf.WriteString("\r\n")

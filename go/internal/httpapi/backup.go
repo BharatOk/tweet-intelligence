@@ -26,7 +26,7 @@ const (
 	backupMinFreeMultiple = 3         // free >= 3x source DB size
 )
 
-var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "watchlist", "tweet_media", "pins"}
+var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "watchlist", "tweet_media", "pins", "linkedin_posts", "linkedin_media"}
 
 // RunVerifiedBackup creates a WAL-safe SQLite backup via VACUUM INTO, verifies
 // it (PRAGMA integrity_check + per-table row counts), writes

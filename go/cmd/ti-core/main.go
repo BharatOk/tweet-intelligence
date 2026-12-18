@@ -57,7 +57,6 @@ Commands:
   enrich-incomplete  Bounded FxEmbed enrichment of truncated tweets + dangling quotes (curl.exe, < 25 MiB)
   sync-youtube One-shot YouTube RSS discovery + transcript sync (curl.exe)
   backfill-published  Fill NULL published_at from Innertube microformat (curl.exe)
-  backfill-descriptions Fill blank videos.description from Innertube (curl.exe, paced)
   drain-llm   One-shot bounded LLM classify/describe/topic-box drain (curl.exe)
   sync-media  Download attached X images locally to data/media/x/ (curl.exe, < 20 MiB)
   drain-media Run Vision LLM analysis from downloaded X images into SQLite + FTS5
@@ -283,29 +282,13 @@ func run(argv []string) int {
 		fmt.Println(string(b))
 		return 0
 
-	case "backfill-descriptions":
-		fs := flag.NewFlagSet("backfill-descriptions", flag.ExitOnError)
-		dataDir := fs.String("data-dir", "", "Path to data directory")
-		limit := fs.Int("limit", 0, "Max videos to probe (0 = all blank-description complete videos)")
-		_ = fs.Parse(args)
-
-		eng, err := search.OpenEngine(resolveDataDir(*dataDir))
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			return 1
-		}
-		defer eng.Close()
-
-		stats, err := youtube.BackfillDescriptions(eng, *limit)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "backfill-descriptions error: %v\n", err)
-			return 1
-		}
-		b, _ := json.MarshalIndent(stats, "", "  ")
-		fmt.Println(string(b))
-		return 0
-
 	case "drain-llm":
+		// Wave 97 (Area F P1): Keep drain-llm strictly under 50 MiB WS (D-110).
+		debug.SetMemoryLimit(14 << 20)
+		debug.SetGCPercent(8)
+		if os.Getenv("TI_SQLITE_CACHE_KB") == "" {
+			_ = os.Setenv("TI_SQLITE_CACHE_KB", "-512")
+		}
 		fs := flag.NewFlagSet("drain-llm", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 120, "Max items to classify/describe this run")
