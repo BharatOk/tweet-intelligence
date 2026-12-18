@@ -344,6 +344,76 @@ class TestXBookmarksCollector(unittest.TestCase):
             self.assertEqual(feed["collector_status"], "ok")
             self.assertEqual(session2.calls[0]["headers"].get("x-client-transaction-id"), "mock-tx-id-w80")
 
+    def test_wave83_http_422_missing_features_self_heal(self) -> None:
+        """HTTP 422 missing feature flags are parsed, defaulted to False, and retried."""
+        feats = bm_mod._extract_missing_features_from_422(
+            {
+                "errors": [
+                    {
+                        "message": "The following features cannot be null: responsive_web_grok_bio_auto_translation_is_enabled, rweb_video_timestamps_enabled",
+                        "code": 366,
+                    }
+                ]
+            }
+        )
+        self.assertEqual(
+            feats,
+            [
+                "responsive_web_grok_bio_auto_translation_is_enabled",
+                "rweb_video_timestamps_enabled",
+            ],
+        )
+
+        class _FakeResp:
+            def __init__(self, status_code: int, body: dict, url: str = "https://x.com/i/api/graphql/qid/Bookmarks"):
+                self.status_code = status_code
+                self.text = json.dumps(body)
+                self.url = url
+                self.cookies = {"ct0": "csrf_tok"}
+                self.headers = {}
+
+        calls = []
+
+        class _FakeSession:
+            cookies = {"ct0": "csrf_tok"}
+            def get(self, url, headers=None, timeout=None):
+                calls.append(url)
+                if len(calls) == 1:
+                    return _FakeResp(
+                        422,
+                        {
+                            "errors": [
+                                {"message": "The following features cannot be null: x_new_flag_2026"}
+                            ]
+                        },
+                    )
+                return _FakeResp(
+                    200,
+                    {
+                        "data": {
+                            "bookmark_timeline_v2": {
+                                "timeline": {
+                                    "instructions": []
+                                }
+                            }
+                        }
+                    },
+                )
+
+        sess = _FakeSession()
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "bookmarks_feed.json"
+            feed = bm_mod.collect_bookmarks(
+                out,
+                auth_token="tok",
+                ct0="csrf_tok",
+                session_factory=lambda: sess,
+                dry_run=True,
+            )
+            self.assertEqual(feed["collector_status"], "ok")
+            self.assertEqual(len(calls), 2)
+            self.assertIn("x_new_flag_2026", calls[1])
+
 
 class TestLinkedInCloudCollector(unittest.TestCase):
     def test_full_untruncated_text_and_multi_image_carousel_deduped(self):

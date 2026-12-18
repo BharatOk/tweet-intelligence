@@ -723,6 +723,51 @@ def _check_auth_failure(resp: Any, parsed_json: Any = None) -> None:
                 )
 
 
+def _extract_missing_features_from_422(payload: dict[str, Any]) -> list[str]:
+    """Extract missing GraphQL feature flag names from an X HTTP 422/400 error payload."""
+    if not isinstance(payload, dict):
+        return []
+    errors = payload.get("errors")
+    if not isinstance(errors, list):
+        return []
+    found: list[str] = []
+    for err in errors:
+        if not isinstance(err, dict):
+            continue
+        msg = str(err.get("message") or "")
+        m = re.search(r"features?\s+cannot\s+be\s+null:\s*(.+)", msg, re.IGNORECASE)
+        if not m:
+            continue
+        raw = m.group(1).strip().rstrip(".")
+        for part in raw.split(","):
+            name = part.strip().strip("'\"` ")
+            if name and re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+                found.append(name)
+    return _unique(found)
+
+
+def _format_graphql_error(status: int, payload: dict[str, Any]) -> str:
+    """Format a compact, safe GraphQL error summary for feed metadata and logs."""
+    detail = ""
+    if isinstance(payload, dict):
+        errs = payload.get("errors")
+        if isinstance(errs, list) and errs:
+            msgs = []
+            for e in errs[:3]:
+                if isinstance(e, dict):
+                    code = e.get("code")
+                    msg = str(e.get("message") or "").strip()
+                    if msg:
+                        msgs.append(f"[{code}] {msg}" if code is not None else msg)
+            if msgs:
+                detail = "; ".join(msgs)
+        elif payload.get("message"):
+            detail = str(payload.get("message")).strip()
+    if detail:
+        return f"X Bookmarks GraphQL returned HTTP {status}: {detail[:300]}"
+    return f"X Bookmarks GraphQL returned HTTP {status}."
+
+
 def _fetch_bookmarks_page(
     session: Any,
     query_id: str,
@@ -733,14 +778,16 @@ def _fetch_bookmarks_page(
     cursor: str | None = None,
     timeout: float = TIMEOUT_S,
     tx_client: Any = None,
+    features: dict[str, Any] | None = None,
 ) -> tuple[int, dict[str, Any], str]:
     variables: dict[str, Any] = {"count": count, "includePromotedContent": False}
     if cursor:
         variables["cursor"] = cursor
+    active_features = features if features is not None else BOOKMARKS_FEATURES
     params = urllib.parse.urlencode(
         {
             "variables": json.dumps(variables, separators=(",", ":")),
-            "features": json.dumps(BOOKMARKS_FEATURES, separators=(",", ":")),
+            "features": json.dumps(active_features, separators=(",", ":")),
         }
     )
     url = f"https://x.com/i/api/graphql/{query_id}/Bookmarks?{params}"
@@ -862,9 +909,17 @@ def collect_bookmarks(
         except Exception:
             tx_client = None
         cursor: str | None = None
+        active_features: dict[str, Any] = dict(BOOKMARKS_FEATURES)
         for page_idx in range(max(1, max_pages)):
             status, payload, csrf = _fetch_bookmarks_page(
-                session, query_id, token, csrf, count=count, cursor=cursor, tx_client=tx_client
+                session,
+                query_id,
+                token,
+                csrf,
+                count=count,
+                cursor=cursor,
+                tx_client=tx_client,
+                features=active_features,
             )
             # Self-healing queryId re-discovery on HTTP 400/404
             if status in (400, 404):
@@ -872,9 +927,43 @@ def collect_bookmarks(
                 if discovered and discovered != query_id:
                     query_id = discovered
                     status, payload, csrf = _fetch_bookmarks_page(
-                        session, query_id, token, csrf, count=count, cursor=cursor, tx_client=tx_client
+                        session,
+                        query_id,
+                        token,
+                        csrf,
+                        count=count,
+                        cursor=cursor,
+                        tx_client=tx_client,
+                        features=active_features,
                     )
+            # Self-healing missing feature flags on HTTP 422/400 (up to 3 rounds)
+            for _heal_round in range(3):
+                if status not in (400, 422):
+                    break
+                missing_feats = _extract_missing_features_from_422(payload)
+                added = [f for f in missing_feats if f not in active_features]
+                if not added:
+                    break
+                for feat in added:
+                    active_features[feat] = False
+                print(
+                    f"[x-bookmarks] HTTP {status} self-heal round {_heal_round + 1}: "
+                    f"added {len(added)} missing features: {', '.join(added[:12])}",
+                    file=sys.stderr,
+                )
+                status, payload, csrf = _fetch_bookmarks_page(
+                    session,
+                    query_id,
+                    token,
+                    csrf,
+                    count=count,
+                    cursor=cursor,
+                    tx_client=tx_client,
+                    features=active_features,
+                )
             if status != 200:
+                err_msg = _format_graphql_error(status, payload)
+                print(f"[x-bookmarks] GraphQL failure: {err_msg}", file=sys.stderr)
                 return _finalize(
                     "degraded_error",
                     "error",
@@ -883,7 +972,7 @@ def collect_bookmarks(
                     new_count=new_count,
                     pages_fetched=pages_fetched,
                     watermark_hit=watermark_hit,
-                    error=f"X Bookmarks GraphQL returned HTTP {status}.",
+                    error=err_msg,
                 )
 
             pages_fetched += 1
