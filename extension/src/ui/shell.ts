@@ -264,7 +264,24 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     setActionError(null);
     try {
       if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        throw { code: 'WORKER_UNAVAILABLE', message: 'The extension worker is unavailable. Reload the extension in Brave and try again.' };
+        // D-130: Standalone localhost Dashboard mode (no browser extension required).
+        // Trigger cloud X sync, YouTube sync, and LinkedIn sync directly over loopback HTTP.
+        const tasks: Array<Promise<any>> = [];
+        if (typeof (defaultApiClient as any).syncXCloud === 'function') tasks.push((defaultApiClient as any).syncXCloud());
+        if (typeof (defaultApiClient as any).syncYoutubeNow === 'function') tasks.push((defaultApiClient as any).syncYoutubeNow());
+        if (typeof (defaultApiClient as any).syncLinkedInNow === 'function') tasks.push((defaultApiClient as any).syncLinkedInNow());
+        if (tasks.length === 0) {
+          throw { code: 'CORE_SYNC_UNAVAILABLE', message: 'Direct HTTP sync client is unavailable.' };
+        }
+        const settled = await Promise.allSettled(tasks);
+        const anyOk = settled.some((r) => r.status === 'fulfilled' && r.value?.ok);
+        if (!anyOk) {
+          const firstErr = settled.find((r) => r.status === 'fulfilled' && !r.value?.ok) as PromiseFulfilledResult<any> | undefined;
+          throw firstErr?.value?.error ?? { code: 'RUN_START_FAILED', message: 'Could not sync X, YouTube, or LinkedIn from local Core.' };
+        }
+        setPausedXRunId(null);
+        await fetchStatus();
+        return;
       }
       const response = await new Promise<any>((resolve) => {
         chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'all' } }, (result: any) => {
@@ -309,7 +326,22 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     setActionError(null);
     try {
       if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        throw { code: 'WORKER_UNAVAILABLE', message: 'The extension worker is unavailable. Reload the extension and try again.' };
+        // D-130: Standalone localhost mode — control Core run directly via loopback HTTP.
+        const response = type === 'PAUSE_RUN'
+          ? await defaultApiClient.pauseRun(runId)
+          : await defaultApiClient.resumeRun(runId);
+        if (!response?.ok) {
+          throw response?.error ?? { message: 'Core did not acknowledge this run action.' };
+        }
+        const ackStatus = response.data?.status;
+        if (ackStatus === 'running' || ackStatus === 'paused') {
+          acknowledgedControl.current = { runId, status: ackStatus };
+          setStatus(previous => previous?.active_run?.run_id === runId
+            ? { ...previous, active_run: { ...previous.active_run, status: ackStatus } } : previous);
+          if (type === 'RESUME_RUN') setPausedXRunId(null);
+        }
+        await fetchStatus();
+        return;
       }
       const response = await chrome.runtime.sendMessage({ type, payload: { run_id: runId } });
       if (!response?.ok) {
