@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: cloud-x-feed
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   collect:

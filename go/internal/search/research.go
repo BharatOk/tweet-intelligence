@@ -1349,6 +1349,7 @@ func FormatPack(res *ResearchResult) string {
 type ManifestParams struct {
 	Queries        []string
 	RowsPerQuery   int
+	Offset         int
 	Kind           string
 	Author         string
 	Days           int
@@ -1540,16 +1541,17 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		rpq = 8
 	}
 	rpq = max(1, min(rpq, 25))
+	offset := max(0, p.Offset)
 
 	wantedKind, err := NormalizeKind(p.Kind)
 	if err != nil {
 		return "", err
 	}
 	if p.BookmarkedOnly {
-		return e.bookmarkedManifestSearch(qs, p.Author, p.Days, rpq), nil
+		return e.bookmarkedManifestSearch(qs, p.Author, p.Days, rpq, offset), nil
 	}
 	if wantedKind == "linkedin" {
-		return e.linkedInManifestSearch(qs, p.Author, p.Days, rpq), nil
+		return e.linkedInManifestSearch(qs, p.Author, p.Days, rpq, offset), nil
 	}
 	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
@@ -2077,7 +2079,14 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 			items = trimmed
 		}
-		items = selectBalancedManifest(items, rpq)
+		items = selectBalancedManifest(items, offset+rpq)
+		if offset > 0 {
+			if offset < len(items) {
+				items = items[offset:]
+			} else {
+				items = nil
+			}
+		}
 
 		// Deterministic presentation clustering (threshold 0.82).
 		// Preserve unclustered rows (e.g., direct Vision LLM mediaManifestHits whose BestGID==0
@@ -2399,10 +2408,17 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 	return rows
 }
 
-func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rpq int) string {
+func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rpq int, offset int) string {
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | kind=linkedin | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	for qn, q := range qs {
-		rows := e.linkedInManifestHits(q, author, days, rpq)
+		rows := e.linkedInManifestHits(q, author, days, offset+rpq)
+		if offset > 0 {
+			if offset < len(rows) {
+				rows = rows[offset:]
+			} else {
+				rows = nil
+			}
+		}
 		out = append(out, "", fmt.Sprintf("Q%d %q (%d rows)", qn+1, q, len(rows)))
 		if len(rows) == 0 {
 			out = append(out, "  (no LinkedIn matches)")
@@ -2416,7 +2432,7 @@ func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rp
 	return strings.Join(out, "\n")
 }
 
-func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, rpq int) string {
+func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, rpq int, offset int) string {
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | bookmarked_only=true | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	for qn, q := range qs {
 		words := TokenizeWords(q)
@@ -2450,10 +2466,10 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 			where += " AND COALESCE(posted_ts,0) >= ?"
 			args = append(args, cutoff)
 		}
-		args = append(args, rpq)
+		args = append(args, rpq, offset)
 		var rows []string
 		_ = e.DB.Query(`SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, '')
-			FROM tweets `+where+` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+			FROM tweets `+where+` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ? OFFSET ?`, func(st *sqlite.Stmt) error {
 			tid := st.ColumnText(0)
 			auth := st.ColumnText(1)
 			dt := formatDateStr(st.ColumnText(2))
@@ -4546,7 +4562,7 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 	}
 	if len(linkedinGIDs) > 0 && linkedInTableExists(e.DB, "linkedin_posts") {
 		for pid, g := range linkedinGIDs {
-			_ = e.DB.Query(`SELECT COALESCE(NULLIF(author_name,''), author_handle, ''), COALESCE(author_handle,''), COALESCE(text,''), COALESCE(posted_ts,0), COALESCE(post_url,'') FROM linkedin_posts WHERE post_id=? LIMIT 1`,
+			_ = e.DB.Query(`SELECT COALESCE(NULLIF(author_name,''), author_handle, ''), COALESCE(author_handle,''), COALESCE(text,''), COALESCE(NULLIF(posted_at,''), fetched_at, ''), COALESCE(post_url,'') FROM linkedin_posts WHERE post_id=? LIMIT 1`,
 				func(st *sqlite.Stmt) error {
 					out[g] = &ChunkRow{
 						GID:    g,
@@ -4555,7 +4571,7 @@ func (e *Engine) hydrateSynthSources(gids []uint32, srcByGID map[uint32]string) 
 						Ref:    "linkedin:" + pid,
 						Author: st.ColumnText(0),
 						Text:   st.ColumnText(2),
-						DateTS: st.ColumnInt64(3),
+						DateTS: parseISODateTS(st.ColumnText(3)),
 						URL:    st.ColumnText(4),
 						Usable: true,
 					}

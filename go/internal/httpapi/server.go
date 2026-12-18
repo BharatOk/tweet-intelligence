@@ -259,6 +259,16 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 	// Wave 55 (Area C P0): strict loopback Host + Origin/CORS guard (blocks
 	// cross-site browser access & DNS rebinding while allowing Chrome extensions
 	// and local loopback clients).
+	// Wave 97A: reject proxied requests - a direct loopback client never sends
+	// forwarding headers, so their presence means something is fronting us.
+	if v := strings.TrimSpace(r.Header["cf-connecting-ip"]); v != "" {
+		writeError(w, 403, "FORBIDDEN_PROXY_HEADER", "Proxy headers are not allowed on the loopback API.", nil)
+		return
+	}
+	if v := strings.TrimSpace(r.Header["x-forwarded-for"]); v != "" {
+		writeError(w, 403, "FORBIDDEN_PROXY_HEADER", "Proxy headers are not allowed on the loopback API.", nil)
+		return
+	}
 	if host := strings.ToLower(strings.TrimSpace(r.Header["host"])); host != "" {
 		h := host
 		if strings.HasPrefix(h, "[") {
@@ -636,12 +646,16 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	}
 	cloudCollectorStatus := "unknown"
 	cloudZeroDiscovery := []string{}
+	cloudSampleErrors := []any{}
 	_ = s.eng.DB.Query(`SELECT COALESCE(counts,'{}') FROM runs WHERE source='x' AND trigger='cloud_sync' ORDER BY started_at DESC LIMIT 1`,
 		func(st *sqlite.Stmt) error {
 			var cm map[string]any
 			if json.Unmarshal([]byte(st.ColumnText(0)), &cm) == nil {
 				if cs, ok := cm["collector_status"].(string); ok && strings.TrimSpace(cs) != "" {
 					cloudCollectorStatus = strings.TrimSpace(cs)
+				}
+				if se, ok := cm["sample_errors"].([]any); ok {
+					cloudSampleErrors = append(cloudSampleErrors, se...)
 				}
 				if zd, ok := cm["zero_discovery_handles"].([]any); ok {
 					for _, h := range zd {
@@ -745,7 +759,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 				xState = cloudCollectorStatus
 			}
 			return map[string]any{
-				"x":       map[string]any{"status": xState, "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": []any{}},
+				"x":       map[string]any{"status": xState, "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": cloudSampleErrors},
 				"youtube": map[string]any{"status": deriveSourceState("youtube", activeRuns), "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": []any{}},
 			}
 		}(),
@@ -902,7 +916,7 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 	var errTotal, errUnres, errStale, actionable int64
 	// Ensure lightweight covering indexes exist so /v1/status never full-scans multi-MB text blobs.
 	s.ensureStatusIndexes()
-	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
+	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
 		func(st *sqlite.Stmt) error {
 			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 			return nil
@@ -1938,16 +1952,13 @@ func deriveSourceState(source string, activeRuns []any) string {
 }
 
 // isAllowedLoopbackOrigin strictly validates exact loopback hosts (127.0.0.1,
-// localhost, [::1]) on allowed ports (3010/3011/default) or chrome-extension://<id>.
-// Wave 96: blocks prefix-bypass origins such as http://127.0.0.1.evil.example.
+// localhost, [::1]) on the loopback ports 3010/3011. It rejects
+// chrome-extension:// origins and prefix-bypass origins such as
+// http://127.0.0.1.evil.example.
 func isAllowedLoopbackOrigin(origin string) bool {
 	o := strings.ToLower(strings.TrimSpace(origin))
 	if o == "" {
 		return false
-	}
-	if strings.HasPrefix(o, "chrome-extension://") {
-		id := strings.TrimPrefix(o, "chrome-extension://")
-		return len(id) >= 16 && !strings.ContainsAny(id, "/:?#@ \t\r\n")
 	}
 	if !strings.HasPrefix(o, "http://") {
 		return false
@@ -1979,5 +1990,5 @@ func isAllowedLoopbackOrigin(origin string) bool {
 	if host != "127.0.0.1" && host != "localhost" && host != "::1" {
 		return false
 	}
-	return port == "" || port == "3010" || port == "3011"
+	return port == "3010" || port == "3011"
 }

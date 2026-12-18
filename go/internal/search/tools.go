@@ -422,8 +422,7 @@ func (e *Engine) ListExperts(limit int) string {
 			if postCnt == 0 {
 				latestDisp = "no posts yet"
 			}
-			out = append(out, fmt.Sprintf("  [LinkedIn] %s | %s | %d | %s",
-				st.ColumnText(0), st.ColumnText(1), postCnt, latestDisp))
+			out = append(out, fmt.Sprintf("  [LinkedIn] %s | %s | %d | %s", st.ColumnText(0), st.ColumnText(1), postCnt, latestDisp)+linkedInXNote(st.ColumnText(0)))
 			return nil
 		}, limit)
 		if liCnt == 0 {
@@ -432,6 +431,17 @@ func (e *Engine) ListExperts(limit int) string {
 	}
 	out = append(out, "Use these names/handles in the author= filter of search(), research(), or expert_dossier().")
 	return strings.Join(out, "\n")
+}
+
+// linkedInXNote annotates a LinkedIn expert handle with its known X counterpart.
+func linkedInXNote(handle string) string {
+	switch strings.ToLower(strings.TrimPrefix(strings.TrimSpace(handle), "@")) {
+	case "nick-abraham":
+		return " (also on X: @NickAbraham12)"
+	case "outboundphd":
+		return " (also on X: @ENowoslawski)"
+	}
+	return ""
 }
 
 func (e *Engine) WhatsNew(days, maxTokens int) string {
