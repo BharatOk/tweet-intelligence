@@ -13,7 +13,6 @@ func TestWave96StrictLoopbackOriginAndMCPHeaders(t *testing.T) {
 		"http://127.0.0.1:3011",
 		"http://localhost:3011",
 		"http://[::1]:3011",
-		"chrome-extension://abcdefghijklmnop",
 	} {
 		if !isAllowedLoopbackOrigin(okOrig) {
 			t.Fatalf("expected allowed origin %q", okOrig)
@@ -25,7 +24,9 @@ func TestWave96StrictLoopbackOriginAndMCPHeaders(t *testing.T) {
 		"http://localhost.evil.example",
 		"http://[::1].evil.example",
 		"http://127.0.0.1:9999",
+		"http://127.0.0.1",
 		"https://127.0.0.1:3011",
+		"chrome-extension://abcdefghijklmnop",
 	} {
 		if isAllowedLoopbackOrigin(badOrig) {
 			t.Fatalf("expected rejected origin %q", badOrig)
@@ -42,7 +43,15 @@ func TestWave96StrictLoopbackOriginAndMCPHeaders(t *testing.T) {
 	data := doc["data"].(map[string]any)
 	ec := data["error_counts"].(map[string]any)
 	if got := int(ec["ledger_stale"].(float64)); got != 1 {
-		t.Fatalf("ledger_stale=%d want 1 (parity with /v1/errors)", got)
+		t.Fatalf("status ledger_stale=%d want 1 (parity with /v1/errors)", got)
+	}
+	dCode, dDoc := doReq(t, srv, "GET", "/v1/diagnostics", "")
+	if dCode != 200 {
+		t.Fatalf("GET /v1/diagnostics = %d", dCode)
+	}
+	dEC := dDoc["data"].(map[string]any)["error_counts"].(map[string]any)
+	if got := int(dEC["ledger_stale"].(float64)); got != 1 {
+		t.Fatalf("diagnostics ledger_stale=%d want 1 (parity with /v1/status)", got)
 	}
 	sources := data["sources"].(map[string]any)
 	xSrc := sources["x"].(map[string]any)

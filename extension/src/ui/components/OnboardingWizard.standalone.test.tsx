@@ -10,7 +10,7 @@ const apiStub: any = {
   getHealth: vi.fn(async () => ({ ok: true, data: { ready: true, status: 'ok' } })),
   getSettings: vi.fn(async () => ({ ok: true, data: { schedule: { x_time: '09:00', youtube_time: '09:30', time_zone: 'UTC' } } })),
   putSettings: vi.fn(async () => ({ ok: true, data: {} })),
-  getChannels: vi.fn(async () => ({ ok: true, data: { items: [] } })),
+  getChannels: vi.fn(async () => ({ ok: true, data: [] })),
 };
 
 function clickByText(container: HTMLElement, label: string) {
@@ -30,8 +30,6 @@ afterEach(() => {
 });
 
 it('completes full setup end-to-end with chrome undefined and zero errors', async () => {
-  const opened: string[] = [];
-  vi.spyOn(window, 'open').mockImplementation(((url: string) => { opened.push(String(url)); return null; }) as any);
   const onClose = vi.fn();
   const container = document.createElement('div');
   document.body.append(container);
@@ -44,8 +42,8 @@ it('completes full setup end-to-end with chrome undefined and zero errors', asyn
     expect(apiStub.getHealth).toHaveBeenCalled();
     // Step 1 -> 2
     await act(async () => { clickByText(container, 'Next').click(); });
-    await act(async () => { clickByText(container, 'Open X for setup').click(); });
-    expect(opened).toContain('https://x.com/home');
+    await act(async () => { clickByText(container, 'Confirm cloud X sync').click(); });
+    expect(container.textContent).toContain('Cloud X capture');
     // Step 2 -> 3 (cloud X confirmed in standalone mode, no extension dead-end)
     await act(async () => { clickByText(container, 'Next').click(); });
     // Step 3 -> 4

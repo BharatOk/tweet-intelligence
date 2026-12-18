@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ApiClient } from '../../api';
-import { ExtensionResponse } from '../../messages';
+import { ApiClient } from '../../shared/api';
+import { ExtensionResponse } from '../../shared/types';
 import { readAllChannels } from '../channel-list';
 
 const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'Schedule and verification'];
@@ -58,10 +58,10 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
   const checkCore = async () => {
     setCoreReady(false); setCoreNote('');
     const health = await api.getHealth();
-    if (!health.ok) throw new Error(health.error?.message || 'Core is not reachable at http://127.0.0.1:3010.');
-    if (!(health.data as any)?.ready) throw new Error('Core answered, but it is not ready yet.');
+    if (!health.ok) throw new Error(health.error.message || 'Core is not reachable at http://127.0.0.1:3010.');
+    if (!health.data.ready) throw new Error('Core answered, but it is not ready yet.');
     const settings = await api.getSettings();
-    if (settings.ok && settings.data?.schedule) setSchedule((s) => ({ ...s, ...(settings.data as any).schedule }));
+    if (settings.ok && settings.data.schedule) setSchedule((s) => ({ ...s, ...settings.data.schedule }));
     setCoreReady(true);
     setCoreNote('Core connected and ready.');
   };
@@ -79,13 +79,13 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
         throw new Error(observed?.error?.message || 'X account changed. Go back and confirm it again.');
       }
       const saved = await api.putSettings({ schedule, accounts: { expected_x_handle: handle } } as any);
-      if (!saved.ok) throw new Error(saved.error?.message || 'Could not save settings.');
+      if (!saved.ok) throw new Error(saved.error.message || 'Could not save settings.');
     } else {
       const saved = await api.putSettings({ schedule } as any);
-      if (!saved.ok) throw new Error(saved.error?.message || 'Could not save settings.');
+      if (!saved.ok) throw new Error(saved.error.message || 'Could not save settings.');
     }
     const health = await api.getHealth();
-    if (!health.ok || !(health.data as any)?.ready) throw new Error('Core health check failed.');
+    if (!health.ok || !health.data.ready) throw new Error('Core health check failed.');
     setVerified(true);
     return { core_ready: true, x_handle: standalone ? 'cloud-actions' : handle, schedule };
   };
@@ -115,7 +115,6 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
         {standalone ? (
           <>
             <p>Cloud X capture and bookmarks sync run automatically via GitHub Actions (browser extension retired per D-130). No local browser X binding is required.</p>
-            <button type="button" disabled={busy} onClick={() => perform(async () => { openTab('https://x.com/home'); })}>Open X for setup</button>
             <button type="button" disabled={busy} onClick={() => { setConfirmed(true); setError(''); }}>Confirm cloud X sync</button>
           </>
         ) : (
@@ -139,6 +138,7 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
             await chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/channels') });
           } else {
             window.location.hash = '#/channels';
+            onClose();
           }
         })}>Open channel manager</button>
         <button type="button" disabled={busy} onClick={() => perform(async () => {
