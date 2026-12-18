@@ -432,14 +432,20 @@ def hydrate_ct0(session: Any, auth_token: str, ct0: str, timeout: float = TIMEOU
 
 
 def _unwrap_tweet_result(node: Any) -> dict[str, Any]:
-    """Unwrap Tweet / TweetWithVisibilityResults GraphQL wrappers."""
+    """Unwrap Tweet / TweetWithVisibilityResults / 2026 x-web tweetWithVisibility wrappers."""
     if not isinstance(node, dict):
         return {}
-    if node.get("__typename") == "TweetWithVisibilityResults" and isinstance(node.get("tweet"), dict):
-        return node["tweet"]
-    if "tweet" in node and isinstance(node["tweet"], dict) and "legacy" in node["tweet"]:
-        return node["tweet"]
-    return node
+    cur = node
+    for _ in range(3):
+        if isinstance(cur.get("tweet"), dict):
+            cur = cur["tweet"]
+            continue
+        twv = cur.get("tweetWithVisibility")
+        if isinstance(twv, dict) and isinstance(twv.get("tweet"), dict):
+            cur = twv["tweet"]
+            continue
+        break
+    return cur
 
 
 def _parse_x_created_at(raw: str | None) -> str:
@@ -571,6 +577,13 @@ def parse_graphql_tweet(
     )
     expanded_text, links = _expand_tco_urls(raw_text, legacy, note_res)
     clean_text = html.unescape(expanded_text)
+    if not clean_text.strip() and include_quote:
+        print(
+            f"[x-bookmarks] blank_text_debug tid={tid} outer_keys={sorted(tweet_obj.keys())[:15]} "
+            f"tw_keys={sorted(tw.keys())[:25]} legacy_keys={sorted(legacy.keys())[:15]} "
+            f"details_keys={sorted(details.keys())[:15]}",
+            file=sys.stderr,
+        )
 
     media = _extract_media(legacy, tw=tw)
 
