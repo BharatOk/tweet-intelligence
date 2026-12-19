@@ -2,7 +2,7 @@
 
 > **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `8.8/10` (code `9.0`) · 0 P0 - 0 P1 - 5 P2 - 3 P3 -> Audit Loop 29 Ready):**
 > - **Wave 101A (`D-134`) closures:** `689=689` FTS; `14/14` bookmark media; `30/30` LinkedIn media Vision-indexed; `cloud_trigger.log` & `daily_backup.log` clean UTF-8.
-> - **Known open loops:** `72` undownloaded + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows; `37` guarded `chrome.*` fallback refs in the standalone bundle.
+> - **Known open loops:** `111` undownloaded (`1,268` total - `1,157` downloaded; 1 pending download, 0 pending Vision) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows; standalone bundle `chrome.*` = `0` (closed Mega-Wave 102).
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
@@ -39,6 +39,6 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/llm/media_vision.go` — `--image <path>` flag + Vision LLM routing.
 
 ### Open Loops
-- `72` undownloaded + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
+- `111` undownloaded (`1,268` total - `1,157` downloaded) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
 - `37` guarded `chrome.*` fallback references remain in the standalone bundle (dead-but-harmless extension paths).
-<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 8.8/10 | Audit Loop 29 Ready | 2026-12-19 -->
+<!-- Mega-Wave 102 Sync: 78a24d747f266e4469feac5da5760231493a3b00 (source 2349049fec3b0dfce28ad6b395135c5b502bd638) | Loop 29 fixes applied | 2026-12-19 -->

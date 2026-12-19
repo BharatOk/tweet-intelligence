@@ -57,3 +57,40 @@ Use the GitHub MCP push-first for repo operations. `TI Glm` is strictly Windows-
 2. Overwrite `AUDIT_LOOP_LOG.md` and `NEON_SELF_AUDIT.md` in place.
 3. Update `project intelligence.md` / `project&session notes.md` only when a durable fact changes.
 4. Start the next round; never pause for permission while the gate is unmet.
+
+## Tasks Protocol (Verbatim)
+
+Step 1: Create 'ACTIVE_PLAN.md' (edit it when looping). An Insanely, Deeply Comprehensive, Non-surface level, and, Super- Sophisticated living Plan file
+
+Step 2: Research
+
+Step 3: Follow the current ACTIVE_PLAN.md. When in loop, execute what the latest plan version changed.
+
+Step 4: Make/Edit the deliverable(s), and add/update the version number to deliverable file(s) header. (# {Deliverable_Name}.md — v{N})
+
+Step 5: 
+5.1: Read every context doc 
+5.2: Perform adversarial self-audit to compare all user intentions with empirical deliverable(s), and create/over-write in place "Neon-Adversarial-Self-Audit.md" with version number in header.
+5.3: Use Github MCP to git push project dir to master
+5.4: Hardcoded External auditor audit protocol: 
+ Using t3 tools, tell External auditor xHigh to- 
+ - git pull repo, check repo SHA to verify latest. 
+ - External auditor must read every context system doc, verbatim_prompts.md, & ACTIVE_PLAN.md before starting audit to deeply understand Bharat's every single intention/end-goals 
+ (what External auditor does not : A. any doc outside it's intent scope) 
+ - External auditor reads deliverables to Hunt empirically for every single gap,   comparing every Nuanced user intention vs the deliverables.
+- Tell external auditor to report every single gap in each 'user-intention-area/deliverable-area', and have it give a score between 0-100 to each 'area' in the deliverable, along with empirical evidence, reason for the score, and have it list every single exact plan-adjustment/next-meta-step that would make that area score go to 100 and Exceed Bharat's expectations by at least 50x  based on Bharat's every intention/end-goal.
+
+Step 6: Read External auditor full response verbatim
+
+Step 7: Log the precise audit loop no. and the audit details in audit_log.md
+
+Step 8: Loop back to 'Step 1', update ACTIVE_PLAN.md according to the Full content of both the latest 'Neon-audit', & External auditor latest full response. And update it's version in header (# ACTIVE_PLAN — v{N})
+
+
+Go hard. Exceed my expectations 50x
+
+after every self, and External auditor audit loop, and active plan update- execute what the active plan changes and work through each step though 'Step 8' - 
+
+Rules: 
+- Inside a loop, Updating the deliverable without doing the work, or 'skipping-a-step/doing-any-shortcut-at-all' is cheating/failure.(And we don't want that)
+- Keep looping autonomously through all subsequent loops until the stop condition is met. Stop condition: External auditor scores >96 on every area. Do not stop until then.

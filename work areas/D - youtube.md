@@ -2,6 +2,7 @@
 
 > **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `9.2/10` (code `9.3`) · 0 P0 - 0 P1 - 2 P2 - 1 P3 -> Audit Loop 29 Ready):**
 > - **Wave 101A (`D-134`) closures:** `336/344` `>=13m` videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` 0 missing).
+> - **Mega-Wave 102 live DB:** `904` videos, `842` transcripts; `336/344` `>=13m` boxed, `8/344` via `558` `extra_vecs`.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -67,7 +68,7 @@
 
 ## 11. Open loops / tasks / jobs
 
-- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **768/842** complete videos (**825/903** total).
+- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **768/842** complete videos (live total videos **904**, transcripts **842**).
 - **Policy/track variants and honest-unavailability paths.** Next: exercise premieres, no-caption, wrong-language and source-block cases without needing him present.
 - **Real-transcript chunking quality and 2-hour ingest timing.** Thresholds are synthetic-only.
 - **YouTube IP-blocking strategy — RESOLVED / IMPLEMENTED in Mega-Wave 79 (2026-12-18).** Directed by Bharat; proxy (`curlx` `DoWithProxy`/`GetWithProxy`, `ResolveYouTubeProxy`) + `yt-dlp` fallback (`ytDlpMu` `D-125` cap=1, `fetchTranscriptViaYtDlp`, `shouldFallbackToYtDlp`, `sync.go`, `wave79_test.go` 3 tests) implemented for IP-block/429/PO-token errors (`D-086` unchanged for genuinely uncaptioned videos).

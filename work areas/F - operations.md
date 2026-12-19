@@ -1,7 +1,8 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `9.5/10` · 0 P0 - 0 P1 - 3 P2 - 2 P3 -> Audit Loop 29 Ready):**
-> - **Wave 101A (`D-134`) closures:** restore rehearsal `7/7` exact; `cloud_trigger.log` `64 B` & `daily_backup.log` `2,511 B` clean UTF-8; `\TweetIntelCloudTrigger` `rc=0`; `\TweetIntelDailyBackup` uses `ti-bridge.exe` + `-Hidden` + `-no-register-task`; `media_sync.log` `8,237 B`; Bridge WS `~4-6 MiB`; stale `errors.log`/`windowless.log` deleted.
+> **Live Status (2026-12-19 - Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` · Loop 29 P2/P3 closed):**
+> - **Wave 101A (`D-134`) closures:** restore rehearsal `7/7` exact; `cloud_trigger.log` `64 B` & `daily_backup.log` `2,511 B` clean UTF-8; `\TweetIntelCloudTrigger` `rc=0`; `\TweetIntelDailyBackup` uses `ti-bridge.exe` + `-Hidden` + `-no-register-task`; stale `errors.log`/`windowless.log` deleted.
+> - **Mega-Wave 102:** `media_sync.log` `9,791 B`; `wakeTimeout=60s`; `/health` upstream dial+probe capped at `500ms` (200 in `96 ms` with Core asleep); 10/10 loopback requests `200` during concurrent `backfill-vectors`+`drain-llm` (max `455 ms`, 0 timeouts); 7/7 SQLite backups `quick_check=ok`; 8/8 tasks `Hidden=True` (7 via `--exec-hidden`, bridge `HWND=0`).
 > - **Known gap:** cold-start/reboot & packaging e2e gates NOT RUN.
 
 ## 1. Standing directives & user standards (area-scoped)

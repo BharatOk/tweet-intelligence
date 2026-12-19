@@ -1,10 +1,10 @@
 # Tweet Intelligence - Project Intelligence
 
-Orientation: durable record of what Bharat wants and rules that must never regress. Root carries global registers + work-area index; per-area detail in `work areas\`. Failures: `runs.errors` + `/v1/errors`; protocol: `context/AUDIT_LOOP_PROTOCOL.md`.
+Orientation: durable record of Bharat's wants and never-regress rules. Root = global registers + work-area index; detail in `work areas\`. Failures: `runs.errors` + `/v1/errors`; protocol: `context/AUDIT_LOOP_PROTOCOL.md`.
 
 **Reading rule (D-049):** keep the bird's-eye view. A paragraph that only makes sense staring at one ledger row belongs in the ledger. The failure ledger is a symptom list, never a work plan.
 
-**Document map.** Root = global registers + work-area index (`<= 35,000` / `<= 15,000` CRLF chars). Per area: ONE unified file `work areas\<X> - <name>.md` (`A`–`J`, per D-112/D-113/D-129) with `What "Done" looks like` + `All user standards`. Over-budget topics get a topic-owning file.
+**Document map.** Root = global registers + work-area index (`<= 35,000` / `<= 15,000` CRLF chars); per area ONE unified `work areas\<X> - <name>.md` (`A`–`J`) carrying `What "Done" looks like` + `All user standards`; over-budget topics get a topic-owning file.
 
 ## Global cross-area record
 
@@ -126,10 +126,10 @@ Every durable user instruction restated once as an imperative (full historical v
 - D-116 [parallel-orchestration] (global, 2026-12-15, PERMANENT): Never idle waiting on one subagent polling one T3 thread; run parallel subagents and author VM code/tests/docs simultaneously until every facet is empirically proven 10× better.
 - D-117 [single-master-branch] (global, 2026-12-16): `soak/detail-tab-load-budget-180s` consolidated into `master` & retired; `master` is the sole active branch (`cloud-x-feed` rolling feed + `watchlist.json` orphan).
 - D-118 [10-loop-deepseek-audit-gate] (global, 2026-12-16, amended 2026-12-18, PERMANENT): Independent T3 `max` audit threads (`DeepSeek 4.1 Flash max` Loops 1–15 -> the `D-136` auditor routing Loop 16+; A/D/I, B/C/F/H, E) with 100% verbatim reads + Gemini self-audit, min 10 loops before 10× proof (upgraded by D-126/D-127).
-- D-119 & D-120 [sync-and-full-context-audit-lock] (`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`, 2026-12-17, PERMANENT): NEVER launch/steer ANY T3 thread until VM == `origin/master` == Laptop share the exact same SHA with latest context docs on disk; mandate full read of all context docs & SHA check (`D-119`) + zero-prompt three-way auto-sync (`D-120`).
+- D-119 & D-120 [sync-and-full-context-audit-lock] (2026-12-17, PERMANENT): NEVER launch/steer ANY T3 thread until VM == `origin/master` == Laptop share the exact same SHA with latest context docs on disk; mandate full read of all context docs & SHA check (`D-119`) + zero-prompt three-way auto-sync (`D-120`).
 - **D-122 (MCP Streamable HTTP Primary Transport — Server AND ALL Client Configs, 2026-12-17 / Reinforced 2026-12-19):** Stateless Streamable HTTP (`POST http://127.0.0.1:3011/mcp` via `ti-bridge.exe` + Bearer `MCP_BRIDGE_TOKEN`, `2025-03-26`, `DELETE->200`, `GET->405`, unauth `OPTIONS->204` w/ `Mcp-Session-Id`). **MANDATORY:** Never consider transport done until EVERY active Windows MCP client (T3 Code, OpenCode, Claude, Cursor, Gemini CLI) is migrated off slow Windows `ti-mcp.exe` stdio onto `:3011/mcp` and live-verified; stdio is strictly legacy fallback.
 - **D-121 [silent-account-x-bell-sync] (A, C, F, 2026-12-17, PERMANENT):** Silent account-level X bell-ON/OFF & unfollow sync across Brave/Chrome/phone with **zero screen interruption** (no tabs/focus/debugger/popups). the `cloud-x-feed` watchlist collector paginates `1.1/friends/list.json` on Brave startup + 6h alarm, reconciles `POST /v1/x/watchlist` (`complete_pagination`, zero-wipe/≥30m prune guardrails, fail-closed `expectedAccount`, archive preserved), surfaces `WATCHLIST_SYNC_DEGRADED` (`ti_watchlist_sync_status` → `OverviewTab`) & SQLite `WATCHLIST_CLOUD_SYNC_FAILED`, and publishes `cloud-x-feed:watchlist.json` via windowless `sync_watchlist_cloud.ps1` (explicit refspec `+refs/heads/...` + `origin/$Branch`, NOT `FETCH_HEAD`;).
-- **D-123 [zero-window-scheduled-tasks] (F, C, global, 2026-12-17, PERMANENT):** NEVER invoke `powershell.exe`/console binaries directly in Windows 11 Interactive Scheduled Tasks. `\TweetIntelBridge` runs native `-H=windowsgui` `bin\ti-bridge.exe` directly AtLogOn (`RestartOnFailure=999`, NO `powershell.exe`, NO `PT1M` repeating trigger — retains `<RestartOnFailure>PT1M`, `State -eq 'Running'`). Other 7 tasks run via `ti-bridge.exe --exec-hidden` (`CREATE_NO_WINDOW` + Win32 Job Object `KILL_ON_JOB_CLOSE` + timeout); `drain.go`/`media_vision.go` use `exec_job_windows.go` Win32 Job Objects; `opencode_cli_adapter.py` uses `timeout=450`.
+- **D-123 [zero-window-scheduled-tasks] (F, C, global, 2026-12-17, PERMANENT):** NEVER invoke `powershell.exe`/console binaries directly in Windows 11 Interactive Scheduled Tasks. `\TweetIntelBridge` runs native `-H=windowsgui` `bin\ti-bridge.exe` directly AtLogOn (`RestartOnFailure=999`, NO `powershell.exe`, NO `PT1M` repeating trigger — retains `<RestartOnFailure>PT1M`, `State -eq 'Running'`). Other 7 tasks run via `ti-bridge.exe --exec-hidden` (`CREATE_NO_WINDOW` + Win32 Job Object `KILL_ON_JOB_CLOSE` + timeout); `drain.go`/`media_vision.go` use `exec_job_windows.go` Win32 Job Objects.
 - **D-124 [gemini-independent-empirical-audit] (G, global, 2026-12-17, PERMANENT):** At every audit round, Gemini itself performs its own independent empirical adversarial audit comparing living context docs vs. the live product — never depending only on T3 Code auditors and never doing code-only checks.
 - **D-125 [8gb-cli-concurrency-cap] (C, F, I, 2026-12-18, PERMANENT):** Triggered by Bharat's `268.6 MB` Task Manager screenshot: `drainShortConcurrency` (`drain.go`) & `visionMaxWorkers` (`media_vision.go`) cap CLI subprocess concurrency (`agy`/`opencode`) to **`1`** (from `3`), eliminating 3× parallel `opencode.exe` RAM/CPU spikes on 8 GB laptops while preserving `3` workers for pure HTTP.
 <!-- WAVE72_DIRECTIVES_START -->
@@ -154,9 +154,9 @@ Every durable user instruction restated once as an imperative (full historical v
 
 Done means: any MCP-capable desktop agent points at the local server to (a) get trustworthy, sourced niche answers and (b) do real GTM work from them. Every MCP tool is a product surface: manifest-first, budget-aware, iterative, minimal context pollution, sources expandable on demand.
 
-**GTM purpose:** "A database with semantic search and appropriate embeddings ... for just GTM related use ... so that autonomous agents like Claude Code ... can do my GTM delegated work for me based on the latest ideas from the experts that I follow on YouTube and X." (Full intent/rules: `docs/PRODUCT-INTENT-MCP.md`.)
+**GTM purpose:** "A database with semantic search and appropriate embeddings ... for just GTM related use ... so that autonomous agents like Claude Code ... can do my GTM delegated work for me based on the latest ideas from the experts that I follow on YouTube and X."
 
-**Daily brief is not a goal** (2026-11-18): `/v1/brief` and `daily_brief` work, but nothing is owed to them. **"I don't want the harness. I want the app."**
+**Daily brief is not a goal:** `/v1/brief` works, but nothing is owed to it. **"I don't want the harness. I want the app."**
 
 **One-sentence test:** **"The test of everything you build is: does this replace me opening X?"** **His time is the currency:** "Using Codex is literally costing me revenue."
 
@@ -172,39 +172,31 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-19 — Wave 101A Deployed @ `89aedad1` (`BIN_SHA 0a89faee`, `SOURCE_SHA 48afb68e`) · Loop 28 Area E `9.6/10` -> Audit Loop 29 Ready):**
-- **Wave 101A Live (`89aedad1` / `0a89faee` / `48afb68e`):** `D-134` purge -> **255 tracked files**; standalone dashboard on `:3011/` (spotless `dist/`: `app.html` + `assets/` only; headless render `0` console errors, `0` 404s); Bookmarks **22/22**, `14/14` bookmark media; LinkedIn **50/50** posts + **30/30** media (`linkedin_media_fts` 30 rows); MCP **23** tools (`69/69` param descriptions); **9/9** Go, standalone dashboard Vitest **40/40** files (**318/318** tests), Python **32/32**; binaries `vcs.modified=false`, `0 net/http`, `0 crypto/*`, `.data < 1 MiB`; Bridge `HWND=0` WS **`~4-6 MiB`**.
+**Verified State (2026-12-19 — Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` (`SOURCE_SHA`) · Loop 29 P2/P3 closed):**
+- **Mega-Wave 102 live:** standalone dashboard `dist/assets/app-*.js` `chrome.*` = `0`; Vitest **40/40** files (**318/318** tests), Go **9/9**, Python **32/32**; `wakeTimeout=60s`, `/health` probe cap `500ms` (200 in `96 ms` with Core asleep); batch subcommands run `BELOW_NORMAL_PRIORITY_CLASS`; 10/10 loopback requests `200` during concurrent `backfill-vectors`+`drain-llm` (max `455 ms`, 0 timeouts); `ti-mcp` 3x36-call peak WS `13.07-13.22 MiB`, Private `16.75-16.94 MiB`; 8/8 zero-window tasks; 7/7 backups `quick_check=ok`; MCP **23** tools (`69/69` param descriptions); binaries `vcs.modified=false`, `0 net/http`, `0 crypto/*`, `.data < 1 MiB`; Bridge `HWND=0`.
+- **External P1 — X cookies:** `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so refresh needs a signed-in browser session. Upstream X collector returns `HTTP 403` on all 33 handles (`degraded_all_failed` / `degraded_partial`).
 
 ### Shared Language & Concepts
 
 Root = timeline item. ACK = durable checkpoint. Outbox = IndexedDB queue. Linked Retry = successor keeping immutable history. Evidence pack = budgeted sourced material. Manifest = agent TOC. Ref = `tweet:`/`thread:`/`article:`/`youtube:...#IDX`/`@box:bN`. Pull = budgeted fetch. Narrow = re-rank held items. Topic Box = video topic range (one ref = whole box). Placeholder = undescribed row (always labelled). Park = per-row `retry_after` backstop. Terminal = exhausted attempts.
 
-### Decision Log (durable reasoning; why the system is shaped this way)
+### Decision Log
 
-- **Authority/evidence (global).** Later words govern. Green builds coexisted with broken capture/settings, requiring live runtime proof. Model feedback is hypothesis, not authority (D-005/D-008).
-- **Startup/ownership (C).** Core alone owns SQLite (Go default Wave 9+, DuckDB retired); HTTP/temp inspection avoids a second owner. Never restart a healthy owner (D-028/D-032).
-- **Navigation/fidelity (A).** 24/7 cloud collector (`cloud-x-feed`) + Tier-2 zero-DOM API (`device_follow.json`) + `D-121` silent `friends/list.json` bell sync replace brittle DOM scraping; legacy detail-tab canonical identity/quote/end checks remain firm fallback invariants (D-025/D-026/D-121).
-- **Rendering/windows (B).** Background tabs/workers must never steal focus or disturb user windows; notice dismissal is cancellation; explicit Resume clears only after ACK (D-017/D-018).
-- **Continuation/delivery (B).** Pause preserves source/deadlines; durable seen IDs permit unseen/reordered capture; root/descendants/receipt commit atomically; ACK before outbox deletion; terminal rows immutable (`409`) (D-020–D-024).
-- **Network/availability (A/B).** Exclude offline intervals from budgets; distinguish rate-limit cooldown from outage; unavailability is explicit (D-027/D-033).
-- **Transcripts (D).** Isolated API worker, full parent/raw cues/hash/track/end/spans/vectors, staging until ACK, no translation substitution, no caption fallback for genuinely uncaptioned videos (D-029–D-031/D-086).
-- **Settings/retrieval/resources (E/F).** Fail-closed atomic settings RMW; loopback Host/Origin CORS guard; filters precede ranking; 0 `net/http` / 0 `crypto/*` / `.data < 1 MiB` Go binaries; verified `VACUUM INTO` backups (D-110).
-- **Records/conduct (G).** Replace stale lines immediately (D-093); root caps `<= 35K`/`<= 15K` CRLF; 4-rule Audit Loop Protocol + 2× consecutive >= 9.9/10 release gate (D-118/D-124/D-126/D-127); single-SHA pre-flight + full-context read (D-119/D-120).
-- **Littlebird authority (global).** Bharat's explicit words always outrank Littlebird (D-064); technical & operational decisions belong to the agent (D-062/D-098).
+Moved to `work areas/G - protocol.md` (Mega-Wave 102).
 
 ## Work Area Index
 
 Each area's durable record, live state, and next actions live in its single unified owning file (`work areas/`).
 
-- **A - X capture & watchlist.** `work areas\A - X capture.md`. Cloud `device_follow` capture (`cloud-x-feed`), `D-128` bookmarks, `D-130` cloud X bell-experts sync (`x_notifications_watchlist.py`),.
+- **A - X capture & watchlist.** `work areas\A - X capture.md`. Cloud `device_follow` capture (`cloud-x-feed`), `D-128` bookmarks, `D-130` cloud X bell-experts sync.
 - **B - Run lifecycle & scheduling.** `work areas\B - run lifecycle.md`. Unattended truthful runs, immutable terminal rows (`409`), linked cursor retries, `D-130` local-X retirement.
 - **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`< 10 MiB, live ~4–6 MiB`), `exec_job_windows.go`, `reconcile-db` Pass A–V.
-- **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. 18/18 channels, `336/344` `>=13m` videos in `chunk_meta.box`; remaining `8/344` indexed via `558` `extra_vecs` rows, `backfill-vectors=0/0/0`, `yt-dlp` + proxy cap=1 fallback.
+- **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. **904** videos / **842** transcripts live; 18/18 channels, `336/344` `>=13m` videos in `chunk_meta.box`; remaining `8/344` indexed via `558` `extra_vecs` rows, `yt-dlp` + proxy cap=1 fallback.
 - **E - Retrieval, MCP & LLM (the product).** `work areas\E - retrieval-mcp.md`. `D-122` Streamable HTTP `POST /mcp` primary + `ti-mcp.exe` stdio (`< 24 MiB`), 23 tools, `extra_vecs` YT+X+bookmarks+LinkedIn.
 - **F - Operations, backups & RAM.** `work areas\F - operations.md`. Verified `VACUUM INTO` backups, 8 zero-window `D-123` tasks (`ti-bridge.exe` direct AtLogOn + `--exec-hidden`), `\TweetIntelLLMDrain --log`.
 - **G - Protocol & error ledger.** `work areas\G - protocol.md`. `D-126`/`D-127` 4-rule Audit Loop Protocol & 2x >= 9.9/10 gate, `D-119`/`D-120` sync lock, CRLF caps, lean auditor context (`D-135`).
 - **H - YT errors & Localhost UI.** `work areas\H - YouTube error surfacing & Channels UI.md`. `D-130` standalone localhost Dashboard UI on `:3011/`, error filters, status<->diagnostics parity, LinkedIn tab.
-- **I - X Media & Vision Intelligence.** `work areas/I - X Media & Vision Intelligence.md`. Local image cache, Vision LLM-only (`D-114`, zero OCR), `tweet_media_fts`, native MCP `image` blocks, 14/14 bookmark + 30/30 LinkedIn media Vision.
+- **I - X Media & Vision Intelligence.** `work areas/I - X Media & Vision Intelligence.md`. **1,268** media rows, **1,157** downloaded, **111** undownloaded (1 pending download, 0 pending Vision); Vision LLM-only (`D-114`, zero OCR), `tweet_media_fts`, native MCP `image` blocks, 14/14 bookmark + 30/30 LinkedIn media Vision.
 <!-- WAVE72_PI_AREA_J_START -->
 - **J - LinkedIn Cloud Intelligence.** `work areas/J - linkedin.md`. `D-129` free cloud LinkedIn posts + carousels (Apify via GH Actions -> `linkedin_feed.json`), 50/50 posts, 30/30 media Vision (`LINKEDIN_INITIAL_PLAN.md` v1.3).
 <!-- WAVE72_PI_AREA_J_END -->

@@ -1,6 +1,7 @@
 # Work Area C - core
 
-> **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `9.4/10` · 0 P0 - 0 P1 - 2 P2 - 2 P3 -> Audit Loop 29 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` - Loop 29 P2/P3 closed):**
+> - **Mega-Wave 102:** `wakeTimeout=60s`; `/health` probe cap `500ms`; batch subcommands `BELOW_NORMAL_PRIORITY_CLASS`; 10/10 loopback requests `200` under concurrent `backfill-vectors`+`drain-llm` (max `455 ms`, 0 timeouts).
 > - **Wave 101A (`D-134`) closures:** `OPTIONS /mcp` `Vary: Origin` parity on `:3010`/`:3011`; `x_state == sources.x.status`; `sources.x.errors` 10 items; restore rehearsal `7/7`.
 > - **Known gap:** Loop 28 `P2-1` DB-backed HTTP endpoints can time out during concurrent `backfill-vectors` + `drain-llm`; cold-start/reboot & packaging e2e gates NOT RUN.
 

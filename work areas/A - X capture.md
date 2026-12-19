@@ -2,7 +2,7 @@
 
 > **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `6.8/10` (code `8.4`) · 0 P0 - 1 P1 - 5 P2 - 2 P3 -> Audit Loop 29 Ready):**
 > - **Wave 101A (`D-134`) closures:** repo purged to `255` tracked files; Go `9/9` PASS (`go vet` 0); Vitest `40/40` files (`318/318`); Python `32/32`.
-> - **Known gap:** upstream X cloud collector returns `HTTP 403` -> `degraded_partial` / `degraded_all_failed`; `X_AUTH_TOKEN`/`X_CT0` refresh needed.
+> - **Known gap:** upstream X cloud collector returns `HTTP 403` on 33/33 handles -> `degraded_partial` / `degraded_all_failed`. `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so a refresh needs a signed-in browser session (blocked, Mega-Wave 102).
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -69,7 +69,7 @@
 
 ## 9. Do not revisit
 <!-- WAVE72_AREA_A_DNR_START -->
-- **Brave extension polling for X Bookmarks (`D-128` override, 2026-12-18).** Hard no — explicitly REJECTED by Bharat (*"I do not want it to be done through Brave. I want it to be done through the current GitHub worker or some remote machine or remote git job"*). Use 100% remote GitHub Actions cloud worker (`X_AUTH_TOKEN` + `X_CT0` Secrets, `curl_cffi` Chrome TLS/HTTP2) + optional Phase-2 static-IP remote VM fallback (`context/X_BOOKMARKS_INITIAL_PLAN.md` v1.1).
+- **Brave extension polling for X Bookmarks (`D-128` override, 2026-12-18).** Hard no — explicitly REJECTED by Bharat (*"I do not want it to be done through Brave. I want it to be done through the current GitHub worker or some remote machine or remote git job"*). Use 100% remote GitHub Actions cloud worker (`X_AUTH_TOKEN` + `X_CT0` Secrets, `curl_cffi` Chrome TLS/HTTP2) + optional Phase-2 static-IP remote VM fallback (`context/X_BOOKMARKS_INITIAL_PLAN.md` v1.2).
 <!-- WAVE72_AREA_A_DNR_END -->
 
 - **Same-tab navigation of the timeline.** Hard no - it destroyed the source document.
@@ -93,14 +93,14 @@
 
 Still open - main/capture area:
 1. **Budget-allocation fix (§3)** - designed, counseled; build-mode re-anchor implemented (§18.7) but LIVE proof of saving before the effort bound was missing at implementation time - §19 later delivered real saves (2104->2107). Formal soak restart remains USER-GATED. -> main; detail: reliability §18.
-2. **D-069 detector proof on a real run** - cannot be shown while no soak runs. -> main; detail: reliability §12b; residuals R1/R2/R3 live in `work areas\X Script Robustness and Reliability.md` (R2 owner: capture/observer live verification).
+2. **D-069 detector proof on a real run** - cannot be shown while no soak runs. -> main; detail: reliability §12b; residual R2 owner: capture/observer live verification.
 3. **Home-feed scope** and **minimized-window permission** - user's calls (Area B). -> main; detail: soak §14 open loop 4.
 4. **Notifications-ON account list** - needed ONLY if a deliberate X block is ever proven (D-106a); not collected; do NOT assume from captured-ID set. Currently NOT triggered (§15). -> main §12d; detail: reliability §12d.
 5. **707 historical unresolved ledger rows** need a narrow resolve-contract decision -> owner MAIN (D-104/OF-195). -> main; detail: reliability §20.
 6. **NO_MATCHING_LANGUAGE two recurring videos** - data-availability -> owner YouTube/B area, not X. -> main; detail: reliability §20.
 7. **X_DISPATCH_INITIAL_SEND_FAILED recovery hardening** - optional, NOT a blocker -> owner MAIN/X. -> main; detail: reliability §21.
 8. **Pre-existing `network.test.ts:153` failure** ("pause retains the document.", reproduces in isolation) -> owner MAIN. -> main; detail: reliability §18.7.
-9. **D-069/D-103 miss-observer residuals** R1 (LOW, stale `misses[]` test-only), R2 (MEDIUM, no natural live miss observed; owner capture/observer live verification), R3 (LOW, per-skip visibility) -> live untouched in `work areas\X Script Robustness and Reliability.md`.
+9. **D-069/D-103 miss-observer residuals** R1 (LOW, stale `misses[]` test-only), R2 (MEDIUM, no natural live miss observed; owner capture/observer live verification), R3 (LOW, per-skip visibility) -> live untouched.
 10. **Hidden tabs do not paginate** - X only paginates in the visible/focused tab (`document.visibilityState`); exact interaction with the two past runs that reported scrollY->272k remains unconfirmed. -> main; detail: soak §14 open loops 6/8.
 
 Still open - read-only investigations (full statements in detail files):
@@ -110,6 +110,6 @@ Still open - read-only investigations (full statements in detail files):
 - `skipRegionKind` reflects LAST settled-bottom pass, not aggregate; live seed-completeness caveat (empty/100-fallback seed => "captured" message not emitted); 1734/1806 seen-add deferral = future hardening only. -> reliability §18.7 / §18.6.
 - Bounded-retry live behavior: 3-retry exhaustion `X_SOURCE_UNAVAILABLE` NOT EXERCISED in live runs (unit-only 88/88); full `location.reload()` still belongs to worker watchdog/resume; ceiling "already-captured backlog" label path live-unverified. -> reliability §12c / soak §17.
 - Scheduled-X normal-window fallback (G3) AV-B live-verify NOT RUN; main-tab load-timeout class cause open (tab-load slowness vs stale Profile 5). -> reliability §10.
-- `tests/unit/test_x_progress_stall.py` test added but NOT RUN in subagent env (pytest/pytz unavailable) - main to run. -> reliability §11.
+- Progress-stall regression test NOT RUN (pytest/pytz unavailable in subagent env) - main to run under the current harness. -> reliability §11.
 
 Do-not-revisit / gated (superseded decisions): A1 "no committed save for N min" watchdog detector ADVERSARIALLY REJECTED by main - fresh `last_seen` is the legitimate skip-scroll heartbeat (commit 076662d); do NOT re-implement (reliability §13). Do NOT use own-profile scraping / date-scoped search as the NORMAL collector source - D-106a backfill-only and gated OFF (§15). Do NOT touch `writeSkipLiveStage` (§18.7). No item-zero reset (D-097). D-107: keep actively driving from the committed cursor; do not narrate a yield dip as a limit; do not wait for scheduled runs.

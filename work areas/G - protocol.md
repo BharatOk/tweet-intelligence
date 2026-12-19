@@ -1,6 +1,7 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `7.0/10` · 0 P0 - 0 P1 - 3 P2 - 0 P3 -> Audit Loop 29 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` - Loop 29 P2/P3 closed):**
+> - **Mega-Wave 102:** Go `9/9`, Vitest `40/40` (`318/318`), Python `32/32`; 7/7 backups `quick_check=ok`; 8/8 zero-window tasks; binaries `vcs.modified=false`.
 > - **Wave 101A (`D-134`) closures:** repo purged to `255` tracked files; living docs rebuilt crisp and under caps; zero code/test regressions (Go `9/9`, Vitest `40/40` (`318/318`), Python `32/32`).
 > - **Wave 101B (`D-135` + `D-136`):** auditor context is lean (only `project intelligence.md` + assigned area docs); primary auditors are 3 Gemini Tasks web threads with `Neon` selected, T3 `SubQ Savant 1.4` (`max`) is the full fallback.
 
@@ -85,3 +86,16 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - Suites: Go **9/9** PASS (`go vet` 0), Vitest standalone dashboard **40/40** files (**318/318** tests), Python **32/32**.
 - Bridge `HWND=0`, WS `~4-6 MiB` (`< 10 MiB`).
 - Known gaps: upstream X cloud collector `HTTP 403` (`degraded_partial` / `degraded_all_failed`); `\TweetIntelBridge` and `\TweetIntelEnrichIncomplete` need an Administrator shell to re-register; Loop 28 `P2-1` DB-backed HTTP endpoints can time out during concurrent `backfill-vectors` + `drain-llm`; cold-start/reboot & packaging e2e gates NOT RUN.
+
+## Decision Log (moved from project intelligence.md, Mega-Wave 102)
+
+- **Authority/evidence (global).** Later words govern; green builds coexisted with broken behavior, so live proof rules. Model feedback is hypothesis (D-005/D-008).
+- **Startup/ownership (C).** Core alone owns SQLite (Go default Wave 9+, DuckDB retired); HTTP/temp inspection avoids a second owner. Never restart a healthy owner (D-028/D-032).
+- **Navigation/fidelity (A).** Cloud collector (`cloud-x-feed`) + zero-DOM API + `D-121` bell sync replace brittle DOM scraping; detail-tab identity/quote/end checks remain fallback invariants (D-025/D-026).
+- **Rendering/windows (B).** Background tabs/workers must never steal focus or disturb user windows; notice dismissal is cancellation; explicit Resume clears only after ACK (D-017/D-018).
+- **Continuation/delivery (B).** Pause preserves source/deadlines; durable seen IDs permit unseen/reordered capture; root/descendants/receipt commit atomically; ACK before outbox deletion; terminal rows immutable (`409`) (D-020–D-024).
+- **Network/availability (A/B).** Exclude offline intervals from budgets; distinguish rate-limit cooldown from outage; unavailability is explicit (D-027/D-033).
+- **Transcripts (D).** Isolated API worker, full parent/raw cues/hash/track/end/spans/vectors, staging until ACK, no translation substitution, no caption fallback for genuinely uncaptioned videos (D-029–D-031/D-086).
+- **Settings/retrieval/resources (E/F).** Fail-closed atomic settings RMW; loopback Host/Origin CORS guard; filters precede ranking; 0 `net/http` / 0 `crypto/*` / `.data < 1 MiB` Go binaries; verified `VACUUM INTO` backups (D-110).
+- **Records/conduct (G).** Replace stale lines immediately (D-093); root caps `<= 35K`/`<= 15K` CRLF; 4-rule Audit Loop Protocol + 2× consecutive >= 9.9/10 release gate (D-118/D-124/D-126/D-127); single-SHA pre-flight + full-context read (D-119/D-120).
+- **Littlebird authority (global).** Bharat's explicit words always outrank Littlebird (D-064); technical & operational decisions belong to the agent (D-062/D-098).
