@@ -3,8 +3,8 @@
 > **Unified Authoritative Work Area Document** (merged from `D - youtube (intelligence).md` + `D - youtube (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 93 Deployed @ `74eca8d6` (source `abf7333a`) · Loop 20: Savant `9.0/10` (`9.2` code) · Neon `9.0/10` (`9.2` code), 0 P0s -> Audit Loop 21 Ready):**
-> - **Wave 93 Live Verified (`74eca8d6`):** **18/18 enabled channels** healthy (`0` `last_error`), **`344/344` `>=13m` videos boxed (`0` unboxed, `box_candidates_now=0`)**, **`backfill-vectors -dry-run`: `missing_youtube_spans=0, missing_youtube_videos=0`**, `reconcile-db -dry-run = 0`.
+> **Live Status (2026-12-19 — Wave 97 Deployed @ `e466c37b` (source `2a866218`) · Loop 20: Savant `9.0/10` (`9.2` code) · Neon `9.0/10` (`9.2` code), 0 P0s -> Audit Loop 25 Ready):**
+> - **Wave 93 Live Verified (`e466c37b`):** **18/18 enabled channels** healthy (`0` `last_error`), **`344/344` `>=13m` videos boxed (`0` unboxed, `box_candidates_now=0`)**, **`backfill-vectors -dry-run`: `missing_youtube_spans=0, missing_youtube_videos=0`**, `reconcile-db -dry-run = 0`.
 > - **IP-Blocking Fallback:** Proxy (`TI_YT_PROXY` / `youtube_proxy_url`) + cap=1 `yt-dlp 2026.12.12` fallback deployed and unit-proven.
 <!-- WAVE69_STATUS_END -->
 
@@ -261,5 +261,6 @@ He asks questions of the archive, not of a channel list. He values YouTube as re
 Tracked channels are fully transcribed without him opening a tab, with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy. Staging is retained until ACK; a targeted success never erases a full-channel warning. Premieres, missing captions and wrong-language videos are reported honestly as pending or unavailable - never fabricated as ready, never retried forever. He asks "what did they say about X" and gets the actual segment with a timestamp from a 290,000-character transcript, not a summary. Failures to him: a channel silently untracked, a transcript claiming complete with missing cues, or a video retrying forever instead of saying why it cannot.
 - **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `youtube/sync.go` retries recent ≤14d `unavailable`/Premiere videos (up to 5 attempts), stamps `model_name='all-MiniLM-L6-v2'` only when all spans embed, and backfills/sets `content_kind` (`short`/`regular`); `runs.go` unified on `llm.BoxMinDurationMs`.
 
-## Live State Snapshot (2026-12-19 — Wave 93 Deployed @ `74eca8d6`, source `abf7333a` · Loop 20: `9.0` / code `9.2`, 0 P0s -> Loop 21 Ready)
+## Live State Snapshot (2026-12-19 — Wave 97 Deployed @ `e466c37b`, source `2a866218` · Loop 20: `9.0` / code `9.2`, 0 P0s -> Loop 21 Ready)
 - **Channels, Boxes & Vectors:** **18/18 enabled channels** healthy, **`344/344` `>=13m` videos boxed (`0` unboxed)**, `backfill-vectors -dry-run = 0/0/0`, `reconcile-db -dry-run = 0`, `yt-dlp 2026.12.12` + proxy cap=1 fallback active.
+<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 9.1 (code 9.2)/10 | Audit Loop 25 Ready | 2026-12-19 -->
