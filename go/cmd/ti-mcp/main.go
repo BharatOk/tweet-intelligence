@@ -44,7 +44,7 @@ func resolveDataDir(explicit string) string {
 }
 
 func main() {
-	// Wave 76 Area E P1-1: Strict 8 MiB soft memory limit + aggressive GC + 500 KiB SQLite cache
+	// Wave 76/103 Area E: Strict 5 MiB soft memory limit + aggressive GC (3%) + 256 KiB SQLite cache
 	// so 36-call back-to-back stdio sessions and single campaign_diagnose stay strictly < 24 MiB Peak Private.
 	debug.SetMemoryLimit(5 << 20)
 	debug.SetGCPercent(3)

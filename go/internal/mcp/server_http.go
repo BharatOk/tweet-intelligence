@@ -71,6 +71,7 @@ func (s *Server) HandleMessagePost(sid string, body []byte) (int, []byte) {
 		select {
 		case ch <- resp:
 		default:
+			return 503, []byte(`{"error":"session_queue_full"}`)
 		}
 	}
 	return 202, []byte("Accepted")
