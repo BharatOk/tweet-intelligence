@@ -181,6 +181,7 @@ func run(argv []string) int {
 		return 0
 
 	case "sync-cloud":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("sync-cloud", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		feedURL := fs.String("feed-url", "", "Override cloud feed URL")
@@ -204,6 +205,7 @@ func run(argv []string) int {
 		return 0
 
 	case "sync-linkedin":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("sync-linkedin", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		feedURL := fs.String("feed-url", "", "Override LinkedIn feed URL")
@@ -223,6 +225,7 @@ func run(argv []string) int {
 		return 0
 
 	case "enrich-incomplete":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("enrich-incomplete", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 20, "Max candidates to enrich this run")
@@ -239,6 +242,7 @@ func run(argv []string) int {
 		return 0
 
 	case "sync-youtube":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("sync-youtube", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 25, "Max transcript fetches this run")
@@ -261,6 +265,7 @@ func run(argv []string) int {
 		return 0
 
 	case "backfill-published":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("backfill-published", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 0, "Max dateless videos to probe (0 = all)")
@@ -319,6 +324,7 @@ func run(argv []string) int {
 		return 0
 
 	case "sync-media":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("sync-media", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 40, "Max images to download this run")
@@ -334,6 +340,7 @@ func run(argv []string) int {
 		return 0
 
 	case "drain-media":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("drain-media", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 20, "Max images to analyze with Vision LLM this run")
@@ -362,6 +369,7 @@ func run(argv []string) int {
 		return 0
 
 	case "backfill-dates":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("backfill-dates", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		_ = fs.Parse(args)
@@ -411,6 +419,7 @@ func run(argv []string) int {
 		return 0
 
 	case "backup":
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("backup", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		noTask := fs.Bool("no-register-task", false, "Skip daily scheduled-task registration")
