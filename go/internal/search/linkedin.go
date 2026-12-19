@@ -111,14 +111,14 @@ func EnsureWave72Schema(db *sqlite.DB) {
 	// Idempotent migrations for pre-existing linkedin_media tables (errors are expected on re-run).
 	_, _ = db.ExecArgs(`ALTER TABLE linkedin_media ADD COLUMN error TEXT DEFAULT ''`)
 	_, _ = db.ExecArgs(`CREATE VIRTUAL TABLE IF NOT EXISTS linkedin_media_fts USING fts5(post_id UNINDEXED, media_index UNINDEXED, vision_summary)`)
-	var liMediaFtsCount int64
-	_ = db.Query(`SELECT COUNT(*) FROM linkedin_media_fts`, func(st *sqlite.Stmt) error {
-		liMediaFtsCount = st.ColumnInt64(0)
-		return nil
-	})
-	if liMediaFtsCount == 0 {
-		_, _ = db.ExecArgs(`INSERT INTO linkedin_media_fts(post_id, media_index, vision_summary) SELECT post_id, media_index, vision_summary FROM linkedin_media WHERE TRIM(COALESCE(vision_summary,'')) != ''`)
-	}
+	// Wave 105: incrementally backfill any missing linkedin_media_fts rows even when non-empty.
+	_, _ = db.ExecArgs(`INSERT INTO linkedin_media_fts(post_id, media_index, vision_summary)
+		SELECT m.post_id, m.media_index, m.vision_summary FROM linkedin_media m
+		WHERE TRIM(COALESCE(m.vision_summary,'')) != ''
+		  AND NOT EXISTS (
+			SELECT 1 FROM linkedin_media_fts f
+			WHERE f.post_id = m.post_id AND f.media_index = m.media_index
+		  )`)
 	_, _ = db.ExecArgs(`CREATE VIRTUAL TABLE IF NOT EXISTS linkedin_posts_fts USING fts5(
 		post_id UNINDEXED,
 		author_handle,
@@ -439,6 +439,13 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 		mediaIndex int
 		url        string
 	}
+	// Wave 105: clear transient download/vision errors so temporary 503/429/network blips retry cleanly.
+	_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET error=NULL
+		WHERE COALESCE(error,'') != ''
+		  AND (LOWER(error) LIKE '%503%' OR LOWER(error) LIKE '%429%' OR LOWER(error) LIKE '%timeout%'
+		    OR LOWER(error) LIKE '%timed out%' OR LOWER(error) LIKE '%high demand%'
+		    OR LOWER(error) LIKE '%connection reset%' OR LOWER(error) LIKE '%temporarily unavailable%'
+		    OR LOWER(error) LIKE '%could not resolve%')`)
 	var tasks []liMediaTask
 	_ = e.DB.Query(`SELECT m.id, m.post_id, m.media_index, m.url FROM linkedin_media m
 		LEFT JOIN linkedin_posts p ON p.post_id = m.post_id
@@ -563,7 +570,11 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 	}
 
 	var pendingVision int64
-	_ = e.DB.Query(`SELECT COUNT(*) FROM linkedin_media WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')=''`,
+	_ = e.DB.Query(`SELECT COUNT(*) FROM linkedin_media m
+		LEFT JOIN linkedin_posts p ON p.post_id = m.post_id
+		LEFT JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.vision_summary,'')='' AND COALESCE(m.error,'')=''
+		  AND (le.handle IS NULL OR le.enabled = 1)`,
 		func(st *sqlite.Stmt) error { pendingVision = st.ColumnInt64(0); return nil })
 
 	return map[string]any{

@@ -58,6 +58,7 @@ var probeHealthTimeout = 500 * time.Millisecond
 var probeReadTimeout = 1500 * time.Millisecond
 var wakeTimeout = 60 * time.Second
 var proxyReadTimeout = 120 * time.Second
+var proxyWriteTimeout = 120 * time.Second
 
 func isLoopbackAddr(addr net.Addr) bool {
 	if addr == nil {
@@ -358,9 +359,6 @@ respawn:
 	}(cmd, done)
 
 	deadline := totalDeadline
-	if time.Until(deadline) < 10*time.Second {
-		deadline = time.Now().Add(10 * time.Second)
-	}
 	for time.Now().Before(deadline) {
 		if ok, _ := b.probeHealth(); ok {
 			return true, time.Since(t0).Milliseconds(), nil
@@ -371,6 +369,9 @@ respawn:
 		default:
 		}
 		time.Sleep(200 * time.Millisecond)
+	}
+	if cmd.Process != nil {
+		_ = cmd.Process.Kill()
 	}
 	return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream failed to wake within %s", wakeTimeout)
 }
@@ -574,6 +575,8 @@ func (b *bridge) handleConn(client net.Conn) {
 			coreState = "awake"
 		} else if strings.HasPrefix(detail, "core_busy_timeout") {
 			coreState = "busy"
+		} else if strings.HasPrefix(detail, "HTTP 5") {
+			coreState = "unhealthy"
 		}
 		writeJSONResp(client, 200, "OK", map[string]any{
 			"ok":                 true,
@@ -622,12 +625,16 @@ func (b *bridge) handleConn(client net.Conn) {
 	}
 
 	if contentLen > 0 {
+		_ = client.SetReadDeadline(time.Now().Add(proxyWriteTimeout))
 		if _, err := io.CopyN(up, rd, int64(contentLen)); err != nil {
 			return
 		}
+		_ = client.SetReadDeadline(time.Time{})
 	} else if chunkedReq {
 		go func() {
+			_ = client.SetReadDeadline(time.Now().Add(proxyWriteTimeout))
 			_, _ = io.Copy(up, rd)
+			_ = client.SetReadDeadline(time.Time{})
 		}()
 	}
 
@@ -705,6 +712,9 @@ func runExecHidden(rawArgs []string) int {
 	if lp := strings.TrimSpace(*logPath); lp != "" {
 		if dir := filepath.Dir(lp); dir != "" && dir != "." {
 			_ = os.MkdirAll(dir, 0o755)
+		}
+		if st, serr := os.Stat(lp); serr == nil && st.Size() > 2*1024*1024 {
+			_ = os.Truncate(lp, 0)
 		}
 		f, err := os.OpenFile(lp, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 		if err != nil {

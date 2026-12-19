@@ -611,7 +611,11 @@ def fetch_status_payload(handle: str, tweet_id: str, fetch=fetch_text) -> dict:
     try:
         return json.loads(fetch(primary_url))
     except Exception as primary_exc:
-        if not _is_http_403(primary_exc):
+        err_low = str(primary_exc).lower()
+        retryable_fallback = _is_http_403(primary_exc) or any(
+            code in err_low for code in ("429", "500", "502", "503", "504")
+        )
+        if not retryable_fallback:
             raise
         fallback_urls = (
             f"https://api.vxtwitter.com/{handle}/status/{tweet_id}",

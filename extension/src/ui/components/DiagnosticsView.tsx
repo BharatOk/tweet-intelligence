@@ -135,7 +135,9 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       try {
         const diagnostics = await api.getDiagnostics();
         if (!active) return;
-        setDiagnosticReport(diagnostics.ok && diagnostics.data ? diagnostics.data : null);
+        if (diagnostics.ok && diagnostics.data) {
+          setDiagnosticReport(diagnostics.data);
+        }
         const currentActiveRuns = diagnostics.ok && diagnostics.data?.active_runs || [];
         if (diagnostics.ok && diagnostics.data) setActiveRuns(currentActiveRuns);
         const currentLatestRuns = diagnostics.ok && diagnostics.data?.latest_runs || [];

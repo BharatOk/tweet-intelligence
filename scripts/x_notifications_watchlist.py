@@ -651,6 +651,29 @@ def sync_notifications_watchlist(
                     payload = resp.json()
                 except Exception:
                     payload = None
+                auth_err = _check_auth_payload(status, payload)
+                if auth_err:
+                    return {
+                        "ok": False,
+                        "aborted": True,
+                        "reason": auth_err,
+                        "http_status": status,
+                        "total_following": len(seen_following),
+                        "pages_fetched": pages_fetched,
+                        "handles": existing,
+                        "updated_at": now_iso,
+                    }
+                if status != 200:
+                    return {
+                        "ok": False,
+                        "aborted": True,
+                        "reason": f"http_{status}",
+                        "http_status": status,
+                        "total_following": len(seen_following),
+                        "pages_fetched": pages_fetched,
+                        "handles": existing,
+                        "updated_at": now_iso,
+                    }
         if not use_graphql:
             if not isinstance(payload, dict) or not isinstance(payload.get("users"), list):
                 return {

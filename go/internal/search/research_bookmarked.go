@@ -152,10 +152,18 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 		if perAuthCnt[authKey] >= perAuth {
 			continue
 		}
-		cost := int(float64(len(c.txt))/CharsPerToken) + 32
-		if usedTok+cost > maxTok && len(allPassages) > 0 {
-			res.NotShown++
-			continue
+		body := c.txt
+		cost := int(float64(len(body))/CharsPerToken) + 48
+		if usedTok+cost > maxTok {
+			if len(allPassages) > 0 {
+				res.NotShown++
+				continue
+			}
+			maxChars := int(float64(max(64, maxTok-48)) * CharsPerToken)
+			if len(body) > maxChars && maxChars > 3 {
+				body = body[:maxChars-3] + "..."
+				cost = int(float64(len(body))/CharsPerToken) + 48
+			}
 		}
 		perAuthCnt[authKey]++
 		usedTok += cost
@@ -166,7 +174,7 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 			Author: "@" + c.handle,
 			Date:   formatDateStr(c.dateStr),
 			URL:    c.url,
-			Text:   c.txt,
+			Text:   body,
 			Badges: "bookmarked",
 		})
 	}

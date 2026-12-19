@@ -40,7 +40,7 @@ func TestWave41_LlmQueueCountsRespectsWatchlistTrimAnd15mBoxFilter(t *testing.T)
 func TestWave41_FinishRunAutoResolvesXErrorsOnSuccess(t *testing.T) {
 	db, _ := newTestDB(t)
 	_, _ = db.ExecArgs(`INSERT INTO runs (run_id, source, trigger, status, started_at, counts, errors) VALUES ('run_x_1', 'x', 'manual', 'running', '2026-12-15T00:00:00Z', '{}', '[]')`)
-	_, _ = db.ExecArgs(`INSERT INTO errors (run_id, source, code, message, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES ('run_x_0', 'x', 'X_DISPATCH_INJECTION_FAILED', 'tab failed', 0, '2026-12-15T00:00:00Z', '2026-12-15T00:00:00Z', 1, 0)`)
+	_, _ = db.ExecArgs(`INSERT INTO errors (run_id, source, code, message, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES ('run_x_1', 'x', 'X_DISPATCH_INJECTION_FAILED', 'tab failed', 0, '2026-12-15T00:00:00Z', '2026-12-15T00:00:00Z', 1, 0)`)
 
 	s := &Server{eng: &search.Engine{DB: db}}
 	w := newBufferedResponse(nil)

@@ -265,7 +265,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			return
 		}
 		nowStr := time.Now().UTC().Format(time.RFC3339)
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='paused', paused_at=? WHERE run_id=?", nowStr, runID)
+		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='paused', paused_at=? WHERE run_id=? AND status IN ('running','paused')", nowStr, runID)
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -274,7 +274,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			writeError(w, 409, "RUN_NOT_ACTIVE", "Run cannot be resumed from status "+curStatus, nil)
 			return
 		}
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='running', paused_at=NULL WHERE run_id=?", runID)
+		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='running', paused_at=NULL WHERE run_id=? AND status IN ('running','paused')", runID)
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -284,7 +284,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			return
 		}
 		nowStr := time.Now().UTC().Format(time.RFC3339)
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='user_cancelled' WHERE run_id=?", nowStr, runID)
+		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='user_cancelled' WHERE run_id=? AND status IN ('running','paused')", nowStr, runID)
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -364,7 +364,7 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 		}
 		if dup {
 			_, _ = s.eng.DB.ExecArgs(
-				"UPDATE errors SET occurrences=COALESCE(occurrences,1)+1, last_seen_at=? WHERE run_id=? AND code=? AND message=? AND COALESCE(item_id,'')=?",
+				"UPDATE errors SET occurrences=COALESCE(occurrences,1)+1, last_seen_at=? WHERE run_id=? AND code=? AND message=? AND COALESCE(item_id,'')=? AND resolved=0",
 				nowStr, runID, body.Code, body.Message, itemID,
 			)
 			writeSuccess(w, map[string]any{"run_id": runID, "recorded": false, "duplicate": true})
@@ -479,14 +479,14 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 		mergedCounts[k] = v
 	}
 	cb, _ := json.Marshal(mergedCounts)
-	var errsVal any
+	var errsVal any = "[]"
 	if len(errs) > 0 {
 		if eb, merr := json.Marshal(errs); merr == nil {
 			errsVal = string(eb)
 		}
 	}
 	_, err := s.eng.DB.ExecArgs(
-		"UPDATE runs SET status=?, finished_at=?, counts=?, errors=?, stop_reason=? WHERE run_id=?",
+		"UPDATE runs SET status=?, finished_at=?, counts=?, errors=?, stop_reason=? WHERE run_id=? AND status IN ('running','paused')",
 		persisted, nowStr, string(cb), errsVal, nullableStrHTTP(stopReason), runID,
 	)
 	if err != nil {
@@ -495,7 +495,7 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 	}
 	if persisted == "success" {
 		if srcStr, _ := runObj["source"].(string); srcStr == "x" || srcStr == "all" {
-			_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='x' AND resolved=0 AND stale=0")
+			_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='x' AND resolved=0 AND stale=0 AND (run_id=? OR run_id IS NULL OR run_id='')", runID)
 		}
 	}
 	updated, _ := s.fetchRunByID(runID)
@@ -623,7 +623,9 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 	}
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	saved, updated, filteredNonWL := 0, 0, 0
-	_, _ = s.eng.DB.ExecArgs("BEGIN IMMEDIATE")
+	if _, berr := s.eng.DB.ExecArgs("BEGIN IMMEDIATE"); berr != nil {
+		return 500, map[string]any{"code": "DB_BEGIN_FAILED", "message": berr.Error()}
+	}
 	committed := false
 	defer func() {
 		if !committed {
@@ -738,7 +740,10 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			if mediaItems := search.ExtractMediaFromJSON(rec.Media); len(mediaItems) > 0 {
 				search.UpsertTweetMedia(s.eng.DB, rec.TweetID, mediaItems)
 			}
-			if txt != "" && exists == 0 {
+			if txt != "" {
+				if exists > 0 {
+					_, _ = s.eng.DB.ExecArgs("DELETE FROM fts WHERE kind='tweet' AND ext_id=?", rec.TweetID)
+				}
 				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('tweet', ?, '', ?, ?)", rec.TweetID, canonicalHandleHTTP(rec.AuthorHandle), txt)
 			}
 
@@ -1537,7 +1542,10 @@ func (s *Server) handleChannelVideos(w *Response, r *Request) {
 	}
 	lim := 50
 	if l := r.Query.Get("limit"); l != "" {
-		if v, err := strconv.Atoi(l); err == nil && v >= 1 && v <= 100 {
+		if v, err := strconv.Atoi(l); err == nil && v >= 1 {
+			if v > 500 {
+				v = 500
+			}
 			lim = v
 		}
 	}

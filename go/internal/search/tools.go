@@ -492,8 +492,9 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 
 	if bookmarkedOnly {
 		cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
-		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,''), COALESCE(NULLIF(clean_text,''), raw_text, '') "+
+		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,'') "+
 			// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
+			// Wave 105 (D-060): never fall back to verbatim clean_text/raw_text in whats_new manifests.
 			"FROM tweets WHERE COALESCE(is_bookmarked,0)=1 AND (COALESCE(posted_ts,0) >= ? OR COALESCE(bookmarked_at,'') >= ?) ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT 100",
 			func(st *sqlite.Stmt) error {
 				pts := st.ColumnInt64(1)
@@ -501,9 +502,6 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 				aiCls := strings.TrimSpace(st.ColumnText(5))
 				if aiCls == "" && isRejectionRationaleSummary(desc) {
 					return nil
-				}
-				if desc == "" {
-					desc = strings.TrimSpace(st.ColumnText(6))
 				}
 				items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X [bookmark] %s %s tweet:%s: %s",
 					st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})

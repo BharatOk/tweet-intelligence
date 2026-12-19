@@ -649,7 +649,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 					             OR lower(COALESCE(transcript_error,'')) LIKE '%will begin in%'
 					             OR lower(COALESCE(transcript_error,'')) LIKE '%premieres in%'
 					             OR COALESCE(published_ts,0) >= ?)
-					           AND COALESCE(retry_attempts,0) < 5))
+					           AND COALESCE(retry_attempts,0) < 15))
 					ORDER BY last_attempt_at ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 					vid2, stName, att, terr := st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), st.ColumnText(3)
 					eligible := (stName == "unavailable" && (att < 5 || (isUpcomingLiveOrPremiereErr(terr) && att < 15))) || retryEligible(stName, att)

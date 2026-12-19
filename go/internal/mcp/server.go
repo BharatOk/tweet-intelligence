@@ -902,14 +902,18 @@ func (s *Server) browseManifest(kind, author string, days, limit, offset int, bo
 		case "article":
 			label = "X article"
 			ref = "article:" + cid
-			if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
-				summary = strings.TrimSpace(ttl)
+			if summary == "" {
+				if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
+					summary = strings.TrimSpace(ttl)
+				}
 			}
 		case "youtube", "transcript":
 			label = "YouTube"
 			ref = "youtube:" + cid
-			if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
-				summary = strings.TrimSpace(ttl)
+			if summary == "" {
+				if ttl, _ := it["title"].(string); strings.TrimSpace(ttl) != "" {
+					summary = strings.TrimSpace(ttl)
+				}
 			}
 		case "linkedin":
 			label = "LinkedIn"

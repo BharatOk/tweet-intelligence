@@ -3001,7 +3001,7 @@ func (e *Engine) buildManifestItem(
 		prov := "AI-summary"
 		desc := a.summary
 		if desc == "" {
-			prov = "verbatim"
+			prov = "pending"
 			desc = strings.TrimSpace("(AI summary pending) " + a.title)
 		}
 		it.Kind = "article"

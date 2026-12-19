@@ -26,7 +26,7 @@ const (
 	backupMinFreeMultiple = 3         // free >= 3x source DB size
 )
 
-var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "watchlist", "tweet_media", "pins", "linkedin_posts", "linkedin_media"}
+var backupVerifyTables = []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "watchlist", "tweet_media", "pins", "linkedin_posts", "linkedin_media", "extra_vecs", "fts", "chunk_meta", "tweet_media_fts", "settings"}
 
 // RunVerifiedBackup creates a WAL-safe SQLite backup via VACUUM INTO, verifies
 // it (PRAGMA integrity_check + per-table row counts), writes
@@ -212,6 +212,7 @@ func EnsureDailyBackupTask(exePath, dataDir string) error {
 		`$principal=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive; ` +
 		`Register-ScheduledTask -TaskName 'TweetIntelDailyBackup' -TaskPath '\' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	hideBackupCmdWindow(cmd)
 	cmd.Env = append(os.Environ(),
 		"TI_BACKUP_EXE="+exePath, "TI_BACKUP_DATADIR="+dataDir, "TI_BACKUP_WORKDIR="+workDir,
 		"TI_BACKUP_BRIDGE="+bridgeExe, "TI_BACKUP_LOG="+logPath)
