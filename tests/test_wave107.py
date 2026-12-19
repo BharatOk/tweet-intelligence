@@ -97,5 +97,72 @@ class TestWave107Collectors(unittest.TestCase):
         self.assertEqual(seen_ops[0], seen_ops[1])
         self.assertNotEqual(seen_ops[1], "Bookmarks")
 
+
+    def test_wave110_bookmarks_persists_operation_name_and_linkedin_strip_merge(self):
+        import tempfile
+        from pathlib import Path
+        import linkedin_cloud_collector as li
+        import x_bookmarks_collector as xbm
+
+        # 1. LinkedIn _merge_record compares stripped text length so whitespace-only old never overwrites real new text.
+        merged = li._merge_record(
+            {"post_id": "li_ws", "text": "                    ", "media": []},
+            {"post_id": "li_ws", "text": "Short real post", "media": []},
+        )
+        self.assertEqual(merged["text"], "Short real post")
+        self.assertEqual(merged["content_state"], "complete")
+
+        # 2. x_bookmarks_collector persists discovered bookmarks_operation_name and reuses it on next run.
+        with tempfile.TemporaryDirectory() as td:
+            out_path = Path(td) / "bookmarks_feed.json"
+            seen_ops_run1 = []
+            seen_ops_run2 = []
+
+            def fake_fetch_run1(session, query_id, token, csrf, *, operation_name, **kwargs):
+                seen_ops_run1.append(operation_name)
+                if operation_name != "CustomBookmarksOp":
+                    return 404, {"errors": [{"message": "not found"}]}, csrf
+                return 200, {"data": {"bookmark_timeline_v2": {"timeline": {"instructions": []}}}}, csrf
+
+            orig_fetch = xbm._fetch_bookmarks_page
+            orig_discover = xbm.discover_bookmarks_endpoint
+            orig_hydrate = xbm.hydrate_ct0
+            orig_tx = xbm._build_transaction_client
+            try:
+                xbm.hydrate_ct0 = lambda s, t, c: c or "ct0"
+                xbm._build_transaction_client = lambda s, t, c: None
+                xbm.discover_bookmarks_endpoint = lambda s, **kw: ("QID_CUSTOM", "CustomBookmarksOp")
+                xbm._fetch_bookmarks_page = fake_fetch_run1
+                feed1 = xbm.collect_bookmarks(
+                    out_path,
+                    auth_token="tok",
+                    ct0="ct0",
+                    session_factory=lambda: object(),
+                    max_pages=1,
+                )
+                self.assertEqual(feed1["collector_status"], "ok")
+                self.assertEqual(feed1["bookmarks_operation_name"], "CustomBookmarksOp")
+
+                def fake_fetch_run2(session, query_id, token, csrf, *, operation_name, **kwargs):
+                    seen_ops_run2.append(operation_name)
+                    return 200, {"data": {"bookmark_timeline_v2": {"timeline": {"instructions": []}}}}, csrf
+
+                xbm._fetch_bookmarks_page = fake_fetch_run2
+                feed2 = xbm.collect_bookmarks(
+                    out_path,
+                    existing_path=out_path,
+                    auth_token="tok",
+                    ct0="ct0",
+                    session_factory=lambda: object(),
+                    max_pages=1,
+                )
+                self.assertEqual(feed2["collector_status"], "ok")
+                self.assertEqual(seen_ops_run2, ["CustomBookmarksOp"])
+            finally:
+                xbm._fetch_bookmarks_page = orig_fetch
+                xbm.discover_bookmarks_endpoint = orig_discover
+                xbm.hydrate_ct0 = orig_hydrate
+                xbm._build_transaction_client = orig_tx
+
 if __name__ == "__main__":
     unittest.main()

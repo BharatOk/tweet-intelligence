@@ -1278,27 +1278,7 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 			out["youtube_error"] = err.Error()
 		} else {
 			out["youtube"] = stats
-			hasYTErrs := false
-			switch ev := stats["errors"].(type) {
-			case []any:
-				hasYTErrs = len(ev) > 0
-			case []map[string]any:
-				hasYTErrs = len(ev) > 0
-			case []string:
-				hasYTErrs = len(ev) > 0
-			}
-			if !hasYTErrs {
-				switch {
-				case itemURL != "" && itemVID != "":
-					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND (item_url=? OR item_id=?)", itemURL, itemVID)
-				case itemURL != "":
-					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_url=?", itemURL)
-				case itemVID != "":
-					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_id=?", itemVID)
-				default:
-					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
-				}
-			}
+			resolveYouTubeRetryErrors(s.eng.DB, stats, itemURL, itemVID)
 		}
 	}
 	if runX {
@@ -1310,6 +1290,60 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 		}
 	}
 	writeSuccess(w, out)
+}
+
+func statPositiveInt(stats map[string]any, key string) bool {
+	if stats == nil {
+		return false
+	}
+	switch v := stats[key].(type) {
+	case int:
+		return v > 0
+	case int64:
+		return v > 0
+	case float64:
+		return v > 0
+	}
+	return false
+}
+
+func resolveYouTubeRetryErrors(db *sqlite.DB, stats map[string]any, itemURL, itemVID string) {
+	if db == nil {
+		return
+	}
+	hasYTErrs := false
+	if stats != nil {
+		switch ev := stats["errors"].(type) {
+		case []any:
+			hasYTErrs = len(ev) > 0
+		case []map[string]any:
+			hasYTErrs = len(ev) > 0
+		case []string:
+			hasYTErrs = len(ev) > 0
+		}
+		if sErr, ok := stats["error"].(string); ok && strings.TrimSpace(sErr) != "" {
+			hasYTErrs = true
+		}
+		if statPositiveInt(stats, "errors_count") || statPositiveInt(stats, "failed") {
+			hasYTErrs = true
+		}
+	}
+	if hasYTErrs {
+		return
+	}
+	switch {
+	case itemURL != "" && itemVID != "":
+		_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND (item_url=? OR item_id=?)", itemURL, itemVID)
+	case itemURL != "":
+		_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_url=?", itemURL)
+	case itemVID != "":
+		_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_id=?", itemVID)
+	default:
+		// Broad resolution only when a real sync actually processed channels/videos/transcripts.
+		if statPositiveInt(stats, "channels_synced") || statPositiveInt(stats, "synced") || statPositiveInt(stats, "videos_synced") || statPositiveInt(stats, "transcripts_synced") {
+			_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
+		}
+	}
 }
 
 var ytWatchIDRe = regexp.MustCompile(`(?:watch\?v=|youtu\.be/|shorts/|live/)([A-Za-z0-9_-]{6,})`)

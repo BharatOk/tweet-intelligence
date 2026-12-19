@@ -467,7 +467,7 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
 def _merge_record(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     merged = dict(old)
     merged.update(new)
-    if len(str(old.get("text") or "")) > len(str(new.get("text") or "")):
+    if len(str(old.get("text") or "").strip()) > len(str(new.get("text") or "").strip()):
         merged["text"] = old["text"]
         merged["raw_text"] = old.get("raw_text", old["text"])
         merged["clean_text"] = old.get("clean_text", old["text"])

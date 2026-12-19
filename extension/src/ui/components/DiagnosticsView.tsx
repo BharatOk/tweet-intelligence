@@ -282,7 +282,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     try {
       // D-134: standalone localhost mode - wake ti-core directly via ti-bridge POST /v1/wake.
       {
-        const woke = typeof (api as any).wakeBackend === 'function' ? await (api as any).wakeBackend() : false;
+        const woke = typeof api.wakeBackend === 'function' ? await api.wakeBackend() : false;
         const health = await api.getHealth();
         if (!health.ok) {
           throw new Error(woke
@@ -546,7 +546,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
             )}
           </div>
           <div style={{ fontSize: '18px', fontWeight: 600, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
-            {isCoreOnline && diagnosticReport?.disk_space?.status !== 'unknown' && diagnosticReport?.disk_space?.free_bytes !== undefined ? formatBytes(diagnosticReport.disk_space.free_bytes) : 'Unavailable'}
+            {isCoreOnline && diagnosticReport?.disk_space?.status !== 'unknown' && typeof diagnosticReport?.disk_space?.free_bytes === 'number' && Number.isFinite(diagnosticReport.disk_space.free_bytes) && diagnosticReport.disk_space.free_bytes >= 0 ? formatBytes(diagnosticReport.disk_space.free_bytes) : 'Unavailable'}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             Data dir: {diagnosticReport?.disk_space?.target_dir || 'Unavailable'}

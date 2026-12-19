@@ -961,6 +961,7 @@ def collect_bookmarks(
         records_map: dict[str, dict[str, Any]],
         *,
         query_id_used: str = "",
+        operation_name_used: str = "",
         new_count: int = 0,
         pages_fetched: int = 0,
         watermark_hit: bool = False,
@@ -981,6 +982,7 @@ def collect_bookmarks(
             "collector_status": collector_status,
             "bookmarks_status": bookmarks_status,
             "bookmarks_query_id": query_id_used or str(prior_meta.get("bookmarks_query_id") or DEFAULT_BOOKMARKS_QUERY_ID),
+            "bookmarks_operation_name": operation_name_used or str(prior_meta.get("bookmarks_operation_name") or DEFAULT_BOOKMARKS_OP_NAME),
             "pages_fetched": pages_fetched,
             "new_bookmarks": new_count,
             "watermark_hit": watermark_hit,
@@ -1011,6 +1013,7 @@ def collect_bookmarks(
         )
 
     query_id = str(prior_meta.get("bookmarks_query_id") or "").strip() or DEFAULT_BOOKMARKS_QUERY_ID
+    op_name = str(prior_meta.get("bookmarks_operation_name") or "").strip() or DEFAULT_BOOKMARKS_OP_NAME
     merged = dict(existing_by_id)
     new_count = 0
     pages_fetched = 0
@@ -1024,7 +1027,6 @@ def collect_bookmarks(
             tx_client = None
         cursor: str | None = None
         active_features: dict[str, Any] = dict(BOOKMARKS_FEATURES)
-        op_name = DEFAULT_BOOKMARKS_OP_NAME
         for page_idx in range(max(1, max_pages)):
             status, payload, csrf = _fetch_bookmarks_page(
                 session,
@@ -1103,6 +1105,7 @@ def collect_bookmarks(
                     "error",
                     merged,
                     query_id_used=query_id,
+        operation_name_used=op_name,
                     new_count=new_count,
                     pages_fetched=pages_fetched,
                     watermark_hit=watermark_hit,
@@ -1145,6 +1148,7 @@ def collect_bookmarks(
             "auth_expired",
             merged,
             query_id_used=query_id,
+        operation_name_used=op_name,
             new_count=new_count,
             pages_fetched=pages_fetched,
             watermark_hit=watermark_hit,
@@ -1156,6 +1160,7 @@ def collect_bookmarks(
             "error",
             merged,
             query_id_used=query_id,
+        operation_name_used=op_name,
             new_count=new_count,
             pages_fetched=pages_fetched,
             watermark_hit=watermark_hit,
@@ -1167,6 +1172,7 @@ def collect_bookmarks(
         "ok",
         merged,
         query_id_used=query_id,
+        operation_name_used=op_name,
         new_count=new_count,
         pages_fetched=pages_fetched,
         watermark_hit=watermark_hit,

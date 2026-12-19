@@ -54,7 +54,7 @@ function formatRetryAfterLabel(retryAfter: string): string {
   return `Next retry: ${formatFriendlyDate(retryAfter)}`;
 }
 
-function summarizeVideos(info: (ChannelVideoInfo & { stored_count?: number; pending_count?: number; attention_count?: number }) | undefined) {
+function summarizeVideos(info: ChannelVideoInfo | undefined) {
   if (!info) return null;
   if (typeof info.stored_count === 'number' && typeof info.pending_count === 'number' && typeof info.attention_count === 'number') {
     return { stored: info.stored_count, pending: info.pending_count, attention: info.attention_count, total: info.total };

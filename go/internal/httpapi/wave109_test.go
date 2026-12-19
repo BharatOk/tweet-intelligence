@@ -69,15 +69,67 @@ func TestWave109ScopedYouTubeErrorResolutionWhenItemVIDEmpty(t *testing.T) {
 	_, _ = db.ExecArgs(`INSERT INTO errors(source,code,message,item_url,item_id,resolved,stale,first_seen_at) VALUES ('youtube','RSS_SYNC_FAILED','err1','https://youtube.com/@chan1','',0,0,?)`, now)
 	_, _ = db.ExecArgs(`INSERT INTO errors(source,code,message,item_url,item_id,resolved,stale,first_seen_at) VALUES ('youtube','RSS_SYNC_FAILED','err2','https://youtube.com/@chan2','',0,0,?)`, now)
 
-	// When itemURL is non-empty and itemVID is empty, only matching item_url should be resolved.
-	_, _ = db.ExecArgs(`UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_url=?`, "https://youtube.com/@chan1")
-
+	// 1. Scalar stats["error"] blocks error resolution even when itemURL matches.
+	resolveYouTubeRetryErrors(db, map[string]any{"error": "rss timeout"}, "https://youtube.com/@chan1", "")
 	var openCnt int64
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE source='youtube' AND resolved=0`, func(st *sqlite.Stmt) error {
+		openCnt = st.ColumnInt64(0)
+		return nil
+	})
+	if openCnt != 2 {
+		t.Fatalf("expected scalar stats[error] to block resolution (2 open), got %d", openCnt)
+	}
+
+	// 2. Empty itemURL & itemVID with no-op stats (0 synced) must NOT resolve errors.
+	resolveYouTubeRetryErrors(db, map[string]any{"channels_synced": 0}, "", "")
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE source='youtube' AND resolved=0`, func(st *sqlite.Stmt) error {
+		openCnt = st.ColumnInt64(0)
+		return nil
+	})
+	if openCnt != 2 {
+		t.Fatalf("expected no-op broad retry to leave 2 open errors, got %d", openCnt)
+	}
+
+	// 3. Scoped itemURL with empty itemVID resolves ONLY matching item_url.
+	resolveYouTubeRetryErrors(db, map[string]any{"channels_synced": 1}, "https://youtube.com/@chan1", "")
 	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE source='youtube' AND resolved=0`, func(st *sqlite.Stmt) error {
 		openCnt = st.ColumnInt64(0)
 		return nil
 	})
 	if openCnt != 1 {
 		t.Fatalf("expected 1 remaining open YouTube error (chan2 untouched), got %d", openCnt)
+	}
+}
+
+func TestWave110SettingsRenameFailureRollsBackSQLite(t *testing.T) {
+	db, dir := newTestDB(t)
+	defer db.Close()
+	// Make settings.json read-only: the initial read succeeds, but the atomic
+	// os.Rename(tmp, SettingsPath) fails on Windows, forcing the SQLite rollback path.
+	settingsPath := filepath.Join(dir, "settings.json")
+	_ = os.WriteFile(settingsPath, []byte(`{}`), 0o644)
+	_ = os.Chmod(settingsPath, 0o444)
+	defer os.Chmod(settingsPath, 0o644)
+	_, _ = db.ExecArgs(`INSERT OR REPLACE INTO settings VALUES ('sync_interval_minutes', '60')`)
+	eng := &search.Engine{DB: db, DataDir: dir, SettingsPath: settingsPath}
+	s := New(eng, 0)
+
+	w := &Response{Header: map[string]string{}}
+	s.ServeRequest(w, &Request{
+		Method: "PUT",
+		Path:   "/v1/settings",
+		Header: map[string]string{"host": "127.0.0.1:3010"},
+		Body:   []byte(`{"sync_interval_minutes":15}`),
+	})
+	if w.Status != 500 || !strings.Contains(w.Body.String(), "SETTINGS_WRITE_FAILED") {
+		t.Fatalf("expected 500 SETTINGS_WRITE_FAILED on rename error, got %d %s", w.Status, w.Body.String())
+	}
+	var dbVal string
+	_ = db.Query(`SELECT value_json FROM settings WHERE key='sync_interval_minutes'`, func(st *sqlite.Stmt) error {
+		dbVal = st.ColumnText(0)
+		return nil
+	})
+	if dbVal != "60" {
+		t.Fatalf("expected SQLite transaction rollback to keep sync_interval_minutes=60, got %q", dbVal)
 	}
 }

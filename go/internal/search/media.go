@@ -565,11 +565,11 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 						fullPath = filepath.Join(e.DataDir, fullPath)
 					}
 					info, err := os.Stat(fullPath)
-					if err != nil || info.IsDir() || info.Size() == 0 || info.Size() > int64(maxTotalBytes) {
+					if err != nil || info.IsDir() || info.Size() == 0 {
 						return nil
 					}
 					b64Est := ((int(info.Size()) + 2) / 3) * 4
-					if usedBytes+b64Est > maxTotalBytes && len(blocks) > 0 {
+					if b64Est > maxTotalBytes || usedBytes+b64Est > maxTotalBytes {
 						return nil
 					}
 					raw, err := os.ReadFile(fullPath)

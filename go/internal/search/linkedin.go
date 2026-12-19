@@ -52,6 +52,7 @@ type LinkedInPost struct {
 	Comments     int64           `json:"comments"`
 	Reposts      int64           `json:"reposts"`
 	MediaCount   int64           `json:"media_count"`
+	ContentState string          `json:"content_state,omitempty"`
 	FetchedAt    string          `json:"fetched_at"`
 	Media        []LinkedInMedia `json:"media"`
 }
@@ -94,8 +95,10 @@ func EnsureWave72Schema(db *sqlite.DB) {
 		comments INTEGER DEFAULT 0,
 		reposts INTEGER DEFAULT 0,
 		media_count INTEGER DEFAULT 0,
+		content_state TEXT DEFAULT 'complete',
 		fetched_at TEXT NOT NULL
 	)`)
+	_, _ = db.ExecArgs(`ALTER TABLE linkedin_posts ADD COLUMN content_state TEXT DEFAULT 'complete'`)
 	_, _ = db.ExecArgs(`CREATE INDEX IF NOT EXISTS idx_linkedin_posts_author ON linkedin_posts(author_handle, posted_at DESC)`)
 	_, _ = db.ExecArgs(`CREATE TABLE IF NOT EXISTS linkedin_media (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -664,9 +667,17 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 	if int64(len(post.Media)) > mediaCount {
 		mediaCount = int64(len(post.Media))
 	}
+	contentState := strings.TrimSpace(post.ContentState)
+	if contentState == "" {
+		if strings.TrimSpace(post.Text) != "" || mediaCount > 0 {
+			contentState = "complete"
+		} else {
+			contentState = "incomplete"
+		}
+	}
 	_, err := db.ExecArgs(`INSERT INTO linkedin_posts(
-		post_id, author_handle, author_name, post_url, text, posted_at, likes, comments, reposts, media_count, fetched_at
-	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		post_id, author_handle, author_name, post_url, text, posted_at, likes, comments, reposts, media_count, content_state, fetched_at
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	ON CONFLICT(post_id) DO UPDATE SET
 		author_handle = CASE WHEN excluded.author_handle != '' THEN excluded.author_handle ELSE linkedin_posts.author_handle END,
 		author_name = CASE WHEN excluded.author_name != '' THEN excluded.author_name ELSE linkedin_posts.author_name END,
@@ -677,9 +688,10 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 		comments = MAX(linkedin_posts.comments, excluded.comments),
 		reposts = MAX(linkedin_posts.reposts, excluded.reposts),
 		media_count = MAX(linkedin_posts.media_count, excluded.media_count),
+		content_state = COALESCE(NULLIF(excluded.content_state,''), linkedin_posts.content_state),
 		fetched_at = excluded.fetched_at`,
 		post.PostID, handle, post.AuthorName, post.PostURL, post.Text,
-		nullableStr(post.PostedAt), post.Likes, post.Comments, post.Reposts, mediaCount, fetchedAt)
+		nullableStr(post.PostedAt), post.Likes, post.Comments, post.Reposts, mediaCount, contentState, fetchedAt)
 	if err != nil {
 		return false, 0
 	}

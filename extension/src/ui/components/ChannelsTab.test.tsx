@@ -219,4 +219,27 @@ it('wave109: preserves server stored_count, pending_count, attention_count on in
   expect(container.textContent).toContain('Stored: 30 of 42');
   expect(container.textContent).toContain('Not yet stored: 7');
   expect(container.textContent).toContain('Needs attention: 5');
+
+  // Wave 110: manual Refresh (loadVideos) also preserves updated server counts.
+  (defaultApiClient.getChannelVideos as any).mockResolvedValueOnce({
+    ok: true,
+    data: {
+      channel_id: 'UC_srv',
+      items: [{ video_id: 'v1', title: 'One', transcript_status: 'complete', transcript_error: null }],
+      total: 45,
+      limit: 500,
+      offset: 0,
+      stored_count: 35,
+      pending_count: 6,
+      attention_count: 4,
+    },
+  });
+  const refreshBtn = container.querySelector('[aria-label="Refresh video status for Server Counts"]') as HTMLButtonElement | null;
+  expect(refreshBtn).not.toBeNull();
+  await act(async () => {
+    refreshBtn!.click();
+  });
+  expect(container.textContent).toContain('Stored: 35 of 45');
+  expect(container.textContent).toContain('Not yet stored: 6');
+  expect(container.textContent).toContain('Needs attention: 4');
 });

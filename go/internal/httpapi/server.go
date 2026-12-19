@@ -1330,7 +1330,7 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 	}
 	prevBytes, prevErr := os.ReadFile(s.eng.SettingsPath)
 	tmp := s.eng.SettingsPath + ".tmp"
-	if werr := os.WriteFile(tmp, b, 0o644); werr != nil {
+	if werr := writeFileSync(tmp, b, 0o644); werr != nil {
 		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not write settings.json.tmp: "+werr.Error(), nil)
 		return
 	}
@@ -1375,17 +1375,43 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 		return
 	}
 	if _, cerr := s.eng.DB.ExecArgs("COMMIT"); cerr != nil {
+		var restoreErr error
 		if prevErr == nil {
 			restoreTmp := s.eng.SettingsPath + ".restore.tmp"
-			if os.WriteFile(restoreTmp, prevBytes, 0o644) == nil {
-				_ = os.Rename(restoreTmp, s.eng.SettingsPath)
+			if werr := writeFileSync(restoreTmp, prevBytes, 0o644); werr != nil {
+				restoreErr = werr
+			} else if rerr := os.Rename(restoreTmp, s.eng.SettingsPath); rerr != nil {
+				restoreErr = rerr
+				_ = os.Remove(restoreTmp)
 			}
+		} else {
+			restoreErr = os.Remove(s.eng.SettingsPath)
 		}
-		writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not commit SQLite settings transaction: "+cerr.Error(), nil)
+		msg := "Could not commit SQLite settings transaction: " + cerr.Error()
+		if restoreErr != nil {
+			msg += " (settings.json rollback warning: " + restoreErr.Error() + ")"
+		}
+		writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", msg, nil)
 		return
 	}
 	dbCommitted = true
 	writeSuccess(w, sanitizeSettingsForResponse(settings))
+}
+
+func writeFileSync(path string, data []byte, perm os.FileMode) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 func (s *Server) handleTweetByID(w *Response, r *Request) {
