@@ -1,6 +1,6 @@
 # Work Area B - run lifecycle
 
-> **Live Status (2026-12-19 - Mega-Wave 107b @ `d0109a14` (`BIN_SHA`) / `765074ea` (`SOURCE_SHA`) · Loop 34 -> Audit Loop 35 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
 > - **Mega-Wave 106 closures:** `8/8` `\TweetIntel*` tasks `Hidden=True` (`0` direct `powershell.exe`; 7 via `ti-bridge.exe --exec-hidden`, bridge direct `-H=windowsgui`); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); all 12 `ti-core.exe` batch/sync subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** live mid-render interruption, genuine >25-record source, and production mid-write interruption gates remain user-gated `NOTRUN`.
 

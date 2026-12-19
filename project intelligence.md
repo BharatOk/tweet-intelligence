@@ -172,8 +172,8 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-19 - Mega-Wave 107b @ `d0109a14` (`BIN_SHA`), source `765074ea` (`SOURCE_SHA`) - Loop 34 closed -> Audit Loop 35 Ready):**
-- **Mega-Wave 107b live:** Go **9/9** PASS (`go vet` 0, `TestWave107*` PASS), Vitest **40/40** files (**318/318**), Python **35/35** OK; binaries `vcs.revision=765074ea`, `vcs.modified=false`, `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge PID `7096`, `HWND=0`, WS `7.68 MiB`, `/health` `50 ms`, Wake `573 ms` (`wake_ms=558`); `narrow` `desc [verbatim]:` = `0` (`desc [metadata]:` `1`); `backup` `5,351 ms`, `19` tables verified; 8/8 `\TweetIntel*` tasks `Hidden=True`; 5/5 `D-122` clients wired.
+**Verified State (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`), source `4c17c153` (`SOURCE_SHA`) - Loop 35 closed -> Audit Loop 36 Ready):**
+- **Mega-Wave 108 live:** Go **9/9** PASS (`go vet` 0), Vitest **40/40** files (**318/318**), Python **36/36** OK; binaries `vcs.revision=4c17c153`, `vcs.modified=false`, `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge PID `3872`, `HWND=0`, WS `7.65 MiB`, `/health` `111 ms`, Wake `605 ms` (`wake_ms=588`); `narrow` `desc [verbatim]:` = `0`; `backup` `5,608 ms`, `19` tables verified; `270` tracked files; 8/8 `\TweetIntel*` tasks `Hidden=True`; 5/5 `D-122` clients wired.
 - **External P1 — X cookies:** `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so refresh needs a signed-in browser session. Upstream X collector returns `HTTP 403` on all 33 handles (`degraded_all_failed` / `degraded_partial`).
 
 ### Shared Language & Concepts

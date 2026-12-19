@@ -1,6 +1,6 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Mega-Wave 107b @ `d0109a14` (`BIN_SHA`) / `765074ea` (`SOURCE_SHA`) · Loop 34 -> Audit Loop 35 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
 > - **Mega-Wave 106 closures:** Go SQLite `backup` live-timed at **5,952 ms** (`exit 0`, `verified=true`, **19 tables verified**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** cold-start/reboot & packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 

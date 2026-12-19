@@ -55,3 +55,17 @@
 
 - **Mega-Wave 107** (`SOURCE_SHA e549f407` -> `BIN_SHA 1e647327`): Audit Loop 34 P1/P2/P3 gaps across 21 product/test files + 3 test files in Areas A-J (`server.go` settings helper, errors filters, media byte accounting, `Narrow`/`Research` fixes, bridge chunked-copy deadlines, disk hysteresis, YouTube sync, Python collectors).
 - **Mega-Wave 107b** (`SOURCE_SHA 765074ea4b995d1a2d354357b958d261bbbebadc` -> `BIN_SHA d0109a14a8890a9f4015a861357b49a3b530db59`): `Narrow` fallback no longer emits verbatim text or `prov: "verbatim"` (`research.go`); YouTube titles stay `metadata`, tweets prefer `ai_summary` (`AI-summary`), otherwise `[<kind>, N words; call pull(refs=[...]) for full text]`. New `TestWave107NarrowNoVerbatimMarker`; live probe `desc [verbatim]:` = `0` (`desc [metadata]:` = `1`).
+
+## Audit Loop 35 (HEAD `93a005a32a6f74c9ba7c78501be4e913ce42e6c3`, 3 parallel Neon auditors)
+
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 9.6 | 9.6 | 9.7 | 9.7 | 9.8 | 9.5 | 9.8 | 9.7 | 9.7 | 9.8 | 9.7 |
+
+- **Average:** `9.69/10` (Loop 34 `9.40/10`).
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 36 Ready.
+
+## Mega-Wave 108 closures (`SOURCE_SHA 4c17c153884261417eac7a7712730201c7285fcc` -> `BIN_SHA 1ed0cd0ca84fbcf38d430f96446c6758d8a5e03b`)
+
+- All 11 Loop 35 P1-P3 gaps across code, UI, and collectors (`feat(wave108)` commit): `runs.go` and `server.go` run/status hardening, MCP `media.go`/`server.go` byte accounting and `browseManifest` guards, `research.go` narrow metadata-only fallback, Channels/Diagnostics UI, LinkedIn/X cloud/bookmarks collectors, Python tests.
+- **Live:** Go `9/9`, Vitest `40/40` (`318/318`), Python `36/36`; `narrow` `desc [verbatim]:` = `0`; backup `5,608 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.

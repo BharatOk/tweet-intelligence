@@ -1,7 +1,7 @@
 # Work Area A - X capture
 
-> **Live Status (2026-12-19 - Mega-Wave 107b @ `d0109a14` (`BIN_SHA`) / `765074ea` (`SOURCE_SHA`) · Loop 34 -> Audit Loop 35 Ready):**
-> - **Mega-Wave 106 closures:** `259` tracked files; Go `9/9` PASS (`go vet` 0), Vitest `40/40` (`318/318`), Python `32/32`; `sync-cloud` & `enrich-incomplete` run `BelowNormal`; `3,262` tweets + `22/22` bookmarks live (`is_bookmarked=1`); `D-130` browser extension retired (`0 chrome.*` in `dist/`).
+> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
+> - **Mega-Wave 108 live:** `SOURCE_SHA_108 4c17c153` / `BIN_SHA_108 1ed0cd0c`; Go `9/9`, Vitest `40/40` (`318/318`), Python `36/36`; `270` tracked files; `3,262` tweets + `22/22` bookmarks live (`is_bookmarked=1`); `D-130` browser extension retired (`0 chrome.*` in `dist/`); `D-122` `5/5` clients wired.
 > - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 33/33 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -16,7 +16,7 @@
 - **D-051 [claude-scope] (global).** Files originally created or fixed by Claude are outside transformation; surgical defect fixes only, and only when extremely confident. Capture-path files are not in Claude's set, so this area is transformable under D-048 - but every behavior listed below survives.
 - **D-060 [manifest-content-rules] (E, touches A).** A post's authored content is what gets stored; descriptions are an LLM layer on top, never a replacement for the stored text.
 
-## 3. What "Done" looks like to him & how things are supposed to work
+## 2. What "Done" looks like to him & how things are supposed to work
 
 - He picks any post he personally read on X in the last week - a 12,000-character long post, a quote-post wrapping a 34,000-character article, a 40-post thread - and the archive holds the full authored text, ending where the author ended, with the quoted post, the parent and the author intact and identity verified.
 - Nothing he could see on X is silently missing from the archive. Silence is the failure; a recorded gap is not.
@@ -26,7 +26,7 @@
 - What he would check: he would not run tests. He would spot-check the three things he read that morning, and he would hunt for the row that looks complete and is not.
 - Tolerable: a marked, recorded gap with a reason. Unforgivable: a comfortable lie - a row that says complete while the text stops mid-sentence.
 
-## 4. All user standards
+## 3. All user standards
 
 - Reveal full authored content; verify source end, parent identity and quote identity; reject incomplete previews (D-025).
 - Detect expansion controls by their user-facing text, never CSS classes or test IDs, and tolerate replaced or virtualized DOM (D-026).
@@ -39,7 +39,7 @@
 - Identity rules - canonical id, author, RSS/404 handling - are never shortcut for speed.
 - Any change to a capture path re-proves the floor before it ships, because a regression here costs him the whole product.
 
-## 5. Requirements & constraints
+## 4. Requirements & constraints
 
 **Hard requirements**
 - Full authored text for long posts, threads, articles, quote-posts, with the authored end proven.
@@ -67,7 +67,7 @@
 - Prefer a marked partial over a failed run when the run saved real material.
 - Keep the content build fast during iteration, but always ship an installed proof.
 
-## 9. Do not revisit
+## 5. Do not revisit
 <!-- WAVE72_AREA_A_DNR_START -->
 - **Brave extension polling for X Bookmarks (`D-128` override, 2026-12-18).** Hard no — explicitly REJECTED by Bharat (*"I do not want it to be done through Brave. I want it to be done through the current GitHub worker or some remote machine or remote git job"*). Use 100% remote GitHub Actions cloud worker (`X_AUTH_TOKEN` + `X_CT0` Secrets, `curl_cffi` Chrome TLS/HTTP2) + optional Phase-2 static-IP remote VM fallback (`context/X_BOOKMARKS_INITIAL_PLAN.md` v1.2).
 <!-- WAVE72_AREA_A_DNR_END -->
@@ -79,7 +79,7 @@
 - **Replaying verified prefixes to fix a narrow issue.** Hard no (D-020).
 - **Removing canonical identity checks to reduce requests.** Hard no - it trades completeness for speed.
 
-## 11. Open loops / tasks / jobs
+## 6. Open loops / tasks / jobs
 <!-- WAVE72_AREA_A_BOOKMARKS_START -->
 - **100% Cloud X Bookmarks Sync (`D-128`, LIVE-PROVEN 2026-12-18 — `context/X_BOOKMARKS_INITIAL_PLAN.md` v1.2; Brave Extension Polling REJECTED):** `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, pushed `2026-12-18T14:33:07Z`) & `X_CT0` (`len=160`, pushed `2026-12-18T14:33:10Z`) configured on `BharatOk/tweet-intelligence` via Brave CDP (`127.0.0.1:6726`, zero raw secrets logged); live `workflow_dispatch` `.github/workflows/x-bookmarks-collector.yml` **Run `50316562052`** (`completed` / **`success`**) → writes `origin/cloud-x-feed:bookmarks_feed.json` ingested by `ti-core.exe sync-cloud` with `is_bookmarked=1` (non-destructively preserved past watchlist pruning) + full media/Vision (`D-114`)/FTS5/vectors.
 <!-- WAVE72_AREA_A_BOOKMARKS_END -->

@@ -1,6 +1,6 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Mega-Wave 107b @ `d0109a14` (`BIN_SHA`) / `765074ea` (`SOURCE_SHA`) · Loop 34 -> Audit Loop 35 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
 > - **Mega-Wave 107b:** `270` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`318/318`), Python `35/35`; backup `5,351 ms` (`integrity_check=ok`, `19 tables verified`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
@@ -79,12 +79,13 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - **Advisor hygiene:** one batched prompt, default mode, new chat when long, never technical questions.
 - **Transformation-mode exit:** when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
 
-## 6. Current state (Mega-Wave 107b, `BIN_SHA d0109a14` / `SOURCE_SHA 765074ea`)
+## 6. Current state (Mega-Wave 108, `BIN_SHA 1ed0cd0c` / `SOURCE_SHA 4c17c153`)
 
 - Tracked repo files: **270** (down from 1,207 after the `D-134` purge).
 - Suites: Go **9/9** PASS (`go vet` 0, `TestWave106*` + `TestWave107*` PASS), Vitest standalone dashboard **40/40** files (**318/318** tests), Python **35/35**.
 - Bridge `HWND=0`, WS `7.68 MiB` (`< 10 MiB`), `/health` `200` in `50 ms`, wake `573 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `backup` `5,351 ms`, **19 tables verified**; `ti-mcp` 3x36 RAM `< 24 MiB`.
 - Known remaining gates: upstream X cloud collector `HTTP 403` (external cookie refresh); cold-start/reboot & packaging e2e gates `NOTRUN`.
+- **Line endings (2026-12-19):** the Windows working tree is true CRLF (`bare_LF=0`); the Git index/blobs are normalized to LF (`i/lf` per `git ls-files --eol`), so Git blobs must never be described as CRLF.
 
 ## Decision Log (moved from project intelligence.md, Mega-Wave 102)
 
