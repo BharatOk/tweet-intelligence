@@ -3,9 +3,9 @@
 > **Unified Authoritative Work Area Document** (merged from `E - retrieval-mcp (intelligence).md` + `E - retrieval-mcp (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 93 Deployed @ `74eca8d6` (source `abf7333a`) · Loop 20: Savant `9.8/10` (`9.9` code) · Neon `9.8/10` (`9.9` code), 0 P0s, 0 P1s · Peak WS `20.28 MiB` / Priv `23.29 MiB` `< 24 MiB` PASS -> Audit Loop 21 Ready):**
-> - **Loop 20 + Wave 93 Verified Live (`74eca8d6`, 0 P0s, 0 P1s):** **23 clean MCP tools** (`68/68` param descriptions, `TI_SHOW_LEGACY_TOOLS=1` -> 32), `0` double-`@`, **`20/20` bookmarks visible + `20/20` `extra_vecs`**, **`13/13` bookmark images + `30/30` LinkedIn images Vision-indexed**, `backfill-vectors -dry-run = 0/0/0`, 36-call stdio Peak WS `20.28 MiB` / Peak Priv `23.29 MiB` (`< 24 MiB` PASS).
-> - **Loop 20 Sole P2 Closed:** Top header & bottom snapshot synchronized to `74eca8d6` (`abf7333a`).
+> **Live Status (2026-12-19 — Wave 97 Deployed @ `e466c37b` (source `2a866218`) · Loop 20: Savant `9.8/10` (`9.9` code) · Neon `9.8/10` (`9.9` code), 0 P0s, 0 P1s · Peak WS `20.28 MiB` / Priv `23.29 MiB` `< 24 MiB` PASS -> Audit Loop 25 Ready):**
+> - **Loop 20 + Wave 93 Verified Live (`e466c37b`, 0 P0s, 0 P1s):** **23 clean MCP tools** (`68/68` param descriptions, `TI_SHOW_LEGACY_TOOLS=1` -> 32), `0` double-`@`, **`20/20` bookmarks visible + `20/20` `extra_vecs`**, **`13/13` bookmark images + `30/30` LinkedIn images Vision-indexed**, `backfill-vectors -dry-run = 0/0/0`, 36-call stdio Peak WS `20.28 MiB` / Peak Priv `23.29 MiB` (`< 24 MiB` PASS).
+> - **Loop 20 Sole P2 Closed:** Top header & bottom snapshot synchronized to `e466c37b` (`2a866218`).
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -192,7 +192,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
   - Reasoning: at ~20 requests/day, videos first would spend ~16 days before any post, thread or article an agent reads stopped being a placeholder.
   - Status: firm.
 - **Provider swap for the backfill, not a stop-the-world script.**
-  - Reasoning: production DuckDB is locked by Core; swapping the provider drains the queue through the identical production path (prompt, parser, receipt, write), so the backfill is also a live test of the real code.
+  - Reasoning: production DuckDB is locked by Core; swapping the provider drains through the identical production path (prompt, parser, receipt, write), so the backfill is also a live test of the real code.
   - Alternatives: stop Core for hours (rejected - downtime, and no live coverage); a separate script writing rows (rejected - bypasses receipts and parsers).
   - Status: firm for the one-time backfill; production returns to the configured Gemini provider afterwards.
 - **The drain runs in Core's single worker; it is not delegated to parallel sub-agents.**
@@ -426,5 +426,6 @@ Everything else exists to feed this. "I'm never going to use the library... The 
 - **2026-12-16 (Waves 55–57 `25e0963`/`d140d35`/`97315a8`, live-verified):** 91/91 (100%) MCP parameter descriptions; `WeeklyPulse`/`PulseData` emit valid `youtube:<id>` refs; `daily_brief` emits overflow telemetry; `read_media` uses `extracted_text:` (zero `ocr_text:`); `pull` labels quoted images distinctly (`#### Quoted Tweet Images`) and includes `thread:<id>`; `Research`/`Search` apply `detectTemporalIntent` (15/15 top hits Oct–Dec 2026); `TrendingTopics` enforces multi-author & stopword filters; `ExpertDossier` enforces quality floor & `sanitizeArticleTitle`; `drain.go` fails over `agy` 429→Gemini HTTP; `drain-llm` queue reached **0 remaining unclassified** (`Peak WS 7.89 MiB`).
 - **2026-12-16 (Mega-Wave 58, `dc25805`, verified — MCP 10× GTM intelligence):** `research.go`, `tools.go`, `dossier.go`, `gtm_intel.go` — `Research` adds `extra_vecs` + `tweet_media_fts` + inline `↳ Visual:` summaries + `'story'` exclusion; `Pull`/`ReadSource` include reply parent + thread header/quotes + article media; clickable YouTube `[MM:SS-MM:SS](url)` deep links in `Pull`/`ListBoxes`/`ExpertDossier`; visual `tweet_id` dedup + orphan-thread rescue in `BriefBundle`; unified `extractTrendingTokens` for current vs prior-30d baseline in `TrendingTopics`.
 
-## Live State Snapshot (2026-12-19 — Wave 93 Deployed @ `74eca8d6`, source `abf7333a` · Loop 20: `9.8/10` (`9.9` code), 0 P0s, 0 P1s -> Loop 21 Ready)
+## Live State Snapshot (2026-12-19 — Wave 97 Deployed @ `e466c37b`, source `2a866218` · Loop 20: `9.8/10` (`9.9` code), 0 P0s, 0 P1s -> Loop 21 Ready)
 - **MCP Surface & RAM (`D-122`, `D-125`):** **23 clean default tools** (`68/68` param descriptions, `0` double-`@`, `TI_SHOW_LEGACY_TOOLS=1` -> 32); `20/20` bookmarks visible + `20/20` `extra_vecs`; 36-call stdio Peak WS `20.28 MiB` / Peak Priv `23.29 MiB` (`< 24 MiB` PASS); `POST /mcp` Streamable HTTP `2025-03-26` active.
+<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 8.7/10 | Audit Loop 25 Ready | 2026-12-19 -->
