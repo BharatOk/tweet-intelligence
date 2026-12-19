@@ -86,10 +86,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return;
     }
 
-    if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
-      const appUrl = chrome.runtime.getURL('app.html#/diagnostics');
-      chrome.tabs.create({ url: appUrl });
-    } else if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       window.location.hash = '#/diagnostics';
       window.location.reload();
     }

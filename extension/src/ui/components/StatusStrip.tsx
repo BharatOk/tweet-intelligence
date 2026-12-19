@@ -22,9 +22,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({
       onOpenLibrary();
       return;
     }
-    if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
-      chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/library') });
-    } else if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       window.location.hash = '#/library';
     }
   };

@@ -36,9 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
       onOpenSettings();
       return;
     }
-    if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
-      chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/settings') });
-    } else if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined') {
       window.location.hash = '#/settings';
     }
   };

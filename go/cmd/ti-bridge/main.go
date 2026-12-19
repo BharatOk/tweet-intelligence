@@ -54,7 +54,7 @@ type bridge struct {
 }
 
 var probeHealthTimeout = 5 * time.Second
-var wakeTimeout = 25 * time.Second
+var wakeTimeout = 30 * time.Second
 
 func isLoopbackAddr(addr net.Addr) bool {
 	if addr == nil {
@@ -321,10 +321,10 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 	if !b.lastSpawn.IsZero() && time.Since(b.lastSpawn) < wakeTimeout {
 		waitDeadline := time.Now().Add(wakeTimeout)
 		for time.Now().Before(waitDeadline) {
-			if b.upstreamAlive() {
+			if ok, _ := b.probeHealth(); ok {
 				return false, time.Since(t0).Milliseconds(), nil
 			}
-			time.Sleep(10 * time.Millisecond)
+			time.Sleep(200 * time.Millisecond)
 		}
 	}
 	args := []string{"serve", "--host", "127.0.0.1", "--port", b.upstreamPort, "--idle-timeout", b.coreIdleTimeout.String()}
@@ -344,10 +344,10 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 
 	deadline := time.Now().Add(wakeTimeout)
 	for time.Now().Before(deadline) {
-		if b.upstreamAlive() {
+		if ok, _ := b.probeHealth(); ok {
 			return true, time.Since(t0).Milliseconds(), nil
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(200 * time.Millisecond)
 	}
 	return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream failed to wake within %s", wakeTimeout)
 }

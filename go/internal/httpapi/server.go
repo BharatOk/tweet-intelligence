@@ -422,6 +422,7 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 			w.SetHeader("Allow", "POST, DELETE, OPTIONS")
 			w.SetHeader("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS")
 			w.SetHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version")
+			w.SetHeader("Vary", "Origin")
 			w.WriteStatus(204)
 			return
 		case httpMethodGet:
@@ -741,7 +742,12 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		},
 		"sources": func() map[string]any {
 			var xLast, ytLast string
-			_ = s.eng.DB.Query("SELECT COALESCE(MAX(collected_at),'') FROM tweets", func(st *sqlite.Stmt) error { xLast = st.ColumnText(0); return nil })
+			// Wave 99A: a degraded cloud_sync run must never advance the X
+			// "last complete" timestamp; only successful runs count.
+			_ = s.eng.DB.Query("SELECT COALESCE(MAX(finished_at),'') FROM runs WHERE source='x' AND trigger='cloud_sync' AND status='success'", func(st *sqlite.Stmt) error { xLast = st.ColumnText(0); return nil })
+			if xLast == "" {
+				_ = s.eng.DB.Query("SELECT COALESCE(MAX(collected_at),'') FROM tweets", func(st *sqlite.Stmt) error { xLast = st.ColumnText(0); return nil })
+			}
 			_ = s.eng.DB.Query("SELECT COALESCE(MAX(fetched_at),'') FROM transcripts", func(st *sqlite.Stmt) error { ytLast = st.ColumnText(0); return nil })
 			var xAttempt, ytAttempt string
 			_ = s.eng.DB.Query("SELECT COALESCE(MAX(started_at),'') FROM runs WHERE source='x'", func(st *sqlite.Stmt) error { xAttempt = st.ColumnText(0); return nil })

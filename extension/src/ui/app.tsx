@@ -185,8 +185,7 @@ export const FullApp: React.FC = () => {
           <Layers size={18} /><span>LLM settings</span>
         </button>
         <button type="button" className="app-nav-item" aria-label="Open X" title="Open X account" onClick={() => {
-          if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url: 'https://x.com' });
-          else if (typeof window !== 'undefined') window.open('https://x.com', '_blank', 'noopener,noreferrer');
+          window.open('https://x.com', '_blank', 'noopener,noreferrer');
         }}>
           <ExternalLink size={18} /><span>Open X</span>
         </button>
