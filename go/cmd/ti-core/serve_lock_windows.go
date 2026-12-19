@@ -7,19 +7,22 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 )
 
 type serveLock struct {
 	handle syscall.Handle
 	path   string
+	pid    int
 }
 
 // acquireServeLock opens an OS-exclusive lockfile (shareMode=0) for the given
 // dataDir and port. Windows automatically releases the handle if the process
-// exits or crashes, so stale lockfiles can never block restarts.
+// exits or crashes, so a lockfile left behind by a dead process never blocks a
+// restart: OPEN_ALWAYS succeeds and the dead PID is overwritten atomically.
 // Returns (lock, true, nil) on acquisition or (nil, false, nil) if another
-// ti-core serve instance currently holds the lock.
+// live ti-core serve instance currently holds the lock.
 func acquireServeLock(dataDir string, port int) (*serveLock, bool, error) {
 	if port <= 0 {
 		return &serveLock{}, true, nil
@@ -48,11 +51,14 @@ func acquireServeLock(dataDir string, port int) (*serveLock, bool, error) {
 		}
 		return nil, false, err
 	}
-	// Best-effort write PID for diagnostics.
-	pidBytes := []byte(strconv.Itoa(os.Getpid()) + "\n")
+	// Overwrite any stale PID atomically from the holder's point of view:
+	// truncate first so a shorter PID never leaves trailing bytes.
+	pid := os.Getpid()
+	_, _ = syscall.SetFilePointer(h, 0, nil, syscall.FILE_BEGIN)
+	_ = syscall.SetEndOfFile(h)
 	var written uint32
-	_ = syscall.WriteFile(h, pidBytes, &written, nil)
-	return &serveLock{handle: h, path: lockPath}, true, nil
+	_ = syscall.WriteFile(h, []byte(strconv.Itoa(pid)+"\n"), &written, nil)
+	return &serveLock{handle: h, path: lockPath, pid: pid}, true, nil
 }
 
 func (l *serveLock) Release() {
@@ -61,7 +67,20 @@ func (l *serveLock) Release() {
 	}
 	_ = syscall.CloseHandle(l.handle)
 	l.handle = 0
-	if l.path != "" {
-		_ = os.Remove(l.path)
+	if l.path != "" && l.pid != 0 {
+		removeLockIfOwned(l.path, l.pid)
 	}
+}
+
+// removeLockIfOwned deletes the lockfile only when it still names our PID, so a
+// racing successor that reclaimed the file is never deleted by the old holder.
+func removeLockIfOwned(path string, pid int) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	if strings.TrimSpace(string(b)) != strconv.Itoa(pid) {
+		return
+	}
+	_ = os.Remove(path)
 }

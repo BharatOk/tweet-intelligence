@@ -52,6 +52,7 @@ type bridge struct {
 	lastSpawn       time.Time
 	lastSpawnDone   chan struct{}
 	wakeFn          func() (bool, int64, error)
+	spawnCoreFn     func(args []string) (*exec.Cmd, chan struct{}, error)
 }
 
 var probeHealthTimeout = 500 * time.Millisecond
@@ -342,13 +343,62 @@ respawn:
 	if b.dataDir != "" {
 		args = append(args, "--data-dir", b.dataDir)
 	}
+	// Mega-Wave 115: retry when the spawned core exits before /health answers
+	// (stale/held serve lock, failed bind, crash) instead of burning the whole
+	// wake budget polling a dead process. At most 2 spawn attempts per wake.
+	var lastErr error
+attempts:
+	for attempt := 1; attempt <= 2; attempt++ {
+		if !time.Now().Before(totalDeadline) {
+			break
+		}
+		cmd, done, startErr := b.startCoreProcess(args)
+		if startErr != nil {
+			return false, time.Since(t0).Milliseconds(), fmt.Errorf("failed to start %s: %w", b.coreExe, startErr)
+		}
+		spawnedAt := time.Now()
+		deadline := totalDeadline
+		for time.Now().Before(deadline) {
+			if ok, _ := b.probeHealth(); ok {
+				return true, time.Since(t0).Milliseconds(), nil
+			}
+			select {
+			case <-done:
+				exit := "unknown"
+				if cmd != nil && cmd.ProcessState != nil {
+					exit = cmd.ProcessState.String()
+				}
+				lastErr = fmt.Errorf("upstream exited before becoming healthy after %dms (%s)", time.Since(spawnedAt).Milliseconds(), exit)
+				time.Sleep(150 * time.Millisecond)
+				continue attempts
+			default:
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if cmd != nil && cmd.Process != nil {
+			_ = cmd.Process.Kill()
+		}
+		return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream failed to wake within %s", wakeTimeout)
+	}
+	if lastErr == nil {
+		lastErr = fmt.Errorf("upstream failed to wake within %s", wakeTimeout)
+	}
+	return true, time.Since(t0).Milliseconds(), lastErr
+}
+
+// startCoreProcess spawns ti-core serve detached and returns a channel closed
+// when the child exits. spawnCoreFn is a test seam.
+func (b *bridge) startCoreProcess(args []string) (*exec.Cmd, chan struct{}, error) {
+	if b.spawnCoreFn != nil {
+		return b.spawnCoreFn(args)
+	}
 	cmd := exec.Command(b.coreExe, args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		CreationFlags: 0x08000000 | 0x00000008, // CREATE_NO_WINDOW | DETACHED_PROCESS
 		HideWindow:    true,
 	}
-	if startErr := cmd.Start(); startErr != nil {
-		return false, 0, fmt.Errorf("failed to start %s: %w", b.coreExe, startErr)
+	if err := cmd.Start(); err != nil {
+		return nil, nil, err
 	}
 	b.lastSpawn = time.Now()
 	done := make(chan struct{})
@@ -357,23 +407,7 @@ respawn:
 		_ = c.Wait()
 		close(ch)
 	}(cmd, done)
-
-	deadline := totalDeadline
-	for time.Now().Before(deadline) {
-		if ok, _ := b.probeHealth(); ok {
-			return true, time.Since(t0).Milliseconds(), nil
-		}
-		select {
-		case <-done:
-			return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream exited before becoming healthy")
-		default:
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
-	if cmd.Process != nil {
-		_ = cmd.Process.Kill()
-	}
-	return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream failed to wake within %s", wakeTimeout)
+	return cmd, done, nil
 }
 
 func writeJSONResp(w io.Writer, status int, reason string, obj any) {

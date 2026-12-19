@@ -156,6 +156,27 @@ func run(argv []string) int {
 			return 1
 		}
 		if !acquired {
+			// Mega-Wave 115: a successor can race a dying or still-binding holder.
+			// With bind-first a healthy holder listens within milliseconds, so wait
+			// briefly for either the port to answer (real instance) or the OS lock to
+			// free (dead holder), instead of exiting immediately on a stale lock.
+			waitUntil := time.Now().Add(45 * time.Second)
+			for !acquired && time.Now().Before(waitUntil) {
+				if portReachable(addr) {
+					break
+				}
+				time.Sleep(200 * time.Millisecond)
+				lock, acquired, lerr = acquireServeLock(ddir, *port)
+				if lerr != nil {
+					break
+				}
+			}
+			if lerr != nil {
+				fmt.Fprintf(os.Stderr, "serve lock error: %v\n", lerr)
+				return 1
+			}
+		}
+		if !acquired {
 			fmt.Fprintf(os.Stderr, "ti-core serve already active for %s (port %d); exiting duplicate\n", ddir, *port)
 			return 0
 		}
