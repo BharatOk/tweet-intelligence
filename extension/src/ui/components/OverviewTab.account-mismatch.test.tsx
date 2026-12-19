@@ -147,23 +147,13 @@ describe('OverviewTab reads the saved policy into the mismatch banner', () => {
   });
 
   it('surfaces WATCHLIST_SYNC_DEGRADED banner when ti_watchlist_sync_status is degraded', async () => {
-    const prevChrome = (globalThis as any).chrome;
-    (globalThis as any).chrome = {
-      storage: {
-        local: {
-          get: vi.fn(async () => ({
-            ti_watchlist_sync_status: {
-              ok: false,
-              aborted: true,
-              reason: 'settings_unavailable',
-              diagnosticCode: 'WATCHLIST_SYNC_DEGRADED',
-              timestamp: new Date().toISOString(),
-            },
-          })),
-        },
-        onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
-      },
-    };
+    localStorage.setItem('ti_watchlist_sync_status', JSON.stringify({
+      ok: false,
+      aborted: true,
+      reason: 'settings_unavailable',
+      diagnosticCode: 'WATCHLIST_SYNC_DEGRADED',
+      timestamp: new Date().toISOString(),
+    }));
     try {
       await render(apiReturning('strict_match'));
       const degraded = container!.querySelector('[data-testid="watchlist-sync-degraded-banner"]') as HTMLElement;
@@ -171,7 +161,7 @@ describe('OverviewTab reads the saved policy into the mismatch banner', () => {
       expect(degraded.textContent).toContain('WATCHLIST_SYNC_DEGRADED');
       expect(degraded.textContent).toContain('settings_unavailable');
     } finally {
-      (globalThis as any).chrome = prevChrome;
+      localStorage.removeItem('ti_watchlist_sync_status');
     }
   });
 });

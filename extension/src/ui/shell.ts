@@ -134,8 +134,7 @@ export function useShellController(options: ShellOptions = {}): ShellController 
       lastWakeAttemptMs.current = now;
       setActionError({ code: 'WAKING_CORE', message: 'Waking Core...', retryable: true, action: OFFLINE_ACTION });
       try {
-        void chrome?.runtime?.sendMessage({ type: 'START_BACKEND' }).catch(() => {});
-      } catch { /* extension messaging unavailable (tests/native) */ }
+          } catch { /* extension messaging unavailable (tests/native) */ }
       setTimeout(() => { void fetchStatus(); }, 600);
     };
     try {
@@ -263,9 +262,7 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     deliveryRetryError.current = false;
     setActionError(null);
     try {
-      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        // D-130: Standalone localhost Dashboard mode (no browser extension required).
-        // Trigger cloud X sync, YouTube sync, and LinkedIn sync directly over loopback HTTP.
+      // D-134: standalone localhost dashboard - sync X, YouTube and LinkedIn over loopback HTTP.
         const tasks: Array<Promise<any>> = [];
         if (typeof (defaultApiClient as any).syncXCloud === 'function') tasks.push((defaultApiClient as any).syncXCloud());
         if (typeof (defaultApiClient as any).syncYoutubeNow === 'function') tasks.push((defaultApiClient as any).syncYoutubeNow());
@@ -282,34 +279,6 @@ export function useShellController(options: ShellOptions = {}): ShellController 
         setPausedXRunId(null);
         await fetchStatus();
         return;
-      }
-      const response = await new Promise<any>((resolve) => {
-        chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'all' } }, (result: any) => {
-          const runtimeError = chrome.runtime.lastError;
-          resolve(runtimeError
-            ? { ok: false, error: { code: 'WORKER_UNAVAILABLE', message: runtimeError.message || 'The extension worker did not respond.' } }
-            : result);
-        });
-      });
-      if (!response?.ok) {
-        throw response?.error ?? { message: 'The extension worker did not confirm that both source runs started.' };
-      }
-      // OF-184: Run now can coalesce into a self-paused X run and capture
-      // nothing. Surface the explicit Resume path instead of leaving a plain
-      // success with no visible way out of the paused state.
-      const xResult = response?.data?.sources?.x;
-      if (xResult?.needs_explicit_resume === true && typeof xResult.run_id === 'string') {
-        setPausedXRunId(xResult.run_id);
-        setActionError({
-          code: 'X_RUN_NEEDS_RESUME',
-          message: 'X collection is paused — Run now did not collect anything. Use Resume to continue it.',
-          retryable: false,
-          action: 'Resume X collection',
-        });
-      } else {
-        setPausedXRunId(null);
-      }
-      await fetchStatus();
     } catch (error: unknown) {
       setActionError(toAppError(error, 'RUN_START_FAILED', 'Could not start X and YouTube collection.'));
     } finally {
@@ -325,8 +294,7 @@ export function useShellController(options: ShellOptions = {}): ShellController 
     deliveryRetryError.current = false;
     setActionError(null);
     try {
-      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        // D-130: Standalone localhost mode — control Core run directly via loopback HTTP.
+      // D-134: standalone localhost mode - control the Core run directly via loopback HTTP.
         const response = type === 'PAUSE_RUN'
           ? await defaultApiClient.pauseRun(runId)
           : await defaultApiClient.resumeRun(runId);
@@ -342,21 +310,6 @@ export function useShellController(options: ShellOptions = {}): ShellController 
         }
         await fetchStatus();
         return;
-      }
-      const response = await chrome.runtime.sendMessage({ type, payload: { run_id: runId } });
-      if (!response?.ok) {
-        throw response?.error ?? { message: 'The collector did not acknowledge this action.' };
-      }
-      const ackStatus = response.data?.status;
-      if (response.data?.run_id === runId && (ackStatus === 'running' || ackStatus === 'paused')) {
-        acknowledgedControl.current = { runId, status: ackStatus };
-        setStatus(previous => previous?.active_run?.run_id === runId
-          ? { ...previous, active_run: { ...previous.active_run, status: ackStatus } } : previous);
-        // Any acknowledged Resume ends the pause, including the no-live-collector
-        // path whose reply has no `status` field.
-        if (type === 'RESUME_RUN') setPausedXRunId(null);
-      }
-      await fetchStatus();
     } catch (error: unknown) {
       setActionError(toAppError(error, 'RUN_CONTROL_FAILED', 'Could not change the run state.'));
     }

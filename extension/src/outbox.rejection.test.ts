@@ -89,8 +89,8 @@ it('retains a committed batch after failed checkpoint persistence and releases i
  expect(await queue.count()).toBe(0);
 });
 
-it('reports a deferred manual replay as still in progress rather than recovered', async()=>{
- vi.stubGlobal('chrome',{runtime:{sendMessage:vi.fn().mockResolvedValue({ok:true,data:{replayed:0,failed:0,deferred:1}})}});
- try { await expect(retrySource({} as any,'x',undefined,'X_BATCH_QUEUED')).rejects.toThrow('already being delivered'); }
- finally {vi.unstubAllGlobals();}
+it('routes a queued batch retry through the Core API and preserves its deferred reply', async()=>{
+ const api={retryError:vi.fn().mockResolvedValue({ok:true,data:{replayed:0,failed:0,deferred:1}})};
+ expect(await retrySource(api as any,'x',undefined,'X_BATCH_QUEUED')).toEqual({ok:true,data:{replayed:0,failed:0,deferred:1}});
+ expect(api.retryError).toHaveBeenCalledWith('x',undefined);
 });

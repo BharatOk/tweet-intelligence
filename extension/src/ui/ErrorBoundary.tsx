@@ -1,7 +1,7 @@
 /**
  * React Error Boundary for Tweet Intelligence UI.
  * Catches unhandled rendering exceptions, renders "Interface error. Open diagnostics",
- * generates a downloadable error report, and persists an emergency report in chrome.storage.local.
+ * generates a downloadable error report, and persists an emergency report in localStorage.
  */
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
@@ -44,12 +44,10 @@ export class ErrorBoundary extends Component<Props, State> {
       userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
     };
 
-    // Store in chrome.storage.local independently
-    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      chrome.storage.local
-        .set({ emergency_error: emergencyPayload })
-        .catch(() => {});
-    }
+    // Persist independently in localStorage (standalone dashboard).
+    try {
+      localStorage.setItem('emergency_error', JSON.stringify(emergencyPayload));
+    } catch { /* storage may be unavailable */ }
   }
 
   downloadErrorReport = () => {

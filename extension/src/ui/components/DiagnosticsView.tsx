@@ -76,20 +76,18 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const [emergencyError, setEmergencyError] = useState<EmergencyErrorPayload | null>(null);
   const [xActivity, setXActivity] = useState<XLiveActivity | null>(null);
   useEffect(() => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-    let active = true;
-    void chrome.storage.local.get([X_LIVE_ACTIVITY_STORAGE_KEY, 'emergency_error']).then((stored: any) => {
-      if (active) {
-        setXActivity(stored[X_LIVE_ACTIVITY_STORAGE_KEY] || null);
-        setEmergencyError(stored.emergency_error || null);
-      }
-    }).catch(() => { if (active) setXActivity(null); });
-    const listener = (changes: any, area: string) => {
-      if (area === 'local' && changes.emergency_error) setEmergencyError(changes.emergency_error.newValue || null);
-      if (area === 'local' && changes[X_LIVE_ACTIVITY_STORAGE_KEY]) setXActivity(changes[X_LIVE_ACTIVITY_STORAGE_KEY].newValue || null);
+    const read = () => {
+      try {
+        setXActivity(JSON.parse(localStorage.getItem(X_LIVE_ACTIVITY_STORAGE_KEY) || 'null'));
+        setEmergencyError(JSON.parse(localStorage.getItem('emergency_error') || 'null'));
+      } catch { setXActivity(null); }
     };
-    chrome.storage.onChanged?.addListener(listener);
-    return () => { active = false; chrome.storage.onChanged?.removeListener(listener); };
+    void read();
+    const listener = (e: StorageEvent) => {
+      if (e.key === X_LIVE_ACTIVITY_STORAGE_KEY || e.key === 'emergency_error') void read();
+    };
+    window.addEventListener('storage', listener);
+    return () => window.removeEventListener('storage', listener);
   }, []);
   const [isIndexing, setIsIndexing] = useState(false);
   const [indexingMessage, setIndexingMessage] = useState<string | null>(null);
@@ -211,41 +209,18 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
   const cancelTrackedRun = async (runId: string) => {
     setRunMessage(null);
     setPendingCancelRunId(null);
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-      // D-130: Standalone localhost mode — cancel run directly via Core HTTP API.
-      try {
-        const res = await api.cancelRun(runId);
-        if (res.ok) {
-          setRunMessage(`Run ${runId} interrupted.`);
-          setRefreshEpoch(epoch => epoch + 1);
-        } else {
-          setRunMessage(res.error?.message || `Could not cancel ${runId}.`);
-        }
-      } catch (err: any) {
-        setRunMessage(err?.message || `Could not cancel ${runId}.`);
-      }
-      return;
-    }
-    chrome.runtime.sendMessage({ type: 'CANCEL_RUN', payload: { run_id: runId } }, (response: any) => {
-      const runtimeError = chrome.runtime.lastError;
-      if (runtimeError) {
-        setRunMessage(`Could not stop ${runId}: ${runtimeError.message || 'extension worker did not respond.'}`);
-      } else if (!response?.ok) {
-        if (response?.data?.stop_intent_retained) setPendingCancelRunId(runId);
-        const collectorNote = response?.data?.collector_stop_acknowledged
-          ? ` The X collector acknowledged Stop, but the backend run was not marked interrupted.${response.data?.stop_intent_retained ? ' Stop is recorded in this browser and will be retried when Core is available.' : ' Stop could not be retained across a browser restart; retry while this browser is open.'}`
-          : '';
-        setRunMessage(`${response?.error?.message || `Could not cancel ${runId}.`}${collectorNote}`);
-      } else if (response.data?.backend_cancelled && response.data?.collector_stop_acknowledged) {
-        setRunMessage(`Run ${runId} interrupted and X collector acknowledged Stop.`);
-      } else if (response.data?.backend_cancelled) {
-        setRunMessage(response.data?.source === 'youtube'
-          ? `Run ${runId} interrupted.`
-          : `Run ${runId} marked interrupted, but no X collector acknowledged Stop.`);
+    // D-134: standalone localhost mode - cancel the run directly via the Core HTTP API.
+    try {
+      const res = await api.cancelRun(runId);
+      if (res.ok) {
+        setRunMessage(`Run ${runId} interrupted.`);
+        setRefreshEpoch(epoch => epoch + 1);
       } else {
-        setRunMessage(`Run ${runId} was already terminal; no collector Stop was sent.`);
+        setRunMessage(res.error?.message || `Could not cancel ${runId}.`);
       }
-    });
+    } catch (err: any) {
+      setRunMessage(err?.message || `Could not cancel ${runId}.`);
+    }
   };
 
   const runDiagnosticsCheck = async () => {
@@ -303,8 +278,8 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
     setIsStartingBackend(true);
     setBackendStartMessage(null);
     try {
-      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        // D-130: Standalone localhost mode — wake ti-core directly via ti-bridge POST /v1/wake.
+      // D-134: standalone localhost mode - wake ti-core directly via ti-bridge POST /v1/wake.
+      {
         const woke = typeof (api as any).wakeBackend === 'function' ? await (api as any).wakeBackend() : false;
         const health = await api.getHealth();
         if (!health.ok) {
@@ -318,31 +293,6 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
         setRefreshEpoch(epoch => epoch + 1);
         return;
       }
-
-      const response: any = await new Promise((resolve, reject) => {
-        chrome.runtime.sendMessage({ type: 'START_BACKEND' }, (result: any) => {
-          const lastError = chrome.runtime.lastError;
-          if (lastError) {
-            reject(new Error(lastError.message || 'The extension service worker did not respond.'));
-          } else {
-            resolve(result);
-          }
-        });
-      });
-
-      if (!response?.ok) {
-        throw new Error(response?.error?.message || 'The backend launcher did not start successfully.');
-      }
-
-      const health = await api.getHealth();
-      if (!health.ok) {
-        throw new Error('The launcher returned, but the core health check failed. Check data\\errors.log and retry.');
-      }
-
-      setBackendStartMessage(response.data?.message || 'Tweet Intelligence core is ready.');
-      await runDiagnosticsCheck();
-      await onCoreReady?.();
-      setRefreshEpoch(epoch => epoch + 1);
     } catch (error: any) {
       setBackendStartMessage(error?.message || 'Could not start Tweet Intelligence core. Check the installation and retry.');
     } finally {

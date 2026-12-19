@@ -53,8 +53,8 @@ type bridge struct {
 	wakeFn          func() (bool, int64, error)
 }
 
-var probeHealthTimeout = 5 * time.Second
-var wakeTimeout = 30 * time.Second
+var probeHealthTimeout = 500 * time.Millisecond
+var wakeTimeout = 60 * time.Second
 
 func isLoopbackAddr(addr net.Addr) bool {
 	if addr == nil {
@@ -360,7 +360,7 @@ func writeJSONResp(w io.Writer, status int, reason string, obj any) {
 }
 
 func (b *bridge) probeHealth() (ok bool, detail string) {
-	conn, err := net.DialTimeout("tcp", b.upstreamHost, 2*time.Second)
+	conn, err := net.DialTimeout("tcp", b.upstreamHost, 500*time.Millisecond)
 	if err != nil {
 		return false, err.Error()
 	}

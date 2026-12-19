@@ -208,8 +208,8 @@ func TestWave73WakeLoopbackWithoutBearer(t *testing.T) {
 }
 
 func TestWave73ProbeHealthTimeoutDeadline(t *testing.T) {
-	if probeHealthTimeout != 5*time.Second {
-		t.Fatalf("expected default probeHealthTimeout=5s, got %v", probeHealthTimeout)
+	if probeHealthTimeout != 500*time.Millisecond {
+		t.Fatalf("expected default probeHealthTimeout=500ms, got %v", probeHealthTimeout)
 	}
 	prev := probeHealthTimeout
 	probeHealthTimeout = 150 * time.Millisecond
@@ -424,5 +424,32 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 				t.Fatalf("%s with %q must return 403 FORBIDDEN_PROXY_HEADER, got status=%q body=%q", reqPath, hdr, status, body)
 			}
 		}
+	}
+}
+
+func TestWave102HealthRespondsUnderOneSecondWhenUpstreamClosed(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	closedAddr := ln.Addr().String()
+	_ = ln.Close()
+
+	b := &bridge{
+		token:        "test-bridge-token-1234567890",
+		upstreamHost: closedAddr,
+		upstreamBase: "http://" + closedAddr,
+	}
+	start := time.Now()
+	status, payload := sendRawBridgeReq(t, b, "GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer test-bridge-token-1234567890\r\n\r\n")
+	elapsed := time.Since(start)
+	if !strings.Contains(status, "200 OK") {
+		t.Fatalf("expected 200 OK, got %q", status)
+	}
+	if elapsed >= time.Second {
+		t.Fatalf("GET /health took %s with upstream closed, want < 1s", elapsed)
+	}
+	if payload["upstream_reachable"] != false {
+		t.Fatalf("expected upstream_reachable=false, got %+v", payload)
 	}
 }

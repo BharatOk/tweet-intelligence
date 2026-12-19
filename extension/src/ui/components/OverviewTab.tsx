@@ -150,34 +150,26 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
     timestamp?: string;
   } | null>(null);
 
-  // P1-7: Surface WATCHLIST_SYNC_DEGRADED persisted in chrome.storage.local (ti_watchlist_sync_status).
+  // P1-7: Surface WATCHLIST_SYNC_DEGRADED persisted in localStorage (ti_watchlist_sync_status).
   useEffect(() => {
     let active = true;
-    const loadWatchlistStatus = async () => {
+    const loadWatchlistStatus = () => {
       try {
-        if (typeof chrome === 'undefined' || typeof chrome.storage?.local?.get !== 'function') return;
-        const stored = await chrome.storage.local.get(WATCHLIST_SYNC_STATUS_KEY);
-        if (active) {
-          setWatchlistSyncStatus((stored?.[WATCHLIST_SYNC_STATUS_KEY] as any) ?? null);
-        }
+        if (!active) return;
+        const stored = localStorage.getItem(WATCHLIST_SYNC_STATUS_KEY);
+        setWatchlistSyncStatus(stored ? JSON.parse(stored) : null);
       } catch {
         // Best-effort diagnostics read
       }
     };
     void loadWatchlistStatus();
-    const onStorageChanged = (changes: Record<string, { newValue?: unknown }>, areaName: string) => {
-      if (areaName === 'local' && WATCHLIST_SYNC_STATUS_KEY in changes && active) {
-        setWatchlistSyncStatus((changes[WATCHLIST_SYNC_STATUS_KEY]?.newValue as any) ?? null);
-      }
+    const onStorageChanged = (e: StorageEvent) => {
+      if (e.key === WATCHLIST_SYNC_STATUS_KEY && active) void loadWatchlistStatus();
     };
-    if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.addListener) {
-      chrome.storage.onChanged.addListener(onStorageChanged);
-    }
+    window.addEventListener('storage', onStorageChanged);
     return () => {
       active = false;
-      if (typeof chrome !== 'undefined' && chrome.storage?.onChanged?.removeListener) {
-        chrome.storage.onChanged.removeListener(onStorageChanged);
-      }
+      window.removeEventListener('storage', onStorageChanged);
     };
   }, []);
 
@@ -473,8 +465,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   const handleOpenX = () => {
     if (onOpenXAccount) { onOpenXAccount(); return; }
-    if (typeof chrome !== 'undefined' && chrome.tabs?.create) chrome.tabs.create({ url: 'https://x.com' });
-    else if (typeof window !== 'undefined') window.open('https://x.com', '_blank', 'noopener,noreferrer');
+    window.open('https://x.com', '_blank', 'noopener,noreferrer');
   };
 
   return (

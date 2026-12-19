@@ -7,21 +7,16 @@ const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'S
 // Wave 94/96 (D-130): the dashboard runs standalone at http://127.0.0.1:3011/ where
 // `chrome` is undefined. Standalone mode completes setup end-to-end over HTTP without
 // blocking on the retired browser extension.
-const chromeAvailable = (): boolean =>
-  typeof chrome !== 'undefined' && Boolean((chrome as any)?.runtime?.sendMessage);
+// D-134: the dashboard is standalone (no Chrome extension runtime).
+const standalone = true;
 
 const persistOnboarding = async (value: Record<string, unknown>): Promise<void> => {
-  if (typeof chrome !== 'undefined' && (chrome as any)?.storage?.local) {
-    await chrome.storage.local.set(value as any);
-    return;
-  }
   try {
     localStorage.setItem('onboarding', JSON.stringify(value.onboarding ?? value));
   } catch { /* storage may be unavailable; setup still completes. */ }
 };
 
 export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }> = ({ api, onClose }) => {
-  const standalone = !chromeAvailable();
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

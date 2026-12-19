@@ -96,11 +96,11 @@ it('refreshes shared connection and tracked receipts immediately after a verifie
   const api = {
     getStatus: async () => online ? { ok: true, data: {} } : { ok: false },
     getErrorLog: async () => ({ ok: true, data: { items: [], total: 0, has_more: false, source: 'all' } }),
+    wakeBackend: async () => { online = true; return true; },
     getHealth: async () => ({ ok: online }),
     getDiagnostics: async () => ({ ok: true, data: { active_runs: [] } }),
     getRun: vi.fn(async () => online ? { ok: true, data: { run_id: 'tracked', status: 'interrupted', counts: {} } } : { ok: false, error: { message: 'offline' } }),
   } as any;
-  vi.stubGlobal('chrome', { runtime: { sendMessage: (_: any, done: any) => { online = true; done({ ok: true }); } } });
   const container = document.createElement('div');
   const root = createRoot(container);
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -167,19 +167,18 @@ it('shows standalone maintenance failures even without a run error', async () =>
 });
 
 it('shows changing local activity before item counts and never mixes another run into the row',async()=>{
- let listener:(changes:any,area:string)=>void=()=>{};
  const activity={run_id:'live',stage:'Reading post',item_id:'101',updated_at:'2026-10-15T01:00:00Z'};
- vi.stubGlobal('chrome',{storage:{local:{get:async()=>({x_live_activity:activity})},onChanged:{addListener:(fn:any)=>{listener=fn;},removeListener:vi.fn()}}});
+ localStorage.setItem('x_live_activity',JSON.stringify(activity));
  const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[{run_id:'live',source:'x',status:'running'}]}}),getRun:async()=>({ok:true,data:{run_id:'live',status:'running',counts:{}}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
   expect(container.textContent).toContain('Activity: Reading post');expect(container.textContent).toContain('Post: 101');expect(container.textContent).toContain('No item counts recorded yet.');
-  await act(async()=>listener({x_live_activity:{newValue:{...activity,stage:'Committing capture'}}},'local'));
+  await act(async()=>{localStorage.setItem('x_live_activity',JSON.stringify({...activity,stage:'Committing capture'}));window.dispatchEvent(new StorageEvent('storage',{key:'x_live_activity'}));});
   expect(container.textContent).toContain('Activity: Committing capture');
-  await act(async()=>listener({x_live_activity:{newValue:{...activity,run_id:'other',stage:'Another profile run'}}},'local'));
+  await act(async()=>{localStorage.setItem('x_live_activity',JSON.stringify({...activity,run_id:'other',stage:'Another profile run'}));window.dispatchEvent(new StorageEvent('storage',{key:'x_live_activity'}));});
   expect(container.textContent).not.toContain('Another profile run');expect(container.textContent).not.toContain('Post: 101');
- }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+ }finally{act(()=>root.unmount());localStorage.removeItem('x_live_activity');}
 });
 
 it('retains Stop after a transient Diagnostics failure while showing unavailable receipts honestly',async()=>{
@@ -194,35 +193,38 @@ it('retains Stop after a transient Diagnostics failure while showing unavailable
  }finally{act(()=>root.unmount());}
 });
 
-it('clears reconciled durable Stop feedback only after the actual Core cancellation receipt',async()=>{
+it('keeps Stop visible after a failed Core cancellation and drops it once the run is interrupted',async()=>{
  let interrupted=false;
- vi.stubGlobal('chrome',{runtime:{sendMessage:(_:any,done:any)=>done({ok:false,error:{message:'Core unavailable'},data:{collector_stop_acknowledged:true,stop_intent_retained:true}})}});
+ const cancelRun=vi.fn(async()=>({ok:false,error:{message:'Core unavailable'}}));
  const row=()=>({run_id:'held',source:'x',status:interrupted?'interrupted':'paused',stop_reason:interrupted?'user_cancelled':null});
- const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:interrupted?[]:[row()],latest_runs:[row()]}}),getRun:async()=>({ok:true,data:row()})} as any;
+ const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:interrupted?[]:[row()],latest_runs:[row()]}}),getRun:async()=>({ok:true,data:row()}),cancelRun} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{x:{run_id:'held',status:'paused'}}}/>));
   const stop=[...container.querySelectorAll('button')].find(b=>b.textContent==='Stop this run')!;
-  await act(async()=>stop.click());expect(container.textContent).toContain('Stop is recorded in this browser');
+  await act(async()=>stop.click());
+  expect(cancelRun).toHaveBeenCalledWith('held');
+  expect(container.textContent).toContain('Core unavailable');
+  expect(container.textContent).toContain('Stop this run');
   interrupted=true;await act(async()=>{await new Promise(resolve=>setTimeout(resolve,2150));});
-  expect(container.textContent).toContain('Status: interrupted');expect(container.textContent).not.toContain('Stop is recorded in this browser');
- }finally{act(()=>root.unmount());vi.unstubAllGlobals();}
+  expect(container.textContent).toContain('Status: interrupted');
+  expect(container.textContent).not.toContain('Stop this run');
+ }finally{act(()=>root.unmount());}
 });
 
 it('shows initial and changing browser emergency errors while Core is healthy',async()=>{
- let listener:(changes:any,area:string)=>void=()=>{};
- const remove=vi.fn();
- vi.stubGlobal('chrome',{storage:{local:{get:async()=>({emergency_error:{source:'worker',timestamp:'2026-10-15T20:00:00Z',message:'Active network report failed'}})},onChanged:{addListener:(fn:any)=>{listener=fn;},removeListener:remove}}});
+ const remove=vi.spyOn(window,'removeEventListener');
+ localStorage.setItem('emergency_error',JSON.stringify({source:'worker',timestamp:'2026-10-15T20:00:00Z',message:'Active network report failed'}));
  const api={getStatus:async()=>({ok:true,data:{}}),getErrorLog:async()=>({ok:true,data:{items:[],total:0,has_more:false,source:'all'}}),getDiagnostics:async()=>({ok:true,data:{active_runs:[]}})} as any;
  const container=document.createElement('div');const root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
  try{
   await act(async()=>root.render(<DiagnosticsView api={api} runs={{}}/>));
   expect(container.textContent).toContain('Active network report failed');
-  await act(async()=>listener({emergency_error:{newValue:{source:'worker',timestamp:'2026-10-15T20:01:00Z',message:'New local failure'}}},'local'));
+  await act(async()=>{localStorage.setItem('emergency_error',JSON.stringify({source:'worker',timestamp:'2026-10-15T20:01:00Z',message:'New local failure'}));window.dispatchEvent(new StorageEvent('storage',{key:'emergency_error'}));});
   expect(container.textContent).toContain('New local failure');expect(container.textContent).not.toContain('Active network report failed');
-  await act(async()=>listener({emergency_error:{newValue:undefined}},'local'));
+  await act(async()=>{localStorage.removeItem('emergency_error');window.dispatchEvent(new StorageEvent('storage',{key:'emergency_error'}));});
   expect(container.textContent).not.toContain('New local failure');
- }finally{act(()=>root.unmount());expect(remove).toHaveBeenCalledOnce();vi.unstubAllGlobals();}
+ }finally{act(()=>root.unmount());expect(remove).toHaveBeenCalledWith('storage',expect.any(Function));remove.mockRestore();localStorage.removeItem('emergency_error');}
 });
 
 it('separates a local outbox failure from successful status and error reads',async()=>{

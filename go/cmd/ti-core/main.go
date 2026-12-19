@@ -286,6 +286,8 @@ func run(argv []string) int {
 		// Wave 97 (Area F P1): Keep drain-llm strictly under 50 MiB WS (D-110).
 		debug.SetMemoryLimit(14 << 20)
 		debug.SetGCPercent(8)
+		// Mega-Wave 102 (P2-1): batch work runs BELOW_NORMAL so HTTP/MCP stays responsive.
+		lowerProcessPriority()
 		if os.Getenv("TI_SQLITE_CACHE_KB") == "" {
 			_ = os.Setenv("TI_SQLITE_CACHE_KB", "-512")
 		}
@@ -374,6 +376,8 @@ func run(argv []string) int {
 		return 0
 
 	case "backfill-vectors":
+		// Mega-Wave 102 (P2-1): batch work runs BELOW_NORMAL so HTTP/MCP stays responsive.
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("backfill-vectors", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		limit := fs.Int("limit", 200, "Max items (tweets + YouTube spans) to embed this run")
@@ -390,6 +394,8 @@ func run(argv []string) int {
 		return 0
 
 	case "reconcile-db":
+		// Mega-Wave 102 (P2-1): batch work runs BELOW_NORMAL so HTTP/MCP stays responsive.
+		lowerProcessPriority()
 		fs := flag.NewFlagSet("reconcile-db", flag.ExitOnError)
 		dataDir := fs.String("data-dir", "", "Path to data directory")
 		dryRun := fs.Bool("dry-run", false, "Preview reconcile changes without writing to SQLite")

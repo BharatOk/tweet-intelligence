@@ -68,16 +68,18 @@ export const FullApp: React.FC = () => {
   const { fetchStatus, fetchChannels } = shell;
 
   useEffect(() => {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-    const loadRuns = () => chrome.storage.local.get(LATEST_MANUAL_RUNS_STORAGE_KEY).then((stored: any) => {
-      setLatestRuns(stored?.[LATEST_MANUAL_RUNS_STORAGE_KEY] || {});
-    }).catch(() => {});
-    void loadRuns();
-    const listener = (changes: any, area: string) => {
-      if (area === 'local' && changes[LATEST_MANUAL_RUNS_STORAGE_KEY]) void loadRuns();
+    const loadRuns = () => {
+      try {
+        const stored = localStorage.getItem(LATEST_MANUAL_RUNS_STORAGE_KEY);
+        setLatestRuns(stored ? JSON.parse(stored) : {});
+      } catch { setLatestRuns({}); }
     };
-    chrome.storage.onChanged.addListener(listener);
-    return () => chrome.storage.onChanged.removeListener(listener);
+    void loadRuns();
+    const listener = (e: StorageEvent) => {
+      if (e.key === LATEST_MANUAL_RUNS_STORAGE_KEY) void loadRuns();
+    };
+    window.addEventListener('storage', listener);
+    return () => window.removeEventListener('storage', listener);
   }, []);
 
   // Parse hash route. Unknown and legacy links land on the dashboard: the
