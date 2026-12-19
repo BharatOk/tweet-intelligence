@@ -475,3 +475,15 @@ Third-party auditors must relentlessly and empirically hunt for ANY gaps that wo
 D-132 Primary Auditor Model = Gemini 4 Helium (Bharat, LOCKED 2026-12-19 - VERBATIM SUMMARY):
 Replace SubQ Savant 1.4 max as the primary third-party auditor model with Gemini 4 Helium (antigravity/gemini-helium, thought_level: xhigh) everywhere in the context docs and the D-127 release gate. Keep SubQ Savant 1.4 (max) (provider-before-model fallback: opencode/subq-savant-1.4-free -> subq/subq-savant-1.4 -> freeai/subq-savant-1.4) strictly as the temporary fallback whenever Gemini 4 Helium's 5-hour quota runs out.
 <!-- WAVE95_D131_D132_VERBATIM_END -->
+
+## 2026-12-19 - D-134 Repo & Context Purge (verbatim)
+
+> "Delete all confirmed junk files and folders... Root (23 junk files)... Dead Top-Level Folders: docs/, scratch/, native_host/, backend/, tools/... scripts/: Delete all ~122 unreferenced one-off scripts... Retired Chrome Extension Files (D-130)... Retired Legacy Python Backend Tests... Obsolete / Overflow Context & Work Area Files... commit -m "Wave 101A (D-134): purge dead/retired repo files, legacy backend, extension remnants & overflow docs""
+
+## 2026-12-19 - D-135 Lean Auditor Context Protocol (verbatim)
+
+> "ADD D-135 Lean Auditor Context Protocol: NEVER feed context/NEON_SELF_AUDIT.md, context/AUDIT_LOOP_PROTOCOL.md, context/RAM_AND_CPU_PLAN.md, context/AUDIT_LOOP_LOG.md, or ANY unneeded file to auditors (prevents context rot). Feed auditors ONLY project intelligence.md + their assigned work areas/*.md files."
+
+## 2026-12-19 - D-136 Auditor Routing (verbatim)
+
+> "CRITICAL D-135 + D-136 UPDATE in work areas/G - protocol.md: REMOVE Gemini 4 Helium (antigravity/gemini-helium, xhigh) as primary auditor for Tweet Intelligence. REPLACE primary auditors with 3 Gemini Tasks web threads with Neon as the selected model (creating, steering, and messaging those threads). Keep T3 SubQ Savant 1.4 (max) as the full fallback auditor unchanged."

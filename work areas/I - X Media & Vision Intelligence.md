@@ -1,14 +1,8 @@
-# Work Area I — X Media & Vision Intelligence
+# Work Area I - X Media & Vision Intelligence
 
-> **Authoritative Work Area Document** (created Wave 28, updated in place through Loop 18 Post-Mega-Wave 77 `32d5acd1` & Mega-Wave 78, 2026-12-18). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** image intelligence (`D-114`, zero OCR fallback), `tweet_media_fts`, and native MCP multimodal `image` block delivery.
-
-<!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `8.8/10` · Neon `8.8/10`, 0 P0s -> Audit Loop 27 Ready):**
-> - **Wave 99A (`0a89faee`) closures:** `689=689` FTS; `14/14` bookmark media; `cloud_trigger.log` & `daily_backup.log` clean UTF-8.
-> - **Wave 98A Verified (`5bc8181f`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **14/14 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `8,237 B`, `689=689` FTS.
-<!-- WAVE69_STATUS_END -->
-
-## Part 1 — Architecture, Standards & What Done Looks Like
+> **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `8.8/10` (code `9.0`) · 0 P0 - 0 P1 - 5 P2 - 3 P3 -> Audit Loop 29 Ready):**
+> - **Wave 101A (`D-134`) closures:** `689=689` FTS; `14/14` bookmark media; `30/30` LinkedIn media Vision-indexed; `cloud_trigger.log` & `daily_backup.log` clean UTF-8.
+> - **Known open loops:** `72` undownloaded + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows; `37` guarded `chrome.*` fallback refs in the standalone bundle.
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
@@ -42,14 +36,9 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/mcp/server.go` — 23 MCP tools including `read_media` + `include_images` (`false` default on `pull`, opt-in `true`) + native MCP `image` blocks.
 - `go/internal/httpapi/server.go` — `GET /v1/media/x/{filename}` (`ETag` + `304 Not Modified`) + `/v1/status` `media` stats.
 - `extension/src/components/DocumentDetailModal.tsx` — inline media thumbnails + Vision Lightbox.
-- `backend/tweet_intelligence/opencode_cli_adapter.py` — `--image <path>` flag + `media_vision` layer routing.
-
-## Part 2 — Live State, Empirical Proof & Open Loops
-
-### Current Live State (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `8.8/10`, 0 P0s -> Loop 27 Ready)
-- **Media Inventory & Vision Smart Queue (`D-114`):** `failed=0`; **14/14** bookmark images downloaded & Vision-analyzed (`6` un-skipped via Pass S, `reconcile-db -dry-run = 0`); **30/30** LinkedIn images downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`); `689=689` FTS; `\TweetIntelMediaSync --log` live (`media_sync.log` `8,237 B`).
+- `go/internal/llm/media_vision.go` — `--image <path>` flag + Vision LLM routing.
 
 ### Open Loops
 - `72` undownloaded + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
 - `37` guarded `chrome.*` fallback references remain in the standalone bundle (dead-but-harmless extension paths).
-<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 8.8/10 | Audit Loop 27 Ready | 2026-12-19 -->
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 8.8/10 | Audit Loop 29 Ready | 2026-12-19 -->

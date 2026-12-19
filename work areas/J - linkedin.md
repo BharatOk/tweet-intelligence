@@ -1,15 +1,8 @@
-# Work Area J — LinkedIn Full Posts & Multi-Image Cloud Intelligence
+# Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Authoritative Work Area Document** (created 2026-12-18 under **`D-129`**). Owns free, reliable, 100% cloud LinkedIn scraping of full untruncated posts + ALL attached images/multi-image carousels for Bharat's chosen LinkedIn experts, dedicated Standalone Dashboard (:3011/) LinkedIn tab management (paired with Area H), local SQLite + Vision LLM (`D-114`) + FTS5 + `extra_vecs` indexing, and unified MCP retrieval (paired with Area E).
-> **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.3).
-
-<!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 27: Savant `9.4/10` · Neon `9.4/10` (0 P0 · 0 P1 · 0 P2) -> Audit Loop 28 Ready):**
-> - **Wave 99A (`0a89faee`) closures:** `50/50` posts, `30/30` media, `linkedin_media_fts` `30`; standalone dashboard terminology.
-> - **Wave 98A Verified (`5bc8181f`):** `engine_sync.go` always drains `SyncLinkedInMedia(40)` when `linkedin_media` exists -> **`50/50` posts (`nick-abraham` 25, `outboundphd` 25) + `30/30` media Vision-indexed**; `linkedin_media_fts` live (**30 rows**), `linkedin_media.error` column live, `list_experts` bidirectional `also on LinkedIn` (`@NickAbraham12`, `@ENowoslawski`).
-<!-- WAVE72_STATUS_END -->
-
-## Part 1 — Architecture, Standards & What Done Looks Like
+> **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `9.3/10` (code `9.4`) · 0 P0 - 0 P1 - 1 P2 - 0 P3 -> Audit Loop 29 Ready):**
+> - **Wave 101A (`D-134`) closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `list_experts` bidirectional `also on LinkedIn`; `related_content` excludes retweets.
+> - **Known open loops:** none in code/DB; awaiting Loop 27 verification.
 
 ### Product Intent
 Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose posts frequently contain long-form playbooks, teardown frameworks, and **multi-image carousels / infographic slides**. Tweet Intelligence MUST capture those experts' **full untruncated posts AND every attached image/carousel slide** completely in the cloud without ever requiring a LinkedIn login or browser scraping session, manage the expert list through a dedicated Standalone Dashboard (:3011/) LinkedIn tab, run Vision LLM (`D-114`) on every image, and serve the combined text + visual intelligence seamlessly through the local MCP server alongside X and YouTube.
@@ -28,7 +21,7 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 - **Vision LLM Only (`D-114`):** Zero OCR fallback anywhere; every LinkedIn post image and multi-image carousel slide is analyzed by Vision LLM so charts, slide decks, and copy teardowns are fully searchable.
 - **Zero Silent Truncation (`D-025` equivalent):** Full post text and full carousel image arrays must be preserved; any partial/failed image download or collector error is surfaced in SQLite `errors` and the Standalone Dashboard (:3011/).
 - **Go Binary Invariants (`D-110`):** Zero `net/http`, zero `crypto/*`, PE `.data < 1 MiB`, `vcs.modified=false`.
-- **Empirical Proof Only (`D-126`, `D-127`):** Must pass live Windows 11 + GitHub Actions + Standalone Dashboard (:3011/) + MCP empirical verification and honestly score **`>= 9.9 / 10` two consecutive rounds** from ALL auditors (both Neon independent adversarial self-audit AND SubQ Savant 1.4 `max`).
+- **Empirical Proof Only (`D-126`, `D-127`):** Must pass live Windows 11 + GitHub Actions + Standalone Dashboard (:3011/) + MCP empirical verification and honestly score **`>= 9.9 / 10` two consecutive rounds** from ALL auditors (Neon independent adversarial self-audit AND the T3 third-party auditor).
 
 ### Architecture Specification
 - **Cloud Collector Pipeline:**
@@ -46,11 +39,6 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
   - Tables (Wave 72/73 live): `linkedin_experts` (`handle`, `profile_url`, `display_name`, `enabled`, `added_at`, `last_synced_at`, `last_error`), `linkedin_posts` (`post_id`, `author_handle`, `author_name`, `post_url`, `text`, `posted_at`, `likes`, `comments`, `reposts`, `media_count`, `fetched_at`), `linkedin_media` (`post_id`, `media_index`, `url`, `local_path`, `vision_summary`, `processed_at`, `error`), and `linkedin_posts_fts` (FTS5).
   - Local sync: `ti-core sync-linkedin` (also invoked by `ti-core sync-cloud`) pulls `cloud-x-feed:linkedin_feed.json`, downloads carousel images (`data/media/linkedin/`, max 10 MB/image), runs `LinkedInVisionFunc` (`D-114`, `D-125` 1-worker cap), refreshes `linkedin_posts_fts` with `[LinkedIn Vision]`, and re-embeds combined text + vision summaries into `extra_vecs` (`kind='linkedin'`, unit-proven in Loop 16).
   - MCP tools: `search(kind=\"linkedin\")`, `research(kind=\"linkedin\")`, `pull(linkedin:<post_id>)`, `read_source(linkedin:<post_id>)`, `read_media(linkedin:<post_id>)`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, and `archive_status` (with by-ref `enabled=1` joins and updated LinkedIn descriptions) verified in Loop 16.
-
-## Part 2 — Live State, Empirical Proof & Open Loops
-
-### Current Live State (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `9.3/10`, 0 P0s -> Loop 27 Ready)
-- **Cloud & Local E2E LIVE-PROVEN:** Apify Free (`bharat.yadav.10feb`) + `linkedin-cloud-collector.yml` -> `50/50` posts (`0` blank handles), **`30/30` media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `GET /v1/linkedin/status` HTTP 200, MCP retrieval (`search`/`research`/`pull`/`read_source`/`read_media`) live.
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
