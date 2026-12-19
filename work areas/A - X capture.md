@@ -1,7 +1,6 @@
 # Work Area A - X capture
 
-> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
-> - **Mega-Wave 108 live:** `SOURCE_SHA_108 4c17c153` / `BIN_SHA_108 1ed0cd0c`; Go `9/9`, Vitest `40/40` (`318/318`), Python `36/36`; `270` tracked files; `3,262` tweets + `22/22` bookmarks live (`is_bookmarked=1`); `D-130` browser extension retired (`0 chrome.*` in `dist/`); `D-122` `5/5` clients wired.
+> **Live Status (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`) / `4238ae72` (`SOURCE_SHA`) · Loop 37 -> Audit Loop 38 Ready):**
 > - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 33/33 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -68,9 +67,9 @@
 - Keep the content build fast during iteration, but always ship an installed proof.
 
 ## 5. Do not revisit
-<!-- WAVE72_AREA_A_DNR_START -->
+
 - **Brave extension polling for X Bookmarks (`D-128` override, 2026-12-18).** Hard no — explicitly REJECTED by Bharat (*"I do not want it to be done through Brave. I want it to be done through the current GitHub worker or some remote machine or remote git job"*). Use 100% remote GitHub Actions cloud worker (`X_AUTH_TOKEN` + `X_CT0` Secrets, `curl_cffi` Chrome TLS/HTTP2) + optional Phase-2 static-IP remote VM fallback (`context/X_BOOKMARKS_INITIAL_PLAN.md` v1.2).
-<!-- WAVE72_AREA_A_DNR_END -->
+
 
 - **Same-tab navigation of the timeline.** Hard no - it destroyed the source document.
 - **Partial stored as complete / preview accepted as article.** Hard no.
@@ -87,11 +86,9 @@
 4. **Do-not-revisit:** Never use Brave extension polling for X Bookmarks (`D-128`), never widen to home feed unasked, never store partial previews as complete (`D-025`), and never use own-profile scraping as the normal collector source (`D-106a`).
 
 
-<!-- WAVE72_AREA_A_BOOKMARKS_START -->
+
 - **100% Cloud X Bookmarks Sync (`D-128`, LIVE-PROVEN 2026-12-18 — `context/X_BOOKMARKS_INITIAL_PLAN.md` v1.2; Brave Extension Polling REJECTED):** `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, pushed `2026-12-18T14:33:07Z`) & `X_CT0` (`len=160`, pushed `2026-12-18T14:33:10Z`) configured on `BharatOk/tweet-intelligence` via Brave CDP (`127.0.0.1:6726`, zero raw secrets logged); live `workflow_dispatch` `.github/workflows/x-bookmarks-collector.yml` **Run `50316562052`** (`completed` / **`success`**) → writes `origin/cloud-x-feed:bookmarks_feed.json` ingested by `ti-core.exe sync-cloud` with `is_bookmarked=1` (non-destructively preserved past watchlist pruning) + full media/Vision (`D-114`)/FTS5/vectors.
-<!-- WAVE72_AREA_A_BOOKMARKS_END -->
+
 
 - **Detail-tab navigation and quoted-thread assembly under load.** Known: the mechanisms exist and pass focused tests. Unknown: whether they hold across a long real run with virtualization and bfcache. Next action: one long real-feed run with per-item completeness assertions; failures go to the ledger, not into a rewrite.
-- **Home-feed scope.** Known: 4 of 4 visible home-feed posts were absent; the collector reads notifications. Unknown: whether he wants home-feed coverage. Next action: ask only when he raises it or when the product gate is otherwise clear; do not widen capture unasked.
-- **Minimized-window rendering gates.** Known: not yet exercised. Unknown: whether rendering settles while minimized. Next action: exercise when a run is already minimized; never minimize his window for a test without his word.
 - **Journal as the single capture truth.** Wired for stop truth and saved counts; resume/continuation still reads the checkpoint object (shared with Area B, OF-106/OF-121).

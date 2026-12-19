@@ -1,7 +1,7 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
-> - **Mega-Wave 109:** `270` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`318/318`), Python `35/35`; backup `5,351 ms` (`integrity_check=ok`, `19 tables verified`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
+> **Live Status (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`) / `4238ae72` (`SOURCE_SHA`) · Loop 37 -> Audit Loop 38 Ready):**
+> - **Mega-Wave 110:** `270` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`320/320`), Python `39/39`; backup `11,496 ms` (`integrity_check=ok`, `19 tables verified`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
 ## 1. What "Done" looks like to him & how things are supposed to work
@@ -79,11 +79,11 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - **Advisor hygiene:** one batched prompt, default mode, new chat when long, never technical questions.
 - **Transformation-mode exit:** when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
 
-## 6. Current state (Mega-Wave 109, `BIN_SHA 61bf8502` / `SOURCE_SHA d84a0b68`)
+## 6. Current state (Mega-Wave 110, `BIN_SHA 04aab3a9` / `SOURCE_SHA 4238ae72`)
 
 - Tracked repo files: **270**.
 - Suites: Go **9/9** PASS (`go vet` 0), Vitest standalone dashboard **40/40** files (**320/320** tests), Python **38/38**.
-- Bridge `HWND=0`, WS `7.62 MiB` (`< 10 MiB`), `/health` `200` in `101 ms`, wake `568 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `backup` `7,443 ms`, `integrity_check=ok`, **19 tables verified**; `ti-mcp` 3x36 RAM WS `13.28-13.35 MiB` / Private `16.96-17.23 MiB` (`< 24 MiB`).
+- Bridge `HWND=0`, WS `7.62 MiB` (`< 10 MiB`), `/health` `200` in `101 ms`, wake `568 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `backup` `11,496 ms`, `integrity_check=ok`, **19 tables verified**; `ti-mcp` 3x36 RAM WS `13.28-13.35 MiB` / Private `16.96-17.23 MiB` (`< 24 MiB`).
 - Known remaining gates: upstream X cloud collector `HTTP 403` (external cookie refresh); cold-start/reboot & packaging e2e gates `NOTRUN`.
 - **Line endings (2026-12-19):** the Windows working tree is true CRLF (`bare_LF=0`); the Git index/blobs are normalized to LF (`i/lf` per `git ls-files --eol`), so Git blobs must never be described as CRLF.
 

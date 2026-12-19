@@ -83,3 +83,17 @@
 
 - Closed all Loop 36 code, UI, collector and test-coverage gaps (`feat(wave109)` commit): run/error scoping, settings atomic mirror, sync-cloud error surfacing, MCP media single-image cap + legacy OCR label, `browseManifest` bookmarked kind guard, `research_bookmarked` media section, Channels/Diagnostics typed UI, LinkedIn/X cloud collectors, Python tests.
 - **Live:** Go `9/9`, Vitest `40/40` (`320/320`), Python `38/38`; `narrow` `desc [verbatim]:` = `0`; `backup` `7,443 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.
+
+## Audit Loop 37 (HEAD `4f5e47db25ebc9c5d62666709a7a12bcafccd588`, 3 parallel Neon auditors)
+
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 8.9 | 9.1 | 9.0 | 9.2 | 9.4 | 9.5 | 9.6 | 9.0 | 9.5 | 9.2 | 9.3 |
+
+- **Average:** `9.32/10` (Loop 36 `9.15/10`).
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 38 Ready.
+
+## Mega-Wave 110 closures (`SOURCE_SHA 4238ae72a55fc675fad9a0c84ce32e7321ab6f97` -> `BIN_SHA 04aab3a9fc48a07d8d94fdfd2ae66d40f5093bf3`)
+
+- Audit Loop 37 code & test gaps across Areas B, C, E, F, H, X-BM, J (`Mega-Wave 110` commit): settings atomic rename rollback, run/error scoping, media base64 accounting, bookmarked manifest clamps, LinkedIn collector, bookmark collector, Python tests.
+- Living docs: `<!--` HTML comment markers scrubbed to `0`; all 14 docs synced to Wave 110 telemetry (Vitest `320/320`, Python `39/39`, Go `9/9`, backup `11,496 ms`/`19` tables, `ti-mcp` 3x36 `< 24 MiB`).

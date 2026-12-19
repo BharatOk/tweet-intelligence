@@ -1,7 +1,8 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
-> - **Mega-Wave 109 closures:** Go SQLite `backup` live-timed at **5,952 ms** (`exit 0`, `verified=true`, **19 tables verified**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.62 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
+> **Live Status (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`) / `4238ae72` (`SOURCE_SHA`) · Loop 37 -> Audit Loop 38 Ready):**
+> - **Wave 110:** live `backup` `11,496 ms` (`verified=true`, `integrity_check=ok`, `19 tables`); `ti-mcp` 3x36 RAM WS `13.28–13.32 MiB` / Private `17.02–17.23 MiB`; Bridge WS `7.62 MiB`; `DiagnosticsView` renders `warn` + `unknown` badges.
+> - **Mega-Wave 110 closures:** Go SQLite `backup` live-timed at **11,496 ms** (`exit 0`, `verified=true`, **19 tables verified**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.62 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.28–13.32 MiB`, Private `17.02–17.23 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** cold-start/reboot & packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -74,6 +75,6 @@ He never worries about it, and it is measured by what never reaches him. A backu
 
 ## 6. Open loops / tasks / jobs
 
-- **Go SQLite backup timing & integrity - VERIFIED (Mega-Wave 109):** `bin/ti-core.exe backup` completed in **5,952 ms** (`exit 0`, `verified=true`, `integrity_check=ok`, **19 tables verified** including `extra_vecs`, `fts`, `chunk_meta`, `tweet_media_fts`, `settings`).
+- **Go SQLite backup timing & integrity - VERIFIED (Mega-Wave 110):** `bin/ti-core.exe backup` completed in **11,496 ms** (`exit 0`, `verified=true`, `integrity_check=ok`, **19 tables verified** including `extra_vecs`, `fts`, `chunk_meta`, `tweet_media_fts`, `settings`).
 - **Packaging & cold-start/reboot e2e:** Toolchain, `dist/`, and 8/8 `Hidden=True` tasks are verified; clean-install -> reboot -> self-start -> no-console e2e remains `NOTRUN` (user-gated on live laptop).
 - **Disk threshold watch:** Preserved thresholds (`512 MiB` stop / `1 GiB` resume / `5 GiB` warn); clear verified reclaimable caches only per `D-042` if headroom drops below `5 GiB`.
