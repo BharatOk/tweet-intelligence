@@ -9,11 +9,11 @@
 
 ## 1. User Goal & Non-Negotiable Requirements
 
-Scrape **EVERY full, untruncated post AND ALL images (including multi-image / carousel posts)** from LinkedIn for experts that Bharat adds through a dedicated **LinkedIn tab in the Extension UI** (matching the YouTube `ChannelsTab.tsx` UX — paste profile URL, add expert, monitor sync health, post counts, and errors):
+Scrape **EVERY full, untruncated post AND ALL images (including multi-image / carousel posts)** from LinkedIn for experts that Bharat adds through a dedicated **LinkedIn tab in the Localhost Dashboard UI (`D-130`)** (matching the YouTube `ChannelsTab.tsx` UX — paste profile URL, add expert, monitor sync health, post counts, and errors):
 1. **100% Untruncated Content + All Visuals:** Full post body text (never "...see more" clipped), ALL attached images (every slide of multi-image / carousel posts), PDF document slides, video metadata/thumbnails, reposts/reshares with attribution, exact timestamps, and engagement counts (`likes`, `comments`, `reposts`).
 2. **No LinkedIn Login Required:** Must NOT require Bharat's LinkedIn cookies, password, or signed-in browser session (zero risk of LinkedIn account restriction or ban).
 3. **Free, Reliable, and 100% in the Cloud:** Zero monthly cost (permanently inside free tier), zero local browser/Playwright/scraper RAM on Bharat's 8 GB Windows 11 laptop (`0.0 MiB` idle, `D-110`), runs 24/7 even when the laptop is closed.
-4. **Dedicated Extension UI Tab:** First-class **LinkedIn** tab alongside YouTube's `ChannelsTab.tsx` for adding/removing/toggling experts via profile URL and viewing live status & errors (`D-104`).
+4. **Dedicated Localhost Dashboard UI (`D-130`) Tab:** First-class **LinkedIn** tab alongside YouTube's `ChannelsTab.tsx` for adding/removing/toggling experts via profile URL and viewing live status & errors (`D-104`).
 5. **Unified MCP Intelligence:** LinkedIn posts and Vision-analyzed LinkedIn images are searchable and synthesized seamlessly alongside X and YouTube across MCP tools (`search`, `daily_brief`, `expert_dossier`, `weekly_pulse`, `campaign_diagnose`, `read_media`).
 
 ### Seed Experts (Provided by Bharat)
@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS linkedin_media (
 
 ---
 
-### 3.3. Extension UI — Dedicated LinkedIn Tab (`extension/src/ui/components/LinkedInTab.tsx`)
+### 3.3. Localhost Dashboard UI (`D-130`) — Dedicated LinkedIn Tab (`extension/src/ui/components/LinkedInTab.tsx`)
 
 Matches YouTube's `ChannelsTab.tsx` UX for zero learning curve and "quiet correctness":
 1. **Navigation:** New **LinkedIn** tab in `extension/src/ui/app.tsx` alongside Overview / Channels (YouTube) / Library / Errors / Diagnostics / Settings.
@@ -186,7 +186,7 @@ All setup steps are **CLOSED**:
 
 1. **Phase 1 — Cloud Collector & Seed Watchlist:** Add `config/linkedin_watchlist.json` (seeded with `nick-abraham` and `outboundphd`), `scripts/linkedin_cloud_collector.py` (`harvestapi` primary + `apimaestro` fallback + `postedLimitDate` watermark), and `.github/workflows/linkedin-cloud-collector.yml` (6h + `workflow_dispatch` → `origin/cloud-x-feed:linkedin_feed.json`).
 2. **Phase 2 — Core SQLite Schema, Cloud Sync & Media Vision (Go):** Add `linkedin_experts`, `linkedin_posts`, `linkedin_media`, FTS5 + `extra_vecs` migrations; extend `sync-cloud`, `sync-media`, `drain-media` (Vision LLM-only, `D-114`/`D-125`), `drain-llm`, and `/v1/linkedin/*` + `/v1/media/linkedin/{filename}` endpoints + Go unit tests.
-3. **Phase 3 — Extension UI (`LinkedInTab.tsx`):** Build dedicated LinkedIn tab matching `ChannelsTab.tsx`, wire URL normalization + CRUD + cloud watchlist sync (`sync_watchlist_cloud.ps1`), add `ErrorsView.tsx` `LinkedIn` filter, and add Vitest tests.
+3. **Phase 3 — Localhost Dashboard UI (`D-130`) (`LinkedInTab.tsx`):** Build dedicated LinkedIn tab matching `ChannelsTab.tsx`, wire URL normalization + CRUD + cloud watchlist sync (`sync_watchlist_cloud.ps1`), add `ErrorsView.tsx` `LinkedIn` filter, and add Vitest tests.
 4. **Phase 4 — Unified MCP Intelligence:** Integrate `linkedin:<id>` into `search`, `daily_brief`, `expert_dossier`, `weekly_pulse`, `campaign_diagnose`, `pull`, `read_source`, and `read_media` (native MCP `image` blocks) + MCP unit tests.
 5. **Phase 5 — Live Empirical Proof (`D-126`/`D-127`, Work Area `J`):** Live-run `.github/workflows/linkedin-cloud-collector.yml` on `nick-abraham` and `outboundphd`, sync locally, verify multi-image Vision LLM + MCP synthesis + UI tab live on Bharat's Windows 11 machine.
 
@@ -194,13 +194,13 @@ All setup steps are **CLOSED**:
 
 ## 7. Empirical Verification Plan & >= 9.9/10 Done Criteria (Work Area `J`, `D-127`)
 
-An honest **`>= 9.9 / 10`** (across ALL auditors — both Neon independent adversarial self-audit AND SubQ Savant 1.4 `max` — for 2 consecutive rounds per updated `D-127`) requires live proof of ALL of the following:
+An honest **`>= 9.9 / 10`** (across ALL auditors — both Neon independent adversarial self-audit AND Gemini 4 Helium (`xhigh`) `max` — for 2 consecutive rounds per updated `D-127`) requires live proof of ALL of the following:
 - [x] `.github/workflows/linkedin-cloud-collector.yml` completes green in GitHub Actions with **zero LinkedIn cookies/login**, publishing valid `linkedin_feed.json` and `linkedin_watchlist.json` on `origin/cloud-x-feed` within the `$5/mo` free tier — **LIVE-PROVEN 2026-12-18: Apify Free `bharat.yadav.10feb` + `APIFY_TOKEN` (`t3-tweet-intelligence-ci`, `14:42:14Z`); `workflow_dispatch` Run `50318656647` (`completed` / `success`)**.
-- [ ] Every captured post contains **100% full untruncated text** (verified against live LinkedIn posts — zero `...see more` clipping) and **ALL images** of multi-image/carousel posts are downloaded to `data/media/linkedin/` with exact `media_index` ordering.
-- [ ] `drain-media` processes LinkedIn images via **Vision LLM ONLY** (`D-114`, `0` OCR, `D-125` concurrency=`1`) and populates `linkedin_media_fts` + `extra_vecs`.
-- [ ] Adding a new LinkedIn profile URL in the Extension UI **LinkedIn tab** persists to SQLite, displays live status/counts, and propagates to `origin/cloud-x-feed:linkedin_watchlist.json` windowlessly without dirtying `master`.
-- [ ] MCP `search`, `expert_dossier`, `campaign_diagnose`, `weekly_pulse`, `daily_brief`, `pull`, and `read_media` return LinkedIn posts and native MCP `image` blocks seamlessly alongside X and YouTube over `POST http://127.0.0.1:3011/mcp`.
-- [ ] `ti-core.exe` returns to **`0.0 MiB RAM / 0.0% CPU`** after 60s idle, `ti-bridge.exe` stays `< 10 MiB`, and all Go + Vitest + pytest suites pass 100%.
+- [x] Every captured post contains **100% full untruncated text** (verified against live LinkedIn posts — zero `...see more` clipping) and **ALL images** of multi-image/carousel posts are downloaded to `data/media/linkedin/` with exact `media_index` ordering.
+- [x] `drain-media` processes LinkedIn images via **Vision LLM ONLY** (`D-114`, `0` OCR, `D-125` concurrency=`1`) and populates `linkedin_media_fts` + `extra_vecs`.
+- [x] Adding a new LinkedIn profile URL in the Localhost Dashboard UI (`D-130`) **LinkedIn tab** persists to SQLite, displays live status/counts, and propagates to `origin/cloud-x-feed:linkedin_watchlist.json` windowlessly without dirtying `master`.
+- [x] MCP `search`, `expert_dossier`, `campaign_diagnose`, `weekly_pulse`, `daily_brief`, `pull`, and `read_media` return LinkedIn posts and native MCP `image` blocks seamlessly alongside X and YouTube over `POST http://127.0.0.1:3011/mcp`.
+- [x] `ti-core.exe` returns to **`0.0 MiB RAM / 0.0% CPU`** after 60s idle, `ti-bridge.exe` stays `< 10 MiB`, and all Go + Vitest + pytest suites pass 100%.
 
 ---
 
