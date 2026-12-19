@@ -1,8 +1,0 @@
-{
-  "scope": "Read-only overlap audit; checkpoint request failed before search.",
-  "checkpoint_read": {
-    "status": 500,
-    "body": "{\"ok\":false,\"error\":{\"code\":\"INTERNAL_SERVER_ERROR\",\"message\":\"FATAL Error: Failed: database has been invalidated because of a previous fatal error. The database must be restarted prior to being used again.\\nOriginal error: \\\"Failed to rollback transaction. Cannot continue operation.\\nOriginal Error: Out of Memory Error: failed to pin block of size 344.0 KiB (243.9 MiB/244.1 MiB used)\\n\\nPossible solutions:\\n* Reducing the number of threads (SET threads=X)\\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\\n* Increasing the memory limit (SET memory_limit='...GB')\\n\\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads\\nRollback Error: Out of Memory Error: failed to pin block of size 256.0 KiB (243.9 MiB/244.1 MiB used)\\n\\nPossible solutions:\\n* Reducing the number of threads (SET threads=X)\\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\\n* Increasing the memory limit (SET memory_limit='...GB')\\n\\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads\\\"\",\"retryable\":true,\"action\":\"Check server logs and retry.\"}}"
-  },
-  "result": "FAIL: installed overlap read returned HTTP500; no audit or data writes."
-}

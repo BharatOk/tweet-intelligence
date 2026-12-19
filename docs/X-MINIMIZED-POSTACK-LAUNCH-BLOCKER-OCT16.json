@@ -1,7 +1,0 @@
-{
-  "classification": "tool/sandbox-only verification blocker",
-  "action": "Launch x_minimized_postack_capture_oct16.py: actual two-root capture, Pause after first ACK, native worker termination and explicit same-run Resume",
-  "result": "NOTRUN",
-  "reason": "Automatic approval review rejected command: blocked by policy; no reason supplied. Command did not execute; no script/run was created by it.",
-  "next": "Do not retry the same blocked launch or an equivalent workaround; retain prior minimized scope and continue independent capture fidelity checks."
-}

@@ -1,1 +1,0 @@
-{"ok": true, "data": {"run_id": "run_20261010_205038_83db09", "source": "x", "trigger": "manual", "relevant_date": "2026-10-10", "status": "running", "started_at": "2026-10-10T16:50:38.102063-04:00", "finished_at": null, "coverage": {}, "errors": [], "counts": {}, "stop_reason": null, "retry_after": null}}
