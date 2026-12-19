@@ -360,7 +360,8 @@ func DrainMedia(eng *search.Engine, cfg *Config, limit int) (map[string]any, err
 		}
 		retryUntil := time.Now().UTC().Add(time.Duration(cdSec) * time.Second).Format(time.RFC3339)
 		out["retry_after"] = retryUntil
-		rid := fmt.Sprintf("run_%s_vision", time.Now().UTC().Format("20060102_150405"))
+		rlNow := time.Now().UTC()
+		rid := fmt.Sprintf("run_%s_%03d_vision", rlNow.Format("20060102_150405"), rlNow.Nanosecond()/1e6)
 		cntJSON, _ := json.Marshal(map[string]any{"processed": processed, "failed": failed, "skipped_rate_limit": skippedRateLimit, "remaining_pending": remaining})
 		nowFin := time.Now().UTC().Format(time.RFC3339)
 		_, _ = eng.DB.ExecArgs(
@@ -432,12 +433,6 @@ func AnalyzeImageFile(cfg *Config, absPath string) (string, string, error) {
 	info, err := os.Stat(absPath)
 	if err != nil || info.IsDir() || info.Size() == 0 {
 		return "", "", fmt.Errorf("missing local file")
-	}
-	if isBlankVideoThumb(absPath) {
-		return "", "", fmt.Errorf("blank video thumbnail")
-	}
-	if isBlankVideoThumb(absPath) {
-		return "", "", fmt.Errorf("blank video thumbnail")
 	}
 	if isBlankVideoThumb(absPath) {
 		return "", "", fmt.Errorf("blank video thumbnail")

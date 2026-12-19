@@ -205,10 +205,10 @@ func EnsureDailyBackupTask(exePath, dataDir string) error {
 	bridgeExe := filepath.Join(filepath.Dir(exePath), "ti-bridge.exe")
 	logPath := filepath.Join(workDir, "data", "task-logs", "daily_backup.log")
 	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; $wd=$env:TI_BACKUP_WORKDIR; $bridge=$env:TI_BACKUP_BRIDGE; $lp=$env:TI_BACKUP_LOG; ` +
-		`$arg = '--exec-hidden --timeout 10m --workdir "' + $wd + '" --log "' + $lp + '" -- "' + $exe + '" backup -data-dir "' + $dd + '" -no-register-task'; ` +
+		`$arg = '--exec-hidden --timeout 15m --workdir "' + $wd + '" --log "' + $lp + '" -- "' + $exe + '" reconcile-db -data-dir "' + $dd + '" --then "' + $exe + '" backup -data-dir "' + $dd + '" -no-register-task'; ` +
 		`$action=New-ScheduledTaskAction -Execute $bridge -Argument $arg -WorkingDirectory $wd; ` +
 		`$trigger=New-ScheduledTaskTrigger -Daily -At 3:30AM; ` +
-		`$settings=New-ScheduledTaskSettingsSet -Hidden -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15); ` +
+		`$settings=New-ScheduledTaskSettingsSet -Hidden -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 18); ` +
 		`$principal=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive; ` +
 		`Register-ScheduledTask -TaskName 'TweetIntelDailyBackup' -TaskPath '\' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)

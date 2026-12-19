@@ -634,25 +634,31 @@ def fetch_status_payload(handle: str, tweet_id: str, fetch=fetch_text) -> dict:
 
 
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
-            max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=2, now=None) -> dict:
+            max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=2, now=None,
+            max_wall_s=450.0) -> dict:
     handles = load_watchlist(watchlist_path)
     if not handles:
         raise ValueError(f"Watchlist {watchlist_path} contains no valid handles.")
     existing = load_existing(output_path)
     now = now or datetime.now(timezone.utc)
+    wall_start = time.monotonic()
     errors = []
     discovered: dict = {}  # tweet_id -> handle
     handle_stats = {h: {"discovered": 0, "enriched": 0, "error": None} for h in handles}
+    stop_event = threading.Event()
 
     def _discover(handle):
+        if stop_event.is_set() or (max_wall_s > 0 and (time.monotonic() - wall_start) >= max_wall_s):
+            return handle, [], "wall_budget_exceeded"
         try:
             ids, err = discover_ids_with_status(handle, fetch=fetch)
             return handle, ids, err
         except Exception as exc:  # belt and braces
             return handle, [], str(exc)[:300]
         finally:
-            # Wave 94: gentler pacing between handle requests to avoid 403 bursts.
-            time.sleep(random.uniform(0.35, 0.75))
+            if not stop_event.is_set():
+                # Wave 94: gentler pacing between handle requests to avoid 403 bursts.
+                time.sleep(random.uniform(0.35, 0.75))
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         futures = {pool.submit(_discover, h): h for h in handles}
@@ -664,6 +670,8 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                 errors.append({"handle": handle, "error": err})
             for tid in ids:
                 discovered.setdefault(str(tid), handle)
+            if max_wall_s > 0 and (time.monotonic() - wall_start) >= max_wall_s:
+                stop_event.set()
 
     # Newest first (snowflake ids sort by time), capped so a run finishes fast.
     candidates = sorted((tid for tid in discovered if tid not in existing), key=lambda s: int(s), reverse=True)

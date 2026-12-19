@@ -37,6 +37,7 @@ type LinkedInMedia struct {
 	VisionSummary string `json:"vision_summary,omitempty"`
 	DownloadedAt  string `json:"downloaded_at,omitempty"`
 	ProcessedAt   string `json:"processed_at,omitempty"`
+	Error         string `json:"error,omitempty"`
 }
 
 // LinkedInPost represents one full untruncated LinkedIn post with nested media.
@@ -699,8 +700,10 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 		if mType == "" {
 			mType = "image"
 		}
-		n, merr := db.ExecArgs(`INSERT OR IGNORE INTO linkedin_media(post_id, media_index, media_type, url, local_path, vision_summary)
-			VALUES (?, ?, ?, ?, ?, ?)`, post.PostID, mIdx, mType, u, m.LocalPath, m.VisionSummary)
+		n, merr := db.ExecArgs(`INSERT INTO linkedin_media(post_id, media_index, media_type, url, local_path, vision_summary)
+			VALUES (?, ?, ?, ?, ?, ?)
+			ON CONFLICT(post_id, media_index) DO UPDATE SET url=excluded.url WHERE COALESCE(linkedin_media.local_path,'')=''`,
+			post.PostID, mIdx, mType, u, m.LocalPath, m.VisionSummary)
 		if merr == nil && n > 0 {
 			mediaUpserted++
 		}
@@ -887,7 +890,7 @@ func (e *Engine) ListLinkedInPosts(handleFilter, query string, limit, offset int
 		}
 		mediaByPost := make(map[string][]LinkedInMedia, len(postIDs))
 		_ = e.DB.Query(`SELECT id, post_id, media_index, COALESCE(media_type,'image'), url,
-			COALESCE(local_path,''), COALESCE(vision_summary,''), COALESCE(downloaded_at,''), COALESCE(processed_at,'')
+			COALESCE(local_path,''), COALESCE(vision_summary,''), COALESCE(downloaded_at,''), COALESCE(processed_at,''), COALESCE(error,'')
 			FROM linkedin_media WHERE post_id IN (`+strings.Join(phs, ",")+`) ORDER BY post_id ASC, media_index ASC`,
 			func(st *sqlite.Stmt) error {
 				m := LinkedInMedia{
@@ -900,6 +903,7 @@ func (e *Engine) ListLinkedInPosts(handleFilter, query string, limit, offset int
 					VisionSummary: st.ColumnText(6),
 					DownloadedAt:  st.ColumnText(7),
 					ProcessedAt:   st.ColumnText(8),
+					Error:         st.ColumnText(9),
 				}
 				mediaByPost[m.PostID] = append(mediaByPost[m.PostID], m)
 				return nil

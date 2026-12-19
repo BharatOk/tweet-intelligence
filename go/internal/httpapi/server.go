@@ -84,6 +84,11 @@ func isProbeRequest(method, path string) bool {
 	return false
 }
 
+const (
+	diskWarnFreeBytes   int64 = 5 << 30 // 5 GiB warning threshold
+	diskResumeFreeBytes int64 = 1 << 30 // 1 GiB resume hysteresis above 512 MiB pause floor
+)
+
 type Server struct {
 	eng         *search.Engine
 	mcpSrv      *mcp.Server
@@ -91,6 +96,28 @@ type Server struct {
 	idleTimeout time.Duration
 	activeReqs  atomic.Int64
 	lastActive  atomic.Int64
+	diskPaused  atomic.Bool
+}
+
+func (s *Server) evalDiskSpace(freeB int64) (status string, paused bool, msg any) {
+	if freeB <= 0 {
+		return "ok", s.diskPaused.Load(), nil
+	}
+	if freeB < backupMinFreeBytes {
+		s.diskPaused.Store(true)
+		return "low", true, "Free disk space below 512 MiB; ingestion paused until >= 1 GiB is free."
+	}
+	if s.diskPaused.Load() {
+		if freeB >= diskResumeFreeBytes {
+			s.diskPaused.Store(false)
+		} else {
+			return "low", true, "Free disk space below 1 GiB resume threshold; ingestion remains paused."
+		}
+	}
+	if freeB < diskWarnFreeBytes {
+		return "warn", false, "Free disk space below 5 GiB warning threshold."
+	}
+	return "ok", false, nil
 }
 
 func New(eng *search.Engine, idleTimeout time.Duration) *Server {
@@ -152,7 +179,7 @@ func (s *Server) reapStaleScheduledXRuns() int {
 			nowISO, staleRunningErrJSON, rid,
 		); err == nil && n > 0 {
 			_, _ = s.eng.DB.ExecArgs(
-				`INSERT INTO errors(source,code,message,stage,run_id,item_id,timestamp,resolved,retryable,action,occurrences,last_seen_at) VALUES ('x','STALE_SCHEDULED_X_TIMEOUT','reaped stale running scheduled X run (>5m, 0 saved)','lifecycle',?,'',?,0,1,'Inspect scheduled X run logs.',1,?)`,
+				`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,'x','x','STALE_SCHEDULED_X_TIMEOUT','reaped stale running scheduled X run (>5m, 0 saved)','',0,'Inspect scheduled X run logs.',1,?,?,1,0)`,
 				rid, nowISO, nowISO,
 			)
 			reaped++
@@ -198,8 +225,8 @@ func (s *Server) reapStaleScheduledXRuns() int {
 			nextStatus, nowISO, retiredMsg, retiredErrJSON, sp.runID,
 		); err == nil && n > 0 {
 			_, _ = s.eng.DB.ExecArgs(
-				`INSERT INTO errors(source,code,message,stage,run_id,item_id,timestamp,resolved,retryable,action,occurrences,last_seen_at) VALUES ('x','STALE_PAUSED_SCHEDULED_RETIRED',?,'lifecycle',?,'',?,0,1,'Review paused scheduled run retirement.',1,?)`,
-				retiredMsg, sp.runID, nowISO, nowISO,
+				`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,'x','x','STALE_PAUSED_SCHEDULED_RETIRED',?,'',0,'Review paused scheduled run retirement.',1,?,?,1,0)`,
+				sp.runID, retiredMsg, nowISO, nowISO,
 			)
 			reaped++
 		}
@@ -277,6 +304,14 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		return
 	}
 	if v := strings.TrimSpace(r.Header["x-forwarded-for"]); v != "" {
+		writeError(w, 403, "FORBIDDEN_PROXY_HEADER", "Proxy headers are not allowed on the loopback API.", nil)
+		return
+	}
+	if v := strings.TrimSpace(r.Header["x-real-ip"]); v != "" {
+		writeError(w, 403, "FORBIDDEN_PROXY_HEADER", "Proxy headers are not allowed on the loopback API.", nil)
+		return
+	}
+	if v := strings.TrimSpace(r.Header["forwarded"]); v != "" {
 		writeError(w, 403, "FORBIDDEN_PROXY_HEADER", "Proxy headers are not allowed on the loopback API.", nil)
 		return
 	}
@@ -648,10 +683,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	}
 
 	freeB := diskFreeBytes(s.eng.DataDir)
-	diskStatus := "ok"
-	if freeB > 0 && freeB < backupMinFreeBytes {
-		diskStatus = "low"
-	}
+	diskStatus, diskPaused, diskMsg := s.evalDiskSpace(freeB)
 	chunks := 0
 	if s.eng.IVF != nil {
 		chunks = s.eng.IVF.NVec
@@ -732,9 +764,9 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		"disk_space": map[string]any{
 			"free_bytes":       freeB,
 			"target_dir":       s.eng.DataDir,
-			"ingestion_paused": false,
+			"ingestion_paused": diskPaused,
 			"status":           diskStatus,
-			"message":          nil,
+			"message":          diskMsg,
 		},
 		"storage": map[string]any{
 			"data_folder":      s.eng.DataDir,
@@ -976,16 +1008,16 @@ func (s *Server) handleDiagnostics(w *Response, r *Request) {
 		"llm": map[string]any{
 			"queue": diagQueue,
 		},
-		"disk_space": map[string]any{
-			"free_bytes": freeB,
-			"target_dir": s.eng.DataDir,
-			"status": func() string {
-				if freeB > 0 && freeB < backupMinFreeBytes {
-					return "low"
-				}
-				return "ok"
-			}(),
-		},
+		"disk_space": func() map[string]any {
+			st, p, msg := s.evalDiskSpace(freeB)
+			return map[string]any{
+				"free_bytes":       freeB,
+				"target_dir":       s.eng.DataDir,
+				"ingestion_paused": p,
+				"status":           st,
+				"message":          msg,
+			}
+		}(),
 		"media": s.eng.MediaStats(),
 		"recent_errors": map[string]any{
 			"from_errors_log":        errLines,
@@ -1888,17 +1920,44 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 	}
 	incRaw := strings.ToLower(strings.TrimSpace(r.Query.Get("include_stale")))
 	includeStale := incRaw == "true" || incRaw == "1" || incRaw == "yes"
+	srcFilter := strings.TrimSpace(r.Query.Get("source"))
+	facetFilter := strings.ToLower(strings.TrimSpace(r.Query.Get("facet")))
+	unresRaw := strings.ToLower(strings.TrimSpace(r.Query.Get("unresolved_only")))
+	unresolvedOnly := unresRaw == "true" || unresRaw == "1" || unresRaw == "yes"
 	var totalAll, actionableTotal, staleTotal, historicalTotal int64
 	_ = s.eng.DB.Query("SELECT COUNT(*), SUM(CASE WHEN COALESCE(stale,0)=0 AND COALESCE(resolved,0)=0 THEN 1 ELSE 0 END), SUM(CASE WHEN COALESCE(stale,0)=1 THEN 1 ELSE 0 END), SUM(CASE WHEN COALESCE(resolved,0)=1 OR COALESCE(stale,0)=1 THEN 1 ELSE 0 END) FROM errors", func(st *sqlite.Stmt) error {
 		totalAll, actionableTotal, staleTotal, historicalTotal = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 		return nil
 	})
-	whereSQL := "WHERE COALESCE(stale,0)=0 AND COALESCE(resolved,0)=0"
-	filteredTotal := actionableTotal
-	if includeStale {
-		whereSQL = ""
-		filteredTotal = totalAll
+	var conds []string
+	var qArgs []any
+	if !includeStale {
+		conds = append(conds, "COALESCE(stale,0)=0 AND COALESCE(resolved,0)=0")
+	} else if unresolvedOnly {
+		conds = append(conds, "COALESCE(resolved,0)=0")
 	}
+	if srcFilter != "" {
+		conds = append(conds, "COALESCE(source,'')=?")
+		qArgs = append(qArgs, srcFilter)
+	}
+	if facetFilter != "" {
+		conds = append(conds, "LOWER(COALESCE(NULLIF(facet,''), CASE WHEN COALESCE(source,'') LIKE 'system:%' THEN substr(source, 8) ELSE COALESCE(source,'') END))=?")
+		qArgs = append(qArgs, facetFilter)
+	}
+	whereSQL := ""
+	if len(conds) > 0 {
+		whereSQL = "WHERE " + strings.Join(conds, " AND ")
+	}
+	filteredTotal := actionableTotal
+	if includeStale && len(conds) == 0 {
+		filteredTotal = totalAll
+	} else if srcFilter != "" || facetFilter != "" || (includeStale && unresolvedOnly) {
+		_ = s.eng.DB.Query("SELECT COUNT(*) FROM errors "+whereSQL, func(st *sqlite.Stmt) error {
+			filteredTotal = st.ColumnInt64(0)
+			return nil
+		}, qArgs...)
+	}
+	listArgs := append(append([]any{}, qArgs...), lim, off)
 	var items []map[string]any
 	_ = s.eng.DB.Query("SELECT run_id, COALESCE(source,''), COALESCE(facet,''), code, COALESCE(message,''), COALESCE(item_id,''), COALESCE(item_url,''), resolved, COALESCE(action,''), retryable, COALESCE(first_seen_at,''), COALESCE(last_seen_at,''), occurrences, stale FROM errors "+whereSQL+" ORDER BY resolved ASC, stale ASC, last_seen_at DESC, id DESC LIMIT ? OFFSET ?",
 		func(st *sqlite.Stmt) error {
@@ -1919,7 +1978,7 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 				"stale":         st.ColumnInt64(13) != 0,
 			})
 			return nil
-		}, lim, off)
+		}, listArgs...)
 	if items == nil {
 		items = []map[string]any{}
 	}

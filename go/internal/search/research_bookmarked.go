@@ -2,6 +2,7 @@ package search
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,6 +12,12 @@ import (
 // ResearchBookmarked runs token-budgeted evidence-pack retrieval scoped strictly to
 // Bharat's bookmarked X posts (COALESCE(is_bookmarked,0)=1), preserving D-128 parity.
 func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok int, perAuth int) *ResearchResult {
+	res, _ := e.ResearchBookmarkedE(qs, author, days, maxTok, perAuth, true)
+	return res
+}
+
+// ResearchBookmarkedE returns SQL errors explicitly and honors preferRecent + FTS5 ranking.
+func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTok int, perAuth int, preferRecent bool) (*ResearchResult, error) {
 	if maxTok <= 0 {
 		maxTok = 6000
 	}
@@ -31,7 +38,7 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 		MaxTokens:   maxTok,
 	}
 	if e == nil || e.DB == nil {
-		return res
+		return res, nil
 	}
 	type cand struct {
 		tid      string
@@ -127,12 +134,66 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 			return nil
 		}, args...)
 		if qerr != nil {
-			// surface in empty result metadata without swallowing silently
-			_ = qerr
+			return nil, qerr
+		}
+		// FTS5 BM25 boost on bookmarked tweets when FTS5 index is present.
+		if len(activeWords) > 0 {
+			var ftsTerms []string
+			for _, w := range activeWords {
+				cleanW := strings.ReplaceAll(w, `"`, "")
+				if cleanW != "" {
+					ftsTerms = append(ftsTerms, `"`+cleanW+`"`)
+				}
+			}
+			if len(ftsTerms) > 0 {
+				ftsQuery := strings.Join(ftsTerms, " OR ")
+				ftsArgs := []any{ftsQuery}
+				ftsWhere := "WHERE f.fts MATCH ? AND f.kind='tweet' AND COALESCE(t.is_bookmarked,0)=1"
+				if strings.TrimSpace(author) != "" {
+					aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
+					ftsWhere += " AND LOWER(ltrim(COALESCE(t.author_handle,''),'@'))=?"
+					ftsArgs = append(ftsArgs, aNorm)
+				}
+				if days > 0 {
+					cutoff := time.Now().Unix() - int64(days)*86400
+					ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
+					ftsArgs = append(ftsArgs, cutoff)
+				}
+				ftsArgs = append(ftsArgs, 64)
+				_ = e.DB.Query(`SELECT t.tweet_id, COALESCE(t.author_handle,''), COALESCE(t.url,''),
+					COALESCE(NULLIF(t.posted_at,''), t.collected_at, ''), COALESCE(t.posted_ts,0),
+					COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(t.ai_summary,''), bm25(fts)
+					FROM fts f JOIN tweets t ON t.tweet_id = f.ext_id `+ftsWhere+`
+					ORDER BY bm25(fts) ASC LIMIT ?`, func(st *sqlite.Stmt) error {
+					tid := st.ColumnText(0)
+					bm, _ := strconv.ParseFloat(st.ColumnText(7), 64)
+					ftsScore := 1.0 / (1.0 + max(0.0, -bm))
+					if prev, ok := candMap[tid]; ok {
+						prev.score += 0.5 + ftsScore
+						return nil
+					}
+					candMap[tid] = &cand{
+						tid:      tid,
+						handle:   strings.TrimPrefix(st.ColumnText(1), "@"),
+						url:      strings.TrimSpace(st.ColumnText(2)),
+						dateStr:  st.ColumnText(3),
+						postedTS: st.ColumnInt64(4),
+						txt:      strings.TrimSpace(st.ColumnText(5)),
+						summary:  strings.TrimSpace(st.ColumnText(6)),
+						score:    0.5 + ftsScore,
+					}
+					return nil
+				}, ftsArgs...)
+			}
 		}
 	}
+	nowUnix := time.Now().Unix()
 	cands := make([]*cand, 0, len(candMap))
 	for _, c := range candMap {
+		if preferRecent && c.postedTS > 0 {
+			ageDays := float64(max(int64(0), nowUnix-c.postedTS)) / 86400.0
+			c.score *= 1.0 + 0.25/(1.0+ageDays/30.0)
+		}
 		cands = append(cands, c)
 	}
 	sort.Slice(cands, func(i, j int) bool {
@@ -160,8 +221,9 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 				continue
 			}
 			maxChars := int(float64(max(64, maxTok-48)) * CharsPerToken)
-			if len(body) > maxChars && maxChars > 3 {
-				body = body[:maxChars-3] + "..."
+			runes := []rune(body)
+			if len(runes) > maxChars && maxChars > 3 {
+				body = string(runes[:maxChars-3]) + "..."
 				cost = int(float64(len(body))/CharsPerToken) + 48
 			}
 		}
@@ -180,5 +242,5 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 	}
 	res.Passages = allPassages
 	res.Tokens = usedTok
-	return res
+	return res, nil
 }

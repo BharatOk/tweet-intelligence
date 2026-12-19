@@ -646,7 +646,10 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			return "Provide at least one research question via 'questions' or 'query' (or filter by 'kind'/'author'/'days').", true
 		}
 		if asBool(args["bookmarked_only"], false) {
-			res := s.eng.ResearchBookmarked(qs, asString(args["author"]), asInt(args["days"], 0), asInt(args["max_tokens"], 6000), asInt(args["per_author"], 4))
+			res, err := s.eng.ResearchBookmarkedE(qs, asString(args["author"]), asInt(args["days"], 0), asInt(args["max_tokens"], 6000), asInt(args["per_author"], 4), asBool(args["prefer_recent"], true))
+			if err != nil {
+				return "bookmarked research failed: " + err.Error(), true
+			}
 			return search.FormatPack(res), false
 		}
 		aw := s.eng.LoadAuthorWeights()

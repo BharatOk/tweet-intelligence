@@ -987,10 +987,16 @@ export class ApiClient {
     let totalHistorical: number | undefined;
     const facet = opts?.facet;
     const unresolvedOnly = opts?.unresolvedOnly === true;
-    const includeStaleQS = opts?.includeStale ? '&include_stale=true' : '';
+    const extraQS = [
+      opts?.includeStale ? 'include_stale=true' : '',
+      source ? `source=${encodeURIComponent(source)}` : '',
+      facet ? `facet=${encodeURIComponent(facet)}` : '',
+      unresolvedOnly ? 'unresolved_only=true' : '',
+    ].filter(Boolean).join('&');
+    const qsSuffix = extraQS ? `&${extraQS}` : '';
     while (matched.length < cap && pages < maxPages) {
       const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean; total_stale?: number; total_historical?: number }>(
-        `/v1/errors?limit=100&offset=${offset}${includeStaleQS}`, {}, 30000
+        `/v1/errors?limit=100&offset=${offset}${qsSuffix}`, {}, 30000
       );
       if (!res.ok || !res.data) {
         return { ok: false, error: res.error };

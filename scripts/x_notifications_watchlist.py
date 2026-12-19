@@ -646,17 +646,22 @@ def sync_notifications_watchlist(
                         "handles": existing,
                         "updated_at": now_iso,
                     }
+                rotated = _extract_ct0_from_response(resp, session)
+                if rotated:
+                    active_ct0 = rotated
                 status = int(getattr(resp, "status_code", 0) or 0)
                 try:
                     payload = resp.json()
                 except Exception:
                     payload = None
-                auth_err = _check_auth_payload(status, payload)
-                if auth_err:
+                try:
+                    _check_auth_payload(status, payload)
+                except AuthExpiredError as exc:
                     return {
                         "ok": False,
                         "aborted": True,
-                        "reason": auth_err,
+                        "reason": "auth_expired",
+                        "error": str(exc),
                         "http_status": status,
                         "total_following": len(seen_following),
                         "pages_fetched": pages_fetched,

@@ -599,25 +599,38 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 
 		if linkedInTableExists(e.DB, "linkedin_posts") {
 			cutISO := time.Unix(cutoff, 0).UTC().Format(time.RFC3339)
+			// Collect rows first: the sqlite handle serves one statement at a time,
+			// so a nested query inside the callback would deadlock.
+			type liRow struct{ pid, handle, name, dtStr, text string }
+			var liRows []liRow
 			_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
 				FROM linkedin_posts p
 				JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
 				WHERE le.enabled = 1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
 				ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 40`, func(st *sqlite.Stmt) error {
-				pid := st.ColumnText(0)
-				auth := "@" + st.ColumnText(1)
-				if nm := strings.TrimSpace(st.ColumnText(2)); nm != "" {
-					auth = nm
-				}
-				dtStr := st.ColumnText(3)
-				pts := cutoff
-				if tm, perr := time.Parse(time.RFC3339, dtStr); perr == nil {
-					pts = tm.Unix()
-				}
-				items = append(items, entry{"linkedin", pts, true, fmt.Sprintf("LinkedIn %s %s linkedin:%s: %s",
-					auth, formatDay(pts), pid, clipWords(strings.TrimSpace(st.ColumnText(4)), DescMax))})
+				liRows = append(liRows, liRow{st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4)})
 				return nil
 			}, cutISO)
+			for _, row := range liRows {
+				auth := "@" + row.handle
+				if nm := strings.TrimSpace(row.name); nm != "" {
+					auth = nm
+				}
+				pts := cutoff
+				if tm, perr := time.Parse(time.RFC3339, row.dtStr); perr == nil {
+					pts = tm.Unix()
+				}
+				words := len(strings.Fields(row.text))
+				liDesc := fmt.Sprintf("[LinkedIn post, %d words]", words)
+				var visSumm string
+				_ = e.DB.Query(`SELECT COALESCE(vision_summary,'') FROM linkedin_media WHERE post_id=? AND COALESCE(vision_summary,'')!='' ORDER BY media_index ASC LIMIT 1`,
+					func(mst *sqlite.Stmt) error { visSumm = strings.TrimSpace(mst.ColumnText(0)); return nil }, row.pid)
+				if visSumm != "" {
+					liDesc = fmt.Sprintf("[LinkedIn post, %d words; visual: %s]", words, clipWords(visSumm, DescMax-36))
+				}
+				items = append(items, entry{"linkedin", pts, true, fmt.Sprintf("LinkedIn %s %s linkedin:%s: %s",
+					auth, formatDay(pts), row.pid, liDesc)})
+			}
 		}
 	}
 
@@ -1054,13 +1067,10 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	visCount := 0
 	var visLines []string
 	var rawVis []visualHighlightRow
-	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
+	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!='' AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			summary := strings.TrimSpace(st.ColumnText(2))
-			if summary == "" {
-				summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
-			}
 			if isLowSignalVisionSummary(summary) {
 				return nil
 			}
@@ -1224,15 +1234,12 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 	}
 
 	var rawVis []visualHighlightRow
-	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.ocr_text,''), COALESCE(tm.local_path,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND (COALESCE(tm.vision_summary,'')!='' OR COALESCE(tm.ocr_text,'')!='') AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
+	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(tm.local_path,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!='' AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			summary := strings.TrimSpace(st.ColumnText(2))
-			if summary == "" {
-				summary = strings.TrimSpace(strings.SplitN(st.ColumnText(3), "\n", 2)[0])
-			}
 			serveURL := ""
-			if lp := strings.TrimSpace(st.ColumnText(4)); lp != "" {
+			if lp := strings.TrimSpace(st.ColumnText(3)); lp != "" {
 				serveURL = "/v1/media/x/" + filepath.Base(lp)
 			}
 			rawVis = append(rawVis, visualHighlightRow{

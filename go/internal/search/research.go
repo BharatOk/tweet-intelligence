@@ -2562,8 +2562,8 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 	var orConds []string
 	for _, tok := range tokens {
 		pat := "%" + tok + "%"
-		orConds = append(orConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.ocr_text,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
-		args = append(args, pat, pat, pat)
+		orConds = append(orConds, "(LOWER(COALESCE(m.vision_summary,'')) LIKE ? OR LOWER(COALESCE(m.alt_text,'')) LIKE ?)")
+		args = append(args, pat, pat)
 	}
 	where := "WHERE (" + strings.Join(orConds, " OR ") + ") AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story')" + wlSQL
 	if authorID != "" {
@@ -2658,7 +2658,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		}
 		ftsArgs = append(ftsArgs, max(120, limit*10))
 		ftsSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
-		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,''), CAST(bm25(tweet_media_fts) AS TEXT)
+		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), '', COALESCE(m.alt_text,''), CAST(bm25(tweet_media_fts) AS TEXT)
 		           FROM tweet_media_fts f
 		           JOIN tweet_media m ON m.tweet_id=f.tweet_id AND m.media_index=f.media_index
 		           JOIN tweets t ON t.tweet_id=m.tweet_id ` + ftsWhere + ` ORDER BY bm25(tweet_media_fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ?`
@@ -2666,7 +2666,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 	}
 	if len(bestByTweet) == 0 {
 		qSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
-		                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), COALESCE(m.ocr_text,''), COALESCE(m.alt_text,''), ''
+		                COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), '', COALESCE(m.alt_text,''), ''
 		         FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id ` + where + ` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`
 		_ = e.DB.Query(qSQL, scoreRow, args...)
 	}
@@ -2694,13 +2694,6 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 			who = "@" + who
 		}
 		snip := h.vis
-		if h.ocr != "" {
-			if snip != "" {
-				snip += " | Text: " + truncateOneLine(h.ocr, 160)
-			} else {
-				snip = "Text: " + truncateOneLine(h.ocr, 240)
-			}
-		}
 		if snip == "" {
 			snip = h.alt
 		}

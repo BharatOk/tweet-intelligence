@@ -1096,9 +1096,13 @@ def collect_bookmarks(
                     continue
                 if tid in existing_by_id:
                     prev = existing_by_id[tid]
-                    watermark_hit = True
+                    new_si = str(rec.get("bookmark_sort_index") or "")
+                    prev_si = str(prev.get("bookmark_sort_index") or "")
+                    rebookmarked = bool(new_si.isdigit() and prev_si.isdigit() and int(new_si) > int(prev_si))
+                    if not rebookmarked:
+                        watermark_hit = True
                     refreshed = dict(rec)
-                    if prev.get("bookmarked_at"):
+                    if prev.get("bookmarked_at") and not rebookmarked:
                         refreshed["bookmarked_at"] = prev["bookmarked_at"]
                     if not str(refreshed.get("clean_text") or "").strip() and prev.get("clean_text"):
                         refreshed["clean_text"] = prev["clean_text"]

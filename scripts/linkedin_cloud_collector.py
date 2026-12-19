@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import time
 import tempfile
 import urllib.error
 import urllib.parse
@@ -539,14 +540,26 @@ def collect_linkedin(
             error="APIFY_TOKEN is not configured. Add your free Apify Personal API Token in GitHub Secrets.",
         )
 
+    if not experts:
+        return _finalize(
+            "empty_watchlist",
+            existing_by_id,
+            error="No enabled LinkedIn experts configured in linkedin_watchlist.json.",
+        )
+
     merged = dict(existing_by_id)
     expert_stats: dict[str, Any] = {}
     errors: list[dict[str, Any]] = []
     posts_fetched = 0
     actors_used: set[str] = set()
     quota_exceeded = False
+    wall_start = time.monotonic()
+    max_wall_s = 660.0
 
     for expert in experts:
+        if (time.monotonic() - wall_start) >= max_wall_s:
+            errors.append({"handle": expert["handle"], "error": "wall_budget_exceeded"})
+            break
         handle = expert["handle"]
         limit_date = compute_posted_limit_date(existing_by_id, handle, overlap_hours=overlap_hours)
         max_posts = incremental_max_posts if limit_date else initial_max_posts

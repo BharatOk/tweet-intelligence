@@ -400,7 +400,7 @@ func (b *bridge) probeHealth() (ok bool, detail string) {
 	parts := strings.Fields(statusLine)
 	if len(parts) >= 2 {
 		code, _ := strconv.Atoi(parts[1])
-		return code > 0 && code < 500, fmt.Sprintf("HTTP %d", code)
+		return code >= 200 && code < 300, fmt.Sprintf("HTTP %d", code)
 	}
 	return false, strings.TrimSpace(statusLine)
 }
@@ -626,15 +626,33 @@ func (b *bridge) handleConn(client net.Conn) {
 
 	if contentLen > 0 {
 		_ = client.SetReadDeadline(time.Now().Add(proxyWriteTimeout))
+		_ = up.SetWriteDeadline(time.Now().Add(proxyWriteTimeout))
 		if _, err := io.CopyN(up, rd, int64(contentLen)); err != nil {
+			_ = up.Close()
+			if ne, ok := err.(net.Error); ok && ne.Timeout() {
+				writeJSONResp(client, 408, "Request Timeout", map[string]any{"error": "Request body read timed out"})
+			} else {
+				writeJSONResp(client, 400, "Bad Request", map[string]any{"error": "Incomplete request body"})
+			}
 			return
 		}
 		_ = client.SetReadDeadline(time.Time{})
+		_ = up.SetWriteDeadline(time.Time{})
 	} else if chunkedReq {
+		copyDone := make(chan struct{})
 		go func() {
+			defer close(copyDone)
 			_ = client.SetReadDeadline(time.Now().Add(proxyWriteTimeout))
+			_ = up.SetWriteDeadline(time.Now().Add(proxyWriteTimeout))
 			_, _ = io.Copy(up, rd)
-			_ = client.SetReadDeadline(time.Time{})
+			if tc, ok := up.(*net.TCPConn); ok {
+				_ = tc.CloseWrite()
+			}
+		}()
+		defer func() {
+			_ = client.SetReadDeadline(time.Now())
+			_ = up.SetWriteDeadline(time.Now())
+			<-copyDone
 		}()
 	}
 

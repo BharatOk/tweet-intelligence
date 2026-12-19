@@ -178,8 +178,8 @@ func (s *Server) handleStartRun(w *Response, r *Request) {
 	// Coalesce or reject active run conflict. A run with no heartbeat older
 	// than 24h is immortal-stale (e.g. September paused rows): retire it to
 	// cancelled instead of coalescing every new run into it forever.
-	var activeID, activeStarted string
-	qSQL := "SELECT run_id, COALESCE(started_at,'') FROM runs WHERE status IN ('running','paused')"
+	var activeID, activeStarted, activeSource string
+	qSQL := "SELECT run_id, COALESCE(started_at,''), COALESCE(status,''), COALESCE(trigger,''), COALESCE(source,'x') FROM runs WHERE status IN ('running','paused')"
 	var qArgs []any
 	if scope != "all" {
 		qSQL += " AND source IN (?, 'all')"
@@ -189,12 +189,18 @@ func (s *Server) handleStartRun(w *Response, r *Request) {
 	_ = s.eng.DB.Query(qSQL, func(st *sqlite.Stmt) error {
 		activeID = st.ColumnText(0)
 		activeStarted = st.ColumnText(1)
+		activeSource = st.ColumnText(4)
 		return nil
 	}, qArgs...)
 	if activeID != "" && activeStarted != "" {
 		if startedAt, perr := time.Parse(time.RFC3339Nano, activeStarted); perr == nil && time.Since(startedAt) > 24*time.Hour {
 			nowStr := time.Now().UTC().Format(time.RFC3339)
-			_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='stale_24h_no_heartbeat' WHERE run_id=? AND status IN ('running','paused')", nowStr, activeID)
+			if n, uerr := s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='stale_24h_no_heartbeat' WHERE run_id=? AND status IN ('running','paused')", nowStr, activeID); uerr == nil && n > 0 {
+				_, _ = s.eng.DB.ExecArgs(
+					`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,?,'STALE_24H_NO_HEARTBEAT','Auto-cancelled stale run (>24h without heartbeat).','',0,'Start a fresh run if needed.',1,?,?,1,0)`,
+					activeID, activeSource, activeSource, nowStr, nowStr,
+				)
+			}
 			activeID = ""
 		}
 	}
@@ -265,7 +271,15 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			return
 		}
 		nowStr := time.Now().UTC().Format(time.RFC3339)
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='paused', paused_at=? WHERE run_id=? AND status IN ('running','paused')", nowStr, runID)
+		n, err := s.eng.DB.ExecArgs("UPDATE runs SET status='paused', paused_at=? WHERE run_id=? AND status IN ('running','paused')", nowStr, runID)
+		if err != nil {
+			writeError(w, 500, "PAUSE_FAILED", err.Error(), nil)
+			return
+		}
+		if n == 0 {
+			writeError(w, 409, "RUN_ALREADY_TERMINAL", "Run transitioned to a terminal state before pause.", nil)
+			return
+		}
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -274,7 +288,15 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			writeError(w, 409, "RUN_NOT_ACTIVE", "Run cannot be resumed from status "+curStatus, nil)
 			return
 		}
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='running', paused_at=NULL WHERE run_id=? AND status IN ('running','paused')", runID)
+		n, err := s.eng.DB.ExecArgs("UPDATE runs SET status='running', paused_at=NULL WHERE run_id=? AND status IN ('running','paused')", runID)
+		if err != nil {
+			writeError(w, 500, "RESUME_FAILED", err.Error(), nil)
+			return
+		}
+		if n == 0 {
+			writeError(w, 409, "RUN_ALREADY_TERMINAL", "Run transitioned to a terminal state before resume.", nil)
+			return
+		}
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -284,7 +306,15 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 			return
 		}
 		nowStr := time.Now().UTC().Format(time.RFC3339)
-		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='user_cancelled' WHERE run_id=? AND status IN ('running','paused')", nowStr, runID)
+		n, err := s.eng.DB.ExecArgs("UPDATE runs SET status='cancelled', finished_at=?, stop_reason='user_cancelled' WHERE run_id=? AND status IN ('running','paused')", nowStr, runID)
+		if err != nil {
+			writeError(w, 500, "CANCEL_FAILED", err.Error(), nil)
+			return
+		}
+		if n == 0 {
+			writeError(w, 409, "RUN_ALREADY_TERMINAL", "Run transitioned to a terminal state before cancel.", nil)
+			return
+		}
 		updated, _ := s.fetchRunByID(runID)
 		writeSuccess(w, updated)
 
@@ -464,10 +494,17 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 			"source": "x", "code": errCode, "message": errMsg, "resolved": false,
 			"first_seen_at": nowStr, "last_seen_at": nowStr, "occurrences": 1,
 		})
-		_, _ = s.eng.DB.ExecArgs(
-			"INSERT INTO errors(run_id,source,facet,code,message,resolved,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,'x',?,?,0,?,?,1,0)",
-			runID, "x", errCode, errMsg, nowStr, nowStr,
-		)
+		var existErrID int64
+		_ = s.eng.DB.Query("SELECT id FROM errors WHERE run_id=? AND source='x' AND code=? AND resolved=0 ORDER BY id DESC LIMIT 1",
+			func(st *sqlite.Stmt) error { existErrID = st.ColumnInt64(0); return nil }, runID, errCode)
+		if existErrID > 0 {
+			_, _ = s.eng.DB.ExecArgs("UPDATE errors SET message=?, last_seen_at=?, occurrences=COALESCE(occurrences,1)+1, stale=0 WHERE id=?", errMsg, nowStr, existErrID)
+		} else {
+			_, _ = s.eng.DB.ExecArgs(
+				"INSERT INTO errors(run_id,source,facet,code,message,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,'x',?,?,0,'Inspect run failure and retry.',1,?,?,1,0)",
+				runID, "x", errCode, errMsg, nowStr, nowStr,
+			)
+		}
 	}
 
 	// Merge existing counts with finish counts
@@ -485,12 +522,16 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 			errsVal = string(eb)
 		}
 	}
-	_, err := s.eng.DB.ExecArgs(
+	n, err := s.eng.DB.ExecArgs(
 		"UPDATE runs SET status=?, finished_at=?, counts=?, errors=?, stop_reason=? WHERE run_id=? AND status IN ('running','paused')",
 		persisted, nowStr, string(cb), errsVal, nullableStrHTTP(stopReason), runID,
 	)
 	if err != nil {
 		writeError(w, 500, "FINISH_FAILED", err.Error(), nil)
+		return
+	}
+	if n == 0 {
+		writeError(w, 409, "RUN_ALREADY_TERMINAL", "Run transitioned to a terminal state before finish.", nil)
 		return
 	}
 	if persisted == "success" {
@@ -789,7 +830,10 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 				   model_name=COALESCE(excluded.model_name, articles.model_name)`,
 				rec.ArticleID, rec.URL, nullableStrHTTP(rec.TweetID), aid, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.AuthorName, firstNonEmpty(rec.RawText, body), body, pub, pts, nowISO, cstate, modelName,
 			)
-			if body != "" && exists == 0 {
+			if body != "" {
+				if exists > 0 {
+					_, _ = s.eng.DB.ExecArgs("DELETE FROM fts WHERE kind='article' AND ext_id=?", rec.ArticleID)
+				}
 				_, _ = s.eng.DB.ExecArgs("INSERT INTO fts(kind, ext_id, title, author, body) VALUES ('article', ?, ?, ?, ?)", rec.ArticleID, rec.Title, canonicalHandleHTTP(rec.AuthorHandle), rec.Title+"\n"+body)
 			}
 
@@ -886,6 +930,10 @@ func (s *Server) handleContentChunks(w *Response, r *Request) {
 		writeError(w, 400, "INVALID_RECORD", "item_key required", nil)
 		return
 	}
+	if chunk.Ordinal < 0 {
+		writeError(w, 400, "INVALID_RECORD", "ordinal must be non-negative", nil)
+		return
+	}
 	rawPart, err := base64.StdEncoding.DecodeString(chunk.BytesB64)
 	if err != nil {
 		writeError(w, 400, "INVALID_BASE64", err.Error(), nil)
@@ -917,14 +965,18 @@ func (s *Server) handleContentChunks(w *Response, r *Request) {
 	sort.Strings(names)
 	var assembled []byte
 	for _, nm := range names {
-		pb, _ := os.ReadFile(filepath.Join(stageDir, nm))
+		pb, rerr := os.ReadFile(filepath.Join(stageDir, nm))
+		if rerr != nil {
+			writeError(w, 500, "STAGING_READ_FAILED", rerr.Error(), nil)
+			return
+		}
 		assembled = append(assembled, pb...)
 	}
-	_ = os.RemoveAll(stageDir)
 	if chunk.FinalSHA256 != "" && !strings.EqualFold(embed.SHA256Hex(assembled), chunk.FinalSHA256) {
 		writeError(w, 400, "SHA256_MISMATCH", "Assembled chunk checksum mismatch.", nil)
 		return
 	}
+	_ = os.RemoveAll(stageDir)
 	if chunk.Kind == "batch" {
 		code, resp := s.commitXBatchBytes(assembled)
 		if code != 200 {
