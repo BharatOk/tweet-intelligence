@@ -13,7 +13,7 @@ export default defineConfig({
   plugins: [react()],
   server: { fs: { allow: [root] } },
   test: {
-    include: [abs('config/src/**/*.test.ts'), abs('config/src/**/*.test.tsx'), abs('extension/src/**/*.test.ts'), abs('extension/src/**/*.test.tsx'), abs('tests/stress/**/*.test.ts'), abs('tests/stress/**/*.test.tsx')],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', abs('extension/src/**/*.test.ts'), abs('extension/src/**/*.test.tsx'), abs('tests/stress/**/*.test.ts'), abs('tests/stress/**/*.test.tsx')],
     exclude: [abs('temp_hud/**'), abs('node_modules/**'), abs('.venv/**')],
     testTimeout: 30000,
     hookTimeout: 30000,
