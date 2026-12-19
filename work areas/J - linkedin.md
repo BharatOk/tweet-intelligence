@@ -1,7 +1,7 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
-> - **Mega-Wave 104 closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
+> **Live Status (2026-12-19 - Mega-Wave 106 @ `44513d6e` (`BIN_SHA`) / `05dfd7c7` (`SOURCE_SHA`) · Loop 33 -> Audit Loop 34 Ready):**
+> - **Mega-Wave 106 closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
 > - **Known open loops:** none in code/DB; ready for Audit Loop 32 verification.
 
 ### Product Intent
@@ -42,4 +42,4 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
-<!-- Mega-Wave 104 Sync: 64493588abe174b10178c2202837725c4374438f (source e5dc0297929972b10362af02592b7502aafd16e1) | Loop 30 fixes applied | Audit Loop 32 Ready | 2026-12-19 -->
+<!-- Mega-Wave 106 Sync: 44513d6eabe174b10178c2202837725c4374438f (source 05dfd7c7929972b10362af02592b7502aafd16e1) | Loop 30 fixes applied | Audit Loop 32 Ready | 2026-12-19 -->

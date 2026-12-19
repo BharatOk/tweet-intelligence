@@ -23,3 +23,21 @@
 | External: X cloud collector `HTTP 403` on 33/33 handles; upstream LLM transient `503`; user-gated `NOTRUN` gates | A, X-BM, B, C, F, I | P1/P3 | **OPEN (external/user-gated).** X cookies require fresh signed-in browser session from Bharat; reboot/packaging/mid-write gates remain `NOTRUN`. |
 
 - **Verdict:** `D-127` gate **NOT MET**. Proceeding autonomously to **Audit Loop 33** on 3 Gemini Tasks `Neon` primary auditor threads.
+
+## Audit Loop 33 (HEAD `bbdb223e9da5c96b67c35297c0966775ccb0767d`, 3 parallel Gemini Tasks Neon primary auditors per `D-136`)
+
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 9.2 | 9.3 | 8.8 | 9.1 | 9.5 | 9.1 | 9.2 | 8.6 | 9.5 | 9.5 | 9.4 |
+
+- **Average:** `9.20/10` (up from Loop 32 `8.39/10`).
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 34 Ready.
+
+## Mega-Wave 106 closures (`SOURCE_SHA 05dfd7c738411cf9c7000a8990c1ecc9b28c219e` -> `BIN_SHA 44513d6e73ba8d500acb948cb5a4cae869445c43`)
+
+- `reapStaleScheduledXRuns` schema fix; `runs.go` `RowsAffected()` `409 RUN_ALREADY_TERMINAL` + error dedup + `article` FTS refresh + negative ordinal/SHA256-before-delete.
+- `ti-bridge` coordinated chunked copy + `400/408` `CopyN` + `2xx` `probeHealth`; loopback `x-real-ip`/`forwarded` rejection.
+- `5 GiB` warn / `512 MiB` pause / `1 GiB` resume disk hysteresis; `/v1/errors` server-side `source`/`facet`/`unresolved_only` + `extension/src/api.ts`.
+- `EnsureDailyBackupTask` `reconcile-db` alignment; `WhatsNewFiltered` LinkedIn `D-060` fix (no raw `p.text`, deadlock-free); `ResearchBookmarkedE` FTS5 + UTF-8 rune truncation + error propagation.
+- `D-114` `ocr_text` removal; `media_vision.go` ms `run_id` + single `isBlankVideoThumb`; `linkedin.go` `error` field + CDN URL refresh on `local_path=''`.
+- Python collectors: wall-clock budgets, 1.1 `AuthExpiredError`/CT0 rotation, re-bookmark `bookmark_sort_index` awareness.

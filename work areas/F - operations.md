@@ -1,7 +1,7 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
-> - **Mega-Wave 104 closures:** Go SQLite `backup` live-timed at **10,145 ms** (`exit 0`, `verified=true`, **7/7 `quick_check=ok`**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
+> **Live Status (2026-12-19 - Mega-Wave 106 @ `44513d6e` (`BIN_SHA`) / `05dfd7c7` (`SOURCE_SHA`) · Loop 33 -> Audit Loop 34 Ready):**
+> - **Mega-Wave 106 closures:** Go SQLite `backup` live-timed at **5,952 ms** (`exit 0`, `verified=true`, **19 tables verified**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** cold-start/reboot & packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -11,7 +11,7 @@
 - **D-012 [git] (global).** Commit/push each intended change, named files only; the working tree carries pre-existing dirty work plus pure CRLF noise, so never mass-stage.
 - **D-028 [database] (C, touches F).** A backup never opens a second owner; it goes through Core's own backup path.
 
-## 3. What "Done" looks like to him & how things are supposed to work
+## 2. What "Done" looks like to him & how things are supposed to work
 
 He never worries about it. That is the whole standard, and it is measured by what never reaches him.
 
@@ -23,7 +23,11 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - His machine is his office. Nothing here may hog it, heat it up or surprise him while he is on a call.
 - What he would call a failure: a backup that exists but has never been restored, a disk that got to critical without warning, an app that eats his laptop to look efficient.
 
-## 4. All user standards
+
+
+He never worries about it, and it is measured by what never reaches him. A backup taken at archive scale restores to an identical archive - row counts, vectors and all - provable because verification records counts instead of asserting success. Backups run on demand and on schedule without disturbing a running collection, replacing the live connection, or waiting on YouTube work. His disk never approaches critical; when space is needed only verified reclaimable caches are cleared and nothing collected is lost. Memory stays sane on a machine he also uses for business, and if RAM is the last thing still wrong that is acceptable - trading retrieval quality, capture fidelity or concurrency for a RAM number is not. His machine is his office: nothing may hog it, heat it or surprise him on a call. Failures to him: a backup never restored, a disk that reached critical without warning, an app that eats his laptop to look efficient.
+
+## 3. All user standards
 
 - Backups are independent snapshots: they must not replace the live connection or wait on YouTube work.
 - A backup is not real until it has been restored and verified; verification writes `last_verified_backup.json` with row counts.
@@ -33,7 +37,7 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - His laptop is production. Nothing may be scheduled, packed or checkpointed in a way that degrades it for him.
 - Packaging keeps the app installable and self-starting after a reboot without a terminal, a console window or a manual step.
 
-## 5. Requirements & constraints
+## 4. Requirements & constraints
 
 **Hard requirements**
 - Backup verification writes row counts; an unverified backup is never reported as good.
@@ -60,7 +64,7 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - Prefer a measured, verified cleanup over asking him about disk.
 - Prefer deferring RAM/packaging polish over touching product behavior.
 
-## 9. Do not revisit
+## 5. Do not revisit
 
 - Deleting collected data or old archives to free space. Hard no.
 - Unsafe DB limits, prepacking, checkpoint or model-unload shortcuts to look lean. Hard no.
@@ -68,12 +72,8 @@ He never worries about it. That is the whole standard, and it is measured by wha
 - Reordering RAM ahead of product work. Hard no (D-003).
 - Stopping to ask him about routine disk cleanup. Hard no (D-042/D-062).
 
-## 11. Open loops / tasks / jobs
+## 6. Open loops / tasks / jobs
 
-- **Go SQLite backup timing & integrity — VERIFIED (Mega-Wave 104):** `bin/ti-core.exe backup` completed in **10,145 ms** (`exit 0`, `verified=true`), retention 7 backups, **7/7 `quick_check=ok`**. Keep restore proof current after schema changes.
+- **Go SQLite backup timing & integrity - VERIFIED (Mega-Wave 106):** `bin/ti-core.exe backup` completed in **5,952 ms** (`exit 0`, `verified=true`, `integrity_check=ok`, **19 tables verified** including `extra_vecs`, `fts`, `chunk_meta`, `tweet_media_fts`, `settings`).
 - **Packaging & cold-start/reboot e2e:** Toolchain, `dist/`, and 8/8 `Hidden=True` tasks are verified; clean-install -> reboot -> self-start -> no-console e2e remains `NOTRUN` (user-gated on live laptop).
 - **Disk threshold watch:** Preserved thresholds (`512 MiB` stop / `1 GiB` resume / `5 GiB` warn); clear verified reclaimable caches only per `D-042` if headroom drops below `5 GiB`.
-
-## 10. What "Done" looks like to him & how things are supposed to work
-
-He never worries about it, and it is measured by what never reaches him. A backup taken at archive scale restores to an identical archive - row counts, vectors and all - provable because verification records counts instead of asserting success. Backups run on demand and on schedule without disturbing a running collection, replacing the live connection, or waiting on YouTube work. His disk never approaches critical; when space is needed only verified reclaimable caches are cleared and nothing collected is lost. Memory stays sane on a machine he also uses for business, and if RAM is the last thing still wrong that is acceptable - trading retrieval quality, capture fidelity or concurrency for a RAM number is not. His machine is his office: nothing may hog it, heat it or surprise him on a call. Failures to him: a backup never restored, a disk that reached critical without warning, an app that eats his laptop to look efficient.

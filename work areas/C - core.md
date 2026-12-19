@@ -1,7 +1,7 @@
 # Work Area C - core
 
-> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
-> - **Mega-Wave 104 closures:** `P1` `drain-llm` fixed (`LoadConfig` only auto-selects `scripts/agy_adapter.cmd` if `opencode_cli_adapter.py` exists, and missing-file stderr wraps `errAgyBinUnavailable` for clean HTTP failover — live `drain-llm --limit 5` **exit 0**, `classified=3`); `lowerProcessPriority()` added to all 9 remaining batch/sync subcommands in `go/cmd/ti-core/main.go` (12/12 total); duplicate `FallbackAPIKey` block removed; Loop 28 `P2-1` **CLOSED** (live 5/5 HTTP `200` under concurrent `backfill-vectors`+`drain-llm`, 0 timeouts).
+> **Live Status (2026-12-19 - Mega-Wave 106 @ `44513d6e` (`BIN_SHA`) / `05dfd7c7` (`SOURCE_SHA`) · Loop 33 -> Audit Loop 34 Ready):**
+> - **Mega-Wave 106 closures:** `P1` `drain-llm` fixed (`LoadConfig` only auto-selects `scripts/agy_adapter.cmd` if `opencode_cli_adapter.py` exists, and missing-file stderr wraps `errAgyBinUnavailable` for clean HTTP failover — live `drain-llm --limit 5` **exit 0**, `classified=3`); `lowerProcessPriority()` added to all 9 remaining batch/sync subcommands in `go/cmd/ti-core/main.go` (12/12 total); duplicate `FallbackAPIKey` block removed; Loop 28 `P2-1` **CLOSED** (live 5/5 HTTP `200` under concurrent `backfill-vectors`+`drain-llm`, 0 timeouts).
 > - **Known gates (`NOTRUN`):** cold-start/reboot and packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -13,7 +13,7 @@
 - **D-057 [screen-off-input] (G).** A dark screen is not a blocker; drive the desktop with Windows Harness.
 - **D-062 [agent-owns-operations] (global).** Restarts, deploys and tuning are the agent's decisions, not his. Only irreversible data destruction or non-derivable business decisions stop to ask.
 
-## 3. What "Done" looks like to him & how things are supposed to work
+## 2. What "Done" looks like to him & how things are supposed to work
 
 This area's done is defined negatively: he never thinks about it, and the moment he has to think about it, it failed.
 
@@ -26,7 +26,11 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - Logs are written directly, so a dead handle never eats the reason something failed.
 - The Core is the sole SQLite owner, and a healthy Core is never restarted for convenience - that rule has already bitten once and is permanent.
 
-## 4. All user standards
+
+
+He turns the machine on, or reboots, or returns after sleep, and Core is simply there, answering within seconds; the first request succeeds rather than saying "busy". Settings are applied without him, the archive is intact, and nothing asks for attention. Power loss mid-write leaves a consistent store. A lock is diagnosed by cause. Health is never conflated with storage readiness. Managed children and scheduled tasks recover on their own. Logs are written directly. Core is the sole owner and a healthy Core is never restarted for convenience. Done is negative: he never thinks about it.
+
+## 3. All user standards
 
 - Core is the sole SQLite owner. Never start a second Core, never open the production database file directly (D-028).
 - Never restart a healthy Core (D-032). Before any stop, verify port 3010 belongs to Tweet Intelligence.
@@ -37,7 +41,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - His machine is his office: nothing here may make his laptop misbehave, hog it or surprise him.
 - Backups never require disturbing this area, and a health check never blocks a backup.
 
-## 5. Requirements & constraints
+## 4. Requirements & constraints
 
 **Hard requirements**
 - One process owns the archive; every other reader uses HTTP or a copy.
@@ -67,7 +71,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - Prefer an explicit "reverted" error over a silent wipe.
 - Prefer a bounded wait over a blocking call.
 
-## 9. Do not revisit
+## 5. Do not revisit
 
 - Gemini HTTP-only Start. Hard no.
 - Broad kill / duplicate Core. Hard no.
@@ -76,7 +80,7 @@ This area's done is defined negatively: he never thinks about it, and the moment
 - Restarting a healthy Core for convenience. Hard no.
 - Treating a wrapped I/O error as a lock. Hard no.
 
-## 11. Open loops / tasks / jobs
+## 6. Open loops / tasks / jobs
 
 - **First request after reboot.** Prove as him: cold start, first request succeeds, settings applied, no attention. Also the only way to exercise START against an absent Core (OF-099), so it needs a sanctioned stop and waits for the drain to clear.
 - **MCP sync path.** Confirm no production caller uses the synchronous tools on the event loop.
@@ -87,7 +91,3 @@ This area's done is defined negatively: he never thinks about it, and the moment
 1. **Cold start / post-reboot as him:** still NOTRUN (see §3 bullet + §11 loop 2 with live task/lifecycle evidence); blocked on a real reboot/logon + sanctioned absent-Core START (OF-099), which this subagent cannot do. Owner: main, maintenance window.
 2. **MCP sync path:** confirm no production caller blocks the event loop.
 3. **Ceiling step-down 512 -> 384 -> 256: RESOLVED Wave 3/5 - keep 512MB** (256MB OOMs YouTube search, 384MB OOMs concurrent commits; float16 cut PrivateMemory 1,749->737 MiB). Smallest stable ceiling kept per Littlebird condition; see ?3/?11.
-
-## 10. What "Done" looks like to him & how things are supposed to work
-
-He turns the machine on, or reboots, or returns after sleep, and Core is simply there, answering within seconds; the first request succeeds rather than saying "busy". Settings are applied without him, the archive is intact, and nothing asks for attention. Power loss mid-write leaves a consistent store. A lock is diagnosed by cause. Health is never conflated with storage readiness. Managed children and scheduled tasks recover on their own. Logs are written directly. Core is the sole owner and a healthy Core is never restarted for convenience. Done is negative: he never thinks about it.

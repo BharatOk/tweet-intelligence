@@ -1,7 +1,7 @@
 # Work Area B - run lifecycle
 
-> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
-> - **Mega-Wave 104 closures:** `8/8` `\TweetIntel*` tasks `Hidden=True` (`0` direct `powershell.exe`; 7 via `ti-bridge.exe --exec-hidden`, bridge direct `-H=windowsgui`); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); all 12 `ti-core.exe` batch/sync subcommands run `BelowNormal`.
+> **Live Status (2026-12-19 - Mega-Wave 106 @ `44513d6e` (`BIN_SHA`) / `05dfd7c7` (`SOURCE_SHA`) · Loop 33 -> Audit Loop 34 Ready):**
+> - **Mega-Wave 106 closures:** `8/8` `\TweetIntel*` tasks `Hidden=True` (`0` direct `powershell.exe`; 7 via `ti-bridge.exe --exec-hidden`, bridge direct `-H=windowsgui`); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); all 12 `ti-core.exe` batch/sync subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** live mid-render interruption, genuine >25-record source, and production mid-write interruption gates remain user-gated `NOTRUN`.
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -16,7 +16,7 @@
 - **D-033 [attribution] (B).** Confirmed human actions (Wi-Fi, minimization, notice, restoration) are not app faults without new evidence.
 - **D-034 [iteration] (A/G).** Never reload an active run for convenience.
 
-## 3. What "Done" looks like to him & how things are supposed to work
+## 2. What "Done" looks like to him & how things are supposed to work
 
 - The 07:00 run starts with nobody involved, and when he bothers to look he gets one truthful line: what ran, what arrived, what failed and why.
 - A failed row stays failed and immutable; a linked successor resumes exactly where it stopped, with the committed cursor and the roots already collected preserved.
@@ -28,7 +28,12 @@
 - He comes back after days away and the record of what happened while he was gone is complete, without him asking.
 - What he would call a failure: anything that needs him to watch, nudge or manually re-run; any recount; any run record that turns out to have lied.
 
-## 4. All user standards
+
+
+The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
+- **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `runs.go` enforces D-022 terminal run immutability (`409 RUN_ALREADY_TERMINAL`) and skips duplicate `capture-errors` inserts (incrementing `occurrences`); `DiagnosticsView.tsx` treats `'cancelled'` as terminal; `/v1/status` derives live `x_state`/`youtube_state` via `deriveSourceState`.
+
+## 3. All user standards
 
 - Terminal failed rows are immutable; a retry is a new run linked to the old one, with the committed cursor and prior roots preserved (D-022).
 - Pause preserves the item, tabs, counts and deadlines; Resume continues the same run, and expiry is not termination (D-021).
@@ -41,7 +46,7 @@
 - Scheduled runs survive reboot, sleep and a locked machine.
 - A productive run that loses an item finishes `partial`; a run that saved nothing fails.
 
-## 5. Requirements & constraints
+## 4. Requirements & constraints
 
 **Hard requirements**
 - Stop truth must be durable: `stopped`, `stop_unacknowledged`, `no_local_collector`, `lost` - never a guess.
@@ -69,7 +74,7 @@
 - Marked partial over a failed run when material was saved.
 - Bounded waiting over blocking; the queue and runs keep working while a long process finishes.
 
-## 9. Do not revisit
+## 5. Do not revisit
 
 - Observer restart or exact-anchor requirement. Hard no.
 - Replaying a verified prefix for a narrow fix. Hard no (D-020).
@@ -78,7 +83,7 @@
 - Silent restart/re-scrape/recount. Hard no.
 - Automatic resume that restarts the run from the top. Hard no - superseded by checkpoint-probe + `lost`.
 
-## 11. Open loops / tasks / jobs
+## 6. Open loops / tasks / jobs
 
 - **Prove interruption and rendering-transition honesty.** Known: state machine exists. Unknown: behaviour when the renderer is replaced mid-write. Next: reproduce without his window; record NOTRUN until then.
 - **Genuine >25-record source and production mid-write gates.** Not run.
@@ -93,8 +98,3 @@
 3. ~~Move resume/continuation onto the journal~~ **CODE DONE 2026-11-23** (OF-106/OF-121): journal MERGE wired into all three resume sites; `worker.resume-journal.test.ts` + full suite green (189/189), tsc clean; adversarial self-review 9/10 in the test header. Design/risk in §3a. REMAINING (owner main): build + dist-sync + installed-dist live repro (restart mid-run, journal kept, checkpoint stale -> confirm no re-scrape/recount and divergence warning if facts conflict). No Area B code work pending unless the live repro finds a gap.
 4. **Checkpoint probe on worker startup** so a dead collector becomes `lost` in seconds, not 35 minutes. STILL OPEN; the 35-min deadline/stall watchdog is time-bound by design (D-107 flag in §3a) - mechanism is post-build, do not change now.
 5. ~~Terminal-ise a permanently rejected outbox batch~~ **DONE (verified 2026-11-20):** `blocked` quarantine + non-forced automatic replay + explicit-force manual recovery are implemented and test-pinned (see current state above). No further work.
-
-## 10. What "Done" looks like to him & how things are supposed to work
-
-The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
-- **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `runs.go` enforces D-022 terminal run immutability (`409 RUN_ALREADY_TERMINAL`) and skips duplicate `capture-errors` inserts (incrementing `occurrences`); `DiagnosticsView.tsx` treats `'cancelled'` as terminal; `/v1/status` derives live `x_state`/`youtube_state` via `deriveSourceState`.

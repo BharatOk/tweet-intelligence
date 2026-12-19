@@ -1,17 +1,22 @@
-# Neon Independent Adversarial Self-Audit - Mega-Wave 105 (`D-124` / `D-127`)
+﻿# Neon Independent Adversarial Self-Audit - Mega-Wave 106 (`D-124` / `D-127`)
 
-- **Date:** 2026-12-19 | **Locked Code/Binary SHA:** `4c4730d67df3f0b4bf3c47d4cbc163ee36cc7e54` (source `9b02b9d7bcf8b4eeec520ebea3ba4808b1b1a30e`, all three binaries `vcs.modified=false`).
+- **Date:** 2026-12-19 | **Locked Code/Binary SHA:** `44513d6e73ba8d500acb948cb5a4cae869445c43` (source `05dfd7c738411cf9c7000a8990c1ecc9b28c219e`, all three binaries `vcs.modified=false`).
 - **Core Question (`D-124`):** *"Are there any remaining gaps that would disappoint Bharat when using Tweet Intelligence?"*
 
-## Verified live after Mega-Wave 105
-- **Suites:** Go **9/9** PASS (`go vet` 0, `TestWave105WhatsNewBookmarkedD060AndBudget` PASS) - Vitest **40/40** files (**318/318**) + build exit 0 - Python **32/32** OK.
-- **Bridge/Core:** `\TweetIntelBridge` Running (PID `7188`), `HWND=0`, WS `7.6 MiB` (`< 10 MiB`); `GET /health` `200` in `60 ms`, wake `200` in `730 ms` (`wake_ms=632`).
-- **MCP & UI:** **5/5 desktop clients** wired to `http://127.0.0.1:3011/mcp`; live `whats_new(bookmarked_only=true)` `24 refs`, **0 verbatim leaks** (`D-060` clean); `GET /v1/channels/UCtxj6PpRTLW6WipKNHBaXOQ/videos?limit=500` returned **78/78** items; `ti-mcp` 3x36 RAM peak WS `13.20-13.32 MiB`, Private `16.76-17.05 MiB` (`< 24 MiB`); 8/8 `\TweetIntel*` `Hidden=True`.
-- **Backup & Diagnostics:** `backup` exit `0` in **6,088 ms** (`integrity_check=ok`, `verified=true`, **19 tables** including `extra_vecs 2221`, `fts 4203`, `chunk_meta 76693`, `tweet_media_fts 696`, `settings 11`); `/v1/diagnostics` `tweet_media 1276`, `linkedin_posts 50`, `linkedin_media 30`, `watchlist 33`, `pins 0`.
+## Audit Loop 33 scores (3 parallel Gemini Tasks Neon primary auditors, `D-136`)
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J | Avg |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 9.2 | 9.3 | 8.8 | 9.1 | 9.5 | 9.1 | 9.2 | 8.6 | 9.5 | 9.5 | 9.4 | **9.20** |
 
-## Honest remaining gaps (why `D-127` is not yet met)
-1. **External P1 (Area A / X-BM):** Upstream X cloud collector returns `HTTP 403` on 33/33 handles (`degraded_all_failed`) until Bharat supplies fresh `X_AUTH_TOKEN`/`X_CT0` cookies.
-2. **Transient upstream LLM 503:** Live `drain-llm --limit 5` exited `0` cleanly (`unclassified_tweets=6`) but upstream Gemini returned transient `HTTP 503` ("high demand", `classified=0`).
-3. **User-gated `NOTRUN` gates (Areas B, C, F):** Cold-start/reboot, clean-install packaging e2e, and live mid-write/>25-record interruption gates remain `NOTRUN` on Bharat's live laptop.
+- **Verdict:** `D-127` gate NOT MET (two consecutive rounds >= 9.9 on every area required) -> Audit Loop 34 Ready.
 
-- **Self-audit verdict:** All autonomous P1/P2 gaps from Audit Loop 32 are closed and live-verified. Dispatching **Audit Loop 33** to 3 Gemini Tasks `Neon` primary auditor threads.
+## Verified live after Mega-Wave 106
+- **Suites:** Go **9/9** PASS (`go vet` 0) - Vitest **40/40** files (**318/318** tests) - Python **32/32**.
+- **Binaries:** 3x `vcs.revision=05dfd7c7`, `vcs.modified=false`; `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge `HWND=0`, WS `7.66 MiB`, `/health` `42 ms`, Wake `622 ms` (`wake_ms=537`).
+- **Probes:** `whats_new(bookmarked_only:false)` `0` 80-char leaks + `4` `[LinkedIn post, N words]`; `whats_new(bookmarked_only:true)` `0` leaks; `search(bookmarked_only:true)` `0` leaks; `backup` `5,952 ms`, `19` tables verified; `ti-mcp` 3x36 RAM `13.20-13.30 MiB WS` / `16.82-17.06 MiB Private`; 8/8 tasks `Hidden=True`.
+
+## Honest remaining blockers
+1. Upstream X cloud collector `HTTP 403`; `X_AUTH_TOKEN`/`X_CT0` are app-bound (`v20`) in Brave/Chrome/Edge.
+2. `research(bookmarked_only:true)` still emits one verbatim post sentence into its manifest (`D-060` residual).
+3. `\TweetIntelBridge` and `\TweetIntelEnrichIncomplete` need an Administrator shell to re-register.
+4. Cold-start/reboot and packaging e2e gates NOT RUN.
