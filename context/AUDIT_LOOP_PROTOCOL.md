@@ -71,7 +71,7 @@ Third-party T3 auditors relentlessly and empirically hunt for gaps that would di
 | Requirement | Threshold |
 |---|---|
 | **Auditors Required per Area per Round** | **ALL auditors:** T3 Reasoning Auditor (`Gemini 4 Helium` (`antigravity/gemini-helium`, `xhigh`) per `D-132`; fallback `SubQ Savant 1.4` `max` ONLY on 5-hour quota exhaustion) **AND** Neon Independent Adversarial Self-Audit (`D-124`) |
-| **Required Score per Area** | **`>= 9.9 / 10`** from SubQ Savant 1.4 (`max`) **AND** **`>= 9.9 / 10`** from Neon |
+| **Required Score per Area** | **`>= 9.9 / 10`** from Gemini 4 Helium (`xhigh`, per `D-132`) **AND** **`>= 9.9 / 10`** from Neon |
 | **Consecutive Streak Required** | **`2` consecutive full audit rounds** (`2/2 CERTIFIED`) on locked, clean SHAs with live empirical proof |
 | **P0 / P1 / P2 Open Gaps Allowed at >= 9.9/10** | **`0` P0, `0` P1, `0` unaddressed P2**; zero doc overclaims; zero untested live surfaces; zero gaps that would disappoint Bharat |
 

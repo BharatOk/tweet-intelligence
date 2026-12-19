@@ -1,10 +1,10 @@
 # Work Area J — LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
 > **Authoritative Work Area Document** (created 2026-12-18 under **`D-129`**). Owns free, reliable, 100% cloud LinkedIn scraping of full untruncated posts + ALL attached images/multi-image carousels for Bharat's chosen LinkedIn experts, dedicated Standalone Dashboard (:3011/) LinkedIn tab management (paired with Area H), local SQLite + Vision LLM (`D-114`) + FTS5 + `extra_vecs` indexing, and unified MCP retrieval (paired with Area E).
-> **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.1).
+> **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.3).
 
 <!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `9.3/10` · Neon `9.3/10`, 0 P0s -> Audit Loop 27 Ready):**
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 27: Savant `9.4/10` · Neon `9.4/10` (0 P0 · 0 P1 · 0 P2) -> Audit Loop 28 Ready):**
 > - **Wave 99A (`0a89faee`) closures:** `50/50` posts, `30/30` media, `linkedin_media_fts` `30`; standalone dashboard terminology.
 > - **Wave 98A Verified (`5bc8181f`):** `engine_sync.go` always drains `SyncLinkedInMedia(40)` when `linkedin_media` exists -> **`50/50` posts (`nick-abraham` 25, `outboundphd` 25) + `30/30` media Vision-indexed**; `linkedin_media_fts` live (**30 rows**), `linkedin_media.error` column live, `list_experts` bidirectional `also on LinkedIn` (`@NickAbraham12`, `@ENowoslawski`).
 <!-- WAVE72_STATUS_END -->
@@ -54,4 +54,4 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
-<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 9.3/10 | Audit Loop 27 Ready | 2026-12-19 -->
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 27: 9.4/10 | Audit Loop 28 Ready | 2026-12-19 -->

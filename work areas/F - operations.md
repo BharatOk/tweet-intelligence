@@ -5,7 +5,7 @@
 <!-- WAVE69_STATUS_START -->
 > **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `9.5/10` · Neon `9.5/10`, 0 P0s -> Audit Loop 27 Ready):**
 > - **Wave 99A (`0a89faee`) closures:** Restore rehearsal `7/7` exact; `cloud_trigger.log` `64 B` & `daily_backup.log` `2,511 B` clean UTF-8; tasks `rc=0`; Bridge WS `4.77 MiB`.
-> - **Windows Tasks, Bridge & Disk (`0a89faee`):** **8/8** zero-window `\TweetIntel*` tasks (`0` legacy, `0` direct `powershell.exe`), Bridge `State=Running`, `HWND=0`, WS **`4.77 MiB (< 10 MiB)`** (`< 10 MiB`), `7/7` backups `quick_check=ok`, **`33.86 GiB`** free on C:, `media_sync.log` `4,362 B`.
+> - **Windows Tasks, Bridge & Disk (`0a89faee`):** **8/8** zero-window `\TweetIntel*` tasks (`0` legacy, `0` direct `powershell.exe`), Bridge `State=Running`, `HWND=0`, WS **`~4–6 MiB` (`< 10 MiB`)** (`< 10 MiB`), `7/7` backups `quick_check=ok`, **`33.84 GiB`** free on C:, `media_sync.log` `8,237 B`.
 > - **Wave 98A Fix:** `scripts/install-all-tasks.ps1` passes `--log "$RepoRoot\data\task-logs\llm_drain.log"` to `\TweetIntelLLMDrain`, plus `--log` for cloud sync, cloud trigger, YouTube sync and daily backup; `\TweetIntelDailyBackup` runs `ti-bridge.exe` with `-Hidden` and `-no-register-task`; `dist/` is spotless (`app.html` + `assets/` only); `\TweetIntelCloudTrigger` manual run `rc=0` (`HTTP 204`); stale `errors.log` and `windowless.log` deleted.
 <!-- WAVE69_STATUS_END -->
 
@@ -277,5 +277,5 @@ Supersedes the older 14.09 GB / `484.7 / 488.2 MiB` live values in §3/§7. No v
 - **RESOLVED / CLOSED (2026-12-18, TI Glm Run 455) — Retired DuckDB Cleanup:** Explicitly approved by Bharat and deleted: `data\tweet_intelligence.duckdb` (`669,265,920 B`) + `.wal` (`39,300 B`) removed (`Test-Path = False`); **`669,305,220 B` (`638.30 MiB`) reclaimed**; `C:` free increased **`41.401 -> 42.025 GiB`**.
 
 ## Live State Snapshot (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `9.5/10`, 0 P0s -> Loop 27 Ready)
-- **Tasks, Bridge & Backups (`D-123`, `D-125`):** 8/8 hidden `\TweetIntel*` tasks, Bridge `HWND=0` WS `4.77 MiB (< 10 MiB)`, `7/7` backups `quick_check=ok`, `33.86 GiB` free C:, `install-all-tasks.ps1` adds `--log` to `\TweetIntelLLMDrain`.
+- **Tasks, Bridge & Backups (`D-123`, `D-125`):** 8/8 hidden `\TweetIntel*` tasks, Bridge `HWND=0` WS `~4–6 MiB (< 10 MiB)`, `7/7` backups `quick_check=ok`, `33.84 GiB` free C:, `install-all-tasks.ps1` adds `--log` to `\TweetIntelLLMDrain`.
 <!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 9.5/10 | Audit Loop 27 Ready | 2026-12-19 -->

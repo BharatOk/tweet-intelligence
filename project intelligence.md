@@ -169,7 +169,7 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26 Area E `9.6/10` -> Audit Loop 27 Ready):**
+**Verified State (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 27 Area E `9.9/10` (`1/2` streak) -> Audit Loop 28 Ready):**
 - **Wave 99A Live (`0a89faee` / `48afb68e`):** standalone dashboard on `:3011/` (spotless `dist/`: `app.html` + `assets/` only; headless render `0` console errors, `0` `'Open X for setup'`); Bookmarks **22/22** visible, `0` "No text content"; LinkedIn **50/50** posts + **30/30** media Vision (`linkedin_media_fts` 30 rows); MCP **23** clean tools (3x 36-call WS `20.93/20.59/20.63` / PF `23.42/23.28/23.66 MiB` PASS); **9/9** Go, **71/71** (`804/804`) Vitest, **785 passed / 3 skipped / 2 pre-existing unrelated failed** pytest; binaries `vcs.modified=false`, `0 net/http`, `0 crypto/*`, `.data < 1 MiB`; Bridge `HWND=0` WS **`4.77 MiB`**.
 - **Upstream X status (honest):** intermittent HTTP 403 rate-limiting -> `degraded_partial` / `degraded_all_failed`. X Bookmarks (`D-128`), LinkedIn (`D-129`) and Extension Retirement (`D-130`) are closed & live-proven.
 
@@ -196,7 +196,7 @@ Each area's durable record, live state, and next actions live in its single unif
 
 - **A - X capture & watchlist.** `work areas\A - X capture.md`. Cloud `device_follow` capture (`cloud-x-feed`), `D-128` bookmarks, `D-130` cloud X bell-experts sync (`x_notifications_watchlist.py`), `D-097` robustness (`X Script Robustness and Reliability.md`).
 - **B - Run lifecycle & scheduling.** `work areas\B - run lifecycle.md`. Unattended truthful runs, immutable terminal rows (`409`), linked cursor retries, `D-130` local-X retirement.
-- **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`8.28 MiB`), `exec_job_windows.go`, `reconcile-db` Pass A–V.
+- **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`< 10 MiB, live ~4–6 MiB`), `exec_job_windows.go`, `reconcile-db` Pass A–V.
 - **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. 18/18 channels, `336/344` `>=13m` videos in `chunk_meta.box`; remaining `8/344` indexed via `558` `extra_vecs` rows, `backfill-vectors=0/0/0`, `yt-dlp` + proxy cap=1 fallback.
 - **E - Retrieval, MCP & LLM (the product).** `work areas\E - retrieval-mcp.md`. `D-122` Streamable HTTP `POST /mcp` primary + `ti-mcp.exe` stdio (`< 24 MiB`), 23 clean tools, `extra_vecs` YT+X+bookmarks+LinkedIn.
 - **F - Operations, backups & RAM.** `work areas\F - operations.md`. Verified `VACUUM INTO` backups, 8 zero-window `D-123` tasks (`ti-bridge.exe` direct AtLogOn + `--exec-hidden`), `\TweetIntelLLMDrain --log`.

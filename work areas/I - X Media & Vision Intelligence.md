@@ -5,7 +5,7 @@
 <!-- WAVE69_STATUS_START -->
 > **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `8.8/10` · Neon `8.8/10`, 0 P0s -> Audit Loop 27 Ready):**
 > - **Wave 99A (`0a89faee`) closures:** `689=689` FTS; `14/14` bookmark media; `cloud_trigger.log` & `daily_backup.log` clean UTF-8.
-> - **Wave 98A Verified (`5bc8181f`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **14/14 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `4,362 B`, `689=689` FTS.
+> - **Wave 98A Verified (`5bc8181f`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **14/14 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `8,237 B`, `689=689` FTS.
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -47,8 +47,9 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
 ### Current Live State (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `8.8/10`, 0 P0s -> Loop 27 Ready)
-- **Media Inventory & Vision Smart Queue (`D-114`):** `failed=0`; **14/14** bookmark images downloaded & Vision-analyzed (`6` un-skipped via Pass S, `reconcile-db -dry-run = 0`); **30/30** LinkedIn images downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`); `689=689` FTS; `\TweetIntelMediaSync --log` live (`media_sync.log` `4,362 B`).
+- **Media Inventory & Vision Smart Queue (`D-114`):** `failed=0`; **14/14** bookmark images downloaded & Vision-analyzed (`6` un-skipped via Pass S, `reconcile-db -dry-run = 0`); **30/30** LinkedIn images downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`); `689=689` FTS; `\TweetIntelMediaSync --log` live (`media_sync.log` `8,237 B`).
 
 ### Open Loops
-- None (`0` P0s, `0` P1s, `0` failed media).
+- `72` undownloaded + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
+- `37` guarded `chrome.*` fallback references remain in the standalone bundle (dead-but-harmless extension paths).
 <!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 8.8/10 | Audit Loop 27 Ready | 2026-12-19 -->

@@ -5,10 +5,10 @@
 - Repo: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (`BharatOk/tweet-intelligence`, `master`).
 
 ## Current lock (`D-119`)
-- **BIN_SHA (HEAD):** `0a89faeef841ac6be082a3bbdf8954de5c3d3255`
+- **BIN_SHA:** `0a89faeef841ac6be082a3bbdf8954de5c3d3255` (`HEAD` is the latest living-docs commit on top of `BIN_SHA`)
 - **SOURCE_SHA:** `48afb68e20d6ef2aea0ee42015acddda16298fa5`
 - Wave 99A (`48afb68e -> 0a89faee`) deployed; Wave 99B zero-drift docs sync. `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data < 1 MiB`.
-- Ready for **Audit Loop 27** (`D-127` gate `>= 9.9/10` x 2 consecutive; streak `0/2`).
+- **Audit Loop 27 scores:** Area E `9.9/10` (`1/2`), F `9.5`, H `9.5`, C `9.4`, X-BM `9.4`, I `9.4`, J `9.4`, D `9.2`, G `8.8`, B `8.8`, A `6.8` -> **Audit Loop 28 Ready** (`D-127` gate `>= 9.9/10` x 2 consecutive).
 
 ## Mega-Wave 99A Verified Results (2026-12-19)
 - **Suites:** `go vet` 0 warnings - Go **9/9** PASS - Vitest **71/71** files (**804/804** tests) - `npm run build` exit 0 - `dist/` = `app.html` + `assets/` only (0 retired extension files, inline SVG favicon).

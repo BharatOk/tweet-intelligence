@@ -7,7 +7,7 @@
 > - **Wave 99A (`0a89faee`) closures:** `sources.x.last_complete_at` pinned to the last `status='success'` cloud run; `x_state == sources.x.status`; 10 sample errors surfaced.
 > - **`D-130` Extension Retired (2026-12-19):** Unpacked Brave extension retired; full Dashboard UI served on `http://127.0.0.1:3011/` (live-proven `200`, `0` core wake). Cloud X bell-experts sync (`scripts/x_notifications_watchlist.py`, `6/6` Py) wired non-fatally into `x-cloud-collector.yml` (Run `50373376347` hit HTTP 404/404 on `1.1/account/*` -> Wave 94 GraphQL migration; existing watchlist safely preserved).
 > - **Bookmarks (`D-128`) & Media CLOSED LIVE (Wave 93):** `22/22` bookmarks visible in MCP + **`22/22` `extra_vecs`** + **`14/14` bookmark media downloaded & Vision-analyzed (`failed=0`, Pass S `reconcile-db -dry-run = 0`)**.
-> - **Baseline (`0a89faee`):** `tweets.posted_ts IS NULL = 0`, **33/33** watchlist parity, **26/26** Python PASS, **70/70** (`803/803`) Vitest PASS, **9/9** Go PASS. Note: FxEmbed Cloudflare 403s fluctuate across GH Actions runners (`33/33 ok` Run `50358274495`; `7/33` Run `50373376347`).
+> - **Baseline (`0a89faee`):** `tweets.posted_ts IS NULL = 0`, **33/33** watchlist parity, **32/32** Python PASS, **71/71** (`804/804`) Vitest PASS, **9/9** Go PASS. Note: FxEmbed Cloudflare 403s fluctuate across GH Actions runners (`33/33 ok` Run `50358274495`; `7/33` Run `50373376347`).
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
