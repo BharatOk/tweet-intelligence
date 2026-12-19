@@ -1,8 +1,8 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
-> - **Mega-Wave 112 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,305` total X media (`1,168` downloaded, `137` undownloaded; `702` Vision = `702` FTS); `16/16` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
-> - **Known open loops:** `137` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
+> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
+> - **Mega-Wave 112 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,307` total X media (`1,193` downloaded, `114` undownloaded; `0` pending download, `0` pending Vision, `727` Vision = `727` FTS); `16/16` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
+> - **Known open loops:** `114` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
@@ -39,4 +39,4 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/llm/media_vision.go` — `--image <path>` flag + Vision LLM routing.
 
 ### Open Loops
-- `1,305` total live (`1,168` downloaded, `137` undownloaded at last media sweep) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
+- `1,307` total live (`1,193` downloaded, `114` undownloaded at last media sweep; the `9` pending Vision rows drained to `0` and `VISION_RATE_LIMITED` error `2718` is resolved) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).

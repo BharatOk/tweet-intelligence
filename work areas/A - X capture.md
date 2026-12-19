@@ -1,8 +1,8 @@
 # Work Area A - X capture
 
-> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
-> - **Cloud feed (2026-12-19):** `provider=apify:hyperbach~x-tweet-scraper`, `collector_status=ok`, `handles_polled=34`, `records_total=893`; local DB watchlist `34` (reconciled 1:1). `git fetch origin cloud-x-feed` only updates `FETCH_HEAD` - a stale `origin/cloud-x-feed` tracking ref showed `808`/`degraded_partial`; force-fetch the ref (or read `FETCH_HEAD`) before trusting it.
-> - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 33/33 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
+> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
+> - **Cloud feed (2026-12-19):** `provider=apify:hyperbach~x-tweet-scraper`, `collector_status=ok`, `handles_polled=34`, `records_total` `~888–893` (republished each run); local DB watchlist `34` (reconciled 1:1). `git fetch origin cloud-x-feed` only updates `FETCH_HEAD` - a stale `origin/cloud-x-feed` tracking ref showed `808`/`degraded_partial`; force-fetch the ref (or read `FETCH_HEAD`) before trusting it.
+> - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 34 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -81,7 +81,7 @@
 
 ## 6. Open loops & external gates
 
-1. **External P1 — X cloud collector `HTTP 403` (`X_AUTH_TOKEN`/`X_CT0` refresh):** Upstream X GraphQL returns `403` on 33/33 handles (`degraded_all_failed`); local browsers encrypt cookies with `v20` app-bound DPAPI, so refresh requires fresh tokens from Bharat's signed-in session.
+1. **External P1 — X cloud collector `HTTP 403` (`X_AUTH_TOKEN`/`X_CT0` refresh):** Upstream X GraphQL returns `403` on 34 handles (`degraded_all_failed`); local browsers encrypt cookies with `v20` app-bound DPAPI, so refresh requires fresh tokens from Bharat's signed-in session.
 2. **Home-feed scope:** Collector tracks notifications-ON (`device_follow`) accounts (`D-121`/`D-130`); home-feed widening remains an explicit user scope decision, not a defect.
 3. **Minimized-window / long real-run local-capture gates:** Retired as primary path under `D-130` (cloud collector is primary); any legacy local-capture interruption gates remain `NOTRUN` unless re-enabled.
 4. **Do-not-revisit:** Never use Brave extension polling for X Bookmarks (`D-128`), never widen to home feed unasked, never store partial previews as complete (`D-025`), and never use own-profile scraping as the normal collector source (`D-106a`).

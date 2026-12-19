@@ -1,6 +1,6 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
 > - **Wave 110:** live `backup` `10,133 ms` (`verified=true`, `integrity_check=ok`, `19 tables`); `ti-mcp` peak WS/Private `< 24 MiB` (`D-125`; last measured peak `19.84` / `22.84 MiB`); Bridge WS `< 10 MiB` steady-state (`6.4–7.6 MiB` measured); `DiagnosticsView` renders `warn` + `unknown` badges.
 > - **Mega-Wave 112 closures:** Go SQLite `backup` live-timed at **10,133 ms** (`exit 0`, `verified=true`, **19 tables verified**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `< 10 MiB` steady-state (`6.4–7.6 MiB` measured) (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.25–13.39 MiB`, Private `17.02–17.23 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
 > - **Mega-Wave 113 restore rehearsal (live, non-destructive):** newest verified backup `ti_backup_20261219_213820.sqlite` (217,632,768 B, verified_at `2026-12-19T21:38:20Z`) copied to `%TEMP%`: `PRAGMA integrity_check` = `ok`, `PRAGMA foreign_key_check` = `0` violations, table counts identical to live (`tweets 3369`, `videos 908`, `transcripts 842`, `tweet_media 1305`, `linkedin_posts 50`, `linkedin_media 30`); rehearsal file deleted.

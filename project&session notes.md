@@ -5,9 +5,9 @@
 - Repo: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (`BharatOk/tweet-intelligence`, `master`).
 
 ## Current state (`D-119` / `D-133`)
-- **Source SHA:** `46863d63005faba2e57db0707065637cc90ae370` (`SOURCE_SHA_114`)
-- **Bin SHA:** `146c5eab7dc124593f74e8e9a0ed4341cd7e828e` (`BIN_SHA_114`, rebuilt from `46863d6`)
-- **Mega-Wave 114:** bind-first `ti-core serve` (cold MCP `initialize` `422 ms`, `/health` max `59 ms`), same-origin dashboard API (`8/8` routes, `0` console errors twice), watchlist `34/34`, Vitest `41/41` (`323/323`), Python `49/49`, Go `9/9`.
+- **Source SHA:** `d5fcf012e2c93905f244ea794e7938846b8d1175` (`SOURCE_SHA_115`)
+- **Bin SHA:** `0751605360e24e27f81b64adfaad1f8aa5ee7a05` (`BIN_SHA_115`, rebuilt from `d5fcf01`)
+- **Mega-Wave 115:** stale serve-lock reclamation + bridge wake retry on premature child exit; 2 consecutive cold wakes `741 ms` / `429 ms`, stale-lock wake `417 ms`; 9 pending Vision rows drained (`pending_vision 0`, error `2718` resolved); Go `10/10`, Vitest `41/41` (`323/323`), Python `49/49`.
 - **Auditors (`D-137`):** each auditor gets its own dedicated T3 Code thread on `SubQ Savant 1.4` (`max`), empirical verification only.
 
 ## Verified (Mega-Wave 112b/113)
@@ -24,4 +24,4 @@
 - Cold-start/reboot and packaging e2e gates remain `NOTRUN`.
 
 ## Next steps
-- Audit Loop 42 (empirical T3 `SubQ Savant 1.4` `max` per `D-137`) at Mega-Wave 114 `DOCS_SHA`.
+- Audit Loop 43 (empirical T3 `SubQ Savant 1.4` `max` per `D-137`) at Mega-Wave 115 `DOCS_SHA`.

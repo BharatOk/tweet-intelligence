@@ -1,6 +1,6 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
 > - **Mega-Wave 114:** `280` tracked files; Go `9/9` (`go vet` 0), Vitest `41/41` (`323/323`), Python `49/49`; cold MCP `initialize` `422 ms`, `/v1/status` `160 ms`, `/health` max `59 ms`; 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
@@ -79,7 +79,7 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - **Advisor hygiene:** one batched prompt, default mode, new chat when long, never technical questions.
 - **Transformation-mode exit:** when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
 
-## 6. Current state (Mega-Wave 112, `BIN_SHA 275a4473` / `SOURCE_SHA 351c87a1`)
+## 6. Current state (Mega-Wave 115, `BIN_SHA 0751605` / `SOURCE_SHA d5fcf01`)
 
 - Tracked repo files: **280**.
 - Suites: Go **9/9** PASS (`go vet` 0), Vitest standalone dashboard **41/41** files (**323/323** tests), Python **49/49**.
