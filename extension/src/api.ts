@@ -962,12 +962,10 @@ export class ApiClient {
   }
 
   /**
-   * Bounded, source-filtered read of the error ledger. /v1/errors has no source
-   * filter and its envelope `total` is all-sources, so this pages forward until
-   * `cap` matching items are collected or the ledger is exhausted (or
-   * `maxPages` is reached), and computes the total from matches actually seen.
-   * One shared mechanism for every recorded error - past or future, any source -
-   * so no UI surface needs per-error-code special cases.
+   * Bounded, source/facet-filtered read of the error ledger. Passes server-side
+   * filters to /v1/errors and uses the authoritative server `total` when the
+   * backend sets `filtered: true`, while retaining client-side fallback filtering
+   * for legacy/mock responses without `filtered: true`.
    */
   async getErrors(limit: number = 20, offset: number = 0): Promise<ApiResponse<{ items: ErrorLog[]; total: number; has_more?: boolean; total_stale?: number; total_historical?: number }>> {
     return this.request<{ items: ErrorLog[]; total: number; has_more?: boolean; total_stale?: number; total_historical?: number }>(`/v1/errors?limit=${limit}&offset=${offset}`);
@@ -985,6 +983,7 @@ export class ApiClient {
     let exhausted = false;
     let totalStale: number | undefined;
     let totalHistorical: number | undefined;
+    let serverFilteredTotal: number | undefined;
     const facet = opts?.facet;
     const unresolvedOnly = opts?.unresolvedOnly === true;
     const extraQS = [
@@ -995,7 +994,7 @@ export class ApiClient {
     ].filter(Boolean).join('&');
     const qsSuffix = extraQS ? `&${extraQS}` : '';
     while (matched.length < cap && pages < maxPages) {
-      const res = await this.request<{ items: ErrorLog[]; total: number; has_more: boolean; total_stale?: number; total_historical?: number }>(
+      const res = await this.request<{ items: ErrorLog[]; total: number; filtered?: boolean; has_more: boolean; total_stale?: number; total_historical?: number }>(
         `/v1/errors?limit=100&offset=${offset}${qsSuffix}`, {}, 30000
       );
       if (!res.ok || !res.data) {
@@ -1003,6 +1002,9 @@ export class ApiClient {
       }
       if (totalStale === undefined) totalStale = res.data.total_stale;
       if (totalHistorical === undefined) totalHistorical = res.data.total_historical;
+      if (serverFilteredTotal === undefined && res.data.filtered === true && typeof res.data.total === 'number') {
+        serverFilteredTotal = res.data.total;
+      }
       const pageItems = res.data.items || [];
       for (const item of pageItems) {
         if (source && item.source !== source) continue;
@@ -1025,7 +1027,7 @@ export class ApiClient {
       ok: true,
       data: {
         items: matched,
-        total: matched.length,
+        total: serverFilteredTotal !== undefined ? serverFilteredTotal : matched.length,
         has_more: !exhausted && matched.length >= cap,
         source,
         facet,

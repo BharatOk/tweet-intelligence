@@ -51,10 +51,16 @@ export const ErrorsView: React.FC<ErrorsViewProps> = ({ api, status: statusProp 
       // Wave 46: when a facet/source filter is active and showHistorical is false, include
       // stale/historical rows in the fetch so historicalCount for the active filter is accurate
       // rather than collapsing to a misleading 0.
-      const res = await api.getErrorLog(undefined, 200, 30, {
-        unresolvedOnly: false,
-        includeStale: showHistorical || isFiltered,
-      });
+      const res = await api.getErrorLog(
+        isFiltered && sourceFilter !== 'all' ? sourceFilter : undefined,
+        200,
+        isFiltered ? 5 : 10,
+        {
+          facet: isFiltered && facet !== 'all' ? facet : undefined,
+          unresolvedOnly: false,
+          includeStale: showHistorical || isFiltered,
+        },
+      );
       if (seq !== loadSeqRef.current) return;
       if (!res.ok || !res.data) {
         setAllErrors([]);

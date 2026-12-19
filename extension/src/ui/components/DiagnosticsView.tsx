@@ -414,7 +414,7 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
         {/* Core Loopback Connection */}
         <div className="ti-card">
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Core API (127.0.0.1:3010)</span>
+          <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Core API ({typeof window !== 'undefined' && window.location?.host ? window.location.host : '127.0.0.1:3011'})</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
             {isCoreOnline ? (
               <>

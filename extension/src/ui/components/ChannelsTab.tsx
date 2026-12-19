@@ -51,8 +51,11 @@ function formatRetryAfterLabel(retryAfter: string): string {
   return `Next retry: ${formatFriendlyDate(retryAfter)}`;
 }
 
-function summarizeVideos(info: ChannelVideoInfo | undefined) {
+function summarizeVideos(info: (ChannelVideoInfo & { stored_count?: number; pending_count?: number; attention_count?: number }) | undefined) {
   if (!info) return null;
+  if (typeof info.stored_count === 'number' && typeof info.pending_count === 'number' && typeof info.attention_count === 'number') {
+    return { stored: info.stored_count, pending: info.pending_count, attention: info.attention_count, total: info.total };
+  }
   let stored = 0;
   let pending = 0;
   let attention = 0;
@@ -148,7 +151,8 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
       const res = await api.getChannelVideos(channelId, 500);
       if (!mountedRef.current || videoSeqRef.current[channelId] !== seq) return;
       if (res.ok && res.data) {
-        setVideoInfo(prev => ({ ...prev, [channelId]: { items: res.data!.items || [], total: res.data!.total } }));
+        const d: any = res.data;
+        setVideoInfo(prev => ({ ...prev, [channelId]: { items: d.items || [], total: d.total, stored_count: d.stored_count, pending_count: d.pending_count, attention_count: d.attention_count } as any }));
       } else {
         setVideoInfo(prev => ({ ...prev, [channelId]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
       }

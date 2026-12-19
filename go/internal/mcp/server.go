@@ -384,7 +384,6 @@ var mcpParamDescriptions = map[string]string{
 	"channel_id":      "YouTube channel ID (e.g. UC...) or handle.",
 	"error":           "Optional error code or message filter.",
 	"facet":           "Error facet filter (e.g. x, youtube, llm, media, core).",
-	"historical":      "When true, includes resolved/historical ledger entries.",
 	"items":           "List of items or refs to inspect.",
 	"niche":           "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
 	"offset":          "Pagination offset for search, browse, and list queries (default 0).",
@@ -646,6 +645,9 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			return "Provide at least one research question via 'questions' or 'query' (or filter by 'kind'/'author'/'days').", true
 		}
 		if asBool(args["bookmarked_only"], false) {
+			if rk := strings.ToLower(strings.TrimSpace(asString(args["kind"]))); rk != "" && rk != "tweet" && rk != "tweets" && rk != "x" && rk != "all" {
+				return fmt.Sprintf("bookmarked_only=true only supports X tweets (got kind=%q).", rk), true
+			}
 			res, err := s.eng.ResearchBookmarkedE(qs, asString(args["author"]), asInt(args["days"], 0), asInt(args["max_tokens"], 6000), asInt(args["per_author"], 4), asBool(args["prefer_recent"], true))
 			if err != nil {
 				return "bookmarked research failed: " + err.Error(), true

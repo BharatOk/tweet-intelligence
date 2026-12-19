@@ -1068,7 +1068,7 @@ func commitOneTranscript(eng *search.Engine, res transcriptFetchResult, stats ma
 	if res.failStatus != "" {
 		if isUpcomingLiveOrPremiereErr(res.failMsg) {
 			retryAfter := time.Now().UTC().Add(6 * time.Hour).Format(time.RFC3339)
-			_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_after=? WHERE video_id=?",
+			_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1, retry_after=? WHERE video_id=?",
 				res.failStatus, res.failMsg, now, retryAfter, res.videoID)
 		} else {
 			_, _ = eng.DB.ExecArgs("UPDATE videos SET transcript_status=?, transcript_error=?, last_attempt_at=?, retry_attempts=COALESCE(retry_attempts,0)+1, retry_after=NULL WHERE video_id=?",
@@ -1285,11 +1285,12 @@ func BackfillPublished(eng *search.Engine, limit int) (map[string]any, error) {
 		return nil
 	}, args...)
 	var errSamples []any
+	proxyURL := ResolveYouTubeProxy(eng.DataDir)
 	key := ""
 	for _, vid := range ids {
 		stats["checked"] = stats["checked"].(int) + 1
 		if key == "" {
-			key = innertubeKeyFor(vid)
+			key = innertubeKeyFor(vid, proxyURL)
 		}
 		if key == "" {
 			stats["errors"] = stats["errors"].(int) + 1
@@ -1298,11 +1299,11 @@ func BackfillPublished(eng *search.Engine, limit int) (map[string]any, error) {
 			}
 			continue
 		}
-		date, err := fetchPublishDateWEB(vid, key)
+		date, err := fetchPublishDateWEB(vid, key, proxyURL)
 		if err != nil {
-			key = innertubeKeyFor(vid)
+			key = innertubeKeyFor(vid, proxyURL)
 			if key != "" {
-				date, err = fetchPublishDateWEB(vid, key)
+				date, err = fetchPublishDateWEB(vid, key, proxyURL)
 			}
 		}
 		if err != nil {

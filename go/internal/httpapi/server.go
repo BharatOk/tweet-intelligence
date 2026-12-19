@@ -101,7 +101,7 @@ type Server struct {
 
 func (s *Server) evalDiskSpace(freeB int64) (status string, paused bool, msg any) {
 	if freeB <= 0 {
-		return "ok", s.diskPaused.Load(), nil
+		return "unknown", s.diskPaused.Load(), "Unable to determine free disk space; probe returned <= 0 bytes."
 	}
 	if freeB < backupMinFreeBytes {
 		s.diskPaused.Store(true)
@@ -153,13 +153,22 @@ func (s *Server) reapStaleScheduledXRuns() int {
 	reaped := 0
 
 	cutoff := nowUTC.Add(-5 * time.Minute).Format(time.RFC3339)
-	var staleIDs []string
-	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(counts,'') FROM runs
-		WHERE status = 'running' AND source = 'x' AND trigger = 'scheduled'
+	type staleRun struct {
+		runID  string
+		source string
+		saved  int
+	}
+	var staleRunning []staleRun
+	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(source,'x'), COALESCE(counts,'') FROM runs
+		WHERE status = 'running' AND source IN ('x','all','youtube') AND trigger = 'scheduled'
 		  AND COALESCE(started_at,'') != '' AND started_at < ?`,
 		func(st *sqlite.Stmt) error {
 			rid := st.ColumnText(0)
-			rawCounts := strings.TrimSpace(st.ColumnText(1))
+			src := strings.TrimSpace(st.ColumnText(1))
+			if src == "" {
+				src = "x"
+			}
+			rawCounts := strings.TrimSpace(st.ColumnText(2))
 			savedVal := 0
 			if rawCounts != "" {
 				var cm map[string]any
@@ -168,39 +177,43 @@ func (s *Server) reapStaleScheduledXRuns() int {
 				}
 			}
 			if savedVal == 0 {
-				staleIDs = append(staleIDs, rid)
+				staleRunning = append(staleRunning, staleRun{runID: rid, source: src})
 			}
 			return nil
 		}, cutoff)
-	const staleRunningErrJSON = `[{"source":"httpapi","code":"STALE_SCHEDULED_X_TIMEOUT","message":"reaped stale running scheduled X run (>5m, 0 saved)"}]`
-	for _, rid := range staleIDs {
+	const staleRunningErrJSON = `[{"source":"httpapi","code":"STALE_SCHEDULED_X_TIMEOUT","message":"reaped stale running scheduled run (>5m, 0 saved)"}]`
+	for _, sr := range staleRunning {
 		if n, err := s.eng.DB.ExecArgs(
 			`UPDATE runs SET status='failed', finished_at=?, stop_reason='stale_scheduled_x_timeout', errors=CASE WHEN COALESCE(errors,'')='' OR errors='[]' THEN ? ELSE errors END WHERE run_id=? AND status='running'`,
-			nowISO, staleRunningErrJSON, rid,
+			nowISO, staleRunningErrJSON, sr.runID,
 		); err == nil && n > 0 {
+			errSrc := sr.source
+			if errSrc == "all" {
+				errSrc = "x"
+			}
 			_, _ = s.eng.DB.ExecArgs(
-				`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,'x','x','STALE_SCHEDULED_X_TIMEOUT','reaped stale running scheduled X run (>5m, 0 saved)','',0,'Inspect scheduled X run logs.',1,?,?,1,0)`,
-				rid, nowISO, nowISO,
+				`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,?,'STALE_SCHEDULED_X_TIMEOUT','reaped stale running scheduled run (>5m, 0 saved)','',0,'Inspect scheduled run logs.',1,?,?,1,0)`,
+				sr.runID, errSrc, errSrc, nowISO, nowISO,
 			)
 			reaped++
 		}
 	}
 
-	// Wave 75 Area B P1-2: Auto-retire stale paused scheduled X runs > 30m (never touch trigger='manual').
+	// Wave 75/107 Area B: Auto-retire stale paused scheduled runs > 30m (x/all/youtube; never touch trigger='manual').
 	pausedCutoff := nowUTC.Add(-30 * time.Minute).Format(time.RFC3339)
-	type stalePaused struct {
-		runID string
-		saved int
-	}
-	var stalePausedRuns []stalePaused
+	var stalePausedRuns []staleRun
 	// Wave 76 Area B P2-1: Age paused scheduled runs by paused_at (falling back to started_at for legacy rows).
-	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(counts,'') FROM runs
-		WHERE status = 'paused' AND source = 'x' AND trigger = 'scheduled'
+	_ = s.eng.DB.Query(`SELECT run_id, COALESCE(source,'x'), COALESCE(counts,'') FROM runs
+		WHERE status = 'paused' AND source IN ('x','all','youtube') AND trigger = 'scheduled'
 		  AND COALESCE(NULLIF(paused_at,''), started_at, '') != ''
 		  AND COALESCE(NULLIF(paused_at,''), started_at) < ?`,
 		func(st *sqlite.Stmt) error {
 			rid := st.ColumnText(0)
-			rawCounts := strings.TrimSpace(st.ColumnText(1))
+			src := strings.TrimSpace(st.ColumnText(1))
+			if src == "" {
+				src = "x"
+			}
+			rawCounts := strings.TrimSpace(st.ColumnText(2))
 			savedVal := 0
 			if rawCounts != "" {
 				var cm map[string]any
@@ -208,7 +221,7 @@ func (s *Server) reapStaleScheduledXRuns() int {
 					savedVal = int(toInt64(cm["saved"]))
 				}
 			}
-			stalePausedRuns = append(stalePausedRuns, stalePaused{runID: rid, saved: savedVal})
+			stalePausedRuns = append(stalePausedRuns, staleRun{runID: rid, source: src, saved: savedVal})
 			return nil
 		}, pausedCutoff)
 	const retiredMsg = "auto-retired stale paused scheduled run (>30m)"
@@ -224,9 +237,13 @@ func (s *Server) reapStaleScheduledXRuns() int {
 			`UPDATE runs SET status=?, finished_at=?, stop_reason=?, errors=CASE WHEN COALESCE(errors,'')='' OR errors='[]' THEN ? ELSE errors END WHERE run_id=? AND status='paused' AND trigger='scheduled'`,
 			nextStatus, nowISO, retiredMsg, retiredErrJSON, sp.runID,
 		); err == nil && n > 0 {
+			errSrc := sp.source
+			if errSrc == "all" {
+				errSrc = "x"
+			}
 			_, _ = s.eng.DB.ExecArgs(
-				`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,'x','x','STALE_PAUSED_SCHEDULED_RETIRED',?,'',0,'Review paused scheduled run retirement.',1,?,?,1,0)`,
-				sp.runID, retiredMsg, nowISO, nowISO,
+				`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,action,retryable,first_seen_at,last_seen_at,occurrences,stale) VALUES (?,?,?,'STALE_PAUSED_SCHEDULED_RETIRED',?,'',0,'Review paused scheduled run retirement.',1,?,?,1,0)`,
+				sp.runID, errSrc, errSrc, retiredMsg, nowISO, nowISO,
 			)
 			reaped++
 		}
@@ -315,7 +332,13 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 		writeError(w, 403, "FORBIDDEN_PROXY_HEADER", "Proxy headers are not allowed on the loopback API.", nil)
 		return
 	}
-	if host := strings.ToLower(strings.TrimSpace(r.Header["host"])); host != "" {
+	host := strings.ToLower(strings.TrimSpace(r.Header["host"]))
+	if host == "" {
+		if strings.TrimSpace(r.RemoteAddr) != "" {
+			writeError(w, 403, "FORBIDDEN_HOST", "Missing Host header on loopback API.", nil)
+			return
+		}
+	} else {
 		h := host
 		if strings.HasPrefix(h, "[") {
 			if idx := strings.Index(h, "]"); idx > 0 {
@@ -816,17 +839,34 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			if ytTracked > 0 {
 				ytCoverage = fmt.Sprintf("%d/%d tracked channels", ytWithVideos, ytTracked)
 			}
+			ytSampleErrors := []any{}
+			_ = s.eng.DB.Query(`SELECT COALESCE(code,''), COALESCE(message,''), COALESCE(item_id,'') FROM errors WHERE source='youtube' AND COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 ORDER BY last_seen_at DESC LIMIT 5`,
+				func(st *sqlite.Stmt) error {
+					ytSampleErrors = append(ytSampleErrors, map[string]any{
+						"code": st.ColumnText(0), "message": st.ColumnText(1), "item_id": st.ColumnText(2),
+					})
+					return nil
+				})
 			return map[string]any{
 				"x":       map[string]any{"status": xState, "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": cloudSampleErrors},
-				"youtube": map[string]any{"status": deriveSourceState("youtube", activeRuns), "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": []any{}},
+				"youtube": map[string]any{"status": deriveSourceState("youtube", activeRuns), "items_count": ytCount, "last_complete_at": nullableStrHTTP(ytLast), "last_attempt_at": nullableStrHTTP(ytAttempt), "coverage_label": ytCoverage, "errors": ytSampleErrors},
 			}
 		}(),
 		"media": s.eng.MediaStats(),
-		"accounts": map[string]any{
-			"expected_x_handle": expectedHandle,
-			"detected_x_handle": expectedHandle,
-			"is_matched":        true,
-		},
+		"accounts": func() map[string]any {
+			detected := ""
+			if v, ok := s.loadSettings()["detected_x_handle"].(string); ok {
+				detected = strings.TrimSpace(v)
+			}
+			normExp := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(expectedHandle), "@"))
+			normDet := strings.ToLower(strings.TrimPrefix(detected, "@"))
+			matched := normExp == "" || (normDet != "" && normDet == normExp)
+			return map[string]any{
+				"expected_x_handle": expectedHandle,
+				"detected_x_handle": detected,
+				"is_matched":        matched,
+			}
+		}(),
 		"counters": func() map[string]any {
 			q := s.llmQueueCounts()
 			var pend, llmNeeds int64
@@ -1175,6 +1215,16 @@ func sanitizeSettingsForResponse(settings map[string]any) map[string]any {
 	return out
 }
 
+// loadSettings reads the live settings.json map without error surfacing; callers
+// that need fail-closed errors go through handleSettings.
+func (s *Server) loadSettings() map[string]any {
+	settings := map[string]any{}
+	if b, err := os.ReadFile(s.eng.SettingsPath); err == nil && len(strings.TrimSpace(string(b))) > 0 {
+		_ = json.Unmarshal(b, &settings)
+	}
+	return settings
+}
+
 func (s *Server) handleSettings(w *Response, r *Request) {
 	settings := map[string]any{}
 	if b, err := os.ReadFile(s.eng.SettingsPath); err == nil {
@@ -1290,13 +1340,19 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 	}
 	if _, ok := upd["author_weights"]; ok {
 		if enc, err := json.Marshal(settings["author_weights"]); err == nil {
-			_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc))
+			if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc)); dberr != nil {
+				writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not persist author_weights to SQLite: "+dberr.Error(), nil)
+				return
+			}
 		}
 	}
 	for k, v := range upd {
 		if k != "author_weights" {
 			if enc, err := json.Marshal(v); err == nil {
-				_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES (?, ?)", k, string(enc))
+				if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES (?, ?)", k, string(enc)); dberr != nil {
+					writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not persist setting "+k+" to SQLite: "+dberr.Error(), nil)
+					return
+				}
 			}
 		}
 	}
@@ -1988,6 +2044,7 @@ func (s *Server) handleErrors(w *Response, r *Request) {
 		"offset":           off,
 		"total":            filteredTotal,
 		"total_all":        totalAll,
+		"filtered":         srcFilter != "" || facetFilter != "" || unresolvedOnly,
 		"include_stale":    includeStale,
 		"stale_total":      staleTotal,
 		"total_stale":      staleTotal,

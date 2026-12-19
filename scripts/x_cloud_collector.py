@@ -689,7 +689,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
                 return t_id, fetch_status_payload(h, t_id, fetch=fetch), None
             except Exception as exc:
                 return t_id, None, str(exc)[:200]
-        prefetch_workers = min(4, max(1, workers))
+        prefetch_workers = max(4, min(8, workers)) if workers >= 1 else 4
         with ThreadPoolExecutor(max_workers=prefetch_workers) as pool:
             for t_id, pl, err_s in pool.map(_fetch_one, [(t, discovered[t]) for t in to_enrich]):
                 if err_s:
@@ -842,6 +842,7 @@ def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS
 
     return {
         "handles_polled": len(handles),
+        "collector_status": collector_status,
         "discovered": len(discovered),
         "enriched": enriched,
         "skipped_existing": len(candidates) - len(to_enrich),

@@ -438,9 +438,21 @@ func run(argv []string) int {
 			fmt.Fprintf(os.Stderr, "backup failed: %v\n", err)
 			return 1
 		}
+		var taskWarn string
 		if !*noTask {
 			if terr := httpapi.EnsureDailyBackupTask("", ddir); terr != nil {
+				taskWarn = terr.Error()
 				fmt.Fprintf(os.Stderr, "warning: scheduled task registration failed: %v\n", terr)
+			}
+		}
+		if taskWarn != "" {
+			raw, _ := json.Marshal(res)
+			var m map[string]any
+			if json.Unmarshal(raw, &m) == nil {
+				m["task_registration_warning"] = taskWarn
+				b, _ := json.MarshalIndent(m, "", "  ")
+				fmt.Println(string(b))
+				return 0
 			}
 		}
 		b, _ := json.MarshalIndent(res, "", "  ")

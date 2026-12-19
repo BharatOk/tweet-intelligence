@@ -840,11 +840,16 @@ func main() {
 	fmt.Fprintf(os.Stderr, "ti-bridge listening on http://%s -> http://%s (auto-wake=%v)\n",
 		listenAddr, upstreamHost, *autoWake)
 
+	connSem := make(chan struct{}, 64)
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
 			continue
 		}
-		go b.handleConn(conn)
+		connSem <- struct{}{}
+		go func(c net.Conn) {
+			defer func() { <-connSem }()
+			b.handleConn(c)
+		}(conn)
 	}
 }

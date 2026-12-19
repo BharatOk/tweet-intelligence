@@ -62,16 +62,22 @@ type jobObjectExtendedLimitInformationData struct {
 // or exit the entire process tree is terminated cleanly with zero orphan grandchildren.
 func runHiddenCommand(exe string, args []string, workDir string, out io.Writer, timeout time.Duration) (int, error) {
 	var jobHandle syscall.Handle
-	if jh, _, _ := procCreateJobObjectW.Call(0, 0); jh != 0 {
+	if jh, _, jerr := procCreateJobObjectW.Call(0, 0); jh != 0 {
 		jobHandle = syscall.Handle(jh)
 		var info jobObjectExtendedLimitInformationData
 		info.BasicLimitInformation.LimitFlags = jobObjectLimitKillOnJobClose
-		_, _, _ = procSetInformationJobObject.Call(
+		if r1, _, serr := procSetInformationJobObject.Call(
 			uintptr(jobHandle),
 			jobObjectExtendedLimitInformation,
 			uintptr(unsafe.Pointer(&info)),
 			unsafe.Sizeof(info),
-		)
+		); r1 == 0 {
+			_, _ = fmt.Fprintf(out, "[exec-hidden] SetInformationJobObject failed: %v\n", serr)
+			_ = syscall.CloseHandle(jobHandle)
+			jobHandle = 0
+		}
+	} else {
+		_, _ = fmt.Fprintf(out, "[exec-hidden] CreateJobObjectW failed: %v\n", jerr)
 	}
 	jobClosed := false
 	closeJob := func() {
@@ -96,9 +102,13 @@ func runHiddenCommand(exe string, args []string, workDir string, out io.Writer, 
 		return 1, fmt.Errorf("start %s: %w", exe, err)
 	}
 	if jobHandle != 0 && cmd.Process != nil {
-		if hProc, _, _ := procOpenProcess.Call(processSetQuotaAndTerminate, 0, uintptr(cmd.Process.Pid)); hProc != 0 {
-			_, _, _ = procAssignProcessToJobObject.Call(uintptr(jobHandle), hProc)
+		if hProc, _, oerr := procOpenProcess.Call(processSetQuotaAndTerminate, 0, uintptr(cmd.Process.Pid)); hProc != 0 {
+			if r1, _, aerr := procAssignProcessToJobObject.Call(uintptr(jobHandle), hProc); r1 == 0 {
+				_, _ = fmt.Fprintf(out, "[exec-hidden] AssignProcessToJobObject failed: %v\n", aerr)
+			}
 			_ = syscall.CloseHandle(syscall.Handle(hProc))
+		} else {
+			_, _ = fmt.Fprintf(out, "[exec-hidden] OpenProcess failed for Job assignment: %v\n", oerr)
 		}
 	}
 

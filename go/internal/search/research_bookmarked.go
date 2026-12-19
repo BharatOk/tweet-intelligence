@@ -160,7 +160,7 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 					ftsArgs = append(ftsArgs, cutoff)
 				}
 				ftsArgs = append(ftsArgs, 64)
-				_ = e.DB.Query(`SELECT t.tweet_id, COALESCE(t.author_handle,''), COALESCE(t.url,''),
+				if ftsErr := e.DB.Query(`SELECT t.tweet_id, COALESCE(t.author_handle,''), COALESCE(t.url,''),
 					COALESCE(NULLIF(t.posted_at,''), t.collected_at, ''), COALESCE(t.posted_ts,0),
 					COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(t.ai_summary,''), bm25(fts)
 					FROM fts f JOIN tweets t ON t.tweet_id = f.ext_id `+ftsWhere+`
@@ -183,16 +183,22 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 						score:    0.5 + ftsScore,
 					}
 					return nil
-				}, ftsArgs...)
+				}, ftsArgs...); ftsErr != nil && !strings.Contains(strings.ToLower(ftsErr.Error()), "no such table") {
+					return nil, ftsErr
+				}
 			}
 		}
 	}
+	aw := e.LoadAuthorWeights()
 	nowUnix := time.Now().Unix()
 	cands := make([]*cand, 0, len(candMap))
 	for _, c := range candMap {
 		if preferRecent && c.postedTS > 0 {
 			ageDays := float64(max(int64(0), nowUnix-c.postedTS)) / 86400.0
 			c.score *= 1.0 + 0.25/(1.0+ageDays/30.0)
+		}
+		if w, ok := aw[strings.ToLower(c.handle)]; ok && w > 0 {
+			c.score *= w
 		}
 		cands = append(cands, c)
 	}

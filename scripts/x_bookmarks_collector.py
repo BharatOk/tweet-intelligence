@@ -190,30 +190,36 @@ def _extract_relay_bookmark_ops(js_text: str) -> list[tuple[str, str]]:
     return _unique(found)
 
 
-def extract_bookmarks_query_id_from_js(js_text: str) -> str | None:
-    """Extract the Bookmarks GraphQL queryId from an X JS bundle (legacy or Vite x-web Relay)."""
+def extract_bookmarks_endpoint_from_js(js_text: str) -> tuple[str, str] | None:
+    """Extract (query_id, operation_name) for Bookmarks GraphQL from an X JS bundle."""
     if not js_text:
         return None
     m = _QUERY_ID_RE.search(js_text) or _QUERY_ID_REV_RE.search(js_text)
     if m:
-        return m.group(1)
+        return m.group(1), "Bookmarks"
     ops = _extract_relay_bookmark_ops(js_text)
     if not ops:
         return None
     # Prefer exact 2026 Vite x-web "BookmarkTimeline" first, then legacy "Bookmarks", then clean timeline queries.
     for qid, name in ops:
         if name == "BookmarkTimeline":
-            return qid
+            return qid, name
     for qid, name in ops:
         if name == "Bookmarks":
-            return qid
+            return qid, name
     for qid, name in ops:
         low = name.lower()
         if any(bad in low for bad in _RELAY_EXCLUDE_SUBSTRS):
             continue
         if "bookmark" in low:
-            return qid
+            return qid, name
     return None
+
+
+def extract_bookmarks_query_id_from_js(js_text: str) -> str | None:
+    """Extract the Bookmarks GraphQL queryId from an X JS bundle (legacy or Vite x-web Relay)."""
+    ep = extract_bookmarks_endpoint_from_js(js_text)
+    return ep[0] if ep else None
 
 
 def extract_main_bundle_urls(page_html: str) -> list[str]:
@@ -266,13 +272,13 @@ def _extract_bookmark_adjacent_chunks(startup_js: str) -> list[str]:
     return _unique(out)
 
 
-def discover_bookmarks_query_id(
+def discover_bookmarks_endpoint(
     session: Any,
     timeout: float = TIMEOUT_S,
     auth_token: str = "",
     ct0: str = "",
-) -> str | None:
-    """Fetch x.com -> client-web / Vite x-web JS bundles and extract the live Bookmarks queryId."""
+) -> tuple[str, str] | None:
+    """Fetch x.com -> client-web / Vite x-web JS bundles and extract (queryId, operationName)."""
     req_headers = {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}
     if auth_token:
         req_headers["Cookie"] = _build_cookie_header(auth_token, ct0)
@@ -307,10 +313,10 @@ def discover_bookmarks_query_id(
                 if int(getattr(js_resp, "status_code", 0) or 0) != 200:
                     continue
                 js_text = getattr(js_resp, "text", "") or ""
-                qid = extract_bookmarks_query_id_from_js(js_text)
-                if qid:
-                    print(f"[x_bookmarks_discovery] FOUND queryId={qid} in {js_url}", file=sys.stderr)
-                    return qid
+                ep = extract_bookmarks_endpoint_from_js(js_text)
+                if ep:
+                    print(f"[x_bookmarks_discovery] FOUND queryId={ep[0]} op={ep[1]} in {js_url}", file=sys.stderr)
+                    return ep
                 for op in _extract_relay_bookmark_ops(js_text):
                     if op not in debug_ops:
                         debug_ops.append(op)
@@ -331,6 +337,17 @@ def discover_bookmarks_query_id(
     if debug_ops:
         print(f"[x_bookmarks_discovery] candidate_bookmark_ops={debug_ops[:10]}", file=sys.stderr)
     return None
+
+
+def discover_bookmarks_query_id(
+    session: Any,
+    timeout: float = TIMEOUT_S,
+    auth_token: str = "",
+    ct0: str = "",
+) -> str | None:
+    """Backward-compatible wrapper returning only the discovered Bookmarks queryId."""
+    ep = discover_bookmarks_endpoint(session, timeout=timeout, auth_token=auth_token, ct0=ct0)
+    return ep[0] if ep else None
 
 
 def _build_api_headers(ct0: str) -> dict[str, str]:
@@ -693,11 +710,8 @@ def parse_bookmarks_timeline(
     bookmarked_at: str = "",
 ) -> tuple[list[dict[str, Any]], str | None]:
     """Parse GraphQL Bookmarks response into (records, bottom_cursor)."""
-    timeline = (
-        ((payload or {}).get("data") or {})
-        .get("bookmark_timeline_v2", {})
-        .get("timeline", {})
-    )
+    bm_v2 = ((payload or {}).get("data") or {}).get("bookmark_timeline_v2") or {}
+    timeline = bm_v2.get("timeline") if isinstance(bm_v2, dict) else None
     if not isinstance(timeline, dict):
         return [], None
     instructions = timeline.get("instructions") or []
@@ -851,19 +865,6 @@ def _format_graphql_error(status: int, payload: dict[str, Any]) -> str:
     if detail:
         return f"X Bookmarks GraphQL returned HTTP {status}: {detail[:300]}"
     return f"X Bookmarks GraphQL returned HTTP {status}."
-
-
-def _extract_provided_variables_from_js(js_text: str) -> dict[str, bool]:
-    """Extract __relay_internal__pv__* keys from a Relay BookmarkTimeline artifact."""
-    if not js_text:
-        return {}
-    m = re.search(r'providedVariables\s*:\s*\{([^}]*)\}', js_text)
-    if not m:
-        return {}
-    out: dict[str, bool] = {}
-    for key in re.findall(r'(__relay_internal__pv__[A-Za-z0-9_]+)\s*:', m.group(1)):
-        out[key] = "viewerisloggedin" in key.lower()
-    return out
 
 
 def _fetch_bookmarks_page(
@@ -1023,32 +1024,51 @@ def collect_bookmarks(
             tx_client = None
         cursor: str | None = None
         active_features: dict[str, Any] = dict(BOOKMARKS_FEATURES)
+        op_name = DEFAULT_BOOKMARKS_OP_NAME
         for page_idx in range(max(1, max_pages)):
             status, payload, csrf = _fetch_bookmarks_page(
                 session,
                 query_id,
                 token,
                 csrf,
+                operation_name=op_name,
                 count=count,
                 cursor=cursor,
                 tx_client=tx_client,
                 features=active_features,
             )
-            # Self-healing queryId re-discovery on HTTP 400/404
+            # Self-healing (queryId, operationName) re-discovery on HTTP 400/404
             if status in (400, 404):
-                discovered = discover_bookmarks_query_id(session, auth_token=token, ct0=csrf)
-                if discovered and discovered != query_id:
-                    query_id = discovered
+                discovered = discover_bookmarks_endpoint(session, auth_token=token, ct0=csrf)
+                if discovered and (discovered[0] != query_id or discovered[1] != op_name):
+                    query_id, op_name = discovered
                     status, payload, csrf = _fetch_bookmarks_page(
                         session,
                         query_id,
                         token,
                         csrf,
+                        operation_name=op_name,
                         count=count,
                         cursor=cursor,
                         tx_client=tx_client,
                         features=active_features,
                     )
+                    if status in (400, 404):
+                        alt_op = DEFAULT_BOOKMARKS_OP_NAME if op_name != DEFAULT_BOOKMARKS_OP_NAME else "Bookmarks"
+                        alt_status, alt_payload, alt_csrf = _fetch_bookmarks_page(
+                            session,
+                            query_id,
+                            token,
+                            csrf,
+                            operation_name=alt_op,
+                            count=count,
+                            cursor=cursor,
+                            tx_client=tx_client,
+                            features=active_features,
+                        )
+                        if alt_status not in (400, 404):
+                            op_name = alt_op
+                            status, payload, csrf = alt_status, alt_payload, alt_csrf
             # Self-healing missing feature flags on HTTP 422/400 (up to 3 rounds)
             for _heal_round in range(3):
                 if status not in (400, 422):

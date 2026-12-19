@@ -532,14 +532,15 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 			if mime == "" {
 				mime = detectImageMime(fullPath, raw)
 			}
+			b64 := base64.StdEncoding.EncodeToString(raw)
 			blocks = append(blocks, MCPImageBlock{
 				TweetID:    m.TweetID,
 				MediaIndex: m.MediaIndex,
 				LocalPath:  m.LocalPath,
 				MimeType:   mime,
-				Base64Data: base64.StdEncoding.EncodeToString(raw),
+				Base64Data: b64,
 			})
-			usedBytes += len(raw)
+			usedBytes += len(b64)
 		}
 	}
 	// Wave 96 (Area E P2-1): also collect native MCP image blocks for linkedin:<post_id> refs.
@@ -567,7 +568,8 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 					if err != nil || info.IsDir() || info.Size() == 0 || info.Size() > int64(maxTotalBytes) {
 						return nil
 					}
-					if usedBytes+int(info.Size()) > maxTotalBytes && len(blocks) > 0 {
+					b64Est := ((int(info.Size()) + 2) / 3) * 4
+					if usedBytes+b64Est > maxTotalBytes && len(blocks) > 0 {
 						return nil
 					}
 					raw, err := os.ReadFile(fullPath)
@@ -577,14 +579,15 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 					if mime == "" {
 						mime = detectImageMime(fullPath, raw)
 					}
+					b64 := base64.StdEncoding.EncodeToString(raw)
 					blocks = append(blocks, MCPImageBlock{
 						TweetID:    "linkedin:" + pid,
 						MediaIndex: idx,
 						LocalPath:  lp,
 						MimeType:   mime,
-						Base64Data: base64.StdEncoding.EncodeToString(raw),
+						Base64Data: b64,
 					})
-					usedBytes += len(raw)
+					usedBytes += len(b64)
 					return nil
 				}, pid)
 		}
@@ -680,7 +683,7 @@ func (e *Engine) ReadMedia(ref string, includeImages bool) (string, []MCPImageBl
 			if it.VisionSummary != "" {
 				sb.WriteString("\n  vision_summary: " + it.VisionSummary)
 			} else if it.OCRText != "" {
-				sb.WriteString("\n  extracted_text: " + it.OCRText)
+				sb.WriteString("\n  legacy_ocr_text: " + it.OCRText)
 			}
 			if it.Error != "" {
 				sb.WriteString("\n  error: " + it.Error)

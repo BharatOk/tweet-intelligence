@@ -616,8 +616,10 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 				if nm := strings.TrimSpace(row.name); nm != "" {
 					auth = nm
 				}
-				pts := cutoff
+				var pts int64
 				if tm, perr := time.Parse(time.RFC3339, row.dtStr); perr == nil {
+					pts = tm.Unix()
+				} else if tm, perr := time.Parse("2006-01-02T15:04:05", row.dtStr); perr == nil {
 					pts = tm.Unix()
 				}
 				words := len(strings.Fields(row.text))
@@ -2554,9 +2556,16 @@ func (e *Engine) GetChannelVideosHTTP(channelID string, limit, offset int) (map[
 	if offset < 0 {
 		offset = 0
 	}
-	var total int64
-	_ = e.DB.Query("SELECT COUNT(*) FROM videos WHERE channel_id=?", func(st *sqlite.Stmt) error {
+	var total, storedCount, pendingCount, attentionCount int64
+	_ = e.DB.Query(`SELECT COUNT(*),
+		COALESCE(SUM(CASE WHEN COALESCE(transcript_status,'pending')='complete' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN COALESCE(transcript_status,'pending') IN ('pending','fetching') THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN COALESCE(transcript_status,'pending') NOT IN ('complete','pending','fetching') THEN 1 ELSE 0 END),0)
+		FROM videos WHERE channel_id=?`, func(st *sqlite.Stmt) error {
 		total = st.ColumnInt64(0)
+		storedCount = st.ColumnInt64(1)
+		pendingCount = st.ColumnInt64(2)
+		attentionCount = st.ColumnInt64(3)
 		return nil
 	}, channelID)
 	hasRetryAfter := false
@@ -2611,11 +2620,14 @@ func (e *Engine) GetChannelVideosHTTP(channelID string, limit, offset int) (map[
 		it["transcripts"] = tracks
 	}
 	return map[string]any{
-		"channel_id": channelID,
-		"items":      items,
-		"total":      total,
-		"limit":      limit,
-		"offset":     offset,
+		"channel_id":      channelID,
+		"items":           items,
+		"total":           total,
+		"stored_count":    storedCount,
+		"pending_count":   pendingCount,
+		"attention_count": attentionCount,
+		"limit":           limit,
+		"offset":          offset,
 	}, true
 }
 

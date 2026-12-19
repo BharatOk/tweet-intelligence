@@ -536,7 +536,7 @@ func (s *Server) handleFinishRun(w *Response, r *Request, runID string, runObj m
 	}
 	if persisted == "success" {
 		if srcStr, _ := runObj["source"].(string); srcStr == "x" || srcStr == "all" {
-			_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='x' AND resolved=0 AND stale=0 AND (run_id=? OR run_id IS NULL OR run_id='')", runID)
+			_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='x' AND resolved=0 AND stale=0 AND run_id=?", runID)
 		}
 	}
 	updated, _ := s.fetchRunByID(runID)
@@ -621,8 +621,16 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 		if !ok {
 			return 404, map[string]any{"code": "RUN_NOT_FOUND", "message": "Unknown run_id."}
 		}
-		if sr, _ := runObj["stop_reason"].(string); sr == "user_cancelled" && !payload.ManualRetry {
-			return 409, map[string]any{"code": "RUN_CANCELLED", "message": "Run stopped; full source remains queued for explicit manual Retry."}
+		stStr, _ := runObj["status"].(string)
+		sr, _ := runObj["stop_reason"].(string)
+		if !payload.ManualRetry {
+			if sr == "user_cancelled" || stStr == "cancelled" {
+				return 409, map[string]any{"code": "RUN_CANCELLED", "message": "Run stopped; full source remains queued for explicit manual Retry."}
+			}
+			switch stStr {
+			case "success", "completed", "partial", "failed", "interrupted":
+				return 409, map[string]any{"code": "RUN_ALREADY_TERMINAL", "message": fmt.Sprintf("Run is already terminal (%s); late batch rejected.", stStr)}
+			}
 		}
 		if cov, _ := runObj["coverage"].(map[string]any); cov != nil {
 			if recMap, _ := cov["x_batch_receipts"].(map[string]any); recMap != nil {
@@ -871,21 +879,21 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 			)
 		}
 	}
-	_, _ = s.eng.DB.ExecArgs("COMMIT")
-	committed = true
-
-	if runObj != nil {
-		counts, _ := runObj["counts"].(map[string]any)
-		if counts == nil {
-			counts = map[string]any{}
-		}
+	if payload.RunID != "" {
+		// Wave 107 (Area B P1): re-read and update run counts/coverage atomically inside BEGIN IMMEDIATE.
+		var rawCounts, rawCov string
+		_ = s.eng.DB.Query("SELECT COALESCE(counts,'{}'), COALESCE(coverage,'{}') FROM runs WHERE run_id=?", func(st *sqlite.Stmt) error {
+			rawCounts = st.ColumnText(0)
+			rawCov = st.ColumnText(1)
+			return nil
+		}, payload.RunID)
+		counts := map[string]any{}
+		_ = json.Unmarshal([]byte(rawCounts), &counts)
 		counts["records_processed"] = toInt64(counts["records_processed"]) + int64(len(recs))
 		counts["saved"] = toInt64(counts["saved"]) + int64(saved)
 		counts["updated"] = toInt64(counts["updated"]) + int64(updated)
-		cov, _ := runObj["coverage"].(map[string]any)
-		if cov == nil {
-			cov = map[string]any{}
-		}
+		cov := map[string]any{}
+		_ = json.Unmarshal([]byte(rawCov), &cov)
 		receipts, _ := cov["x_batch_receipts"].(map[string]any)
 		if receipts == nil {
 			receipts = map[string]any{}
@@ -898,6 +906,8 @@ func (s *Server) commitXBatchBytes(raw []byte) (int, map[string]any) {
 		covb, _ := json.Marshal(cov)
 		_, _ = s.eng.DB.ExecArgs("UPDATE runs SET counts=?, coverage=? WHERE run_id=?", string(cb), string(covb), payload.RunID)
 	}
+	_, _ = s.eng.DB.ExecArgs("COMMIT")
+	committed = true
 
 	return 200, map[string]any{
 		"accepted": len(recs),
@@ -933,6 +943,24 @@ func (s *Server) handleContentChunks(w *Response, r *Request) {
 	if chunk.Ordinal < 0 {
 		writeError(w, 400, "INVALID_RECORD", "ordinal must be non-negative", nil)
 		return
+	}
+	if chunk.RunID != "" && !chunk.ManualRetry {
+		if runObj, ok := s.fetchRunByID(chunk.RunID); !ok {
+			writeError(w, 404, "RUN_NOT_FOUND", "Unknown run_id.", nil)
+			return
+		} else {
+			stStr, _ := runObj["status"].(string)
+			sr, _ := runObj["stop_reason"].(string)
+			if sr == "user_cancelled" || stStr == "cancelled" {
+				writeError(w, 409, "RUN_CANCELLED", "Run stopped; chunk rejected.", nil)
+				return
+			}
+			switch stStr {
+			case "success", "completed", "partial", "failed", "interrupted":
+				writeError(w, 409, "RUN_ALREADY_TERMINAL", fmt.Sprintf("Run is already terminal (%s); chunk rejected.", stStr), nil)
+				return
+			}
+		}
 	}
 	rawPart, err := base64.StdEncoding.DecodeString(chunk.BytesB64)
 	if err != nil {
@@ -973,6 +1001,7 @@ func (s *Server) handleContentChunks(w *Response, r *Request) {
 		assembled = append(assembled, pb...)
 	}
 	if chunk.FinalSHA256 != "" && !strings.EqualFold(embed.SHA256Hex(assembled), chunk.FinalSHA256) {
+		_ = os.RemoveAll(stageDir)
 		writeError(w, 400, "SHA256_MISMATCH", "Assembled chunk checksum mismatch.", nil)
 		return
 	}

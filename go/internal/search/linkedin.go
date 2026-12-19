@@ -305,7 +305,7 @@ func (e *Engine) LinkedInStatus() map[string]any {
 		return nil
 	})
 	var lastFetchedAt string
-	_ = e.DB.Query(`SELECT COUNT(*), COALESCE(MAX(NULLIF(fetched_at,'')),'') FROM linkedin_posts`, func(st *sqlite.Stmt) error {
+	_ = e.DB.Query(`SELECT COUNT(*), COALESCE(MAX(NULLIF(p.fetched_at,'')),'') FROM linkedin_posts p JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle) WHERE le.enabled=1`, func(st *sqlite.Stmt) error {
 		postCount = st.ColumnInt64(0)
 		lastFetchedAt = strings.TrimSpace(st.ColumnText(1))
 		return nil

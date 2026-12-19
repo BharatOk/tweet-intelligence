@@ -1552,6 +1552,9 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		return "", err
 	}
 	if p.BookmarkedOnly {
+		if wantedKind != "" && wantedKind != "tweet" {
+			return "", fmt.Errorf("bookmarked_only=true only supports X tweets (got kind=%q)", wantedKind)
+		}
 		return e.bookmarkedManifestSearch(qs, p.Author, p.Days, rpq, offset), nil
 	}
 	if wantedKind == "linkedin" {
@@ -2472,53 +2475,103 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | bookmarked_only=true | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	for qn, q := range qs {
 		words := TokenizeWords(q)
-		var args []any
-		// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
-		where := "WHERE COALESCE(is_bookmarked,0)=1"
-		if len(words) > 0 {
-			var conds []string
-			for _, w := range words {
-				if stopWords[w] {
-					continue
-				}
-				pat := "%" + w + "%"
-				conds = append(conds, "(LOWER(COALESCE(clean_text,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ? OR LOWER(COALESCE(author_handle,'')) LIKE ?)")
-				args = append(args, pat, pat, pat)
-				if len(conds) >= 8 {
-					break
-				}
-			}
-			if len(conds) > 0 {
-				where += " AND (" + strings.Join(conds, " OR ") + ")"
+		var activeWords []string
+		for _, w := range words {
+			if !stopWords[w] {
+				activeWords = append(activeWords, w)
 			}
 		}
-		if strings.TrimSpace(author) != "" {
-			aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
-			where += " AND LOWER(ltrim(COALESCE(author_handle,''),'@')) = ?"
-			args = append(args, aNorm)
-		}
-		if days > 0 {
-			cutoff := time.Now().Unix() - int64(days)*86400
-			where += " AND COALESCE(posted_ts,0) >= ?"
-			args = append(args, cutoff)
-		}
-		args = append(args, rpq, offset)
 		var rows []string
-		_ = e.DB.Query(`SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, '')
-			FROM tweets `+where+` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ? OFFSET ?`, func(st *sqlite.Stmt) error {
-			tid := st.ColumnText(0)
-			auth := st.ColumnText(1)
-			dt := formatDateStr(st.ColumnText(2))
-			desc := strings.TrimSpace(st.ColumnText(3))
-			if desc == "" {
-				// Wave 104 (D-060): never leak verbatim tweet text into manifests.
-				desc = "[undescribed]"
+		seen := map[string]bool{}
+		// Wave 107 (Area E P2): prefer FTS5 BM25 relevance ranking for bookmarked manifests.
+		if len(activeWords) > 0 {
+			var ftsTerms []string
+			for _, w := range activeWords {
+				cw := strings.ReplaceAll(w, `"`, "")
+				if cw != "" {
+					ftsTerms = append(ftsTerms, `"`+cw+`"`)
+				}
 			}
-			toks := int(float64(len(st.ColumnText(4)))/CharsPerToken) + 1
-			rows = append(rows, fmt.Sprintf("  [X bookmark] %s | %s | ~%d tok | %s | ref: tweet:%s",
-				auth, dt, toks, clipWords(desc, DescMax), tid))
-			return nil
-		}, args...)
+			if len(ftsTerms) > 0 {
+				ftsArgs := []any{strings.Join(ftsTerms, " OR ")}
+				ftsWhere := "WHERE f.fts MATCH ? AND f.kind='tweet' AND COALESCE(t.is_bookmarked,0)=1"
+				if strings.TrimSpace(author) != "" {
+					aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
+					ftsWhere += " AND LOWER(ltrim(COALESCE(t.author_handle,''),'@')) = ?"
+					ftsArgs = append(ftsArgs, aNorm)
+				}
+				if days > 0 {
+					cutoff := time.Now().Unix() - int64(days)*86400
+					ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
+					ftsArgs = append(ftsArgs, cutoff)
+				}
+				ftsArgs = append(ftsArgs, rpq, offset)
+				_ = e.DB.Query(`SELECT t.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_at,''), COALESCE(t.ai_summary,''), COALESCE(NULLIF(t.clean_text,''), t.raw_text, '')
+					FROM fts f JOIN tweets t ON t.tweet_id = f.ext_id `+ftsWhere+`
+					ORDER BY bm25(fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ? OFFSET ?`, func(st *sqlite.Stmt) error {
+					tid := st.ColumnText(0)
+					if seen[tid] {
+						return nil
+					}
+					seen[tid] = true
+					auth := st.ColumnText(1)
+					dt := formatDateStr(st.ColumnText(2))
+					desc := strings.TrimSpace(st.ColumnText(3))
+					if desc == "" {
+						desc = "[undescribed]"
+					}
+					toks := int(float64(len(st.ColumnText(4)))/CharsPerToken) + 1
+					rows = append(rows, fmt.Sprintf("  [X bookmark] %s | %s | ~%d tok | %s | ref: tweet:%s",
+						auth, dt, toks, clipWords(desc, DescMax), tid))
+					return nil
+				}, ftsArgs...)
+			}
+		}
+		if len(rows) == 0 {
+			var args []any
+			// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
+			where := "WHERE COALESCE(is_bookmarked,0)=1"
+			if len(activeWords) > 0 {
+				var conds []string
+				for _, w := range activeWords {
+					pat := "%" + w + "%"
+					conds = append(conds, "(LOWER(COALESCE(clean_text,'')) LIKE ? OR LOWER(COALESCE(ai_summary,'')) LIKE ? OR LOWER(COALESCE(author_handle,'')) LIKE ?)")
+					args = append(args, pat, pat, pat)
+					if len(conds) >= 8 {
+						break
+					}
+				}
+				if len(conds) > 0 {
+					where += " AND (" + strings.Join(conds, " OR ") + ")"
+				}
+			}
+			if strings.TrimSpace(author) != "" {
+				aNorm := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(author), "@"))
+				where += " AND LOWER(ltrim(COALESCE(author_handle,''),'@')) = ?"
+				args = append(args, aNorm)
+			}
+			if days > 0 {
+				cutoff := time.Now().Unix() - int64(days)*86400
+				where += " AND COALESCE(posted_ts,0) >= ?"
+				args = append(args, cutoff)
+			}
+			args = append(args, rpq, offset)
+			_ = e.DB.Query(`SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, '')
+				FROM tweets `+where+` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ? OFFSET ?`, func(st *sqlite.Stmt) error {
+				tid := st.ColumnText(0)
+				auth := st.ColumnText(1)
+				dt := formatDateStr(st.ColumnText(2))
+				desc := strings.TrimSpace(st.ColumnText(3))
+				if desc == "" {
+					// Wave 104 (D-060): never leak verbatim tweet text into manifests.
+					desc = "[undescribed]"
+				}
+				toks := int(float64(len(st.ColumnText(4)))/CharsPerToken) + 1
+				rows = append(rows, fmt.Sprintf("  [X bookmark] %s | %s | ~%d tok | %s | ref: tweet:%s",
+					auth, dt, toks, clipWords(desc, DescMax), tid))
+				return nil
+			}, args...)
+		}
 		out = append(out, "", fmt.Sprintf("Q%d %q (%d rows)", qn+1, q, len(rows)))
 		if len(rows) == 0 {
 			out = append(out, "  (no bookmarked matches)")
@@ -4104,10 +4157,25 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				kw: math.Round(maxKW*100) / 100, best: r, prov: "AI-summary", at: at,
 			})
 		} else if firstChunk != nil {
+			// Wave 107 (Area E P1 / D-060): never emit verbatim passage text in narrow() manifests.
+			aiDesc := ""
+			if firstChunk.Kind == "tweet" || firstChunk.Kind == "thread" {
+				if tid := strings.TrimPrefix(r, "tweet:"); tid != "" && tid != r {
+					_ = e.DB.Query("SELECT COALESCE(ai_summary,'') FROM tweets WHERE tweet_id=? LIMIT 1", func(st *sqlite.Stmt) error {
+						aiDesc = strings.TrimSpace(st.ColumnText(0))
+						return nil
+					}, tid)
+				}
+			}
+			prov := "AI-summary"
+			if aiDesc == "" {
+				prov = "metadata"
+				aiDesc = fmt.Sprintf("[%s, %d words; call pull(refs=[%q]) for full text]", firstChunk.Kind, len(strings.Fields(firstChunk.Text)), bestRef)
+			}
 			rows = append(rows, nrow{
-				ref: r, desc: clipWords(firstChunk.Text, 240), tokens: estTokens(firstChunk.Text), kind: firstChunk.Kind,
+				ref: r, desc: clipWords(aiDesc, 240), tokens: estTokens(firstChunk.Text), kind: firstChunk.Kind,
 				author: firstChunk.Author, date: formatDay(firstChunk.DateTS), sem: bestSem,
-				kw: math.Round(maxKW*100) / 100, best: bestRef, prov: "verbatim",
+				kw: math.Round(maxKW*100) / 100, best: bestRef, prov: prov,
 			})
 		}
 	}

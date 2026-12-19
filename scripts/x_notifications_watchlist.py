@@ -515,6 +515,17 @@ def sync_notifications_watchlist(
         }
 
     exp = normalize_handle(expected_account)
+    if exp and not screen_name:
+        return {
+            "ok": False,
+            "aborted": True,
+            "reason": "account_identity_unverified",
+            "expected_account": exp,
+            "actual_account": "",
+            "user_id": user_id,
+            "handles": existing,
+            "updated_at": now_iso,
+        }
     if exp and screen_name and screen_name != exp:
         return {
             "ok": False,

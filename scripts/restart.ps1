@@ -31,15 +31,22 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if (-not $LegacyPython) {
-    $GoExe = Join-Path $ProjectRoot 'bin\ti-core.exe'
-    if (-not (Test-Path -LiteralPath $GoExe)) {
-        Write-Host "[FAIL] Go engine not found: $GoExe" -ForegroundColor Red
-        exit 1
+    $BridgeTask = Get-ScheduledTask -TaskName 'TweetIntelBridge' -ErrorAction SilentlyContinue
+    if ($BridgeTask) {
+        if ($BridgeTask.State -ne 'Running') {
+            Start-ScheduledTask -TaskName 'TweetIntelBridge'
+            Start-Sleep -Seconds 1
+        }
+        try {
+            $null = Invoke-RestMethod -Uri 'http://127.0.0.1:3011/v1/wake' -Method Post -TimeoutSec 20
+            Write-Host "[STARTING] Woke Go engine via managed \TweetIntelBridge on port $Port."
+        } catch {
+            Write-Host "[WARN] Bridge wake failed ($($_.Exception.Message)); falling back to scheduled task." -ForegroundColor Yellow
+            Start-ScheduledTask -TaskName $Contract.TaskName
+        }
+    } else {
+        Start-ScheduledTask -TaskName $Contract.TaskName
     }
-    $LogDir = Join-Path $env:LOCALAPPDATA 'TweetIntelligence'
-    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
-    $GoProc = Start-Process -FilePath $GoExe -ArgumentList ("serve --port $Port --idle-timeout 60s --data-dir `"$($Contract.DataDir)`"") -WorkingDirectory $ProjectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $LogDir 'ti-core.stdout.log') -RedirectStandardError (Join-Path $LogDir 'ti-core.stderr.log') -PassThru
-    Write-Host "[STARTING] Go engine (PID $($GoProc.Id)) on port $Port."
 } else {
     Start-ScheduledTask -TaskName $Contract.TaskName
 }

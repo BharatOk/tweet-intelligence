@@ -74,12 +74,21 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 	}
 	// Capture live row-count floor before VACUUM INTO so a truncated backup
 	// can never pass verification silently.
+	liveTables := map[string]bool{}
+	_ = db.Query("SELECT name FROM sqlite_master WHERE type IN ('table','view')", func(st *sqlite.Stmt) error {
+		liveTables[st.ColumnText(0)] = true
+		return nil
+	})
 	liveCounts := map[string]int64{}
 	for _, t := range backupVerifyTables {
-		var c int64
-		if qerr := db.Query("SELECT COUNT(*) FROM "+t, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil }); qerr == nil {
-			liveCounts[t] = c
+		if !liveTables[t] {
+			continue
 		}
+		var c int64
+		if qerr := db.Query("SELECT COUNT(*) FROM "+t, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil }); qerr != nil {
+			return nil, fmt.Errorf("live db count query failed for existing table %s: %w", t, qerr)
+		}
+		liveCounts[t] = c
 	}
 	tmpDst := dst + ".tmp"
 	cleanupTmp := func() {
