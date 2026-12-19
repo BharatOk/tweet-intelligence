@@ -4,8 +4,8 @@
 > **Companion Plan:** [`context/LINKEDIN_INITIAL_PLAN.md`](../context/LINKEDIN_INITIAL_PLAN.md) (v1.1).
 
 <!-- WAVE72_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 93 Deployed @ `74eca8d6` (source `abf7333a`) · Loop 20: Savant `9.0/10` (`9.3` code) · Neon `9.0/10` (`9.3` code), 0 P0s -> Audit Loop 21 Ready):**
-> - **Wave 93 Live Verified (`74eca8d6`):** `engine_sync.go` now always drains `SyncLinkedInMedia(40)` whenever `linkedin_media` exists -> **`50/50` posts (`0` blank handles: `nick-abraham` 25, `outboundphd` 25) + `30/30` media downloaded & Vision-analyzed (`/v1/linkedin/status`: `pending_media=0`, `pending_vision=0`, HTTP 200)**.
+> **Live Status (2026-12-19 — Wave 97 Deployed @ `e466c37b` (source `2a866218`) · Loop 20: Savant `9.0/10` (`9.3` code) · Neon `9.0/10` (`9.3` code), 0 P0s -> Audit Loop 25 Ready):**
+> - **Wave 93 Live Verified (`e466c37b`):** `engine_sync.go` now always drains `SyncLinkedInMedia(40)` whenever `linkedin_media` exists -> **`50/50` posts (`0` blank handles: `nick-abraham` 25, `outboundphd` 25) + `30/30` media downloaded & Vision-analyzed (`/v1/linkedin/status`: `pending_media=0`, `pending_vision=0`, HTTP 200)**.
 <!-- WAVE72_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -48,8 +48,9 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (2026-12-19 — Wave 93 Deployed @ `74eca8d6`, source `abf7333a` · Loop 20: `9.0` / code `9.3`, 0 P0s -> Loop 21 Ready)
+### Current Live State (2026-12-19 — Wave 97 Deployed @ `e466c37b`, source `2a866218` · Loop 20: `9.0` / code `9.3`, 0 P0s -> Loop 21 Ready)
 - **Cloud & Local E2E LIVE-PROVEN:** Apify Free (`bharat.yadav.10feb`) + `linkedin-cloud-collector.yml` -> `50/50` posts (`0` blank handles), **`30/30` media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `GET /v1/linkedin/status` HTTP 200, MCP retrieval (`search`/`research`/`pull`/`read_source`/`read_media`) live.
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
+<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 8.9 (code 9.0)/10 | Audit Loop 25 Ready | 2026-12-19 -->

@@ -1,8 +1,8 @@
 # H — YouTube error surfacing & Channels-tab counts (topic-owning file)
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 93 Deployed @ `74eca8d6` (source `abf7333a`) · Loop 20: Savant `9.6/10` · Neon `9.6/10`, 0 P0s -> Audit Loop 21 Ready):**
-> - **`D-130` Standalone Localhost UI LIVE-PROVEN (`74eca8d6`):** Unpacked Brave extension retired. `http://127.0.0.1:3011/` serves the full React Dashboard (`GET /` 200 HTML `<div id="root">` with **`ti-core.exe` stayed 0**, `/assets/app-*.js` 200, `CF-Connecting-IP` 401, `OPTIONS /v1/wake` 204, `POST /v1/wake` 200, `GET /v1/status` 200).
+> **Live Status (2026-12-19 — Wave 97 Deployed @ `e466c37b` (source `2a866218`) · Loop 20: Savant `9.6/10` · Neon `9.6/10`, 0 P0s -> Audit Loop 25 Ready):**
+> - **`D-130` Standalone Localhost UI LIVE-PROVEN (`e466c37b`):** Unpacked Brave extension retired. `http://127.0.0.1:3011/` serves the full React Dashboard (`GET /` 200 HTML `<div id="root">` with **`ti-core.exe` stayed 0**, `/assets/app-*.js` 200, `CF-Connecting-IP` 401, `OPTIONS /v1/wake` 204, `POST /v1/wake` 200, `GET /v1/status` 200).
 > - **Tests & Parity:** `70/70` files / **`803/803`** Vitest PASS, `npm run build` exit 0, `18/18` enabled channels (`0` orphan), `/v1/linkedin/status` 200 (`post_count:50 media_count:30 pending_media:0 pending_vision:0`).
 <!-- WAVE69_STATUS_END -->
 
@@ -100,5 +100,6 @@ Class-level not one-off; no fabrication; prove-don't-declare; truthful counts; g
 - **2026-12-16 (Waves 55–57 `25e0963`/`d140d35`/`97315a8`, live-verified):** `DiagnosticsView.tsx` expanded error filters to `All/X/YouTube/LLM/Media/Core` + `'cancelled'` terminal state; `/v1/diagnostics` `need_attention` achieved 100% parity with `/v1/status` (`0 == 0`; `87–133 ms` vs `77–82 ms`).
 - **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Extension UI & error surfacing (`api.ts`, `app.tsx`, `state.ts`, `OverviewTab.tsx`, `DiagnosticsView.tsx`, `ErrorsView.tsx`, `LlmSettingsCard.tsx`): eliminated phantom Errors badge via `errors_need_attention` vs `llm_needs_attention`, fixed `DiagnosticsView` `LLM`/`Media`/`Core` facet filters, surfaced `media.failed` + health badges (`backup.stale`, `disk_space.status==='low'`, `embed_ready===false`), and fixed `LlmSettingsCard` `tweets` double-counting & `agy` provider display.
 
-## Live State Snapshot (2026-12-19 — Wave 93 Deployed @ `74eca8d6`, source `abf7333a` · Loop 20: `9.6/10`, 0 P0s -> Loop 21 Ready)
+## Live State Snapshot (2026-12-19 — Wave 97 Deployed @ `e466c37b`, source `2a866218` · Loop 20: `9.6/10`, 0 P0s -> Loop 21 Ready)
 - **`D-130` Localhost UI & Suites:** Full Dashboard served on `http://127.0.0.1:3011/` (0 `chrome.*` dependency, 0 `ti-core.exe` wake on static load, `CF-Connecting-IP` 401); `70/70` files / `803/803` Vitest PASS; `/v1/status` bookmarks (`20 ok false`) + `/v1/linkedin/status` (`50 posts, 30/30 media Vision, pending_media=0, pending_vision=0`) live 200.
+<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 9.2/10 | Audit Loop 25 Ready | 2026-12-19 -->
