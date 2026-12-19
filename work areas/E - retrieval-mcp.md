@@ -1,7 +1,7 @@
 # Work Area E - retrieval-mcp
 
-> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
-> - **Mega-Wave 106 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**). `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`).
+> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
+> - **Mega-Wave 109 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**). `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`).
 > - **`D-122` status:** 5/5 desktop clients wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.
 
 ## 3. What "Done" looks like to him & how things are supposed to work
@@ -80,7 +80,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
 
 ## 11. Open loops / tasks / jobs
 <!-- WAVE72_AREA_E_UNIFIED_START -->
-- **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `22/22` bookmarks (`14/14` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`, Mega-Wave 106), and `whats_new`.
+- **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `22/22` bookmarks (`14/14` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`, Mega-Wave 109), and `whats_new`.
 - **Unified LinkedIn Experts Retrieval (`D-129`, LIVE-PROVEN):** `50/50` posts + `30/30` media Vision live in SQLite + `linkedin_posts_fts` + `linkedin_media_fts` + `extra_vecs`; full MCP coverage (`search`, `research`, `pull`, `read_source`, `read_media`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, `archive_status`).
 <!-- WAVE72_AREA_E_UNIFIED_END -->
 - **`D-122` desktop clients:** 5/5 wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.

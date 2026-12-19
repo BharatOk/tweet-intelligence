@@ -1,7 +1,8 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
-> - **Mega-Wave 106 closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
+> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
+> - **Wave 109:** `_merge_record` recomputes `content_state`.
+> - **Mega-Wave 109 closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
 > - **Known open loops:** none in code/DB; Mega-Wave 108 live (`50/50` posts, `30/30` media Vision-indexed) -> Audit Loop 36 Ready.
 
 ### Product Intent
@@ -32,7 +33,7 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
   1. `https://www.linkedin.com/in/nick-abraham/` (`nick-abraham`)
   2. `https://www.linkedin.com/in/outboundphd/` (`outboundphd`)
 - **Standalone Dashboard (:3011/) LinkedIn Tab (`extension/src/ui/components/LinkedInTab.tsx`):**
-  - Dedicated **LinkedIn** navigation tab alongside YouTube Channels (shipped Wave 72; upgraded Wave 73/74).
+  - Dedicated **LinkedIn** navigation tab alongside YouTube Channels (live in Mega-Wave 109).
   - Controls (verified Wave 75): Add LinkedIn profile URL (`linkedin.com/in/<slug>`), Enable/Disable toggle (`PATCH /v1/linkedin/experts/{handle}`), Remove expert (`DELETE`), Sync Now (`POST /v1/linkedin/sync`), live `post_count`/`media_count`, and initial-mount `GET /v1/linkedin/status` truthful `linkedin-error-banner` (`last_error`) + `linkedin-setup-banner` (**`10/10`** Vitest PASS, built in `dist/`).
   - Persists expert list to Core (`GET/POST/PATCH/DELETE /v1/linkedin/experts`); Wave 75 fixed `scripts/sync_watchlist_cloud.ps1` PowerShell 5.1 `-c` quote mangling (live publish of `origin/cloud-x-feed:linkedin_watchlist.json` verified at `efa9ab1c` in Loop 17).
 - **SQLite Schema, CLI, Vision & MCP (`go/internal/search/linkedin.go`, `go/internal/httpapi/linkedin.go`, `go/internal/llm/`, `go/internal/mcp/`):**
@@ -42,4 +43,3 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
-<!-- Mega-Wave 106 Sync: 44513d6eabe174b10178c2202837725c4374438f (source 05dfd7c7929972b10362af02592b7502aafd16e1) | Loop 30 fixes applied | Audit Loop 32 Ready | 2026-12-19 -->

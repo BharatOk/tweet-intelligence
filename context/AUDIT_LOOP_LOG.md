@@ -69,3 +69,17 @@
 
 - All 11 Loop 35 P1-P3 gaps across code, UI, and collectors (`feat(wave108)` commit): `runs.go` and `server.go` run/status hardening, MCP `media.go`/`server.go` byte accounting and `browseManifest` guards, `research.go` narrow metadata-only fallback, Channels/Diagnostics UI, LinkedIn/X cloud/bookmarks collectors, Python tests.
 - **Live:** Go `9/9`, Vitest `40/40` (`318/318`), Python `36/36`; `narrow` `desc [verbatim]:` = `0`; backup `5,608 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.
+
+## Audit Loop 36 (HEAD `e5a72a5f8b4aaa40439a666b5d2af6632c0d1ba2`)
+
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 8.6 | 9.4 | 9.1 | 9.2 | 9.1 | 9.5 | 9.3 | 8.7 | 9.1 | 9.5 | 9.0 |
+
+- **Average:** `9.15/10` (Loop 35 `9.69/10`).
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 37 Ready.
+
+## Mega-Wave 109 closures (`SOURCE_SHA d84a0b68ef10c8825a29bd96b7e796b31b11cd03` -> `BIN_SHA 61bf850229bc80077507aaa57239ce706e2883c9`)
+
+- Closed all Loop 36 code, UI, collector and test-coverage gaps (`feat(wave109)` commit): run/error scoping, settings atomic mirror, sync-cloud error surfacing, MCP media single-image cap + legacy OCR label, `browseManifest` bookmarked kind guard, `research_bookmarked` media section, Channels/Diagnostics typed UI, LinkedIn/X cloud collectors, Python tests.
+- **Live:** Go `9/9`, Vitest `40/40` (`320/320`), Python `38/38`; `narrow` `desc [verbatim]:` = `0`; `backup` `7,443 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.

@@ -1,7 +1,8 @@
 # Work Area H - YouTube error surfacing & Channels UI
 
-> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
-> - **Mega-Wave 106 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`318/318`); `22/22` bookmarks; `50/50` LinkedIn posts (`30/30` media).
+> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
+> - **Wave 109:** `ChannelVideosResponse`/`ChannelVideoInfo` are typed with `0` `as any`; errors UI shows `warn`+`unknown` badges.
+> - **Mega-Wave 109 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`318/318`); `22/22` bookmarks; `50/50` LinkedIn posts (`30/30` media).
 
 ## Requirements, Standards & Constraints
 
@@ -28,7 +29,7 @@
 4. ~~Build~~ **DONE:** `cd config && npm run build` exit 0; new strings present in hashed bundles (`app-CRZAOj_q.js`, `styles-DKXGvlfS.js`). Soak-install reload deliberately not performed (GLOBAL RELOAD SAFETY GATE + soak browser ownership); isolated fresh-profile verification covers the identical built code.
 5. ~~End-to-end live verification~~ **DONE + PASSED:** see Live Evidence (final). All 18 channels truthful counts cross-checked against live API; YouTube error ledger + Diagnostics YouTube filter render real error text. Zero correction needed.
 <!-- WAVE72_AREA_H_LINKEDIN_UI_START -->
-8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 74 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts verified (`50/50` posts, `30/30` media Vision-indexed).
+8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 109 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts verified (`50/50` posts, `30/30` media Vision-indexed).
 <!-- WAVE72_AREA_H_LINKEDIN_UI_END -->
 
 ## What exactly "Done" looks like to him & how things are supposed to work

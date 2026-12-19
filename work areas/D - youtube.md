@@ -1,7 +1,7 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-19 - Mega-Wave 108 @ `1ed0cd0c` (`BIN_SHA`) / `4c17c153` (`SOURCE_SHA`) · Loop 35 -> Audit Loop 36 Ready):**
-> - **Mega-Wave 106 live DB:** `904` videos, `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
+> **Live Status (2026-12-19 - Mega-Wave 109 @ `61bf8502` (`BIN_SHA`) / `d84a0b68` (`SOURCE_SHA`) · Loop 36 -> Audit Loop 37 Ready):**
+> - **Mega-Wave 109 live DB:** `904` videos, `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -10,7 +10,7 @@
 - **D-031 [embeddings] (E, shared).** Verify parents, spans, pinned model and cross-kind semantic retrieval; reject placeholders and shared-token coincidence as proof.
 - **D-003 [project] (global).** YouTube is second to X; second does not mean optional.
 
-## 3. What "Done" looks like to him & how things are supposed to work
+## 2. What "Done" looks like to him & how things are supposed to work
 
 - New videos arrive through the isolated API worker, transcribed with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy.
 - Staging is retained until ACK, and a targeted success never erases a full-channel warning.
@@ -18,7 +18,12 @@
 - The payoff he personally asked for: he asks "what did they say about X" and gets the actual segment, with a timestamp, from a 290,000-character transcript - not a summary of the whole video.
 - What he would call a failure: a channel that silently stops being tracked, a transcript that claims complete with missing cues, or a video that retries forever instead of saying why it cannot.
 
-## 4. All user standards
+
+
+Tracked channels are fully transcribed without him opening a tab, with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy. Staging is retained until ACK; a targeted success never erases a full-channel warning. Premieres, missing captions and wrong-language videos are reported honestly as pending or unavailable - never fabricated as ready, never retried forever. He asks "what did they say about X" and gets the actual segment with a timestamp from a 290,000-character transcript, not a summary. Failures to him: a channel silently untracked, a transcript claiming complete with missing cues, or a video retrying forever instead of saying why it cannot.
+- **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `go/internal/youtube/sync.go` retries recent ≤14d `unavailable`/Premiere videos (up to 5 attempts), stamps `model_name='all-MiniLM-L6-v2'` only when all spans embed, and backfills/sets `content_kind` (`short`/`regular`); `runs.go` unified on `llm.BoxMinDurationMs`.
+
+## 3. All user standards
 
 - Transcript acquisition uses the isolated API worker; never browser tabs (D-029).
 - Only an explicit original-source or timestamp click may open YouTube; owned test tabs are closed after verification (D-030).
@@ -30,7 +35,7 @@
 - Unavailable is an honest answer: no captions, wrong language and premieres are reported, and source blocks trigger cooldown rather than endless attempts.
 - Transcript completeness is audited, never assumed, and identity rules prevent wrong-channel capture.
 
-## 5. Requirements & constraints
+## 4. Requirements & constraints
 
 **Hard requirements**
 - Acquisition only through the isolated API worker; no browser tabs, no scraping tabs.
@@ -57,7 +62,7 @@
 - Prefer an honest "unavailable" over a fabricated ready.
 - Keep YouTube strictly behind X in priority.
 
-## 9. Do not revisit
+## 5. Do not revisit
 
 - Browser-tab transcript acquisition. Hard no.
 - One-track shortcuts / translated-as-requested. Hard no.
@@ -65,7 +70,7 @@
 - A targeted success erasing a full-channel warning. Hard no.
 - Endless retry on a permanently unavailable video. Hard no - cooldown and a reason instead.
 
-## 11. Open loops / tasks / jobs
+## 6. Open loops / tasks / jobs
 
 - **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **768/842** complete videos (live total videos **904**, transcripts **842**).
 - **Policy/track variants and honest-unavailability paths.** Next: exercise premieres, no-caption, wrong-language and source-block cases without needing him present.
@@ -78,12 +83,3 @@
 2. **Policy/track variants & honest unavailability — PARTIAL (detail §B1/B4).** Code IMPLEMENTED + live instances for captions_disabled / no_matching_language / premiere-unavailable / blocked / cooldown / policy-exclusion (55 disabled-shorts rows in 7 enabled channels). Niche edges (timeout / no_captions / PoToken) not exercised, so no full PASS. 21 pending shorts = inert residue in disabled @RickAstleyYT, not a daily-run stall (main owns terminal-marking decision).
 3. **Real-transcript chunking quality and 2-hour ingest timing** - thresholds are synthetic-only. [STILL OPEN]
 4. **YouTube IP-blocking strategy (proxy + `yt-dlp`) — RESOLVED / IMPLEMENTED in Mega-Wave 79 (2026-12-18).** Explicitly directed by Bharat; implemented in `go/internal/curlx/curlx.go`, `go/internal/youtube/ytdlp.go`, `go/internal/youtube/sync.go`, and `go/internal/youtube/wave79_test.go` (3 unit tests; `D-125` concurrency=1 cap via `ytDlpMu`; `D-086` preserved for genuinely uncaptioned videos).
-5. **D-085 — CLOSED.** `_1f-o0nqpEI` recovered (`complete`, `content_kind=regular`, 320,843-char en transcript); `8l7ke2AuNls` stays terminal in the disabled channel; live pending unknown-kind = 0 (legacy Python `core.py` retired under `D-134`, logic ported to `go/internal/youtube/sync.go`).
-6. **D-086 — CLOSED by direct user decision (2026-11-20): NO fallback of any kind for videos with genuinely no generated captions.** Verbatim: *"for videos that genuinely fail because YouTube had no generated captions for them, for those videos I do not want you to find or implement a fallback method."* Do NOT build or research any caption-generation fallback (no Whisper/ASR or fabricated captions) for genuinely uncaptioned videos; Mega-Wave 79 `yt-dlp`/proxy fallback applies strictly to transient IP-block/429/PO-token transport errors on captioned videos, never to `captions_disabled`/`no_captions`. These videos stay honestly uncaptioned — reported unavailable, never fabricated, never retried forever. Littlebird's ASR research retained only as historical record, NOT to be implemented. `no_matching_language` (`blFyqYF1LSI`, Czech) is a correct rejection, no translation. Full decision + IDs in §3 and detail §E1.
-7. **Recurring NO_MATCHING_LANGUAGE terminal-status fix — CLOSED by LIVE PROOF.** Terminal `no_matching_language` rows never retry indefinitely (legacy Python MCP retired under `D-134`, Go MCP `errors` tool surfaces facet/source/stale state).
-8. **D-092 — CLOSED:** 3-tier LLM routing + 429 fallback key live in `go/internal/llm/drain.go` (legacy SPEC file retired under `D-134`).
-
-## 10. What "Done" looks like to him & how things are supposed to work
-
-Tracked channels are fully transcribed without him opening a tab, with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy. Staging is retained until ACK; a targeted success never erases a full-channel warning. Premieres, missing captions and wrong-language videos are reported honestly as pending or unavailable - never fabricated as ready, never retried forever. He asks "what did they say about X" and gets the actual segment with a timestamp from a 290,000-character transcript, not a summary. Failures to him: a channel silently untracked, a transcript claiming complete with missing cues, or a video retrying forever instead of saying why it cannot.
-- **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `go/internal/youtube/sync.go` retries recent ≤14d `unavailable`/Premiere videos (up to 5 attempts), stamps `model_name='all-MiniLM-L6-v2'` only when all spans embed, and backfills/sets `content_kind` (`short`/`regular`); `runs.go` unified on `llm.BoxMinDurationMs`.

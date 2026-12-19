@@ -1,19 +1,19 @@
-﻿# Neon Independent Adversarial Self-Audit - Mega-Wave 108 (`D-124` / `D-127`)
+﻿# Neon Independent Adversarial Self-Audit - Mega-Wave 109 (`D-124` / `D-127`)
 
-- **Date:** 2026-12-19 | **Locked Code/Binary SHA:** `1ed0cd0ca84fbcf38d430f96446c6758d8a5e03b` (source `4c17c153884261417eac7a7712730201c7285fcc`, all three binaries `vcs.modified=false`).
+- **Date:** 2026-12-19 | **Locked Code/Binary SHA:** `61bf850229bc80077507aaa57239ce706e2883c9` (source `d84a0b68ef10c8825a29bd96b7e796b31b11cd03`, all three binaries `vcs.modified=false`).
 - **Core Question (`D-124`):** *"Are there any remaining gaps that would disappoint Bharat when using Tweet Intelligence?"*
 
-## Audit Loop 35 scores (3 parallel Neon auditors)
+## Audit Loop 36 scores (3 parallel Neon auditors)
 | Area | A | X-BM | B | C | D | E | F | G | H | I | J | Avg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Score | 9.6 | 9.6 | 9.7 | 9.7 | 9.8 | 9.5 | 9.8 | 9.7 | 9.7 | 9.8 | 9.7 | **9.69** |
+| Score | 8.6 | 9.4 | 9.1 | 9.2 | 9.1 | 9.5 | 9.3 | 8.7 | 9.1 | 9.5 | 9.0 | **9.15** |
 
-- **Verdict:** `D-127` gate NOT MET (two consecutive rounds >= 9.9 on every area required) -> Audit Loop 36 Ready.
+- **Verdict:** `D-127` gate NOT MET (two consecutive rounds >= 9.9 on every area required) -> Audit Loop 37 Ready.
 
-## Verified live after Mega-Wave 108
-- **Suites:** Go **9/9** PASS (`go vet` 0) - Vitest **40/40** files (**318/318**) - Python **36/36**.
-- **Binaries:** 3x `vcs.revision=4c17c153`, `vcs.modified=false`; `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge `HWND=0`, WS `7.65 MiB`, `/health` `111 ms`, Wake `605 ms` (`wake_ms=588`).
-- **Probes:** `whats_new` (both modes) and `search(bookmarked_only)` **0** verbatim leaks; bookmarked `kind="youtube"` rejected with and without queries; `narrow` `desc [verbatim]:` = **0**; `backup` `5,608 ms`, `verified=true`, `19` tables; 8/8 tasks `Hidden=True`; 5/5 `D-122` clients wired.
+## Verified live after Mega-Wave 109
+- **Suites:** Go **9/9** PASS (`go vet` 0) - Vitest **40/40** files (**320/320**) - Python **38/38**.
+- **Binaries:** 3x `vcs.revision=d84a0b68`, `vcs.modified=false`; `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge `HWND=0`, WS `7.62 MiB`, `/health` `101 ms`, Wake `568 ms` (`wake_ms=546`).
+- **Probes:** `whats_new` (both modes) and `search(bookmarked_only)` **0** verbatim leaks; bookmarked `kind="youtube"` rejected with and without queries; `narrow` `desc [verbatim]:` = **0**; `backup` `7,443 ms`, `verified=true`, `19` tables; 8/8 tasks `Hidden=True`; 5/5 `D-122` clients wired.
 
 ## Honest remaining blockers
 1. Upstream X cloud collector `HTTP 403`; `X_AUTH_TOKEN`/`X_CT0` are app-bound (`v20`) in Brave/Chrome/Edge.
