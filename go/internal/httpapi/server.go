@@ -858,13 +858,12 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			if v, ok := s.loadSettings()["detected_x_handle"].(string); ok {
 				detected = strings.TrimSpace(v)
 			}
-			normExp := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(expectedHandle), "@"))
-			normDet := strings.ToLower(strings.TrimPrefix(detected, "@"))
-			matched := normExp == "" || (normDet != "" && normDet == normExp)
+			matched, authMode := accountsMatchState(expectedHandle, detected, xState)
 			return map[string]any{
 				"expected_x_handle": expectedHandle,
 				"detected_x_handle": detected,
 				"is_matched":        matched,
+				"auth_mode":         authMode,
 			}
 		}(),
 		"counters": func() map[string]any {
@@ -1223,6 +1222,24 @@ func (s *Server) loadSettings() map[string]any {
 		_ = json.Unmarshal(b, &settings)
 	}
 	return settings
+}
+
+// accountsMatchState decides X account match state. With the browser extension
+// retired (D-130) a missing detected handle is not a mismatch while cloud
+// ingestion is healthy, so it reports the cloud_apify auth mode instead.
+func accountsMatchState(expected, detected, xState string) (bool, string) {
+	normExp := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(expected), "@"))
+	normDet := strings.ToLower(strings.TrimPrefix(strings.TrimSpace(detected), "@"))
+	if normExp == "" {
+		return true, "unconfigured"
+	}
+	if normDet != "" {
+		return normDet == normExp, "local_extension"
+	}
+	if xState == "idle" {
+		return true, "cloud_apify"
+	}
+	return false, "unknown"
 }
 
 func (s *Server) handleSettings(w *Response, r *Request) {

@@ -234,6 +234,28 @@ def refresh_x_cookies_via_brave_cdp(
     return None
 
 
+def probe_cdp_endpoint(cdp_port: int, timeout_s: float = 2.0) -> str:
+    """Classify a local CDP endpoint without opening tabs or reading cookie values."""
+    base = f"http://127.0.0.1:{int(cdp_port)}"
+    saw_404 = False
+    saw_other = False
+    for path in ("/json/list", "/json/version"):
+        try:
+            _http_json(base + path, timeout_s)
+            return "ok"
+        except Exception as e:
+            if getattr(e, "code", None) == 404:
+                saw_404 = True
+            else:
+                saw_other = True
+    return "non_cdp_404" if saw_404 and not saw_other else "unreachable"
+
+
+def probe_brave_cdp_ports(ports: tuple[int, ...] = (9222, 9223, 6726), timeout_s: float = 2.0) -> dict[int, str]:
+    """Probe the standard Brave CDP ports and return {{port: cdp_status}}."""
+    return {int(p): probe_cdp_endpoint(int(p), timeout_s) for p in ports}
+
+
 def load_local_x_cookies(cache_path: str | Path | None) -> tuple[str, str]:
     """Load cached (auth_token, ct0) from a local gitignored JSON file."""
     if not cache_path:

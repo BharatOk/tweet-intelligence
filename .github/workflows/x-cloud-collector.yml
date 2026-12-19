@@ -11,6 +11,11 @@ on:
   schedule:
     - cron: '17 */4 * * *'
   workflow_dispatch:
+    inputs:
+      sync_bell:
+        description: 'Sync X bell watchlist (requires fresh X cookies)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -70,6 +75,7 @@ jobs:
         run: python3 -m pip install --quiet curl_cffi || echo "::warning::curl_cffi install failed; collector will fall back to urllib."
 
       - name: Sync X notifications-on experts watchlist (D-130, non-fatal)
+        if: ${{ vars.ENABLE_X_BELL_SYNC == 'true' || (github.event_name == 'workflow_dispatch' && inputs.sync_bell) }}
         env:
           X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN }}
           X_CT0: ${{ secrets.X_CT0 }}

@@ -111,6 +111,35 @@ class TestWave111CookieSelfHealAndBookmarksAltOp(unittest.TestCase):
             self.assertTrue(sh.save_local_x_cookies(cache, "tok123", "ct0456"))
             self.assertEqual(sh.load_local_x_cookies(cache), ("tok123", "ct0456"))
 
+    def test_probe_cdp_endpoint_reports_non_cdp_404(self):
+        class E404(Exception):
+            code = 404
+
+        def fake_http(url, timeout_s):
+            raise E404("not found")
+
+        orig = sh._http_json
+        sh._http_json = fake_http
+        try:
+            self.assertEqual(sh.probe_cdp_endpoint(6726, 0.1), "non_cdp_404")
+            self.assertEqual(sh.probe_brave_cdp_ports((9222, 9223, 6726), 0.1),
+                             {9222: "non_cdp_404", 9223: "non_cdp_404", 6726: "non_cdp_404"})
+        finally:
+            sh._http_json = orig
+
+    def test_probe_cdp_endpoint_ok_and_unreachable(self):
+        def fake_http(url, timeout_s):
+            if url.endswith("/json/version"):
+                return {"webSocketDebuggerUrl": "ws://127.0.0.1/devtools/browser/1"}
+            raise RuntimeError("connection refused")
+
+        orig = sh._http_json
+        sh._http_json = fake_http
+        try:
+            self.assertEqual(sh.probe_cdp_endpoint(6726, 0.1), "ok")
+        finally:
+            sh._http_json = orig
+
     def test_refresh_prefers_page_target_network_get_all_cookies(self):
         def fake_http(url, timeout_s):
             if url.endswith("/json/list"):
