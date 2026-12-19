@@ -1,11 +1,11 @@
 # Work Area E - retrieval-mcp
 
-> **Live Status (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`) / `4238ae72` (`SOURCE_SHA`) · Loop 37 -> Audit Loop 38 Ready):**
-> - **Wave 109-110 Area E:** media base64 single-image cap + legacy OCR label, bookmarked manifest param clamps, `Narrow` metadata-only fallback (0 `desc [verbatim]:`); live `ti-mcp` 3x36 RAM WS `13.28–13.32 MiB` / Private `17.02–17.23 MiB`.
-> - **Mega-Wave 110 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**). `ti-mcp` 3×36 RAM peak WS `13.28–13.32 MiB`, Private `17.02–17.23 MiB` (`< 24 MiB`).
+> **Live Status (2026-12-19 - Mega-Wave 111 @ `275a4473` (`BIN_SHA`) / `6743b823` (`SOURCE_SHA`) · Loop 38 -> Audit Loop 39 Ready):**
+> - **Wave 109-110 Area E:** media base64 single-image cap + legacy OCR label, bookmarked manifest param clamps, `Narrow` metadata-only fallback (0 `desc [verbatim]:`); live `ti-mcp` 3x36 RAM WS `13.25–13.39 MiB` / Private `17.02–17.23 MiB`.
+> - **Mega-Wave 111 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**). `ti-mcp` 3×36 RAM peak WS `13.25–13.39 MiB`, Private `17.02–17.23 MiB` (`< 24 MiB`).
 > - **`D-122` status:** 5/5 desktop clients wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.
 
-## 3. What "Done" looks like to him & how things are supposed to work
+## 1. What "Done" looks like to him & how things are supposed to work
 
 This is what everything else exists to feed, and he has said what it is twice: "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces.
 
@@ -16,7 +16,11 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - What genuinely good looks like: he stops being able to tell the difference between asking his archive and asking a well-read friend.
 - The Library exists so he can verify storage. It is never the destination, and polishing it is not progress.
 
-## 4. All user standards
+
+
+Everything else exists to feed this. "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces. **The agent, unattended:** he points an agent at the local MCP server with a real GTM problem - his own example is a campaign at a 0.6% reply rate - and the agent works it end to end: frame angles, `search` for tables of contents, `pull` the best refs under one budget, `narrow` as the question sharpens, `read_source` only where it matters, across tweets, threads, articles and long videos, with no context flooded. **The answer:** he asks "what's working in cold email right now, with examples" and gets a tight sourced answer from his own archive - intent decomposed into a search cone, budgeted evidence, sources expandable, and a question about what people are saying does not return twenty videos and zero tweets when 174 tweets match. **The trust bar:** an answer is trustworthy only if every citation resolves to a real stored item; the model can never invent a source, and an answer that cannot be verified says so. What embarrasses him: a "SEARCH ERROR", a 470-item "need attention" pile, a citation not in the archive, a brief that reads like a status report. What good looks like: he stops being able to tell the difference between asking his archive and asking a well-read friend. The Library exists so he can verify storage; it is never the destination, and polishing it is not progress.
+
+## 2. All user standards
 
 - The one-sentence test governs every choice here: does this replace him opening X? (D-003/D-048)
 - No invented sources, no unverifiable answers, no summary standing in for a citable segment.
@@ -31,7 +35,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - Manifest content rules are exact (D-060): descriptions, never text; rejected ads/stories in their own tab; one description per long post/thread/article; one ref per box (D-061).
 - Requests to the LLM are batched to the minimum count that fits the response ceiling; every result is keyed by the id that was sent (D-060 amendment, 2026-11-18).
 
-## 5. Requirements & constraints
+## 3. Requirements & constraints
 
 **Hard requirements**
 - Every answer traceable: every citation resolves to a stored record and expands by ref.
@@ -64,7 +68,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - Smallest request count that is safe; never trade a truthful per-row trace for a bigger batch.
 - Measure a constant before changing it; if it does not clearly win, file it.
 
-## 9. Do not revisit
+## 4. Do not revisit
 
 - Whole-document dumps into an agent's context. Hard no.
 - Exact post text in a manifest. Hard no.
@@ -79,15 +83,11 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - Changing the protected set without Littlebird's endorsement. Hard no (D-063).
 - Parallelising the drain across sub-agent processes. Hard no while Core owns the only DB handle and no submit endpoint exists - a child cannot write a row, and RAM is the real ceiling. Read-only sub-agents (audits, verification) are fine and were used.
 
-## 11. Open loops / tasks / jobs
+## 5. Open loops / tasks / jobs
 
-- **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `22/22` bookmarks (`14/14` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`, Mega-Wave 110), and `whats_new`.
+- **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `22/22` bookmarks (`14/14` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`, Mega-Wave 111), and `whats_new`.
 - **Unified LinkedIn Experts Retrieval (`D-129`, LIVE-PROVEN):** `50/50` posts + `30/30` media Vision live in SQLite + `linkedin_posts_fts` + `linkedin_media_fts` + `extra_vecs`; full MCP coverage (`search`, `research`, `pull`, `read_source`, `read_media`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, `archive_status`).
 
 - **`D-122` desktop clients:** 5/5 wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.
 - **Drain queue:** `drain-llm --limit 5` now exits `0` cleanly via HTTP failover (`10` watchlist items remaining in queue, `278` total `ai_class IS NULL` including historical non-watchlist rows).
 - **Optional Research UI:** Not required (`D-059`: MCP server is the product, not a UI).
-
-## 10. What "Done" looks like to him & how things are supposed to work
-
-Everything else exists to feed this. "I'm never going to use the library... The whole point of this app is so that I never have to look at any library," and "I don't want the harness. I want the app." Done has three faces. **The agent, unattended:** he points an agent at the local MCP server with a real GTM problem - his own example is a campaign at a 0.6% reply rate - and the agent works it end to end: frame angles, `search` for tables of contents, `pull` the best refs under one budget, `narrow` as the question sharpens, `read_source` only where it matters, across tweets, threads, articles and long videos, with no context flooded. **The answer:** he asks "what's working in cold email right now, with examples" and gets a tight sourced answer from his own archive - intent decomposed into a search cone, budgeted evidence, sources expandable, and a question about what people are saying does not return twenty videos and zero tweets when 174 tweets match. **The trust bar:** an answer is trustworthy only if every citation resolves to a real stored item; the model can never invent a source, and an answer that cannot be verified says so. What embarrasses him: a "SEARCH ERROR", a 470-item "need attention" pile, a citation not in the archive, a brief that reads like a status report. What good looks like: he stops being able to tell the difference between asking his archive and asking a well-read friend. The Library exists so he can verify storage; it is never the destination, and polishing it is not progress.

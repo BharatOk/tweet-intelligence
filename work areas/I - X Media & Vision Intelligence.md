@@ -1,7 +1,7 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`) / `4238ae72` (`SOURCE_SHA`) · Loop 37 -> Audit Loop 38 Ready):**
-> - **Mega-Wave 110 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,276` total X media (`1,157` downloaded, `111` undownloaded, `0` pending Vision); `14/14` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
+> **Live Status (2026-12-19 - Mega-Wave 111 @ `275a4473` (`BIN_SHA`) / `6743b823` (`SOURCE_SHA`) · Loop 38 -> Audit Loop 39 Ready):**
+> - **Mega-Wave 111 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,276` total X media (`1,157` downloaded, `111` undownloaded, `0` pending Vision); `14/14` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
 > - **Known open loops:** `111` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
 
 ### Product Intent
@@ -25,7 +25,7 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 ### All User Standards & Invariants
 - **D-114 (Vision LLM Only — Hard No on OCR)**: Zero OCR fallback anywhere in Go or Python (`runWindowsOCR` permanently removed). Every image is analyzed by Vision LLM with 2-tier Vision LLM failover.
 - **Strict A30 Watchlist Purity**: Both media discovery (`sync-media`) and Vision extraction (`drain-media`) operate strictly on Bharat's **33** notifications-ON (`device_follow`) handles; zero LLM credits wasted on stranger posts (13 unanalyzed pre-purity historical non-watchlist rows remain tracked; watchlist media is 100% clean).
-- **8 GB Laptop Budget**: `sync-media` 6-worker pool stays `< 20 MiB` Peak WS (live `16.86 MiB`); `drain-media` bounded `< 50 MiB` Peak WS; `ti-mcp.exe` **13.28–13.32 MiB Peak WS / 17.02–17.23 MiB Peak Private** (`< 24 MiB`); `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`** in quiet windows without active scheduled runs.
+- **8 GB Laptop Budget**: `sync-media` 6-worker pool stays `< 20 MiB` Peak WS (live `16.86 MiB`); `drain-media` bounded `< 50 MiB` Peak WS; `ti-mcp.exe` **13.25–13.39 MiB Peak WS / 17.02–17.23 MiB Peak Private** (`< 24 MiB`); `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`** in quiet windows without active scheduled runs.
 - **Go Binary Invariants**: Zero `net/http`, zero `crypto/*` deps, `.data < 1 MiB`; `media.go` compiles into both `ti-core.exe` and `ti-mcp.exe`, while `media_sync.go` and `media_vision.go` carry `//go:build !ti_mcp`.
 - **Safety Caps**: Max 10 MB per downloaded image; video `.mp4`/`.m3u8` streams are never downloaded (only poster thumbnails `video_thumb`); MCP image attachments capped at 4 images / 3.5 MiB (`read_media` up to 6 images / 4.5 MiB).
 

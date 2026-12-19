@@ -141,9 +141,10 @@ Every durable user instruction restated once as an imperative (full historical v
 - **D-131 (Gap-Only Third-Party Audits, 2026-12-19):** Third-party auditors report ONLY gaps, severity (`P0`–`P3`), empirical proof, and honest scores — NEVER ask them for fix suggestions (Neon plans fixes). Log every loop contemporaneously.
 - **D-132 (Primary Auditor Model, 2026-12-19):** superseded for Tweet Intelligence by `D-136` (auditor routing). `Gemini 4 Helium` is not a Tweet Intelligence auditor.
 - **D-133 (GitHub MCP Push-First, 2026-12-19):** Neon pushes ALL doc/source edits via GitHub MCP (`push_files`); `TI Glm` is strictly for Windows-only builds/restarts/local DB.
-- **D-134 (Repo & Context Purge, 2026-12-19, PERMANENT):** 952 tracked + 3,283 untracked junk files deleted (255 post-purge baseline; `270` tracked files at Mega-Wave 104); all living `.md` docs purged of superseded/archaeological bloat. Never re-introduce a retired tree; one home per fact.
+- **D-134 (Repo & Context Purge, 2026-12-19, PERMANENT):** 952 tracked + 3,283 untracked junk files deleted (255 post-purge baseline; `275` tracked files at Mega-Wave 104); all living `.md` docs purged of superseded/archaeological bloat. Never re-introduce a retired tree; one home per fact.
 - **D-135 (Lean Auditor Context Protocol, 2026-12-19, PERMANENT):** NEVER feed `context/NEON_SELF_AUDIT.md`, `context/AUDIT_LOOP_PROTOCOL.md`, `context/RAM_AND_CPU_PLAN.md`, `context/AUDIT_LOOP_LOG.md`, or any unneeded file to auditors (prevents context rot). Feed ONLY `project intelligence.md` + their assigned `work areas/*.md` files.
 - **D-136 (Auditor Routing, 2026-12-19, PERMANENT, Tweet Intelligence ONLY):** remove `Gemini 4 Helium` `xhigh` as auditor. Primary auditors = **3 Gemini Tasks web threads with `Neon` as the selected model** (creating, steering, messaging them); full fallback auditor = **T3 `SubQ Savant 1.4` (`max`)** unchanged; the rest of the protocol is unchanged.
+- **D-137 [empirical-auditor-mandate] (G, global, 2026-12-19, PERMANENT):** Every auditor uses its own dedicated T3 Code thread on **`SubQ Savant 1.4` (`max`)** and must verify empirically - live product behavior, never code-only.
 
 
 ### Product Definition & Done Standard (Littlebird-verified, 2026-11-18)
@@ -172,8 +173,8 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`), source `4238ae72` (`SOURCE_SHA`) - Loop 37 closed -> Audit Loop 38 Ready):**
-- **Mega-Wave 110 live:** Go **9/9** PASS (`go vet` 0), Vitest **40/40** files (**320/320**), Python **39/39** OK; binaries `vcs.revision=4238ae72`, `vcs.modified=false`, `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge PID `8580`, `HWND=0`, WS `7.62 MiB`, `/health` `82 ms`, Wake `546 ms` (`wake_ms=532`); `narrow` `desc [verbatim]:` = `0`; `backup` `11,496 ms`, `19` tables verified; `270` tracked files; 8/8 `\TweetIntel*` tasks `Hidden=True`; 5/5 `D-122` clients wired.
+**Verified State (2026-12-19 - Mega-Wave 111 @ `275a4473` (`BIN_SHA`), source `6743b823` (`SOURCE_SHA`) - Loop 38 closed -> Audit Loop 39 Ready):**
+- **Mega-Wave 111 live:** Go **9/9** PASS (`go vet` 0), Vitest **40/40** files (**320/320**), Python **39/39** OK; binaries `vcs.revision=6743b823`, `vcs.modified=false`, `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge PID `7156`, `HWND=0`, WS `7.55 MiB`, `/health` `82 ms`, Wake `546 ms` (`wake_ms=637`); `narrow` `desc [verbatim]:` = `0`; `backup` `10,133 ms`, `19` tables verified; `275` tracked files; 8/8 `\TweetIntel*` tasks `Hidden=True`; 5/5 `D-122` clients wired.
 - **External P1 — X cookies:** `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so refresh needs a signed-in browser session. Upstream X collector returns `HTTP 403` on all 33 handles (`degraded_all_failed` / `degraded_partial`).
 
 ### Shared Language & Concepts
@@ -190,7 +191,7 @@ Each area's durable record, live state, and next actions live in its single unif
 
 - **A - X capture & watchlist.** `work areas\A - X capture.md`. Cloud `device_follow` capture (`cloud-x-feed`), `D-128` bookmarks, `D-130` cloud X bell-experts sync.
 - **B - Run lifecycle & scheduling.** `work areas\B - run lifecycle.md`. Unattended truthful runs, immutable terminal rows (`409`), linked cursor retries, `D-130` local-X retirement.
-- **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`< 10 MiB, live 7.62 MiB`), `exec_job_windows.go`, `reconcile-db` Pass A–V.
+- **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`< 10 MiB, live 7.55 MiB`), `exec_job_windows.go`, `reconcile-db` Pass A–V.
 - **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. **904** videos / **842** transcripts live; 18/18 channels, `336/344` `>=13m` videos in `chunk_meta.box`; remaining `8/344` indexed via `558` `extra_vecs` rows, `yt-dlp` + proxy cap=1 fallback.
 - **E - Retrieval, MCP & LLM (the product).** `work areas\E - retrieval-mcp.md`. `D-122` Streamable HTTP `POST /mcp` primary + `ti-mcp.exe` stdio (`< 24 MiB`), 23 tools, `extra_vecs` YT+X+bookmarks+LinkedIn.
 - **F - Operations, backups & RAM.** `work areas\F - operations.md`. Verified `VACUUM INTO` backups, 8 zero-window `D-123` tasks (`ti-bridge.exe` direct AtLogOn + `--exec-hidden`), `\TweetIntelLLMDrain --log`.

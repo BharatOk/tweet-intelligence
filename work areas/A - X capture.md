@@ -1,6 +1,6 @@
 # Work Area A - X capture
 
-> **Live Status (2026-12-19 - Mega-Wave 110 @ `04aab3a9` (`BIN_SHA`) / `4238ae72` (`SOURCE_SHA`) · Loop 37 -> Audit Loop 38 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 111 @ `275a4473` (`BIN_SHA`) / `6743b823` (`SOURCE_SHA`) · Loop 38 -> Audit Loop 39 Ready):**
 > - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 33/33 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
 
 ## 1. Standing directives & user standards (area-scoped)

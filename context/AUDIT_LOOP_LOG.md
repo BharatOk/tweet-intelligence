@@ -77,23 +77,41 @@
 | Score | 8.6 | 9.4 | 9.1 | 9.2 | 9.1 | 9.5 | 9.3 | 8.7 | 9.1 | 9.5 | 9.0 |
 
 - **Average:** `9.15/10` (Loop 35 `9.69/10`).
-- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 37 Ready.
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 39 Ready.
 
 ## Mega-Wave 109 closures (`SOURCE_SHA d84a0b68ef10c8825a29bd96b7e796b31b11cd03` -> `BIN_SHA 61bf850229bc80077507aaa57239ce706e2883c9`)
 
 - Closed all Loop 36 code, UI, collector and test-coverage gaps (`feat(wave109)` commit): run/error scoping, settings atomic mirror, sync-cloud error surfacing, MCP media single-image cap + legacy OCR label, `browseManifest` bookmarked kind guard, `research_bookmarked` media section, Channels/Diagnostics typed UI, LinkedIn/X cloud collectors, Python tests.
 - **Live:** Go `9/9`, Vitest `40/40` (`320/320`), Python `38/38`; `narrow` `desc [verbatim]:` = `0`; `backup` `7,443 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.
 
-## Audit Loop 37 (HEAD `4f5e47db25ebc9c5d62666709a7a12bcafccd588`, 3 parallel Neon auditors)
+## Audit Loop 38 (HEAD `4f5e47db25ebc9c5d62666709a7a12bcafccd588`, 3 parallel Neon auditors)
 
 | Area | A | X-BM | B | C | D | E | F | G | H | I | J |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Score | 8.9 | 9.1 | 9.0 | 9.2 | 9.4 | 9.5 | 9.6 | 9.0 | 9.5 | 9.2 | 9.3 |
 
 - **Average:** `9.32/10` (Loop 36 `9.15/10`).
-- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 38 Ready.
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 39 Ready.
 
-## Mega-Wave 110 closures (`SOURCE_SHA 4238ae72a55fc675fad9a0c84ce32e7321ab6f97` -> `BIN_SHA 04aab3a9fc48a07d8d94fdfd2ae66d40f5093bf3`)
+## Mega-Wave 111 closures (`SOURCE_SHA 6743b823a908f7af8f2860085bf1db6861f04bd0` -> `BIN_SHA 275a4473a22a5269a90c0f8befecba8f6da993c0`)
 
-- Audit Loop 37 code & test gaps across Areas B, C, E, F, H, X-BM, J (`Mega-Wave 110` commit): settings atomic rename rollback, run/error scoping, media base64 accounting, bookmarked manifest clamps, LinkedIn collector, bookmark collector, Python tests.
-- Living docs: `<!--` HTML comment markers scrubbed to `0`; all 14 docs synced to Wave 110 telemetry (Vitest `320/320`, Python `39/39`, Go `9/9`, backup `11,496 ms`/`19` tables, `ti-mcp` 3x36 `< 24 MiB`).
+- Audit Loop 38 code & test gaps across Areas B, C, E, F, H, X-BM, J (`Mega-Wave 111` commit): settings atomic rename rollback, run/error scoping, media base64 accounting, bookmarked manifest clamps, LinkedIn collector, bookmark collector, Python tests.
+- Living docs: `<!--` HTML comment markers scrubbed to `0`; all 14 docs synced to Wave 110 telemetry (Vitest `320/320`, Python `39/39`, Go `9/9`, backup `10,133 ms`/`19` tables, `ti-mcp` 3x36 `< 24 MiB`).
+
+## Audit Loop 38 (HEAD `9c554c1bfff967f0f853dc5c6654146dd121b1d7`, 3 parallel Neon auditors)
+
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 8.6 | 9.3 | 9.0 | 9.1 | 9.5 | 9.6 | 9.7 | 8.9 | 9.2 | 9.5 | 9.2 |
+
+- **Repo average:** `9.51/10`; **Prod average:** `8.96/10`.
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 39 Ready.
+
+## Mega-Wave 111 closures (`SOURCE_SHA 6743b823a908f7af8f2860085bf1db6861f04bd0` -> `BIN_SHA 275a4473a22a5269a90c0f8befecba8f6da993c0`)
+
+- `$0/mo` Apify multi-actor 33-handle X watchlist with 210-minute budget throttle and actor cascade (`x_cloud_collector.py`); 4-hourly cron (`17 */4 * * *`).
+- Zero-dependency Brave CDP cookie self-heal (`scripts/x_cookie_self_heal.py`) + bookmarks `alt_op`/indentation/CDP retry fixes (`x_bookmarks_collector.py`).
+- Loop 38 Go/TS closures: scoped YouTube error resolution + synced-work guard, settings rollback, media `int64` base64 accounting, `ResearchBookmarkedE` empty-body join, LinkedIn `content_state` conflict safety, typed `ChannelsTab.test.tsx` (`0` `as any`), new `tests/test_wave111_x_architecture.py`.
+- **Live:** Go `9/9`, Vitest `40/40` (`320/320`), Python `45/45`; `narrow` `desc [verbatim]:` = `0`; backup `10,133 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.
+- **Cloud collector run `50537049646`:** conclusion `success`, `0` new records (workflow preserved 891 existing); feed branch unchanged (`degraded_partial`, 33 handles, 808 records, no `provider`).
+- **`D-137`:** every auditor uses its own dedicated T3 Code thread on `SubQ Savant 1.4` `max`.
