@@ -384,7 +384,7 @@ def map_status(handle: str, payload: dict) -> dict:
         "media_count": len(media) if isinstance(media, list) else 0,
         "hashtags": _unique(re.findall(r"#(\w+)", text)),
         "links": expanded_links,
-        "content_state": "partial" if is_trunc_stub else "complete",
+        "content_state": "partial" if is_trunc_stub else ("complete" if (text.strip() or (isinstance(media, list) and len(media) > 0)) else "incomplete"),
     }
 
 
@@ -435,7 +435,7 @@ def map_article(handle, payload):
         "cover_url": _find_cover_url(art.get("cover_media") or {}),
         "published_at": _posted_at_iso(tweet),
         "posted_at": _posted_at_iso(tweet),
-        "content_state": "complete" if (text.strip() or blocks) else "incomplete",
+        "content_state": "complete" if (text.strip() or any(isinstance(b, dict) and str(b.get("text") or "").strip() for b in blocks)) else "incomplete",
     }
 
 

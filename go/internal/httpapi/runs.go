@@ -1278,19 +1278,24 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 			out["youtube_error"] = err.Error()
 		} else {
 			out["youtube"] = stats
-			hasYIErrs := false
+			hasYTErrs := false
 			switch ev := stats["errors"].(type) {
 			case []any:
-				hasYIErrs = len(ev) > 0
+				hasYTErrs = len(ev) > 0
 			case []map[string]any:
-				hasYIErrs = len(ev) > 0
+				hasYTErrs = len(ev) > 0
 			case []string:
-				hasYIErrs = len(ev) > 0
+				hasYTErrs = len(ev) > 0
 			}
-			if !hasYIErrs {
-				if itemURL != "" || itemVID != "" {
+			if !hasYTErrs {
+				switch {
+				case itemURL != "" && itemVID != "":
 					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND (item_url=? OR item_id=?)", itemURL, itemVID)
-				} else {
+				case itemURL != "":
+					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_url=?", itemURL)
+				case itemVID != "":
+					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_id=?", itemVID)
+				default:
 					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
 				}
 			}

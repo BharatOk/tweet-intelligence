@@ -21,6 +21,9 @@ import { useDialogFocus } from './useDialogFocus';
 interface ChannelVideoInfo {
   items: ChannelVideoItem[];
   total: number;
+  stored_count?: number;
+  pending_count?: number;
+  attention_count?: number;
   error?: string;
 }
 
@@ -151,8 +154,8 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
       const res = await api.getChannelVideos(channelId, 500);
       if (!mountedRef.current || videoSeqRef.current[channelId] !== seq) return;
       if (res.ok && res.data) {
-        const d: any = res.data;
-        setVideoInfo(prev => ({ ...prev, [channelId]: { items: d.items || [], total: d.total, stored_count: d.stored_count, pending_count: d.pending_count, attention_count: d.attention_count } as any }));
+        const d = res.data;
+        setVideoInfo(prev => ({ ...prev, [channelId]: { items: d.items || [], total: d.total, stored_count: d.stored_count, pending_count: d.pending_count, attention_count: d.attention_count } }));
       } else {
         setVideoInfo(prev => ({ ...prev, [channelId]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
       }
@@ -176,8 +179,8 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
             const res = await api.getChannelVideos(id, 500);
             if (cancelled || !mountedRef.current || videoSeqRef.current[id] !== seq) return;
             if (res.ok && res.data) {
-              const d: any = res.data;
-              setVideoInfo(prev => ({ ...prev, [id]: { items: d.items || [], total: d.total, stored_count: d.stored_count, pending_count: d.pending_count, attention_count: d.attention_count } as any }));
+              const d = res.data;
+              setVideoInfo(prev => ({ ...prev, [id]: { items: d.items || [], total: d.total, stored_count: d.stored_count, pending_count: d.pending_count, attention_count: d.attention_count } }));
             } else {
               setVideoInfo(prev => ({ ...prev, [id]: { items: [], total: 0, error: res.error?.message || 'Video status unavailable.' } }));
             }

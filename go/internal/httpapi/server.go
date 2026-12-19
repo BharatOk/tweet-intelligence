@@ -1328,17 +1328,14 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 		writeError(w, 500, "SETTINGS_ENCODE_FAILED", merr.Error(), nil)
 		return
 	}
+	prevBytes, prevErr := os.ReadFile(s.eng.SettingsPath)
 	tmp := s.eng.SettingsPath + ".tmp"
 	if werr := os.WriteFile(tmp, b, 0o644); werr != nil {
 		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not write settings.json.tmp: "+werr.Error(), nil)
 		return
 	}
-	if rerr := os.Rename(tmp, s.eng.SettingsPath); rerr != nil {
-		_ = os.Remove(tmp)
-		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not atomically replace settings.json: "+rerr.Error(), nil)
-		return
-	}
 	if _, berr := s.eng.DB.ExecArgs("BEGIN IMMEDIATE"); berr != nil {
+		_ = os.Remove(tmp)
 		writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not begin SQLite settings transaction: "+berr.Error(), nil)
 		return
 	}
@@ -1346,27 +1343,44 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 	defer func() {
 		if !dbCommitted {
 			_, _ = s.eng.DB.ExecArgs("ROLLBACK")
+			_ = os.Remove(tmp)
 		}
 	}()
 	if _, ok := upd["author_weights"]; ok {
-		if enc, err := json.Marshal(settings["author_weights"]); err == nil {
-			if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc)); dberr != nil {
-				writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not persist author_weights to SQLite: "+dberr.Error(), nil)
-				return
-			}
+		enc, err := json.Marshal(settings["author_weights"])
+		if err != nil {
+			writeError(w, 500, "SETTINGS_ENCODE_FAILED", "Could not encode author_weights: "+err.Error(), nil)
+			return
+		}
+		if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc)); dberr != nil {
+			writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not persist author_weights to SQLite: "+dberr.Error(), nil)
+			return
 		}
 	}
 	for k, v := range upd {
 		if k != "author_weights" {
-			if enc, err := json.Marshal(v); err == nil {
-				if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES (?, ?)", k, string(enc)); dberr != nil {
-					writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not persist setting "+k+" to SQLite: "+dberr.Error(), nil)
-					return
-				}
+			enc, err := json.Marshal(v)
+			if err != nil {
+				writeError(w, 500, "SETTINGS_ENCODE_FAILED", "Could not encode setting "+k+": "+err.Error(), nil)
+				return
+			}
+			if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES (?, ?)", k, string(enc)); dberr != nil {
+				writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not persist setting "+k+" to SQLite: "+dberr.Error(), nil)
+				return
 			}
 		}
 	}
+	if rerr := os.Rename(tmp, s.eng.SettingsPath); rerr != nil {
+		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not atomically replace settings.json: "+rerr.Error(), nil)
+		return
+	}
 	if _, cerr := s.eng.DB.ExecArgs("COMMIT"); cerr != nil {
+		if prevErr == nil {
+			restoreTmp := s.eng.SettingsPath + ".restore.tmp"
+			if os.WriteFile(restoreTmp, prevBytes, 0o644) == nil {
+				_ = os.Rename(restoreTmp, s.eng.SettingsPath)
+			}
+		}
 		writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not commit SQLite settings transaction: "+cerr.Error(), nil)
 		return
 	}
@@ -1731,6 +1745,11 @@ func (s *Server) handleSyncCloud(w *Response, r *Request) {
 		_ = json.Unmarshal(r.Body, &body)
 	}
 	stats, err := s.eng.SyncCloud(body.FeedURL, body.FeedPath)
+	if err == nil {
+		if msg, _ := stats["error"].(string); strings.TrimSpace(msg) != "" {
+			err = fmt.Errorf("%s", msg)
+		}
+	}
 	if err != nil {
 		writeError(w, 500, "CLOUD_SYNC_FAILED", err.Error(), stats)
 		return

@@ -2472,6 +2472,12 @@ func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rp
 }
 
 func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, rpq int, offset int) string {
+	if rpq <= 0 {
+		rpq = 10
+	}
+	if offset < 0 {
+		offset = 0
+	}
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | bookmarked_only=true | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	for qn, q := range qs {
 		words := TokenizeWords(q)
@@ -3153,6 +3159,7 @@ func (e *Engine) buildManifestItem(
 			}
 		}
 		it.BoxesPending = true
+		it.Prov = "metadata"
 		it.Desc = fmt.Sprintf("%s (segment; Topic Boxes not built for this video — bounded ±2min window)", vi.title)
 		return it
 	}
@@ -4045,6 +4052,8 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 					k = "article"
 				} else if strings.HasPrefix(src, "linkedin:") {
 					k = "linkedin"
+				} else if strings.HasPrefix(src, "thread:") {
+					k = "thread"
 				}
 				synthMap := e.hydrateSynthSources([]uint32{0x80000001}, map[uint32]string{0x80000001: src})
 				desc := "(indexed in extra_vecs)"
@@ -4054,9 +4063,9 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 					switch {
 					case sc.Kind == "youtube" && sc.Title != "":
 						desc = truncateOneLine(sc.Title, 140)
-					case k == "tweet":
+					case k == "tweet" || k == "thread":
 						summary := ""
-						tid := strings.SplitN(strings.SplitN(strings.TrimPrefix(src, "tweet:"), "#", 2)[0], "@", 2)[0]
+						tid := strings.SplitN(strings.SplitN(strings.TrimPrefix(strings.TrimPrefix(src, "tweet:"), "thread:"), "#", 2)[0], "@", 2)[0]
 						_ = e.DB.Query("SELECT COALESCE(ai_summary,'') FROM tweets WHERE tweet_id=?", func(st *sqlite.Stmt) error {
 							summary = strings.TrimSpace(st.ColumnText(0))
 							return nil
@@ -4186,7 +4195,7 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 			// Wave 107 (Area E P1 / D-060): never emit verbatim passage text in narrow() manifests.
 			aiDesc := ""
 			if firstChunk.Kind == "tweet" || firstChunk.Kind == "thread" {
-				tid := strings.TrimPrefix(strings.TrimPrefix(r, "tweet:"), "thread:")
+				tid := strings.SplitN(strings.SplitN(strings.TrimPrefix(strings.TrimPrefix(r, "tweet:"), "thread:"), "#", 2)[0], "@", 2)[0]
 				if tid != "" && tid != r {
 					_ = e.DB.Query("SELECT COALESCE(ai_summary,'') FROM tweets WHERE tweet_id=? LIMIT 1", func(st *sqlite.Stmt) error {
 						aiDesc = strings.TrimSpace(st.ColumnText(0))

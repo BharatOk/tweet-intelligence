@@ -265,6 +265,9 @@ export interface ChannelVideosResponse {
   total: number;
   limit: number;
   offset: number;
+  stored_count?: number;
+  pending_count?: number;
+  attention_count?: number;
 }
 
 export interface ChannelResolveResponse {

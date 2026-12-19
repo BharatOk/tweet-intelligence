@@ -184,3 +184,39 @@ it('focuses preview Close and restores channel input after keyboard cancellation
  expect(container.querySelector('[role="dialog"]')).toBeNull();
  expect(document.activeElement).toBe(input);
 });
+
+it('wave109: preserves server stored_count, pending_count, attention_count on initial load', async () => {
+  (defaultApiClient.getChannelVideos as any).mockResolvedValue({
+    ok: true,
+    data: {
+      channel_id: 'UC_srv',
+      items: [{ video_id: 'v1', title: 'One', transcript_status: 'complete', transcript_error: null }],
+      total: 42,
+      limit: 500,
+      offset: 0,
+      stored_count: 30,
+      pending_count: 7,
+      attention_count: 5,
+    },
+  });
+  (defaultApiClient.getYoutubeErrors as any).mockResolvedValue({ ok: true, data: { items: [], total: 0, has_more: false, source: 'youtube' } });
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  await act(async () =>
+    root.render(
+      <ChannelsTab
+        channels={[{ channel_id: 'UC_srv', title: 'Server Counts', name: 'Server Counts', preferred_languages: ['en'], enabled: true } as any]}
+        isLoading={false}
+        onResolveChannel={vi.fn()}
+        onAddChannel={vi.fn()}
+        onToggleChannel={vi.fn()}
+        onDeleteChannel={vi.fn()}
+      />,
+    ),
+  );
+  expect(container.textContent).toContain('Stored: 30 of 42');
+  expect(container.textContent).toContain('Not yet stored: 7');
+  expect(container.textContent).toContain('Needs attention: 5');
+});

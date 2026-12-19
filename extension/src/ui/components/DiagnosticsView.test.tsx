@@ -371,3 +371,36 @@ it('wave58: routes LLM/Media/Core filters via facet and surfaces media & health 
     act(() => root.unmount());
   }
 });
+
+it('wave109: surfaces Disk space warning for warn and Disk space unknown + Unavailable for unknown', async () => {
+  for (const [status, badge, expectSize] of [
+    ['warn', 'Disk space warning', '2.00 GB'],
+    ['unknown', 'Disk space unknown', 'Unavailable'],
+  ] as const) {
+    const api = {
+      getStatus: async () => ({ ok: true, data: { db: { status: 'connected', path: 'data/ti.sqlite' } } }),
+      getErrorLog: vi.fn(async () => ({ ok: true, data: { items: [], total: 0, has_more: false } })),
+      getDiagnostics: async () => ({
+        ok: true,
+        data: {
+          active_runs: [],
+          embed_ready: true,
+          disk_space: { free_bytes: status === 'warn' ? 2 * 1024 * 1024 * 1024 : 0, target_dir: 'data', status },
+        },
+      }),
+    } as any;
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    try {
+      await act(async () => root.render(<DiagnosticsView api={api} runs={{}} coreConnected={true} />));
+      expect(container.textContent).toContain(badge);
+      expect(container.textContent).toContain(expectSize);
+      if (status === 'unknown') {
+        expect(container.textContent).not.toContain('0 B');
+      }
+    } finally {
+      act(() => root.unmount());
+    }
+  }
+});

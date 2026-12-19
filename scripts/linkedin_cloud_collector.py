@@ -474,6 +474,7 @@ def _merge_record(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     if len(old.get("media") or []) > len(new.get("media") or []):
         merged["media"] = old["media"]
         merged["media_count"] = len(old["media"])
+    merged["content_state"] = "complete" if (str(merged.get("text") or "").strip() or len(merged.get("media") or []) > 0) else "incomplete"
     return merged
 
 

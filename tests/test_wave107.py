@@ -58,5 +58,44 @@ class TestWave107Collectors(unittest.TestCase):
         self.assertEqual(post["content_state"], "incomplete")
 
 
+    def test_wave109_whitespace_blocks_empty_status_and_linkedin_merge(self):
+        import linkedin_cloud_collector as li
+        import x_cloud_collector as xc
+        # Area A: whitespace-only article blocks must be incomplete
+        art = xc.map_article("alice", {"tweet": {"id": "124", "article": {"id": "a2", "content": {"blocks": [{"text": "   "}]}}}})
+        self.assertIsNotNone(art)
+        self.assertEqual(art["content_state"], "incomplete")
+        # Area A: empty status text + 0 media must be incomplete
+        st = xc.map_status("alice", {"tweet": {"id": "125", "text": "   "}})
+        self.assertEqual(st["content_state"], "incomplete")
+        # Area J: _merge_record recomputes content_state when restoring old text/media
+        old = {"post_id": "p1", "text": "Full body", "media": [{"url": "https://img/1.jpg"}], "content_state": "complete"}
+        new = {"post_id": "p1", "text": "", "media": [], "content_state": "incomplete"}
+        merged = li._merge_record(old, new)
+        self.assertEqual(merged["text"], "Full body")
+        self.assertEqual(merged["content_state"], "complete")
+
+    def test_wave109_bookmarks_422_self_heal_preserves_non_default_op_name(self):
+        from unittest import mock
+        import tempfile
+        import x_bookmarks_collector as xb
+        seen_ops = []
+
+        def fake_fetch(session, qid, auth, ct0, operation_name="Bookmarks", count=20, cursor=None, tx_client=None, features=None):
+            seen_ops.append(operation_name)
+            if len(seen_ops) == 1:
+                return 422, {"errors": [{"message": "The following features cannot be null: x_wave109_flag"}]}, ct0
+            return 200, {"data": {"bookmark_timeline_v2": {"timeline": {"instructions": []}}}}, ct0
+
+        with mock.patch.object(xb, "discover_bookmarks_endpoint", return_value=("QID109", "bookmarkCollectionQuery")), \
+             mock.patch.object(xb, "_fetch_bookmarks_page", side_effect=fake_fetch):
+            with tempfile.TemporaryDirectory() as td:
+                out_path = Path(td) / "bm.json"
+                res = xb.collect_bookmarks(out_path, auth_token="tok", ct0="ct0", max_pages=1, session_factory=lambda: mock.MagicMock(), dry_run=True)
+                self.assertEqual(res.get("collector_status"), "ok")
+        self.assertEqual(len(seen_ops), 2)
+        self.assertEqual(seen_ops[0], seen_ops[1])
+        self.assertNotEqual(seen_ops[1], "Bookmarks")
+
 if __name__ == "__main__":
     unittest.main()

@@ -517,11 +517,11 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 				fullPath = filepath.Join(e.DataDir, fullPath)
 			}
 			info, err := os.Stat(fullPath)
-			if err != nil || info.IsDir() || info.Size() == 0 || info.Size() > int64(maxTotalBytes) {
+			if err != nil || info.IsDir() || info.Size() == 0 {
 				continue
 			}
 			b64Est := ((int(info.Size()) + 2) / 3) * 4
-			if usedBytes+b64Est > maxTotalBytes && len(blocks) > 0 {
+			if b64Est > maxTotalBytes || (usedBytes+b64Est > maxTotalBytes && len(blocks) > 0) {
 				continue
 			}
 			raw, err := os.ReadFile(fullPath)
@@ -775,9 +775,9 @@ func (e *Engine) readLinkedInMedia(ref string, includeImages bool) (string, []MC
 			if !filepath.IsAbs(fullPath) {
 				fullPath = filepath.Join(e.DataDir, fullPath)
 			}
-			if info, serr := os.Stat(fullPath); serr == nil && !info.IsDir() && info.Size() > 0 && info.Size() <= 4500000 {
+			if info, serr := os.Stat(fullPath); serr == nil && !info.IsDir() && info.Size() > 0 {
 				b64Est := ((int(info.Size()) + 2) / 3) * 4
-				if usedBytes+b64Est <= 4500000 || len(blocks) == 0 {
+				if b64Est <= 4500000 && (usedBytes+b64Est <= 4500000 || len(blocks) == 0) {
 					if raw, rerr := os.ReadFile(fullPath); rerr == nil && len(raw) > 0 {
 						b64 := base64.StdEncoding.EncodeToString(raw)
 						blocks = append(blocks, MCPImageBlock{
