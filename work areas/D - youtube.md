@@ -1,6 +1,6 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-19 - Mega-Wave 112 @ `275a4473` (`BIN_SHA`) / `351c87a1` (`SOURCE_SHA`) · Loop 39 -> Audit Loop 40 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
 > - **Mega-Wave 112 live DB:** `908` videos (`829` described), `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -69,7 +69,7 @@
 
 ## 6. Open loops / tasks / jobs
 
-- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **768/842** complete videos (live total videos **904**, transcripts **842**).
+- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **829** of **908** videos (live total videos **908**, transcripts **842**).
 - **Policy/track variants and honest-unavailability paths.** Next: exercise premieres, no-caption, wrong-language and source-block cases without needing him present.
 - **Real-transcript chunking quality and 2-hour ingest timing.** Thresholds are synthetic-only.
 - **YouTube IP-blocking strategy — RESOLVED / IMPLEMENTED in Mega-Wave 79 (2026-12-18).** Directed by Bharat; proxy (`curlx` `DoWithProxy`/`GetWithProxy`, `ResolveYouTubeProxy`) + `yt-dlp` fallback (`ytDlpMu` `D-125` cap=1, `fetchTranscriptViaYtDlp`, `shouldFallbackToYtDlp`, `sync.go`, `wave79_test.go` 3 tests) implemented for IP-block/429/PO-token errors (`D-086` unchanged for genuinely uncaptioned videos).

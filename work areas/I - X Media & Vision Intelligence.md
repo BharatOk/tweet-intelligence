@@ -1,6 +1,6 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 112 @ `275a4473` (`BIN_SHA`) / `351c87a1` (`SOURCE_SHA`) · Loop 39 -> Audit Loop 40 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
 > - **Mega-Wave 112 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,305` total X media (`1,168` downloaded, `137` undownloaded; `702` Vision = `702` FTS); `16/16` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
 > - **Known open loops:** `137` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
 

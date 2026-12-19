@@ -1,7 +1,7 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Mega-Wave 112 @ `275a4473` (`BIN_SHA`) / `351c87a1` (`SOURCE_SHA`) · Loop 39 -> Audit Loop 40 Ready):**
-> - **Mega-Wave 112:** `275` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`320/320`), Python `47/47`; backup `10,133 ms` (`integrity_check=ok`, `19 tables verified`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
+> **Live Status (2026-12-19 - Mega-Wave 114 @ `146c5ea` (`BIN_SHA`) / `46863d6` (`SOURCE_SHA`) · Loop 41 -> Audit Loop 42 Ready):**
+> - **Mega-Wave 114:** `280` tracked files; Go `9/9` (`go vet` 0), Vitest `41/41` (`323/323`), Python `49/49`; cold MCP `initialize` `422 ms`, `/v1/status` `160 ms`, `/health` max `59 ms`; 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
 ## 1. What "Done" looks like to him & how things are supposed to work
@@ -81,11 +81,11 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 
 ## 6. Current state (Mega-Wave 112, `BIN_SHA 275a4473` / `SOURCE_SHA 351c87a1`)
 
-- Tracked repo files: **276**.
-- Suites: Go **9/9** PASS (`go vet` 0), Vitest standalone dashboard **40/40** files (**320/320** tests), Python **47/47**.
+- Tracked repo files: **280**.
+- Suites: Go **9/9** PASS (`go vet` 0), Vitest standalone dashboard **41/41** files (**323/323** tests), Python **49/49**.
 - Bridge `HWND=0`, WS `< 10 MiB` steady-state (`6.4–7.6 MiB` measured), `/health` `200` in `96 ms`, wake `672 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `backup` `10,133 ms`, `integrity_check=ok`, **19 tables verified**; `ti-mcp` peak WS/Private `< 24 MiB` (`D-125`).
 - Known remaining gates: upstream X cloud collector `HTTP 403` (external cookie refresh); cold-start/reboot & packaging e2e gates `NOTRUN`.
-- **Vitest & cloud-feed refs (2026-12-19):** plain `cd config && npx vitest run` now `40/40` files (`320/320`) via `config/vitest.config.ts` (root pinned to the repo, absolute includes, `server.fs.allow`); `git fetch origin cloud-x-feed` updates only `FETCH_HEAD`, so read `FETCH_HEAD` or fetch `+cloud-x-feed:refs/remotes/origin/cloud-x-feed` before trusting `origin/cloud-x-feed`.
+- **Vitest & cloud-feed refs (2026-12-19):** plain `cd config && npx vitest run` now `41/41` files (`323/323`) via `config/vitest.config.ts` (root pinned to the repo, absolute includes, `server.fs.allow`); `git fetch origin cloud-x-feed` updates only `FETCH_HEAD`, so read `FETCH_HEAD` or fetch `+cloud-x-feed:refs/remotes/origin/cloud-x-feed` before trusting `origin/cloud-x-feed`.
 - **Line endings (2026-12-19):** the Windows working tree is true CRLF (`bare_LF=0`); the Git index/blobs are normalized to LF (`i/lf` per `git ls-files --eol`), so Git blobs must never be described as CRLF.
 
 ## Decision Log (moved from project intelligence.md, Mega-Wave 102)
