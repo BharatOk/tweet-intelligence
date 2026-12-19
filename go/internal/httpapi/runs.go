@@ -1262,8 +1262,11 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 	runX := source == "x" || source == "" || source == "all"
 	if runYouTube {
 		var channelIDs []string
-		if itemURL := strings.TrimSpace(body.ItemURL); itemURL != "" {
+		itemURL := strings.TrimSpace(body.ItemURL)
+		itemVID := ""
+		if itemURL != "" {
 			if vid := youtubeVideoIDFromURL(itemURL); vid != "" {
+				itemVID = vid
 				_ = s.eng.DB.Query("SELECT channel_id FROM videos WHERE video_id=? LIMIT 1", func(st *sqlite.Stmt) error {
 					channelIDs = append(channelIDs, st.ColumnText(0))
 					return nil
@@ -1275,9 +1278,21 @@ func (s *Server) handleErrorsRetry(w *Response, r *Request) {
 			out["youtube_error"] = err.Error()
 		} else {
 			out["youtube"] = stats
-			ytErrs, _ := stats["errors"].([]map[string]any)
-			if len(ytErrs) == 0 {
-				_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
+			hasYIErrs := false
+			switch ev := stats["errors"].(type) {
+			case []any:
+				hasYIErrs = len(ev) > 0
+			case []map[string]any:
+				hasYIErrs = len(ev) > 0
+			case []string:
+				hasYIErrs = len(ev) > 0
+			}
+			if !hasYIErrs {
+				if itemURL != "" || itemVID != "" {
+					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND (item_url=? OR item_id=?)", itemURL, itemVID)
+				} else {
+					_, _ = s.eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
+				}
 			}
 		}
 	}

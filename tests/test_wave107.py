@@ -49,6 +49,14 @@ class TestWave107Collectors(unittest.TestCase):
         self.assertTrue(res["aborted"])
         self.assertEqual(res["reason"], "account_identity_unverified")
 
+    def test_wave108_empty_article_and_linkedin_content_state_incomplete(self):
+        import x_cloud_collector as xc
+        import linkedin_cloud_collector as li
+        art = xc.map_article("alice", {"tweet": {"id": "123", "article": {"id": "art1", "content": {"blocks": []}}}})
+        self.assertEqual(art["content_state"], "incomplete")
+        post = li.map_linkedin_post({"urn": "urn:li:activity:999", "text": ""}, {"handle": "bob"})
+        self.assertEqual(post["content_state"], "incomplete")
+
 
 if __name__ == "__main__":
     unittest.main()

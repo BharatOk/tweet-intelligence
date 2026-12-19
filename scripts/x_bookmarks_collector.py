@@ -1089,6 +1089,7 @@ def collect_bookmarks(
                     query_id,
                     token,
                     csrf,
+                    operation_name=op_name,
                     count=count,
                     cursor=cursor,
                     tx_client=tx_client,

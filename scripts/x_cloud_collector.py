@@ -435,7 +435,7 @@ def map_article(handle, payload):
         "cover_url": _find_cover_url(art.get("cover_media") or {}),
         "published_at": _posted_at_iso(tweet),
         "posted_at": _posted_at_iso(tweet),
-        "content_state": "complete",
+        "content_state": "complete" if (text.strip() or blocks) else "incomplete",
     }
 
 

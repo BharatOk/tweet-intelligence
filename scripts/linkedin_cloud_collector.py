@@ -359,7 +359,7 @@ def map_linkedin_post(item: dict[str, Any], expert: dict[str, Any]) -> dict[str,
         "reposts": _int_stat(item, "reposts", "shares", "numShares", "repostsCount"),
         "media": media,
         "media_count": len(media),
-        "content_state": "complete",
+        "content_state": "complete" if (text.strip() or len(media) > 0) else "incomplete",
     }
 
 

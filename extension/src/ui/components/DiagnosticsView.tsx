@@ -512,6 +512,22 @@ export const DiagnosticsView: React.FC<DiagnosticsViewProps> = ({ api, runs, onC
                 Low disk space
               </span>
             )}
+            {isCoreOnline && diagnosticReport?.disk_space?.status === 'warn' && (
+              <span
+                role="status"
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  padding: '1px 6px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid #F59E0B',
+                  color: '#FCD34D',
+                }}
+              >
+                Disk space warning
+              </span>
+            )}
           </div>
           <div style={{ fontSize: '18px', fontWeight: 600, marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
             {isCoreOnline && diagnosticReport?.disk_space?.free_bytes !== undefined ? formatBytes(diagnosticReport.disk_space.free_bytes) : 'Unavailable'}

@@ -1338,6 +1338,16 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not atomically replace settings.json: "+rerr.Error(), nil)
 		return
 	}
+	if _, berr := s.eng.DB.ExecArgs("BEGIN IMMEDIATE"); berr != nil {
+		writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not begin SQLite settings transaction: "+berr.Error(), nil)
+		return
+	}
+	dbCommitted := false
+	defer func() {
+		if !dbCommitted {
+			_, _ = s.eng.DB.ExecArgs("ROLLBACK")
+		}
+	}()
 	if _, ok := upd["author_weights"]; ok {
 		if enc, err := json.Marshal(settings["author_weights"]); err == nil {
 			if _, dberr := s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc)); dberr != nil {
@@ -1356,6 +1366,11 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 			}
 		}
 	}
+	if _, cerr := s.eng.DB.ExecArgs("COMMIT"); cerr != nil {
+		writeError(w, 500, "SETTINGS_DB_WRITE_FAILED", "Could not commit SQLite settings transaction: "+cerr.Error(), nil)
+		return
+	}
+	dbCommitted = true
 	writeSuccess(w, sanitizeSettingsForResponse(settings))
 }
 
@@ -1715,7 +1730,11 @@ func (s *Server) handleSyncCloud(w *Response, r *Request) {
 	if len(r.Body) > 0 {
 		_ = json.Unmarshal(r.Body, &body)
 	}
-	stats, _ := s.eng.SyncCloud(body.FeedURL, body.FeedPath)
+	stats, err := s.eng.SyncCloud(body.FeedURL, body.FeedPath)
+	if err != nil {
+		writeError(w, 500, "CLOUD_SYNC_FAILED", err.Error(), stats)
+		return
+	}
 	writeSuccess(w, stats)
 }
 

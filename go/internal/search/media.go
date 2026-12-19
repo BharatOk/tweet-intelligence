@@ -415,7 +415,7 @@ func (e *Engine) formatTweetMediaSectionLabeled(tweetID, heading string) string 
 		if it.VisionSummary != "" {
 			sb.WriteString("\n  vision: " + it.VisionSummary)
 		} else if it.OCRText != "" {
-			sb.WriteString("\n  text: " + it.OCRText)
+			sb.WriteString("\n  legacy_ocr_text: " + it.OCRText)
 		}
 	}
 	return sb.String()
@@ -776,16 +776,18 @@ func (e *Engine) readLinkedInMedia(ref string, includeImages bool) (string, []MC
 				fullPath = filepath.Join(e.DataDir, fullPath)
 			}
 			if info, serr := os.Stat(fullPath); serr == nil && !info.IsDir() && info.Size() > 0 && info.Size() <= 4500000 {
-				if usedBytes+int(info.Size()) <= 4500000 || len(blocks) == 0 {
+				b64Est := ((int(info.Size()) + 2) / 3) * 4
+				if usedBytes+b64Est <= 4500000 || len(blocks) == 0 {
 					if raw, rerr := os.ReadFile(fullPath); rerr == nil && len(raw) > 0 {
+						b64 := base64.StdEncoding.EncodeToString(raw)
 						blocks = append(blocks, MCPImageBlock{
 							TweetID:    "linkedin:" + postID,
 							MediaIndex: it.MediaIndex,
 							LocalPath:  it.LocalPath,
 							MimeType:   detectImageMime(fullPath, raw),
-							Base64Data: base64.StdEncoding.EncodeToString(raw),
+							Base64Data: b64,
 						})
-						usedBytes += len(raw)
+						usedBytes += len(b64)
 					}
 				}
 			}

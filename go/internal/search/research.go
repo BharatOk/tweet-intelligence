@@ -4081,7 +4081,18 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				rows = append(rows, nrow{ref: r, desc: desc, tokens: nTok, kind: k, author: nAuth, date: nDate, best: r, sem: evBest, prov: prov})
 				continue
 			}
-			rows = append(rows, nrow{ref: r, desc: "(not in the index; pull it directly)", kind: "tweet", best: r, prov: "metadata"})
+			fallbackKind := "tweet"
+			switch {
+			case strings.HasPrefix(r, "youtube:") || strings.HasPrefix(r, "video:") || strings.HasPrefix(r, "box:"):
+				fallbackKind = "youtube"
+			case strings.HasPrefix(r, "article:"):
+				fallbackKind = "article"
+			case strings.HasPrefix(r, "linkedin:"):
+				fallbackKind = "linkedin"
+			case strings.HasPrefix(r, "thread:"):
+				fallbackKind = "thread"
+			}
+			rows = append(rows, nrow{ref: r, desc: "(not in the index; pull it directly)", kind: fallbackKind, best: r, prov: "metadata"})
 			continue
 		}
 		cmap := e.fetchChunksByGIDs(gids, qVec != nil)
@@ -4175,7 +4186,8 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 			// Wave 107 (Area E P1 / D-060): never emit verbatim passage text in narrow() manifests.
 			aiDesc := ""
 			if firstChunk.Kind == "tweet" || firstChunk.Kind == "thread" {
-				if tid := strings.TrimPrefix(r, "tweet:"); tid != "" && tid != r {
+				tid := strings.TrimPrefix(strings.TrimPrefix(r, "tweet:"), "thread:")
+				if tid != "" && tid != r {
 					_ = e.DB.Query("SELECT COALESCE(ai_summary,'') FROM tweets WHERE tweet_id=? LIMIT 1", func(st *sqlite.Stmt) error {
 						aiDesc = strings.TrimSpace(st.ColumnText(0))
 						return nil

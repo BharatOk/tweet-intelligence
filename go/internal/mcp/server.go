@@ -852,6 +852,11 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 }
 
 func (s *Server) browseManifest(kind, author string, days, limit, offset int, bookmarkedOnly bool) (string, bool) {
+	if bookmarkedOnly {
+		if rk := strings.ToLower(strings.TrimSpace(kind)); rk != "" && rk != "tweet" && rk != "tweets" && rk != "x" && rk != "all" {
+			return fmt.Sprintf("bookmarked_only=true only supports X tweets (got kind=%q).", rk), true
+		}
+	}
 	if offset < 0 {
 		offset = 0
 	}
