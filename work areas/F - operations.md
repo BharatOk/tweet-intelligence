@@ -1,7 +1,7 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `9.1/10` -> Audit Loop 31 Ready):**
-> - **Mega-Wave 103 closures:** Go SQLite `backup` live-timed at **10,145 ms** (`exit 0`, `verified=true`, **7/7 `quick_check=ok`**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
+> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `9.1/10` -> Audit Loop 32 Ready):**
+> - **Mega-Wave 104 closures:** Go SQLite `backup` live-timed at **10,145 ms** (`exit 0`, `verified=true`, **7/7 `quick_check=ok`**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** cold-start/reboot & packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
 ## 1. Standing directives & user standards (area-scoped)
@@ -70,7 +70,7 @@ He never worries about it. That is the whole standard, and it is measured by wha
 
 ## 11. Open loops / tasks / jobs
 
-- **Go SQLite backup timing & integrity — VERIFIED (Mega-Wave 103):** `bin/ti-core.exe backup` completed in **10,145 ms** (`exit 0`, `verified=true`), retention 7 backups, **7/7 `quick_check=ok`**. Keep restore proof current after schema changes.
+- **Go SQLite backup timing & integrity — VERIFIED (Mega-Wave 104):** `bin/ti-core.exe backup` completed in **10,145 ms** (`exit 0`, `verified=true`), retention 7 backups, **7/7 `quick_check=ok`**. Keep restore proof current after schema changes.
 - **Packaging & cold-start/reboot e2e:** Toolchain, `dist/`, and 8/8 `Hidden=True` tasks are verified; clean-install -> reboot -> self-start -> no-console e2e remains `NOTRUN` (user-gated on live laptop).
 - **Disk threshold watch:** Preserved thresholds (`512 MiB` stop / `1 GiB` resume / `5 GiB` warn); clear verified reclaimable caches only per `D-042` if headroom drops below `5 GiB`.
 

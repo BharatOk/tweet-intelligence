@@ -1,7 +1,7 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `8.5/10` -> Audit Loop 31 Ready):**
-> - **Mega-Wave 103:** `259` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`318/318`), Python `32/32`; 7/7 backups `quick_check=ok` (`10.1 s`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced to Mega-Wave 103 (`D-093`/`D-134`).
+> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `8.5/10` -> Audit Loop 32 Ready):**
+> - **Mega-Wave 104:** `259` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`318/318`), Python `32/32`; 7/7 backups `quick_check=ok` (`10.1 s`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced to Mega-Wave 104 (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
 ## 1. What "Done" looks like to him & how things are supposed to work
@@ -79,7 +79,7 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - **Advisor hygiene:** one batched prompt, default mode, new chat when long, never technical questions.
 - **Transformation-mode exit:** when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
 
-## 6. Current state (Mega-Wave 103, `BIN_SHA 870a3ee7` / `SOURCE_SHA af7aa300`)
+## 6. Current state (Mega-Wave 104, `BIN_SHA 64493588` / `SOURCE_SHA e5dc0297`)
 
 - Tracked repo files: **259** (down from 1,207 after the `D-134` purge).
 - Suites: Go **9/9** PASS (`go vet` 0, `TestWave103ToolSchemasAndBackpressure` PASS), Vitest standalone dashboard **40/40** files (**318/318** tests), Python **32/32**.

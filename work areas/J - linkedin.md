@@ -1,8 +1,8 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `9.5/10` -> Audit Loop 31 Ready):**
-> - **Mega-Wave 103 closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
-> - **Known open loops:** none in code/DB; ready for Audit Loop 31 verification.
+> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `9.5/10` -> Audit Loop 32 Ready):**
+> - **Mega-Wave 104 closures:** `50/50` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
+> - **Known open loops:** none in code/DB; ready for Audit Loop 32 verification.
 
 ### Product Intent
 Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose posts frequently contain long-form playbooks, teardown frameworks, and **multi-image carousels / infographic slides**. Tweet Intelligence MUST capture those experts' **full untruncated posts AND every attached image/carousel slide** completely in the cloud without ever requiring a LinkedIn login or browser scraping session, manage the expert list through a dedicated Standalone Dashboard (:3011/) LinkedIn tab, run Vision LLM (`D-114`) on every image, and serve the combined text + visual intelligence seamlessly through the local MCP server alongside X and YouTube.
@@ -42,4 +42,4 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
-<!-- Mega-Wave 103 Sync: 870a3ee73b49471adf20390d7792ee6a324a9107 (source af7aa300be3f6e8378f0d038b8a13ccd26c39333) | Loop 30 fixes applied | Audit Loop 31 Ready | 2026-12-19 -->
+<!-- Mega-Wave 104 Sync: 64493588abe174b10178c2202837725c4374438f (source e5dc0297929972b10362af02592b7502aafd16e1) | Loop 30 fixes applied | Audit Loop 32 Ready | 2026-12-19 -->
