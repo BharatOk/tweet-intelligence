@@ -1,15 +1,13 @@
 # Work Area H - YouTube error surfacing & Channels UI
 
-> **Live Status (2026-12-19 - Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` - Loop 29 P2/P3 closed):**
-> - **Mega-Wave 102:** `dist/assets/app-*.js` `chrome.*` = `0` (standalone dashboard); Vitest `40/40` files (`318/318`).
-> - **Wave 101A (`D-134`) closures:** headless `:3011/` render HTTP `200`, `0` console errors, `0` 404s (inline SVG favicon); `dist/` spotless (`app.html` + `assets/`); Vitest `40/40` (`318/318`); `22/22` bookmarks; `50/50` LinkedIn posts (`30/30` media).
+> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `9.5/10` -> Audit Loop 31 Ready):**
+> - **Mega-Wave 103 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`318/318`); `22/22` bookmarks; `50/50` LinkedIn posts (`30/30` media).
 
 ## Requirements, Standards & Constraints
 
 - **Hard:** no fabrication; prove-don't-declare; Core sole DB writer / never open production SQLite directly; never touch `x.com/home`; never kill Brave/browser_harness/Core; close every owned tab.
-- **Hard:** one browser-use invocation at a time, timeout >= 900000 ms; run `C:\Scripts\watcher.ps1 -BrowserProcess brave,chrome,msedge` if "Allow remote debugging?" appears; never click Allow manually; never retry a timed-out Allow.
 - **Hard:** GLOBAL RELOAD SAFETY GATE — `GET /v1/status`; defer any dashboard reload while a run is running/queued/paused.
-- **Hard (protected):** `core.py` must keep the literal `chrome-extension://abcckjflghfoiodbijgppbkfbojalidk/` (asserted `tests/unit/test_extension_identity.py:14`). All 11 candidate files are FREE to edit (none in D-054/D-063 protected set or D-051 Claude-authored inventory).
+- **Hard (`D-130`/`D-134`):** Unpacked Brave extension and legacy Python `core.py` are retired; standalone React Dashboard serves directly at `http://127.0.0.1:3011/` with `0` `chrome.*` references in `dist/`.
 - **Hard:** counsel >9.4 before ordinary method changes; protected fixes need counsel >9.4 AND Littlebird. This task's method clears 9.6, no protected file touched.
 - **Standard:** no silent failure of ANY YouTube channel, past or future; counts truthful; generic rendering (no error-code branches) so future errors auto-appear.
 - **Working style:** concise, easy to understand, evidence-led; specific paths/identifiers; never claim live PASS from builds/fixtures/flags; preserve NOTRUN/BLOCKED honestly.
@@ -29,10 +27,8 @@
 3. **Suites:** standalone dashboard Vitest `40/40` files (`318/318` tests) green; Go `9/9`; Python `32/32`.
 4. ~~Build~~ **DONE:** `cd config && npm run build` exit 0; new strings present in hashed bundles (`app-CRZAOj_q.js`, `styles-DKXGvlfS.js`). Soak-install reload deliberately not performed (GLOBAL RELOAD SAFETY GATE + soak browser ownership); isolated fresh-profile verification covers the identical built code.
 5. ~~End-to-end live verification~~ **DONE + PASSED:** see Live Evidence (final). All 19 channels truthful counts cross-checked against live API; YouTube error ledger + Diagnostics YouTube filter render real error text. Zero correction needed.
-6. **Soak stays untouched** — same child cycling; last read ord 128 streak 23, items 1423 (+100/1000); 900 new items still needed. Never patch/finish/cancel/reset the soak. Main stays read-only to soak browser/DB/Core.
-7. **Littlebird LAST** — only at 2323 OR honest exhaustion AND D-081 met; exact prefix + one batched goal-level question. Not yet triggered (items 1423).
 <!-- WAVE72_AREA_H_LINKEDIN_UI_START -->
-8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 74 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts await user secret `APIFY_TOKEN`.
+8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 74 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts verified (`50/50` posts, `30/30` media Vision-indexed).
 <!-- WAVE72_AREA_H_LINKEDIN_UI_END -->
 
 ## What exactly "Done" looks like to him & how things are supposed to work

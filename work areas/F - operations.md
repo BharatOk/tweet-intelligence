@@ -1,9 +1,8 @@
 # Work Area F - operations
 
-> **Live Status (2026-12-19 - Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` · Loop 29 P2/P3 closed):**
-> - **Wave 101A (`D-134`) closures:** restore rehearsal `7/7` exact; `cloud_trigger.log` `64 B` & `daily_backup.log` `2,511 B` clean UTF-8; `\TweetIntelCloudTrigger` `rc=0`; `\TweetIntelDailyBackup` uses `ti-bridge.exe` + `-Hidden` + `-no-register-task`; stale `errors.log`/`windowless.log` deleted.
-> - **Mega-Wave 102:** `media_sync.log` `9,791 B`; `wakeTimeout=60s`; `/health` upstream dial+probe capped at `500ms` (200 in `96 ms` with Core asleep); 10/10 loopback requests `200` during concurrent `backfill-vectors`+`drain-llm` (max `455 ms`, 0 timeouts); 7/7 SQLite backups `quick_check=ok`; 8/8 tasks `Hidden=True` (7 via `--exec-hidden`, bridge `HWND=0`).
-> - **Known gap:** cold-start/reboot & packaging e2e gates NOT RUN.
+> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `9.1/10` -> Audit Loop 31 Ready):**
+> - **Mega-Wave 103 closures:** Go SQLite `backup` live-timed at **10,145 ms** (`exit 0`, `verified=true`, **7/7 `quick_check=ok`**); `/health` distinguishes `"core":"busy"` (`core_busy_timeout`, `probeReadTimeout=1500ms`) vs `"core":"sleeping"` (`94 ms` asleep); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); **8/8** `\TweetIntel*` tasks `Hidden=True`; `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`); all 12 `ti-core` batch subcommands run `BelowNormal`.
+> - **Known gates (`NOTRUN`):** cold-start/reboot & packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -71,20 +70,9 @@ He never worries about it. That is the whole standard, and it is measured by wha
 
 ## 11. Open loops / tasks / jobs
 
-- **Prove the scheduled backup unattended after the next restart** (`d2df986` is tested, not yet live): one daily snapshot taken by the scheduler itself, pruned by size, receipt matching the file. **DONE 2026-11-19** - fired 00:02:51, finished 00:07:24, byte-exact receipt, 5 backups retained, snapshot readable.
-- **Live re-measurement of the backup window under queue load** 219.5 s measured once during a drain.
-- **Packaging:** installer, self-start after reboot, no console window - NOTRUN.
-- **Keep the restore proof current** after every schema change.
-- **Disk headroom watch:** currently 5.24 GB free (above the 1 GiB resume floor, near the 5 GiB warn line) - verified caches only when it drops.
-
-## 7. Open questions & next steps
-
-1. **Deploy and prove the retention fix:** `d2df986` is tested but not live; after the next restart confirm one unattended scheduled backup runs, prunes by size and leaves the receipt matching the file.
-2. **Live backup-window re-measurement under queue load** measured 219.5 s for a 593 MB snapshot during the active drain on 2026-11-18.
-3. **Packaging** - toolchain + `dist\` + live task/registry are present and verified (see §3, and read-only contract closure in §11 loop 3); the clean-install -> reboot -> self-start -> no-console -> native-host-roundtrip proof is still NOTRUN (reboot/browser out of scope here). Owner: main, maintenance window.
-4. **Keep the restore proof current** after every schema change.
-5. **Disk watch / BLOCKED BACKUP - RESOLVED, no Bharat decision needed (live 11-23).** The 11-20 guard failure was historical (root cause: free space below `source_size + RESUME_FLOOR_BYTES`, `db_owner.py:502`). Live `/v1/diagnostics` (re-read 2026-11-23 20:24Z): `disk_space.free_bytes = 15,425,339,392` (14.37 GB), `status=ok`; verified receipt matches its file (`_051237_549851`, 640,954,368 B). 11-23 cleanup freed 2.39 GB. Keep the threshold watch only - re-escalate below the 5 GiB warn / 1 GiB floor. Supersedes the 11-20 "Bharat's disk decision only" line.
-6. **Ceiling step-down 512 -> 384 -> 256** - clean-cycle precondition now met (11-23 verified backup, zero OOM warnings, 14.37 GB free) RESOLVED Wave 3: keep 512MB (256MB OOMs YouTube search, 384MB OOMs concurrent commits; float16 cut PrivateMemory 1,749->737 MiB). Full plan/numbers in `work areas\C - core.md` §3 / §7 item 3 / §11 loop 4 (shared with Area E §7 item 4). Owner: main, after soak terminal.
+- **Go SQLite backup timing & integrity — VERIFIED (Mega-Wave 103):** `bin/ti-core.exe backup` completed in **10,145 ms** (`exit 0`, `verified=true`), retention 7 backups, **7/7 `quick_check=ok`**. Keep restore proof current after schema changes.
+- **Packaging & cold-start/reboot e2e:** Toolchain, `dist/`, and 8/8 `Hidden=True` tasks are verified; clean-install -> reboot -> self-start -> no-console e2e remains `NOTRUN` (user-gated on live laptop).
+- **Disk threshold watch:** Preserved thresholds (`512 MiB` stop / `1 GiB` resume / `5 GiB` warn); clear verified reclaimable caches only per `D-042` if headroom drops below `5 GiB`.
 
 ## 10. What "Done" looks like to him & how things are supposed to work
 

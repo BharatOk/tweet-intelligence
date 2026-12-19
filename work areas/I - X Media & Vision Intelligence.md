@@ -1,8 +1,8 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-19 - Wave 101B (`D-134`/`D-135`/`D-136`) @ `89aedad1` · Loop 28: `8.8/10` (code `9.0`) · 0 P0 - 0 P1 - 5 P2 - 3 P3 -> Audit Loop 29 Ready):**
-> - **Wave 101A (`D-134`) closures:** `689=689` FTS; `14/14` bookmark media; `30/30` LinkedIn media Vision-indexed; `cloud_trigger.log` & `daily_backup.log` clean UTF-8.
-> - **Known open loops:** `111` undownloaded (`1,268` total - `1,157` downloaded; 1 pending download, 0 pending Vision) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows; standalone bundle `chrome.*` = `0` (closed Mega-Wave 102).
+> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `8.8/10` -> Audit Loop 31 Ready):**
+> - **Mega-Wave 103 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,268` total X media (`1,157` downloaded, `111` undownloaded, `0` pending Vision); `14/14` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
+> - **Known open loops:** `111` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
@@ -24,8 +24,8 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ### All User Standards & Invariants
 - **D-114 (Vision LLM Only — Hard No on OCR)**: Zero OCR fallback anywhere in Go or Python (`runWindowsOCR` permanently removed). Every image is analyzed by Vision LLM with 2-tier Vision LLM failover.
-- **Strict A30 Watchlist Purity**: Both media discovery (`sync-media`) and Vision extraction (`drain-media`) operate strictly on Bharat's **33** notifications-ON (`device_follow`) handles; zero LLM credits wasted on stranger posts (120 pre-purity historical non-watchlist rows remain tracked for P2 cleanup).
-- **8 GB Laptop Budget**: `sync-media` 6-worker pool stays `< 20 MiB` Peak WS (live `16.86 MiB`); `drain-media` bounded `< 50 MiB` Peak WS; `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`**; `ti-mcp.exe` **18.39–18.45 MiB Peak WS / 21.89–22.02 MiB Peak Private** (`< 24 MiB`); `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`** in quiet windows without active scheduled runs/native-host wakes.
+- **Strict A30 Watchlist Purity**: Both media discovery (`sync-media`) and Vision extraction (`drain-media`) operate strictly on Bharat's **33** notifications-ON (`device_follow`) handles; zero LLM credits wasted on stranger posts (13 unanalyzed pre-purity historical non-watchlist rows remain tracked; watchlist media is 100% clean).
+- **8 GB Laptop Budget**: `sync-media` 6-worker pool stays `< 20 MiB` Peak WS (live `16.86 MiB`); `drain-media` bounded `< 50 MiB` Peak WS; `ti-mcp.exe` **13.16–13.23 MiB Peak WS / 16.86–16.94 MiB Peak Private** (`< 24 MiB`); `ti-core.exe` IDLE = **`0.0 MiB / 0.0%`** in quiet windows without active scheduled runs.
 - **Go Binary Invariants**: Zero `net/http`, zero `crypto/*` deps, `.data < 1 MiB`; `media.go` compiles into both `ti-core.exe` and `ti-mcp.exe`, while `media_sync.go` and `media_vision.go` carry `//go:build !ti_mcp`.
 - **Safety Caps**: Max 10 MB per downloaded image; video `.mp4`/`.m3u8` streams are never downloaded (only poster thumbnails `video_thumb`); MCP image attachments capped at 4 images / 3.5 MiB (`read_media` up to 6 images / 4.5 MiB).
 
@@ -35,10 +35,9 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/llm/media_vision.go` — `DrainMedia` (`D-125` **1 CLI worker** for `agy`/`opencode`, 3 workers for pure HTTP; 2-tier Vision LLM failover, zero OCR per D-114, watchlist purity, media-only `'ad'` protection, `tweet_media_fts` + `fts` + `extra_vecs` re-indexing).
 - `go/internal/mcp/server.go` — 23 MCP tools including `read_media` + `include_images` (`false` default on `pull`, opt-in `true`) + native MCP `image` blocks.
 - `go/internal/httpapi/server.go` — `GET /v1/media/x/{filename}` (`ETag` + `304 Not Modified`) + `/v1/status` `media` stats.
-- `extension/src/components/DocumentDetailModal.tsx` — inline media thumbnails + Vision Lightbox.
+- `extension/src/ui/components/DocumentDetailModal.tsx` — inline media thumbnails + Vision Lightbox.
 - `go/internal/llm/media_vision.go` — `--image <path>` flag + Vision LLM routing.
 
 ### Open Loops
 - `111` undownloaded (`1,268` total - `1,157` downloaded) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
-- `37` guarded `chrome.*` fallback references remain in the standalone bundle (dead-but-harmless extension paths).
-<!-- Mega-Wave 102 Sync: 78a24d747f266e4469feac5da5760231493a3b00 (source 2349049fec3b0dfce28ad6b395135c5b502bd638) | Loop 29 fixes applied | 2026-12-19 -->
+<!-- Mega-Wave 103 Sync: 870a3ee73b49471adf20390d7792ee6a324a9107 (source af7aa300be3f6e8378f0d038b8a13ccd26c39333) | Loop 30 fixes applied | Audit Loop 31 Ready | 2026-12-19 -->
