@@ -1,7 +1,7 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 111 @ `275a4473` (`BIN_SHA`) / `6743b823` (`SOURCE_SHA`) · Loop 38 -> Audit Loop 39 Ready):**
-> - **Mega-Wave 111 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,276` total X media (`1,157` downloaded, `111` undownloaded, `0` pending Vision); `14/14` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
+> **Live Status (2026-12-19 - Mega-Wave 112 @ `275a4473` (`BIN_SHA`) / `351c87a1` (`SOURCE_SHA`) · Loop 39 -> Audit Loop 40 Ready):**
+> - **Mega-Wave 112 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,282` total X media (`1,157` downloaded, `111` undownloaded, `0` pending Vision); `14/14` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
 > - **Known open loops:** `111` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
 
 ### Product Intent
@@ -39,4 +39,4 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/llm/media_vision.go` — `--image <path>` flag + Vision LLM routing.
 
 ### Open Loops
-- `1,276` total live (`1,157` downloaded, `111` undownloaded at last media sweep) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
+- `1,282` total live (`1,157` downloaded, `111` undownloaded at last media sweep) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).

@@ -1,8 +1,8 @@
 # Work Area H - YouTube error surfacing & Channels UI
 
-> **Live Status (2026-12-19 - Mega-Wave 111 @ `275a4473` (`BIN_SHA`) / `6743b823` (`SOURCE_SHA`) · Loop 38 -> Audit Loop 39 Ready):**
-> - **Wave 110:** `320/320` Vitest, `39/39` Python; typed `ChannelVideosResponse`/`ChannelVideoInfo` with `0` `as any`.
-> - **Mega-Wave 111 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`320/320`); `22/22` bookmarks; `50/50` LinkedIn posts (`30/30` media).
+> **Live Status (2026-12-19 - Mega-Wave 112 @ `275a4473` (`BIN_SHA`) / `351c87a1` (`SOURCE_SHA`) · Loop 39 -> Audit Loop 40 Ready):**
+> - **Wave 110:** `320/320` Vitest, `47/47` Python; typed `ChannelVideosResponse`/`ChannelVideoInfo` with `0` `as any`.
+> - **Mega-Wave 112 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`320/320`); `24/24` bookmarks; `50/50` LinkedIn posts (`30/30` media).
 
 ## Requirements, Standards & Constraints
 
@@ -25,7 +25,7 @@
 
 1. ~~Verify + finish the three edited files~~ **DONE:** `tsc --noEmit` exit 0.
 2. ~~Add tests~~ **DONE:** `api.error-surface.test.ts` (5 tests) + ChannelsTab/DiagnosticsView rendering + filter tests; migrated stale `getErrors` mocks → `getErrorLog`; `--testTimeout=60000`.
-3. **Suites:** standalone dashboard Vitest `40/40` files (`320/320` tests) green; Go `9/9`; Python `39/39`.
+3. **Suites:** standalone dashboard Vitest `40/40` files (`320/320` tests) green; Go `9/9`; Python `47/47`.
 4. ~~Build~~ **DONE:** `cd config && npm run build` exit 0; new strings present in hashed bundles (`app-CRZAOj_q.js`, `styles-DKXGvlfS.js`). Soak-install reload deliberately not performed (GLOBAL RELOAD SAFETY GATE + soak browser ownership); isolated fresh-profile verification covers the identical built code.
 5. ~~End-to-end live verification~~ **DONE + PASSED:** see Live Evidence (final). All 18 channels truthful counts cross-checked against live API; YouTube error ledger + Diagnostics YouTube filter render real error text. Zero correction needed.
 

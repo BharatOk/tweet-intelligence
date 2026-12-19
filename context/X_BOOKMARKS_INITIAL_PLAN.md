@@ -1,6 +1,6 @@
 # Feature #1: X Account Bookmarks Fetching - Initial Architecture Plan (`D-128`)
 
-> **Version v1.6 (2026-12-19):** `22/22` bookmarks live, `14/14` bookmark media Vision-indexed. Live architecture: GitHub Actions `x-bookmarks-collector.yml` -> `scripts/x_bookmarks_collector.py` (`curl_cffi` Chrome impersonation, encrypted `X_AUTH_TOKEN`/`X_CT0`) -> `cloud-x-feed` orphan branch -> `ti-core.exe sync-cloud` into SQLite (non-destructive, `is_bookmarked=1` preserved) -> MCP `whats_new(bookmarked_only=true)` / `search(bookmarked_only=true)` -> standalone dashboard `:3011/`.
+> **Version v1.6 (2026-12-19):** `24/24` bookmarks live, `14/14` bookmark media Vision-indexed. Live architecture: GitHub Actions `x-bookmarks-collector.yml` -> `scripts/x_bookmarks_collector.py` (`curl_cffi` Chrome impersonation, encrypted `X_AUTH_TOKEN`/`X_CT0`) -> `cloud-x-feed` orphan branch -> `ti-core.exe sync-cloud` into SQLite (non-destructive, `is_bookmarked=1` preserved) -> MCP `whats_new(bookmarked_only=true)` / `search(bookmarked_only=true)` -> standalone dashboard `:3011/`.
 
 ## 1. User Goal & Explicit Architectural Override (Verbatim)
 
