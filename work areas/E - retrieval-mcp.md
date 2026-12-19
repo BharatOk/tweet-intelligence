@@ -1,8 +1,8 @@
 # Work Area E - retrieval-mcp
 
-> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `8.6/10` -> Audit Loop 32 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
 > - **Mega-Wave 104 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**). `ti-mcp` 3×36 RAM peak WS `13.16–13.23 MiB`, Private `16.86–16.94 MiB` (`< 24 MiB`).
-> - **Known open gap (`D-122`):** Claude (`.claude.json`), Gemini (`.gemini/settings.json`), and OpenCode are wired to `http://127.0.0.1:3011/mcp`; Cursor and T3 Code do not yet have a Tweet Intelligence MCP entry configured.
+> - **`D-122` status:** 5/5 desktop clients wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.
 
 ## 3. What "Done" looks like to him & how things are supposed to work
 
@@ -83,7 +83,7 @@ This is what everything else exists to feed, and he has said what it is twice: "
 - **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `22/22` bookmarks (`14/14` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`, Mega-Wave 104), and `whats_new`.
 - **Unified LinkedIn Experts Retrieval (`D-129`, LIVE-PROVEN):** `50/50` posts + `30/30` media Vision live in SQLite + `linkedin_posts_fts` + `linkedin_media_fts` + `extra_vecs`; full MCP coverage (`search`, `research`, `pull`, `read_source`, `read_media`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, `archive_status`).
 <!-- WAVE72_AREA_E_UNIFIED_END -->
-- **`D-122` remaining desktop clients:** Claude (`.claude.json`), Gemini (`.gemini/settings.json`), and OpenCode are live on `http://127.0.0.1:3011/mcp`; Cursor and T3 Code have no Tweet Intelligence MCP entry yet.
+- **`D-122` desktop clients:** 5/5 wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.
 - **Drain queue:** `drain-llm --limit 5` now exits `0` cleanly via HTTP failover (`10` watchlist items remaining in queue, `278` total `ai_class IS NULL` including historical non-watchlist rows).
 - **Optional Research UI:** Not required (`D-059`: MCP server is the product, not a UI).
 

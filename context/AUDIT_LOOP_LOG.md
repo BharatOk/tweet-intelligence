@@ -2,24 +2,24 @@
 
 > **Policy:** overwritten in place every round. Release gate (`D-127`) needs EVERY area (`A`, `X-BM`, `B`-`J`) at `>= 9.9/10` for TWO consecutive rounds from Neon's self-audit AND the third-party auditors.
 > **Auditors (`D-136`):** primary = 3 Gemini Tasks web threads with `Neon` selected; full fallback = T3 `SubQ Savant 1.4` (`max`).
-> **Locked SHA after Mega-Wave 104:** `64493588abe174b10178c2202837725c4374438f` (source `e5dc0297929972b10362af02592b7502aafd16e1`).
+> **Locked SHA after Mega-Wave 105:** `4c4730d67df3f0b4bf3c47d4cbc163ee36cc7e54` (source `9b02b9d7bcf8b4eeec520ebea3ba4808b1b1a30e`).
 
-## Audit Loop 31 Scores (@ `b9adc0ef` - 3 Gemini Tasks Neon Primary Auditors)
-- **H:** `8.9` | **I:** `8.9` | **F:** `8.8` | **D:** `8.7` | **C:** `8.6` | **G:** `8.3` | **B:** `8.0` | **X-BM:** `7.8` | **J:** `7.1` | **A:** `6.8` | **E:** `6.8`
+## Audit Loop 32 Scores (@ `1bed4a29` - 3 Gemini Tasks Neon Primary Auditors)
+- **F:** `9.0` | **C:** `8.9` | **H:** `8.9` | **B:** `8.8` | **D:** `8.8` | **J:** `8.6` | **E:** `8.5` | **I:** `8.5` | **X-BM:** `8.2` | **G:** `8.2` | **A:** `6.6`
 
-## Loop 31 -> Mega-Wave 104 closures (2026-12-19)
+## Loop 32 -> Mega-Wave 105 closures (2026-12-19)
 
 | Gap | Area | Severity | Status and proof |
 |---|---|:--:|---|
-| `ResearchBookmarked` queried non-existent `created_at` column & discarded error | E | P0 | **FIXED.** Switched to `posted_at`/`posted_ts`, error checked, keyword relevance scoring + `TestWave104ResearchBookmarkedAndD060Manifests` PASS. Live `research(bookmarked_only=true)`: `isError=false`, `text_len=8,937`, 9 refs. |
-| 4 `D-060` verbatim-text manifest leaks in `research.go` | E | P1 | **FIXED.** Removed verbatim fallbacks in `linkedInManifestHits`, `bookmarkedManifestSearch`, and `buildManifestItem` (tweet & thread); unit-tested in `wave104_test.go`. |
-| `handleSettings` PUT wiped nested `llm.layers.*` secrets & mutated SQLite before atomic `settings.json` write | C | P1/P2 | **FIXED.** Preserved nested secrets on GET->PUT round-trip and reordered atomic file write before DB mutation. |
-| `server.go:185-188` marked stale paused scheduled X runs (`saved > 0`) as `completed`; reaped runs skipped `errors`; `runs.go:358` empty `item_id` dedup bug | B | P1/P2 | **FIXED.** Reaped runs with `saved > 0` marked `partial` (3 legacy test expectations updated), errors recorded, empty `item_id` dedup fixed. |
-| `ytdlp.go` bare `exec.CommandContext` (`D-123`); WEB metadata helpers bypassed `TI_YT_PROXY`; unbounded upcoming/premiere retries | D | P1/P2 | **FIXED.** Split `ytdlp_windows.go` (`CREATE_NO_WINDOW`/`HideWindow: true`) + `ytdlp_other.go`; wired proxy; capped retries at `att < 15`. |
-| `SyncLinkedInMedia` dropped `verr`/never wrote `linkedin_media.error` (infinite retries), missed `enabled=1`, `LinkedInStatus()` missed `failed_media`; `SyncLinkedInFeed` swallowed JSON error & skipped `runs` row; `linkedin_cloud_collector.py` all-failed status | J | P1/P2 | **FIXED.** All 5 code fixes merged & tested; `work areas/J - linkedin.md` synced. |
-| `x-cloud-collector.yml` `cancel-in-progress: true` canceled sibling feeds; `SyncBookmarksFeed` skipped `runs` row & stub check | A, X-BM | P2 | **FIXED.** Concurrency fixed; `runs` row + `isTruncatedTweetStub` added in `engine_sync.go`. |
-| `shell.ts` empty `wakeCoreOnce`; `ti-bridge` stacked 60s deadlines & `isSSE` on `POST /mcp`; `backup.go` disk guard & 14-table floor; `ChannelsTab` `limit=100` vs `info.total`; `/v1/diagnostics` missing 5 tables; `AnalyzeImageFile` blank thumb; `CollectMediaBlocks` raw vs base64 budget | C, E, F, H, I | P2/P3 | **FIXED.** All 7 fixes verified in `e5dc0297`/`64493588`; live `/v1/diagnostics` shows `tweet_media 1276`, `linkedin_posts 50`, `linkedin_media 30`, `watchlist 33`, `pins 0`; `backup` `10,061 ms` `verified=true`. |
-| `D-122` Cursor & T3 Code MCP configs missing; `bare_LF > 0` on docs | E, G | P1/P2 | **FIXED.** All 5 clients (Claude, Gemini, OpenCode, T3 Code, Cursor `~/.cursor/mcp.json`) wired to `:3011/mcp`; all 14 living `.md` docs normalized to CRLF (`bare_LF=0`). |
-| External: X cloud collector `HTTP 403` on 33/33 handles; user-gated `NOTRUN` gates | A, X-BM, B, C, F | P1/P3 | **OPEN (external/user-gated).** X cookies require fresh signed-in browser session from Bharat; reboot/packaging/mid-write gates remain `NOTRUN`. |
+| `whats_new(bookmarked_only=true)` leaked verbatim `clean_text` (`D-060`) | E | P1 | **FIXED.** Removed `clean_text`/`raw_text` fallback in `tools.go`; unit-tested in `wave105_test.go`; live `whats_new(bookmarked_only=true)` `24 refs`, **0 verbatim leaks**. |
+| `handleChannelVideos` silently clamped `limit=500` -> `50` | H | P1 | **FIXED.** Raised limit ceiling to `500` in `runs.go`; live `GET /v1/channels/UCtxj6PpRTLW6WipKNHBaXOQ/videos?limit=500` returned **78/78** items. |
+| `youtube/sync.go:652` SQL `retry_attempts < 5` made `att < 15` dead code | D | P1 | **FIXED.** Raised SQL filter to `retry_attempts < 15` so upcoming/premiere retry branch is reachable. |
+| `SyncLinkedInMedia` permanently stranded transient 503/429/timeout errors; `vision_queued` & `linkedin_media_fts` drift | J | P1/P2 | **FIXED.** Added transient-error clearing, enabled/error-filtered `vision_queued`, and incremental `linkedin_media_fts` reconciliation. |
+| `ResearchBookmarked` 1st passage could exceed `maxTok`; `browseManifest` overwrote `ai_summary` with `title`; `article` pending `prov="verbatim"` | E | P1/P2 | **FIXED.** Strict `maxTok` truncation + framing overhead (`wave105_test.go` PASS), preserved `ai_summary` in `browseManifest`, set `prov="pending"`. |
+| `ti-bridge` unbounded body read deadline, `ensureUpstreamReady` +10s overrun/orphan child, `/health` 5xx reported as `sleeping`, unbounded `--exec-hidden` log | C, E, F | P2 | **FIXED.** Added `proxyWriteTimeout` read deadline, strict `totalDeadline` + orphan kill, `HTTP 5xx` -> `core: "unhealthy"`, `2 MiB` log cap. |
+| `runs.go` TOCTOU status guards, `NULL` empty `errors`, over-broad X error resolve, `BEGIN IMMEDIATE` error check, stale FTS on tweet update, `capture-errors` `resolved=0` | B | P2 | **FIXED.** All 6 fixes merged and verified (`go test` 9/9 PASS, `wave41_test.go` updated for scoped resolve). |
+| `backup.go` missed vector/FTS/settings tables & `powershell.exe` lacked `HideWindow` | F | P2 | **FIXED.** 19-table verification live (`backup` `6,088 ms`, `verified=true`, includes `extra_vecs 2221`, `fts 4203`, `chunk_meta 76693`, `tweet_media_fts 696`, `settings 11`) + `backup_windows.go` `HideWindow: true`. |
+| `DiagnosticsView` wiped last known report on transient error; Python collector 429/5xx fallback & 1.1 status/auth check; cross-doc stale counts (`1,268`->`1,276`, `19`->`18` channels, `D-122` 5/5) | A, G, H, I | P2 | **FIXED.** All code fixes merged (`318/318` Vitest, `32/32` Python) and living docs reconciled. |
+| External: X cloud collector `HTTP 403` on 33/33 handles; upstream LLM transient `503`; user-gated `NOTRUN` gates | A, X-BM, B, C, F, I | P1/P3 | **OPEN (external/user-gated).** X cookies require fresh signed-in browser session from Bharat; reboot/packaging/mid-write gates remain `NOTRUN`. |
 
-- **Verdict:** `D-127` gate **NOT MET**. Proceeding autonomously to **Audit Loop 32** on 3 Gemini Tasks `Neon` primary auditor threads.
+- **Verdict:** `D-127` gate **NOT MET**. Proceeding autonomously to **Audit Loop 33** on 3 Gemini Tasks `Neon` primary auditor threads.

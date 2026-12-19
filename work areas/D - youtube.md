@@ -1,6 +1,6 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `9.1/10` -> Audit Loop 32 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
 > - **Mega-Wave 104 live DB:** `904` videos, `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
 
 ## 1. Standing directives & user standards (area-scoped)

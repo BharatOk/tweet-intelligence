@@ -1,6 +1,6 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `8.5/10` -> Audit Loop 32 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
 > - **Mega-Wave 104:** `259` tracked files; Go `9/9` (`go vet` 0), Vitest `40/40` (`318/318`), Python `32/32`; 7/7 backups `quick_check=ok` (`10.1 s`); 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced to Mega-Wave 104 (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
@@ -84,7 +84,7 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - Tracked repo files: **259** (down from 1,207 after the `D-134` purge).
 - Suites: Go **9/9** PASS (`go vet` 0, `TestWave103ToolSchemasAndBackpressure` PASS), Vitest standalone dashboard **40/40** files (**318/318** tests), Python **32/32**.
 - Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`), `/health` `200` in `94 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `drain-llm` exit `0`; `backup` `10,145 ms` 7/7 `quick_check=ok`; Loop 28 `P2-1` **CLOSED**.
-- Known remaining gates: upstream X cloud collector `HTTP 403` (external cookie refresh); Cursor & T3 Code `D-122` MCP client configs; cold-start/reboot & packaging e2e gates `NOTRUN`.
+- Known remaining gates: upstream X cloud collector `HTTP 403` (external cookie refresh); cold-start/reboot & packaging e2e gates `NOTRUN`.
 
 ## Decision Log (moved from project intelligence.md, Mega-Wave 102)
 

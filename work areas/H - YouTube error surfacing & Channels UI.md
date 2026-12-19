@@ -1,6 +1,6 @@
 # Work Area H - YouTube error surfacing & Channels UI
 
-> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `9.5/10` -> Audit Loop 32 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
 > - **Mega-Wave 104 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`318/318`); `22/22` bookmarks; `50/50` LinkedIn posts (`30/30` media).
 
 ## Requirements, Standards & Constraints
@@ -26,7 +26,7 @@
 2. ~~Add tests~~ **DONE:** `api.error-surface.test.ts` (5 tests) + ChannelsTab/DiagnosticsView rendering + filter tests; migrated stale `getErrors` mocks → `getErrorLog`; `--testTimeout=60000`.
 3. **Suites:** standalone dashboard Vitest `40/40` files (`318/318` tests) green; Go `9/9`; Python `32/32`.
 4. ~~Build~~ **DONE:** `cd config && npm run build` exit 0; new strings present in hashed bundles (`app-CRZAOj_q.js`, `styles-DKXGvlfS.js`). Soak-install reload deliberately not performed (GLOBAL RELOAD SAFETY GATE + soak browser ownership); isolated fresh-profile verification covers the identical built code.
-5. ~~End-to-end live verification~~ **DONE + PASSED:** see Live Evidence (final). All 19 channels truthful counts cross-checked against live API; YouTube error ledger + Diagnostics YouTube filter render real error text. Zero correction needed.
+5. ~~End-to-end live verification~~ **DONE + PASSED:** see Live Evidence (final). All 18 channels truthful counts cross-checked against live API; YouTube error ledger + Diagnostics YouTube filter render real error text. Zero correction needed.
 <!-- WAVE72_AREA_H_LINKEDIN_UI_START -->
 8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 74 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts verified (`50/50` posts, `30/30` media Vision-indexed).
 <!-- WAVE72_AREA_H_LINKEDIN_UI_END -->

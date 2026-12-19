@@ -1,6 +1,6 @@
 # Work Area C - core
 
-> **Live Status (2026-12-19 - Mega-Wave 104 @ `64493588` (`BIN_SHA`), source `e5dc0297` · Loop 30: `8.7/10` -> Audit Loop 32 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 105 @ `4c4730d6` (`BIN_SHA`), source `9b02b9d7` - Loop 32 closed -> Audit Loop 33 Ready):**
 > - **Mega-Wave 104 closures:** `P1` `drain-llm` fixed (`LoadConfig` only auto-selects `scripts/agy_adapter.cmd` if `opencode_cli_adapter.py` exists, and missing-file stderr wraps `errAgyBinUnavailable` for clean HTTP failover — live `drain-llm --limit 5` **exit 0**, `classified=3`); `lowerProcessPriority()` added to all 9 remaining batch/sync subcommands in `go/cmd/ti-core/main.go` (12/12 total); duplicate `FallbackAPIKey` block removed; Loop 28 `P2-1` **CLOSED** (live 5/5 HTTP `200` under concurrent `backfill-vectors`+`drain-llm`, 0 timeouts).
 > - **Known gates (`NOTRUN`):** cold-start/reboot and packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
