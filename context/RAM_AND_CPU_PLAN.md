@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v4.1 - 2026-12-19, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Loop 25 Mega-Wave 98A `5bc8181f` (source `6a591600`) -> Audit Loop 26 Active + `D-125` 8 GB CLI Cap**)
+> **Status**: Living Architecture Plan (v4.2 - 2026-12-19, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Loop 26 Mega-Wave 99A `0a89faee` (source `48afb68e`) -> Audit Loop 27 Active + `D-125` 8 GB CLI Cap**)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -141,19 +141,12 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 - [ ] Legacy Python rollback (`-LegacyPython`) retirement date: keep until one full unattended week on the Go core, then archive `backend/` DuckDB path.
 
 
-## Loop 25 / Wave 98A (`5bc8181f`, source `6a591600`) Verified Footprint (`D-110` + `D-122` + `D-123` + `D-125`)
+## Loop 26 / Wave 99A (`0a89faee`, source `48afb68e`) Verified Footprint (`D-110` + `D-122` + `D-123` + `D-125`)
 
-- **3x 36-call `bin/ti-mcp.exe` stdio (PeakWorkingSetSize / PeakPagefileUsage via `PROCESS_MEMORY_COUNTERS_EX`):** Run 1 **`20.85 MiB` / `23.32 MiB`** (21,860,352 / 24,457,216 B) - Run 2 **`20.96 MiB` / `23.51 MiB`** (21,979,136 / 24,649,728 B) - Run 3 **`20.84 MiB` / `23.50 MiB`** (21,852,160 / 24,645,632 B). **ALL 3/3 `< 24.0 MiB` PASS**, `0` errors, `rc=0` each.
-- **`bin/ti-bridge.exe` daemon:** `Running`, `HWND=0`, WS **`8.28 MiB`** (`< 10 MiB` PASS). A concurrent `--exec-hidden` LLMDrain wrapper accounts for the rest of any summed total.
+- **3x 36-call `bin/ti-mcp.exe` stdio (PeakWorkingSetSize / PeakPagefileUsage via `PROCESS_MEMORY_COUNTERS_EX`):** Run 1 **`20.93 MiB` / `23.42 MiB`** (21,942,272 / 24,555,520 B) - Run 2 **`20.59 MiB` / `23.28 MiB`** (21,594,112 / 24,412,160 B) - Run 3 **`20.63 MiB` / `23.66 MiB`** (21,630,976 / 24,809,472 B). **ALL 3/3 `< 24.0 MiB` PASS**, `0` errors, `rc=0` each.
+- **`bin/ti-bridge.exe` daemon:** `Running`, `HWND=0`, WS **`4.77 MiB`** (`< 10 MiB` PASS). A concurrent `--exec-hidden` LLMDrain wrapper accounts for the rest of any summed total.
 - **`ti-core.exe drain-llm -limit 100`:** PeakWS **`17.48 MiB`** / PeakPriv `19.70 MiB` (`< 50 MiB` PASS).
 - **`ti-core.exe` idle:** **`0.0 MiB`** (60 s idle auto-exit, `0.0% CPU` in quiet windows).
-- **Binaries:** all `vcs.revision=6a591600`, `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data` `149,504` / `136,192` / `77,312 B` (`< 1 MiB`).
+- **Binaries:** all `vcs.revision=48afb68e`, `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data` `149,504` / `136,192` / `77,312 B` (`< 1 MiB`).
 
-## Loop 18 (`32d5acd1`, source `e4f68326`, 0 P0s) & Wave 77–78 Verified Footprint (`D-110` + `D-122` + `D-123` + `D-125`)
-
-- **`D-122` Stateless Streamable HTTP (`POST http://127.0.0.1:3011/mcp`, Primary Transport):** Serves MCP (`MCP-Protocol-Version: 2025-03-26`, `GET /mcp -> 405`, `DELETE /mcp -> 200`, `OPTIONS /mcp -> 204`, **32 tools**, **93/93** param descriptions, `0` schema issues) statelessly through `ti-bridge.exe` -> `ti-core.exe`. Eliminates idle SSE streams and multi-session stdio `ti-mcp.exe` RAM accumulation so `ti-core.exe` always sleeps back to `0.0 MiB` idle.
-- **Passive `GET /health` & Loopback `POST /v1/wake` (`ti-bridge.exe`):** `GET /health` (requires Bearer) reports `core:"awake"` / `core:"sleeping"` without waking idle core (`4.2–17.7 ms` via `:3011`). Under 100% ambient CPU load, cold-wake from sleeping core hit one `502 upstream failed to wake within 12s` before recovering immediately (`OPTIONS` `204` in `30.3 ms` after 65s idle) — tracked as cold-wake latency under load.
-- **`bin/ti-core.exe`:** IDLE **`0.0 MiB RAM / 0.0% CPU`** in quiet windows (60s auto-exit); active `< 50 MiB` budget PASS (Loop 18 live: `11.05 MiB` WS, `23.81 MiB` Private); `0 net/http`, `0 crypto/*`, PE `.data` **`149,504 B` (`0.1426 MiB`, `< 1 MiB`)**, `vcs.modified=false` (parent source `e4f68326`).
-- **`bin/ti-mcp.exe` (stdio fallback):** Loop 18 (`32d5acd1`, Wave 77) ran `36/36` calls cleanly (`11,027.9 ms`, `0` errors, EOF `6.6 ms`, rc=0, `0` stderr) and **PASSES `< 24 MiB` ON BOTH METRICS: Peak WS `20.24 MiB` / Peak Private `23.18 MiB`** (standalone `campaign_diagnose` `17.91 / 20.84 MiB`). `0 net/http`, `0 crypto/*`, PE `.data` **`136,192 B` (`0.1299 MiB`, `< 1 MiB`)**.
-- **`bin/ti-bridge.exe` (`:3011` wake proxy + `D-123` `--exec-hidden` Job Object runner):** `-H=windowsgui` (PE subsystem `2`, `HWND=0`), live WS **`0.49–3.9 MiB`** (peak `8.07 MiB`, `< 10 MiB` hard cap; Priv `14.07 MiB`), PE `.data` **`76,800 B` (`0.0732 MiB`, `< 1 MiB`)**. Per **`D-123`**, `\TweetIntelBridge` invokes native `bin\ti-bridge.exe` directly at logon under Task Scheduler (`State=Running`, `RestartOnFailure=999`, NO `powershell.exe`, NO `PT1M` repeating trigger), and all other 7 `\TweetIntel*` tasks run via `bin\ti-bridge.exe --exec-hidden` (`CREATE_NO_WINDOW` + Win32 Job Object `KILL_ON_JOB_CLOSE` + hard timeout). LLM/Vision subprocesses in `drain.go` and `media_vision.go` run under real Win32 Job Objects via **`go/internal/llm/exec_job_windows.go`**.
 - **`D-125` 8 GB RAM CLI Concurrency Cap (`drain.go` & `media_vision.go`):** `drainShortConcurrency(cfg)` and `visionMaxWorkers(cfg)` cap CLI subprocess concurrency (`agy`/`opencode`) to **`1`** (preserving `3` workers for pure HTTP providers); `SyncLinkedInMedia` also enforces `maxVisionWorkers = 1`.

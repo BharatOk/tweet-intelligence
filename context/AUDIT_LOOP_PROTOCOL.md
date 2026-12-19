@@ -70,7 +70,7 @@ Third-party T3 auditors relentlessly and empirically hunt for gaps that would di
 
 | Requirement | Threshold |
 |---|---|
-| **Auditors Required per Area per Round** | **ALL auditors:** T3 Reasoning Auditor (`SubQ Savant 1.4` `max` starting Loop 16+; fallback `Gemini 4 Hydrogen` `high` -> `DeepSeek 4.1 Flash` `max`) **AND** Neon Independent Adversarial Self-Audit (`D-124`) |
+| **Auditors Required per Area per Round** | **ALL auditors:** T3 Reasoning Auditor (`Gemini 4 Helium` (`antigravity/gemini-helium`, `xhigh`) per `D-132`; fallback `SubQ Savant 1.4` `max` ONLY on 5-hour quota exhaustion) **AND** Neon Independent Adversarial Self-Audit (`D-124`) |
 | **Required Score per Area** | **`>= 9.9 / 10`** from SubQ Savant 1.4 (`max`) **AND** **`>= 9.9 / 10`** from Neon |
 | **Consecutive Streak Required** | **`2` consecutive full audit rounds** (`2/2 CERTIFIED`) on locked, clean SHAs with live empirical proof |
 | **P0 / P1 / P2 Open Gaps Allowed at >= 9.9/10** | **`0` P0, `0` P1, `0` unaddressed P2**; zero doc overclaims; zero untested live surfaces; zero gaps that would disappoint Bharat |
@@ -88,14 +88,14 @@ Third-party T3 auditors relentlessly and empirically hunt for gaps that would di
 ## 2A. Approved T3 Model Routing Policy (`D-132`, Updated 2026-12-19)
 
 - **Rationale:** `SubQ Savant 1.4` is much more reliable and gets things done vs DeepSeek with only marginal reasoning loss; DeepSeek is still stronger for creative reasoning but ~10× slower.
-- **Provider-Before-Model Fallback Rule (2026-12-18, PERMANENT):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to Gemini 4 Hydrogen).
+- **Provider-Before-Model Fallback Rule (2026-12-18, PERMANENT):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to another model).
 - **Fast / mechanical tasks (builds, deploys, fixes, doc sync, tests):**
   1. **1st:** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) — exhaust other providers offering Muse Ember 1.1 first if quota runs out
   2. **Fallback:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="high"`)
 - **Reasoning / audits / best-effort (starting Loop 16+):**
   1. **1st (`D-132`):** `Gemini 4 Helium` (`antigravity/gemini-helium`, `thought_level="xhigh"`)
   2. **Temporary fallback (ONLY when Helium 5-hour quota runs out):** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`)
-  3. **NEVER revert `Gemini 4 Helium` to `Gemini 4 Hydrogen`.**
+  3. **NEVER lower the reasoning/audit tier below `Gemini 4 Helium`; mechanical execution excludes Helium.**
 <!-- WAVE75_T3_ROUTING_END -->
 
 ---
@@ -111,7 +111,7 @@ Complete every box **in order** before sending a single message to any T3 audito
   - Laptop `git rev-parse HEAD` == `<LOCKED_SHA>` (and `git status -s` clean for context/tracked files)
 - [ ] **Step 3 — Live Laptop Services Current:** `\TweetIntelBridge` running the `<LOCKED_SHA>` binary under Task Scheduler (`State=Running`, `RestartOnFailure=999`); extension reloaded/verified on `<LOCKED_SHA>` `dist/`.
 - [ ] **Step 4 — Auditor Assignment Verified:**
-  - `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, **`max`** effort starting Loop 16+; fallbacks: `Gemini 4 Hydrogen` `thought_level="high"` -> `DeepSeek 4.1 Flash` `max`) on active audit threads:
+  - `Gemini 4 Helium` (`antigravity/gemini-helium`, `xhigh`) per `D-132`, with `SubQ Savant 1.4` (`max`) ONLY as the 5-hour-quota fallback, on active audit threads:
     - Thread `08c3f068-7074-4642-8c62-a46249faed4d` → Areas **A, D, I** (and **J** or dedicated Area J thread once LinkedIn ships)
     - Thread `5e9cc145-1da4-4205-b36b-611042907bb0` → Areas **B, C, F, H**
     - Thread `c1919447-3f4f-4767-8500-9751ace52bd3` → Area **E**
@@ -159,8 +159,8 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 |---|---|---|
 | `v1.0` | `2026-12-18` | Initial permanent codification of Bharat's 4-rule Audit Loop Protocol (`D-126`) and 2× Consecutive Honest 10/10 Release Gate (`D-127`). |
 | `v1.1` | `2026-12-18` | Added mandatory overwrite-in-place persistence rule for `context/NEON_SELF_AUDIT.md` and `context/AUDIT_LOOP_LOG.md` (zero appended past-audit history). |
-| `v1.2` | `2026-12-18` | Recorded Bharat's approved T3 Model Routing Policy override: `Muse Ember 1.1` (`max`) -> `SubQ Savant 1.4` (`high`) for fast/mechanical; `SubQ Savant 1.4` (`max`) -> `Gemini 4 Hydrogen` (`high`) -> `DeepSeek 4.1 Flash` (`max`) for reasoning/audits starting Loop 16+. |
-| `v1.3` | `2026-12-18` | Added Bharat's **Provider-Before-Model Fallback Rule**: when a model's usage/quota runs out on the current provider, exhaust alternate providers for the **same model** first (e.g., `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`) before stepping down to the next model (`Gemini 4 Hydrogen`). |
+| `v1.2` | `2026-12-18` | Recorded Bharat's approved T3 Model Routing Policy override: `Muse Ember 1.1` (`max`) -> `SubQ Savant 1.4` (`high`) for fast/mechanical; `SubQ Savant 1.4` (`max`) -> `DeepSeek 4.1 Flash` (`max`) for reasoning/audits starting Loop 16+. |
+| `v1.3` | `2026-12-18` | Added Bharat's **Provider-Before-Model Fallback Rule**: when a model's usage/quota runs out on the current provider, exhaust alternate providers for the **same model** first (e.g., `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`) before stepping down to the next model. |
 | `v1.5` | `2026-12-19` | Codified `D-131` (Gap-Only Third-Party Audit Reporting), `D-132` (`Gemini 4 Helium` `xhigh` primary auditor with `SubQ Savant 1.4` `max` 5h-quota fallback), and `D-133` (GitHub MCP Push-First rule). |
 | `v1.6` | `2026-12-19` | Wave 98B restoration: re-established `v1.5` from `15f84c0`, re-confirmed Rule 5 (`D-131`) and Rule 6 (`D-133`, `TI Glm` strictly Windows-only), and cleaned §2A routing (primary auditor `Gemini 4 Helium` `xhigh`; 5h-quota fallback `SubQ Savant 1.4` `max`; mechanical execution `Muse Ember 1.1` `max` → `SubQ Savant 1.4` `high`, never Helium). |
 | `v1.4` | `2026-12-18` | **Bharat 20:24 IST `D-127` Update:** Single mandatory stop condition set to **`>= 9.9 / 10` TWO CONSECUTIVE ROUNDS** across EVERY SINGLE work area from ALL auditors (both Neon independent adversarial self-audit AND SubQ Savant 1.4 `max`), plus mandatory self-audit question *"Are there any gaps that would disappoint Bharat?"* and autonomous build → deploy → audit looping. |

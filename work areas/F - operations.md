@@ -3,8 +3,9 @@
 > **Unified Authoritative Work Area Document** (merged from `F - operations (intelligence).md` + `F - operations (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `8.8/10` · Neon `8.8/10`, 0 P0s -> Audit Loop 26 Ready):**
-> - **Windows Tasks, Bridge & Disk (`e466c37b`):** **8/8** zero-window `\TweetIntel*` tasks (`0` legacy, `0` direct `powershell.exe`), Bridge `State=Running`, `HWND=0`, WS **`7.57 MiB (< 10 MiB)`** (`< 10 MiB`), `7/7` backups `quick_check=ok`, **`34.64 GiB`** free on C:, `media_sync.log` `4,362 B`.
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `9.5/10` · Neon `9.5/10`, 0 P0s -> Audit Loop 27 Ready):**
+> - **Wave 99A (`0a89faee`) closures:** Restore rehearsal `7/7` exact; `cloud_trigger.log` `64 B` & `daily_backup.log` `2,511 B` clean UTF-8; tasks `rc=0`; Bridge WS `4.77 MiB`.
+> - **Windows Tasks, Bridge & Disk (`0a89faee`):** **8/8** zero-window `\TweetIntel*` tasks (`0` legacy, `0` direct `powershell.exe`), Bridge `State=Running`, `HWND=0`, WS **`4.77 MiB (< 10 MiB)`** (`< 10 MiB`), `7/7` backups `quick_check=ok`, **`33.86 GiB`** free on C:, `media_sync.log` `4,362 B`.
 > - **Wave 98A Fix:** `scripts/install-all-tasks.ps1` passes `--log "$RepoRoot\data\task-logs\llm_drain.log"` to `\TweetIntelLLMDrain`, plus `--log` for cloud sync, cloud trigger, YouTube sync and daily backup; `\TweetIntelDailyBackup` runs `ti-bridge.exe` with `-Hidden` and `-no-register-task`; `dist/` is spotless (`app.html` + `assets/` only); `\TweetIntelCloudTrigger` manual run `rc=0` (`HTTP 204`); stale `errors.log` and `windowless.log` deleted.
 <!-- WAVE69_STATUS_END -->
 
@@ -275,6 +276,6 @@ Supersedes the older 14.09 GB / `484.7 / 488.2 MiB` live values in §3/§7. No v
 - **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Cleaned duplicate `dist/extension/` & added `package.ps1` assertions (`config/vite.config.ts`, `scripts/package.ps1`).
 - **RESOLVED / CLOSED (2026-12-18, TI Glm Run 455) — Retired DuckDB Cleanup:** Explicitly approved by Bharat and deleted: `data\tweet_intelligence.duckdb` (`669,265,920 B`) + `.wal` (`39,300 B`) removed (`Test-Path = False`); **`669,305,220 B` (`638.30 MiB`) reclaimed**; `C:` free increased **`41.401 -> 42.025 GiB`**.
 
-## Live State Snapshot (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `8.8/10`, 0 P0s -> Loop 26 Ready)
-- **Tasks, Bridge & Backups (`D-123`, `D-125`):** 8/8 hidden `\TweetIntel*` tasks, Bridge `HWND=0` WS `7.57 MiB (< 10 MiB)`, `7/7` backups `quick_check=ok`, `34.64 GiB` free C:, `install-all-tasks.ps1` adds `--log` to `\TweetIntelLLMDrain`.
-<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 8.6/10 | Audit Loop 25 Ready | 2026-12-19 -->
+## Live State Snapshot (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `9.5/10`, 0 P0s -> Loop 27 Ready)
+- **Tasks, Bridge & Backups (`D-123`, `D-125`):** 8/8 hidden `\TweetIntel*` tasks, Bridge `HWND=0` WS `4.77 MiB (< 10 MiB)`, `7/7` backups `quick_check=ok`, `33.86 GiB` free C:, `install-all-tasks.ps1` adds `--log` to `\TweetIntelLLMDrain`.
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 9.5/10 | Audit Loop 27 Ready | 2026-12-19 -->

@@ -3,10 +3,11 @@
 > **Unified Authoritative Work Area Document** (merged from `A - X capture (intelligence).md` + `A - X capture (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `6.8/10` · Neon `6.8/10`, 0 P0s -> Audit Loop 26 Ready):**
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `6.8/10` · Neon `6.8/10`, 0 P0s -> Audit Loop 27 Ready):**
+> - **Wave 99A (`0a89faee`) closures:** `sources.x.last_complete_at` pinned to the last `status='success'` cloud run; `x_state == sources.x.status`; 10 sample errors surfaced.
 > - **`D-130` Extension Retired (2026-12-19):** Unpacked Brave extension retired; full Dashboard UI served on `http://127.0.0.1:3011/` (live-proven `200`, `0` core wake). Cloud X bell-experts sync (`scripts/x_notifications_watchlist.py`, `6/6` Py) wired non-fatally into `x-cloud-collector.yml` (Run `50373376347` hit HTTP 404/404 on `1.1/account/*` -> Wave 94 GraphQL migration; existing watchlist safely preserved).
-> - **Bookmarks (`D-128`) & Media CLOSED LIVE (Wave 93):** `20/20` bookmarks visible in MCP + **`20/20` `extra_vecs`** + **`13/13` bookmark media downloaded & Vision-analyzed (`failed=0`, Pass S `reconcile-db -dry-run = 0`)**.
-> - **Baseline (`e466c37b`):** `tweets.posted_ts IS NULL = 0`, **33/33** watchlist parity, **26/26** Python PASS, **70/70** (`803/803`) Vitest PASS, **9/9** Go PASS. Note: FxEmbed Cloudflare 403s fluctuate across GH Actions runners (`33/33 ok` Run `50358274495`; `7/33` Run `50373376347`).
+> - **Bookmarks (`D-128`) & Media CLOSED LIVE (Wave 93):** `22/22` bookmarks visible in MCP + **`22/22` `extra_vecs`** + **`14/14` bookmark media downloaded & Vision-analyzed (`failed=0`, Pass S `reconcile-db -dry-run = 0`)**.
+> - **Baseline (`0a89faee`):** `tweets.posted_ts IS NULL = 0`, **33/33** watchlist parity, **26/26** Python PASS, **70/70** (`803/803`) Vitest PASS, **9/9** Go PASS. Note: FxEmbed Cloudflare 403s fluctuate across GH Actions runners (`33/33 ok` Run `50358274495`; `7/33` Run `50373376347`).
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -345,7 +346,7 @@ He reads X himself as a spot-check and compares against the archive ("if I see t
 - **2026-12-16 (Wave 55 `25e0963`):** `scripts/x_cloud_collector.py` and `engine_sync.go` now `html.unescape` tweet text, flag truncated 140-char `RT @...…` / 255–295-char NoteTweet stubs as `content_state='partial'` (never falsely `'complete'`), and preserve `TweetMediaFTSText` on `SyncCloud` updates.
 - **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Added `ti-core reconcile-db` idempotent DB self-healing (zero-false-positive `complete`→`partial` stub downgrade, legacy HTML entity unescape, safe `^[A-Za-z0-9_]{1,15}$` `@`-handle normalization across `tweets`/`articles`/`authors`/`chunk_meta`/`fts`, orphaned `tweet_media` cleanup) plus write-path fixes in `engine_enrich.go`, `engine_sync.go`, and `author_display.go`.
 
-## Live State Snapshot (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `6.8/10`, 0 P0s -> Loop 26 Ready)
+## Live State Snapshot (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `6.8/10`, 0 P0s -> Loop 27 Ready)
 - **`D-130` Extension Retired & Cloud Watchlist Sync:** Local X runs permanently retired; Dashboard served on `http://127.0.0.1:3011/`; `scripts/x_notifications_watchlist.py` (`6/6` Py) added to `x-cloud-collector.yml` (Wave 94 will migrate `1.1/account/*` 404 to 2026 X GraphQL).
-- **`D-128` Bookmarks:** `20/20` visible in MCP, `20/20` `extra_vecs`, `13/13` media downloaded + Vision (`failed=0`), `reconcile-db -dry-run = 0`.
-<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 7.2 (code 8.6)/10 | Audit Loop 25 Ready | 2026-12-19 -->
+- **`D-128` Bookmarks:** `22/22` visible in MCP, `22/22` `extra_vecs`, `14/14` media downloaded + Vision (`failed=0`), `reconcile-db -dry-run = 0`.
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 6.8/10 | Audit Loop 27 Ready | 2026-12-19 -->

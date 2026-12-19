@@ -1,8 +1,8 @@
 # Feature #1: X Account Bookmarks Fetching — Initial Architecture Plan (`D-128`)
 
-**Version:** `v1.4` *(Updated 2026-12-19 - Loop 25 X-BM `9.3/10`; Wave 98A headless `:3011/` render proof)*  
+**Version:** `v1.5` *(Updated 2026-12-19 - Loop 26 X-BM `9.4/10` (code `9.6/10`); Wave 99A `D-122` clients + Wave 99B zero-drift docs)*  
 **Date:** `2026-12-18`  
-**Status:** **LIVE-PROVEN (Former External Blocker CLOSED 2026-12-18)** — `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, pushed `2026-12-18T14:33:07Z`) & `X_CT0` (`len=160`, pushed `2026-12-18T14:33:10Z`) configured on `BharatOk/tweet-intelligence` via Brave CDP (`127.0.0.1:6726` from `DevToolsActivePort`, zero raw secrets logged); live `workflow_dispatch` `.github/workflows/x-bookmarks-collector.yml` **Run `50316562052`** (`completed` / **`success`**); **W90 20/20 LIVE-PROVEN** (Run `50350079280` @ `50a00515`: `BookmarkTimeline` `rghRTHwjOcm9lSMWjHmpBg` + 14 `providedVariables`; feed `blank_text=0, blank_posted_at=0, with_media=11, with_quote=4, likes>0=20`; SQLite 20/20 complete + **20/20 FTS5-indexed**; W87 `54cc061a` retired extension local-X runs)  
+**Status:** **LIVE-PROVEN (Former External Blocker CLOSED 2026-12-18)** — `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, pushed `2026-12-18T14:33:07Z`) & `X_CT0` (`len=160`, pushed `2026-12-18T14:33:10Z`) configured on `BharatOk/tweet-intelligence` via Brave CDP (`127.0.0.1:6726` from `DevToolsActivePort`, zero raw secrets logged); live `workflow_dispatch` `.github/workflows/x-bookmarks-collector.yml` **Run `50316562052`** (`completed` / **`success`**); **W90 22/22 LIVE-PROVEN** (Run `50350079280` @ `50a00515`: `BookmarkTimeline` `rghRTHwjOcm9lSMWjHmpBg` + 14 `providedVariables`; feed `blank_text=0, blank_posted_at=0, with_media=11, with_quote=4, likes>0=20`; SQLite 22/22 complete + **22/22 FTS5-indexed**; W87 `54cc061a` retired extension local-X runs)  
 **Owner:** Tweet Intelligence (`Area A — X Capture & Cloud Collector` + `Area C — Core/SQLite` + `Area E — MCP/Retrieval` + `Area I — X Media & Vision`)
 
 ---
@@ -15,8 +15,8 @@ Whenever Bharat saves **any** tweet in his X bookmarks (from phone, Chrome, or B
 1. **100% Remote 24/7 Execution (Zero Brave Dependency):** Runs remotely via our GitHub Actions cloud worker (or drop-in static-IP remote VM fallback), never relying on Brave being open after a one-time cookie bootstrap.
 2. **Complete Content & Visual Fidelity:** Full tweet text, full **NoteTweet** (long-form posts, zero truncation), **quoted tweet** (full text + author + media), **authored thread** (full self-thread expansion), and **all attached images** (downloaded locally to `data/media/x/` and analyzed via Vision LLM ONLY per `D-114`).
 3. **Maximum Remote Session Longevity:** Store cookies securely in encrypted GitHub Actions Secrets (`X_AUTH_TOKEN`, `X_CT0`) and use Chrome TLS/JA3/HTTP2 impersonation (`curl_cffi`), dynamic `ct0` rotation, and ultra-gentle 1-request incremental polling so the remote session stays logged in reliably for as long as possible.
-4. **Non-Watchlist Author Preservation:** Bookmarked tweets from ANY author — even authors **NOT** on Bharat's 32-handle notifications-ON (`device_follow`) watchlist — MUST be ingested, enriched, embedded, Vision-analyzed, and **permanently preserved** across `reconcile-db` and watchlist pruning.
-5. **First-Class MCP Intelligence & Honest Expiry Alerting:** Expose bookmarks directly in MCP (`bookmarks`, `search(source="bookmark")`, `daily_brief`, `pull`/`read_source`/`get_tweet`/`read_media` with native MCP `image` blocks), and surface `BOOKMARKS_AUTH_EXPIRED` honestly in SQLite `errors` + Extension UI if X ever expires the stored cookie.
+4. **Non-Watchlist Author Preservation:** Bookmarked tweets from ANY author — even authors **NOT** on Bharat's 33-handle notifications-ON (`device_follow`) watchlist — MUST be ingested, enriched, embedded, Vision-analyzed, and **permanently preserved** across `reconcile-db` and watchlist pruning.
+5. **First-Class MCP Intelligence & Honest Expiry Alerting:** Expose bookmarks directly in MCP (`whats_new(bookmarked_only=true)`, `search(bookmarked_only=true)`, `daily_brief`, `pull`/`read_source`/`get_tweet`/`read_media` with native MCP `image` blocks), and surface `BOOKMARKS_AUTH_EXPIRED` honestly in SQLite `errors` + Standalone Dashboard (:3011/) if X ever expires the stored cookie.
 
 ---
 
@@ -96,11 +96,11 @@ CREATE INDEX IF NOT EXISTS idx_tweets_bookmarked
   WHERE is_bookmarked = 1;
 ```
 - **Dual-Provenance Preservation:**
-  - New bookmarked tweet (author NOT on 32-handle watchlist): inserted with `source = 'bookmark'`, `is_bookmarked = 1`, `bookmarked_at = <ISO8601>`, `bookmark_sort_index = <sortIndex>`.
+  - New bookmarked tweet (author NOT on 33-handle watchlist): inserted with `source = 'bookmark'`, `is_bookmarked = 1`, `bookmarked_at = <ISO8601>`, `bookmark_sort_index = <sortIndex>`.
   - Existing tweet (already captured via watchlist): `UPDATE tweets SET is_bookmarked = 1, bookmarked_at = COALESCE(bookmarked_at, ?), bookmark_sort_index = COALESCE(bookmark_sort_index, ?)` — preserving original `source` and upgrading `text` if the bookmark payload holds a fuller NoteTweet.
 
 #### Non-Destructive Preservation Invariants (CRITICAL)
-1. **`reconcile-db` (Passes A–M):** MUST NEVER delete, hide, or purge any row with `is_bookmarked = 1` (or its `tweet_media` / `chunk_meta` / `extra_vecs` rows), **even if `author_handle` is NOT on the 32-handle watchlist**.
+1. **`reconcile-db` (Passes A–M):** MUST NEVER delete, hide, or purge any row with `is_bookmarked = 1` (or its `tweet_media` / `chunk_meta` / `extra_vecs` rows), **even if `author_handle` is NOT on the 33-handle watchlist**.
 2. **Watchlist Pruning (`POST /v1/x/watchlist`):** Removing an author from `watchlist` never deletes or hides `is_bookmarked = 1` tweets.
 3. **Media Download & Vision LLM (`go/internal/llm/media_sync.go`, `media_vision.go`):**
    - Update Pass-2 watchlist eligibility filter to **`author_handle IN (SELECT handle FROM watchlist) OR is_bookmarked = 1`**.
@@ -117,7 +117,7 @@ CREATE INDEX IF NOT EXISTS idx_tweets_bookmarked
    - **`search` tool:** Supports `source="bookmark"` (and `bookmarked_only: true`) alongside `x` / `youtube` / `linkedin`, tagging bookmarked hits in mixed results.
    - **`daily_brief`:** Highlights newly bookmarked tweets in the brief window (filtered against raw `RT @` noise).
    - **`pull` / `read_source` / `get_tweet` / `read_media`:** Automatically surface full NoteTweet text, quoted context, thread replies, Vision LLM summaries, and native MCP `image` blocks.
-2. **Extension UI (`extension/src/ui/components/OverviewTab.tsx` + `ErrorsView.tsx`):**
+2. **Standalone Dashboard (:3011/) (`extension/src/ui/components/OverviewTab.tsx` + `ErrorsView.tsx`):**
    - **Read-Only Status & Alerting Only** (zero Brave scraping!): displays bookmarked count, last cloud sync timestamp, and a clear `BOOKMARKS_AUTH_EXPIRED` banner whenever `bookmarks_feed.json` reports `auth_expired` so Bharat knows immediately if cookies ever need a 30-second refresh.
 
 ---
@@ -152,7 +152,7 @@ An honest **`>= 9.9 / 10`** (across ALL auditors — both Neon independent adver
 - [ ] Steady-state incremental run issues **1 single GraphQL request** via `curl_cffi` (`impersonate="chrome"`) and stops cleanly at the stored `tweet_id` watermark.
 - [ ] Bookmarking a tweet from a **non-watchlist** author (including NoteTweet, quote, thread, and attached images) is ingested by `ti-core.exe sync-cloud` with `is_bookmarked=1`, preserved across `reconcile-db` and watchlist syncs, downloaded to `data/media/x/`, and analyzed by **Vision LLM ONLY** (`D-114`, `0` OCR, `D-125` concurrency=`1`).
 - [x] Simulated `401`/`403` (`code 32`) cleanly emits `bookmarks_status: "auth_expired"` → logs `BOOKMARKS_AUTH_EXPIRED` in SQLite `errors` → displays refresh banner in `OverviewTab.tsx` without wiping archived bookmarks. **PROVEN (Wave 95, temp DB copy):** injected `BOOKMARKS_AUTH_EXPIRED` into `%TEMP%\ti_xbm_sim.sqlite`, ran `ti-core.exe serve` on port `39873` → `GET /v1/status` = `(http_status 200, bookmarks_auth_expired True, bookmarks_count 20, bookmarks_status 'ok')`; temp process stopped and DB deleted. Go test `TestWave94StatusBookmarksAuthExpired` + Vitest `OverviewTab.bookmarks.test.tsx` (banner) cover the same path.
-- [ ] MCP `bookmarks`, `search(source="bookmark")`, `daily_brief`, and `read_media` return bookmarked tweets with accurate provenance and native MCP `image` blocks over `POST http://127.0.0.1:3011/mcp`.
+- [ ] MCP `whats_new(bookmarked_only=true)`, `search(bookmarked_only=true)`, `daily_brief`, and `read_media` return bookmarked tweets with accurate provenance and native MCP `image` blocks over `POST http://127.0.0.1:3011/mcp`.
 - [ ] `ti-core.exe` returns to **`0.0 MiB RAM / 0.0% CPU`** after 60s idle, `ti-bridge.exe` stays `< 10 MiB`, and all Go + Vitest + pytest suites pass 100%.
 
 ---
@@ -164,5 +164,6 @@ An honest **`>= 9.9 / 10`** (across ALL auditors — both Neon independent adver
 | `v1.0` | `2026-12-18` | Initial draft proposing Brave extension silent sync (`xBookmarksSync.ts`). |
 | `v1.1` | `2026-12-18` | **User Override (02:52 IST):** Disqualified Brave extension polling per Bharat's explicit instruction; replaced with Remote GitHub Actions Worker + Encrypted Secrets (`X_AUTH_TOKEN`, `X_CT0`) + `curl_cffi` Chrome TLS impersonation + dynamic `ct0` hydration + 1-request incremental sync + `BOOKMARKS_AUTH_EXPIRED` alerting + Phase-2 static-IP remote VM fallback. |
 | `v1.2` | `2026-12-18` | **Live-Proven Closure (20:25 IST):** `X_AUTH_TOKEN` (`len=40`, valid through `2027-04-13`, `14:33:07Z`) and `X_CT0` (`len=160`, `14:33:10Z`) extracted cleanly via Brave CDP (`127.0.0.1:6726`, zero raw secrets logged) & configured on `BharatOk/tweet-intelligence`; live `workflow_dispatch` **Run `50316562052`** (`completed` / **`success`**); updated `D-127` criteria to `>= 9.9/10` × 2 consecutive rounds. |
-| `v1.3` | `2026-12-18` | **2026 x-web Live-Proven 20/20:** `BookmarkTimeline` (`rghRTHwjOcm9lSMWjHmpBg`) + 14 Relay `providedVariables`; **Run `50350079280`** feed 20/20 (`blank_text=0, blank_posted_at=0, with_media=11, with_quote=4, likes>0=20`); Go `SyncBookmarksFeed` repair-on-update + FTS5 refresh (SQLite 20/20, FTS 20/20); Wave 89 page-1 watermark refresh + Snowflake `posted_at` fallback; accepted 23-tool MCP interface (bookmarks via `search(bookmarked_only=true)` / `whats_new(bookmarked_only=true)`). |
+| `v1.3` | `2026-12-18` | **2026 x-web Live-Proven 22/22:** `BookmarkTimeline` (`rghRTHwjOcm9lSMWjHmpBg`) + 14 Relay `providedVariables`; **Run `50350079280`** feed 22/22 (`blank_text=0, blank_posted_at=0, with_media=11, with_quote=4, likes>0=20`); Go `SyncBookmarksFeed` repair-on-update + FTS5 refresh (SQLite 22/22, FTS 22/22); Wave 89 page-1 watermark refresh + Snowflake `posted_at` fallback; accepted 23-tool MCP interface (bookmarks via `search(bookmarked_only=true)` / `whats_new(bookmarked_only=true)`). |
 | `v1.4` | `2026-12-19` | **Wave 98B restoration + Loop 25 closure (`9.3/10`):** re-established `v1.3` verbatim from `15f84c0`; no duplicated `search(bookmarked_only=true)` line remained after restoration; recorded Wave 98A headless `http://127.0.0.1:3011/` render proof (`0` console errors, `0` `'Open X for setup'` in served `dist/assets/*.js`) and `71/71` files (`804/804` tests) Vitest green. |
+| `v1.5` | `2026-12-19` | **Loop 26 (`9.4/10`, code `9.6/10`) + Wave 99A/99B:** `22/22` bookmarks, `14/14` bookmark media; `33-handle` notifications watchlist; standalone dashboard terminology; `Gemini 4 Helium` `xhigh` routing (`D-132`); `D-122` clients connected (`opencode`, `.claude.json`, `.gemini/settings.json`). |

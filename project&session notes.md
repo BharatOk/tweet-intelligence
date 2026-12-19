@@ -1,23 +1,30 @@
-# Tweet Intelligence — Project & Session Notes (2026-12-19)
+# Project & Session Notes
 
-- **Repo & Locked SHA (`D-119`):** `BharatOk/tweet-intelligence` (`master`) · Clean Binaries `e466c37b00fccf8cd1e7d3d533462c71ab7c329e` (Source `2a8662187510404dc16740b32cbc5ad3e593eb7e`, `vcs.modified=false`) · Rolling data-only orphan branch `cloud-x-feed`.
-- **Permanent Release Gate (`D-127`):** Continue autonomously until **ALL 11 work areas (`A`, `X-BM`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `I`, `J`) honestly score `>= 9.9 / 10` TWO CONSECUTIVE ROUNDS** with BOTH Neon and third-party `Gemini 4 Helium` (`xhigh`) auditors.
+## Standing instructions
+- Preserve detail over compression; keep this file and `project intelligence.md` current; never print raw secrets; evidence-only reports; no visible shell windows; never kill/restart Brave.
+- Repo: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (`BharatOk/tweet-intelligence`, `master`).
 
-## Active Directives (2026-12-19)
-- **`D-122` (Streamable HTTP Primary Transport — Server & ALL Windows Clients):** Stateless Streamable HTTP `POST http://127.0.0.1:3011/mcp` (`2025-03-26`, `GET -> 405`, `DELETE -> 200`, `OPTIONS -> 204` on allowed loopback origins / `403` on disallowed origins). Migrated T3 Code (`Bearer ${MCP_BRIDGE_TOKEN}`), OpenCode (`mcp.tweet-intelligence` remote `:3011/mcp`, `{env:MCP_BRIDGE_TOKEN}`), and Antigravity (`serverUrl: http://127.0.0.1:3011/mcp`). `ti-mcp.exe` stdio is strictly legacy fallback.
-- **`D-130` (Standalone Localhost Dashboard):** Browser extension & native messaging host permanently retired; React Dashboard served directly at `http://127.0.0.1:3011/` (0 `ti-core.exe` wake on static load); `scripts/package.ps1` updated; Chrome NativeMessaging registry key removed.
-- **`D-131` / `D-132` / `D-133`:** Gap-only third-party audits (no fix suggestions from auditors); `Gemini 4 Helium` (`antigravity/gemini-helium`, `xhigh`) primary auditor (fallback `SubQ Savant 1.4` `max` only on 5h quota exhaustion; NEVER use Helium for mechanical tasks); GitHub MCP `push_files` first for all doc/source edits (`TI Glm` strictly Windows-only).
+## Current lock (`D-119`)
+- **BIN_SHA (HEAD):** `0a89faeef841ac6be082a3bbdf8954de5c3d3255`
+- **SOURCE_SHA:** `48afb68e20d6ef2aea0ee42015acddda16298fa5`
+- Wave 99A (`48afb68e -> 0a89faee`) deployed; Wave 99B zero-drift docs sync. `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data < 1 MiB`.
+- Ready for **Audit Loop 27** (`D-127` gate `>= 9.9/10` x 2 consecutive; streak `0/2`).
 
-## Mega-Wave 97A/97B Verified Results (`e466c37b`, 2026-12-19)
-- **Build & Suites:** `go vet` 0 warnings · **Go 9/9 PASS** · **Vitest 71/71 files (804/804 tests) PASS** · `npm run build` exit 0 · Clean binaries `vcs.revision=2a866218`, `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data < 1 MiB`.
-- **RAM & Ops (`D-125` / `D-110` / `D-123`):**
-  - 3× 36-call `ti-mcp.exe` stdio: Run 1 `20.90 / 23.61 MiB`, Run 2 `20.54 / 22.65 MiB`, Run 3 `20.57 / 22.74 MiB` (**3/3 `< 24.0 MiB` PASS**).
-  - `ti-core.exe drain-llm -limit 100`: PeakWS **`17.48 MiB`** / PeakPriv `19.70 MiB` (`< 50 MiB` PASS; classified `32`, kept `32`).
-  - `ti-bridge.exe`: `Running`, `HWND=0`, WS **`7.57 MiB`** (`< 10 MiB` PASS).
-  - Wave 98A (`6a591600` -> `5bc8181f`): `9/9` Go, `71/71` (`804/804`) Vitest, `opencode mcp list` connected, spotless `dist/`, headless `:3011/` render `0` console errors; 3x 36-call stdio RAM `20.85/23.32`, `20.96/23.51`, `20.84/23.50 MiB` (all `< 24`); Bridge WS `8.28 MiB` `HWND=0`; `linkedin_media_fts` `30` rows + `linkedin_media.error` column; `sources.x.errors` non-empty (`10`); proxy headers `403` `8/8`; `reconcile-db -dry-run` = **`total_changes: 0`**; backup verified (`linkedin_posts: 50`, `linkedin_media: 30`).
-- **Live MCP & HTTP Security Proofs:**
-  - `pull(refs=["linkedin:7536414419652694016"], include_images=true)` -> **`imgs=2`**; `narrow(linkedin:...)` -> hydrated author/date/text; `expert_dossier` (`Eric Nowoslawski` & `outboundphd`) -> **`has_X=True, has_YT=True, has_LI=True`**; `search(queries=["cold email deliverability"], offset=0 vs 8)` -> **`overlap=0`**.
-  - `/v1/diagnostics` vs `/v1/status` `ledger_stale`: **`819 == 819`**; `sources.x.errors` populated on degraded cloud runs.
-  - Strict CORS/proxy hardening: `OPTIONS :3011/mcp` disallowed origin -> **`403`**; `:3010` `chrome-extension://` -> **`403`**; `:3010` `CF-Connecting-IP`/`X-Forwarded-For` -> **`403`**.
-  - `OnboardingWizard.tsx`: removed standalone `"Open X for setup"`, added `onClose()` on `#/channels`, fixed `getChannels` raw-array test stub.
-- **Living Docs (`Mega-Wave 97B`):** Updated ALL 17 living docs (root docs, `AUDIT_LOOP_*`, `NEON_SELF_AUDIT`, both plans, and all 10 `work areas/A..J`) -> **Audit Loop 25 Ready**.
+## Mega-Wave 99A Verified Results (2026-12-19)
+- **Suites:** `go vet` 0 warnings - Go **9/9** PASS - Vitest **71/71** files (**804/804** tests) - `npm run build` exit 0 - `dist/` = `app.html` + `assets/` only (0 retired extension files, inline SVG favicon).
+- **Standalone chrome.\* cleanup:** `dist/assets/*.js` `chrome.runtime 18 -> 17`, `chrome.tabs 6 -> 2`, `chrome. 42 -> 37`.
+- **RAM (3x 36-call `ti-mcp.exe` stdio, Peak WS / Peak PF):** `20.93 / 23.42 MiB` - `20.59 / 23.28 MiB` - `20.63 / 23.66 MiB` - **3/3 < 24.0 MiB PASS**.
+- **Bridge:** `\TweetIntelBridge` Running, `HWND=0`, WS **4.77 MiB** (< 10).
+- **`D-122` clients:** `opencode.ps1 mcp list` -> `✓ tweet-intelligence connected` from both repo root and `%USERPROFILE%`; `.claude.json` (`mcpServers.tweet-intelligence`, Bearer) and `~/.gemini/settings.json` registered; T3 `settings.json` `"sensitive": true`. Antigravity `mcp_config.json` does not exist on this machine.
+- **Task logs:** `cloud_trigger.log` 64 B clean UTF-8 (`non_ascii=0, nulls=0, bom=False`); `daily_backup.log` 2,511 B clean UTF-8; `\TweetIntelCloudTrigger` & `\TweetIntelDailyBackup` `LastTaskResult=0`.
+- **Restore rehearsal (7/7 exact):** tweets `3251`, videos `903`, transcripts `842`, articles `90`, linkedin_posts `50`, linkedin_media `30`, linkedin_media_fts `30` (`PRAGMA quick_check = ok`).
+- **Live probes:** `sources.x.last_complete_at = 2026-12-18T21:02:49Z` (last successful `cloud_sync`, not the degraded run); `x_state == sources.x.status` (`degraded_partial`); `sources.x.errors` 10 items; `OPTIONS /mcp` `Vary: Origin` on `:3010` and `:3011` with and without `Origin`; headless `:3011/` render 0 console errors, 0 404s.
+
+## Open loops
+- Upstream X `HTTP 403` (`degraded_partial` / `degraded_all_failed`) - expired `X_AUTH_TOKEN`/`X_CT0` vs rate limit.
+- `\TweetIntelBridge` & `\TweetIntelEnrichIncomplete` need an Administrator shell to re-register.
+- 2 pre-existing unrelated pytest failures.
+
+## Next steps
+- Audit Loop 27 -> close remaining P1/P2 gaps (highest: Area A X 403, Area G doc drift).
+- Re-run `install-all-tasks.ps1` from an elevated shell when available.

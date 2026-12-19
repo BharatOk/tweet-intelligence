@@ -1,8 +1,9 @@
 # H — YouTube error surfacing & Channels-tab counts (topic-owning file)
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `9.4/10` · Neon `9.4/10`, 0 P0s -> Audit Loop 26 Ready):**
-> - **`D-130` Standalone Localhost UI LIVE-PROVEN (`e466c37b`):** Unpacked Brave extension retired. `http://127.0.0.1:3011/` serves the full React Dashboard (`GET /` 200 HTML `<div id="root">` with **`ti-core.exe` stayed 0**, `/assets/app-*.js` 200, `CF-Connecting-IP` 401, `OPTIONS /v1/wake` 204, `POST /v1/wake` 200, `GET /v1/status` 200).
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `9.5/10` · Neon `9.5/10`, 0 P0s -> Audit Loop 27 Ready):**
+> - **Wave 99A (`0a89faee`) closures:** Headless `:3011/` render `0` console errors, `0` 404s; inline SVG favicon; spotless `dist/`.
+> - **`D-130` Standalone Localhost UI LIVE-PROVEN (`0a89faee`):** Unpacked Brave extension retired. `http://127.0.0.1:3011/` serves the full React Dashboard (`GET /` 200 HTML `<div id="root">` with **`ti-core.exe` stayed 0**, `/assets/app-*.js` 200, `CF-Connecting-IP` 401, `OPTIONS /v1/wake` 204, `POST /v1/wake` 200, `GET /v1/status` 200).
 > - **Tests & Parity:** `70/70` files / **`803/803`** Vitest PASS, `npm run build` exit 0, `18/18` enabled channels (`0` orphan), `/v1/linkedin/status` 200 (`post_count:50 media_count:30 pending_media:0 pending_vision:0`).
 <!-- WAVE69_STATUS_END -->
 
@@ -98,8 +99,8 @@ Tweet Intelligence = local-first archive of Bharat's followed X accounts + track
 
 Class-level not one-off; no fabrication; prove-don't-declare; truthful counts; generic error rendering for future-proofing; no browser/DB/Core disruption to the soak; no Core restart while a run is active; concise evidence-led reporting; preserve NOTRUN/gated honestly. See root `project intelligence.md` D-002/D-003/D-028/D-062/D-079/D-080 for global standards.
 - **2026-12-16 (Waves 55–57 `25e0963`/`d140d35`/`97315a8`, live-verified):** `DiagnosticsView.tsx` expanded error filters to `All/X/YouTube/LLM/Media/Core` + `'cancelled'` terminal state; `/v1/diagnostics` `need_attention` achieved 100% parity with `/v1/status` (`0 == 0`; `87–133 ms` vs `77–82 ms`).
-- **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Extension UI & error surfacing (`api.ts`, `app.tsx`, `state.ts`, `OverviewTab.tsx`, `DiagnosticsView.tsx`, `ErrorsView.tsx`, `LlmSettingsCard.tsx`): eliminated phantom Errors badge via `errors_need_attention` vs `llm_needs_attention`, fixed `DiagnosticsView` `LLM`/`Media`/`Core` facet filters, surfaced `media.failed` + health badges (`backup.stale`, `disk_space.status==='low'`, `embed_ready===false`), and fixed `LlmSettingsCard` `tweets` double-counting & `agy` provider display.
+- **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Standalone Dashboard (:3011/) & error surfacing (`api.ts`, `app.tsx`, `state.ts`, `OverviewTab.tsx`, `DiagnosticsView.tsx`, `ErrorsView.tsx`, `LlmSettingsCard.tsx`): eliminated phantom Errors badge via `errors_need_attention` vs `llm_needs_attention`, fixed `DiagnosticsView` `LLM`/`Media`/`Core` facet filters, surfaced `media.failed` + health badges (`backup.stale`, `disk_space.status==='low'`, `embed_ready===false`), and fixed `LlmSettingsCard` `tweets` double-counting & `agy` provider display.
 
-## Live State Snapshot (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `9.4/10`, 0 P0s -> Loop 26 Ready)
+## Live State Snapshot (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `9.5/10`, 0 P0s -> Loop 27 Ready)
 - **`D-130` Localhost UI & Suites:** Full Dashboard served on `http://127.0.0.1:3011/` (0 `chrome.*` dependency, 0 `ti-core.exe` wake on static load, `CF-Connecting-IP` 401); `70/70` files / `803/803` Vitest PASS; `/v1/status` bookmarks (`20 ok false`) + `/v1/linkedin/status` (`50 posts, 30/30 media Vision, pending_media=0, pending_vision=0`) live 200.
-<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 9.2/10 | Audit Loop 25 Ready | 2026-12-19 -->
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 9.5/10 | Audit Loop 27 Ready | 2026-12-19 -->

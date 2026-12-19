@@ -3,11 +3,12 @@
 > **Unified Authoritative Work Area Document** (merged from `G - protocol (intelligence).md` + `G - protocol (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE68_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` · Loop 25: Savant `8.7/10` · Neon `8.7/10`, 0 P0s -> Audit Loop 21 Ready):**
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `7.0/10` · Neon `7.0/10`, 0 P0s -> Audit Loop 27 Ready):**
+> - **Wave 99A (`0a89faee`) closures:** Zero-drift docs scrub (Wave 99B) across all 18 living docs; protocol `v1.6`; Auth Loop 27 Ready.
 > - **`D-126` & `D-127` (`context/AUDIT_LOOP_PROTOCOL.md` `v1.6` & `AUDIT_LOOP_LOG.md`):** Overwrite-in-place audit docs refreshed for Loop 25 + Wave 98A (`>= 9.9 / 10` x 2 consecutive rounds gate across Neon + primary third-party auditor **Gemini 4 Helium** (`antigravity/gemini-helium`, `thought_level: xhigh`), `D-132`).
 > - **`D-131` Gap-Only Third-Party Audits (Locked 2026-12-19):** Third-party auditors report gaps, severity, exact evidence, and honest scores ONLY - never fix proposals (Neon owns root-cause/fix planning); Neon self-audits exempt; audit number/SHA/scores logged contemporaneously in `AUDIT_LOOP_LOG.md`.
 > - **`D-132` Primary Auditor = Gemini 4 Helium (Locked 2026-12-19):** `antigravity/gemini-helium` `xhigh` replaces SubQ Savant 1.4 `max`; Savant is the temporary fallback only when Helium's 5-hour quota runs out.
-> - **`D-130` & Wave 93F Doc Hygiene:** All 10 `work areas/A..J` top status blocks AND bottom snapshots synchronized to `5bc8181f`; both root docs trimmed comfortably below CRLF caps (`<= 35,000` / `<= 15,000`).
+> - **`D-130` & Wave 99B Doc Hygiene:** All 10 `work areas/A..J` top status blocks AND bottom snapshots synchronized to `0a89faee`; both root docs trimmed comfortably below CRLF caps (`<= 35,000` / `<= 15,000`).
 > - **T3 Routing & Sync (`D-132`):** Primary auditor **Gemini 4 Helium** (`xhigh`); fallback SubQ Savant 1.4 `max` (Provider-Before-Model: `opencode/subq-savant-1.4-free` -> `subq/subq-savant-1.4` -> `freeai/subq-savant-1.4`) only on Helium quota exhaustion; never use Brave Bridge for T3 tasks; push edits via GitHub MCP first so local Windows T3 only pulls + builds/verifies.
 <!-- WAVE68_STATUS_END -->
 
@@ -232,7 +233,7 @@ He never watches this work. He only ever sees its absence of noise.
 
 Owning file for Area G. Definition: `work areas/G - protocol.md`; mechanics: `docs/WORKING-PROTOCOL.md`.
 **D-093 compaction:** long evidence/guard audits/counsel rulings/historical reconciliations moved VERBATIM to `work areas\G - protocol - D-104 error ledger detail.md` (A-I). Every verbatim user quote stays here; full rule text + evidence there; pointers name each source.
-- **D-092 (durable): LLM architecture — 429 fallback key, 3-tier routing (classifier 3.1 Flash Lite / description Gemini 4 Hydrogen + 3.8 Flash fallback / hydrogen topic-box layer for non-short YT), opencode-CLI backlog path before post-project Gemini API phase.** Spec owns detail: `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`. Do not re-ask quota/model/key choices.
+- **D-092 (durable): LLM architecture — 429 fallback key, 3-tier routing (classifier 3.1 Flash Lite / description Gemini 4 Helium + 3.8 Flash fallback / Helium topic-box layer for non-short YT), opencode-CLI backlog path before post-project Gemini API phase.** Spec owns detail: `work areas\LLM architecture - model routing, fallback key & opencode backlog path (SPEC).md`. Do not re-ask quota/model/key choices.
 
 ## 1. Project identity (area)
 
@@ -255,7 +256,7 @@ How the work is governed and verified: the failure ledger, the evidence bar, bro
 
 ## 4b-findings (D-104 investigation)
 
-**Central store EXISTS but is not universal.** `core.log_error()` → `runs.errors` + `data/errors.log` fallback, `_merge_run_error()` dedups; `/v1/errors` reads only `runs.errors` (live 2122 / 680 unresolved) and carries BOTH X and YouTube. Gaps G1-G10 (LLM silo, no MCP error tool, logger-only scheduler, `run_id=None` downgrade, disk/staging envelopes, no single UI screen, UI cap, silent `except`, browser single slot, manual ledger). Design: `error_events` + `record_error()`, one MCP `errors()` tool, one `#/errors` screen; protected changes need counsel >9.4 + OF rows + Core restart; investigation made NO changes → detail B.
+**Central store EXISTS but is not universal.** `core.log_error()` → `runs.errors` fallback, `_merge_run_error()` dedups; `/v1/errors` reads only `runs.errors` (live 2122 / 680 unresolved) and carries BOTH X and YouTube. Gaps G1-G10 (LLM silo, no MCP error tool, logger-only scheduler, `run_id=None` downgrade, disk/staging envelopes, no single UI screen, UI cap, silent `except`, browser single slot, manual ledger). Design: `error_events` + `record_error()`, one MCP `errors()` tool, one `#/errors` screen; protected changes need counsel >9.4 + OF rows + Core restart; investigation made NO changes → detail B.
 
 ## 4b. D-104 — Universal error capture + single errors screen (2026-11-23, VERBATIM intent, PERMANENT)
 
@@ -484,7 +485,7 @@ Every durable user instruction, restated once as an imperative with the scope it
 
 ### Approved T3 Model Routing Policy & Provider-Before-Model Fallback Rule (Bharat Override, 2026-12-18)
 - **Rationale:** `SubQ Savant 1.4` is much more reliable and gets things done vs DeepSeek with only marginal reasoning loss; DeepSeek is still stronger for creative reasoning but ~10× slower.
-- **Provider-Before-Model Fallback Rule (2026-12-18, PERMANENT):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to Gemini 4 Hydrogen).
+- **Provider-Before-Model Fallback Rule (2026-12-18, PERMANENT):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to another model).
 - **Fast / mechanical:** **1st** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) -> **Fallback** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="high"`).
-- **Reasoning / audits / best-effort (`D-132`):** **1st** `Gemini 4 Helium` (`antigravity/gemini-helium`, `thought_level="xhigh"`) -> **Temporary fallback (ONLY when Helium 5-hour quota runs out)** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`). **NEVER** revert Helium to `Gemini 4 Hydrogen`.
+- **Reasoning / audits / best-effort (`D-132`):** **1st** `Gemini 4 Helium` (`antigravity/gemini-helium`, `thought_level="xhigh"`) -> **Temporary fallback (ONLY when Helium 5-hour quota runs out)** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`). **NEVER** lower the reasoning/audit tier below `Gemini 4 Helium`; mechanical execution excludes Helium.
 <!-- WAVE72_AREA_G_AUDIT_PROTOCOL_END -->

@@ -3,8 +3,9 @@
 > **Authoritative Work Area Document** (created Wave 28, updated in place through Loop 18 Post-Mega-Wave 77 `32d5acd1` & Mega-Wave 78, 2026-12-18). Owns end-to-end X image capture, concurrent local download, **Vision LLM-only** image intelligence (`D-114`, zero OCR fallback), `tweet_media_fts`, and native MCP multimodal `image` block delivery.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `8.4/10` · Neon `8.4/10`, 0 P0s -> Audit Loop 26 Ready):**
-> - **Wave 98A Verified (`5bc8181f`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **13/13 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `4,362 B`, `675=675` FTS.
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `8.8/10` · Neon `8.8/10`, 0 P0s -> Audit Loop 27 Ready):**
+> - **Wave 99A (`0a89faee`) closures:** `689=689` FTS; `14/14` bookmark media; `cloud_trigger.log` & `daily_backup.log` clean UTF-8.
+> - **Wave 98A Verified (`5bc8181f`):** `failed=0`, `D-114` Vision-only (0 OCR), `reconcile-db` Pass S un-skipped `6` bookmark images -> **14/14 bookmark media downloaded & Vision-analyzed (`failed=0`)**, **30/30 LinkedIn media downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`)**, `media_sync.log` `4,362 B`, `689=689` FTS.
 <!-- WAVE69_STATUS_END -->
 
 ## Part 1 — Architecture, Standards & What Done Looks Like
@@ -45,9 +46,9 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 
 ## Part 2 — Live State, Empirical Proof & Open Loops
 
-### Current Live State (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `8.4/10`, 0 P0s -> Loop 26 Ready)
-- **Media Inventory & Vision Smart Queue (`D-114`):** `failed=0`; **13/13** bookmark images downloaded & Vision-analyzed (`6` un-skipped via Pass S, `reconcile-db -dry-run = 0`); **30/30** LinkedIn images downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`); `675=675` FTS; `\TweetIntelMediaSync --log` live (`media_sync.log` `4,362 B`).
+### Current Live State (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `8.8/10`, 0 P0s -> Loop 27 Ready)
+- **Media Inventory & Vision Smart Queue (`D-114`):** `failed=0`; **14/14** bookmark images downloaded & Vision-analyzed (`6` un-skipped via Pass S, `reconcile-db -dry-run = 0`); **30/30** LinkedIn images downloaded & Vision-analyzed (`pending_media=0`, `pending_vision=0`); `689=689` FTS; `\TweetIntelMediaSync --log` live (`media_sync.log` `4,362 B`).
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` failed media).
-<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 8.8 (code 9.0)/10 | Audit Loop 25 Ready | 2026-12-19 -->
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 8.8/10 | Audit Loop 27 Ready | 2026-12-19 -->

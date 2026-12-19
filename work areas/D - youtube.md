@@ -3,7 +3,8 @@
 > **Unified Authoritative Work Area Document** (merged from `D - youtube (intelligence).md` + `D - youtube (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `9.1/10` · Neon `9.1/10`, 0 P0s -> Audit Loop 26 Ready):**
+> **Live Status (2026-12-19 — Wave 99 Deployed @ `0a89faee` (source `48afb68e`) · Loop 26: Savant `9.2/10` · Neon `9.2/10`, 0 P0s -> Audit Loop 27 Ready):**
+> - **Wave 99A (`0a89faee`) closures:** `336/344` `>=13m` videos in `chunk_meta.box`; remaining `8/344` indexed via `558` `extra_vecs` rows.
 > - **Wave 98A Verified (`5bc8181f`):** all 8 `>=13m` videos (`GrUOsnuAFXI`, `gSLw-ysh15g`, `b7rExEE-PxA`, `46HlNSvy5zg`, `6uBrLzfEZXo`, `qnwmu892yno`, `oBoYmrI4Nhk`, `WyahOTh7P18`) with `0` `chunk_meta` rows already hold **30-150 `extra_vecs` rows each (`558` total)**; `backfill-vectors` reports `0` embedded / `0` remaining YouTube spans.
 > - **IP-Blocking Fallback:** Proxy (`TI_YT_PROXY` / `youtube_proxy_url`) + cap=1 `yt-dlp 2026.12.12` fallback deployed and unit-proven.
 <!-- WAVE69_STATUS_END -->
@@ -261,6 +262,6 @@ He asks questions of the archive, not of a channel list. He values YouTube as re
 Tracked channels are fully transcribed without him opening a tab, with parents, raw cues, chunks and vectors audited complete, in the configured languages, honouring the Shorts and live policy. Staging is retained until ACK; a targeted success never erases a full-channel warning. Premieres, missing captions and wrong-language videos are reported honestly as pending or unavailable - never fabricated as ready, never retried forever. He asks "what did they say about X" and gets the actual segment with a timestamp from a 290,000-character transcript, not a summary. Failures to him: a channel silently untracked, a transcript claiming complete with missing cues, or a video retrying forever instead of saying why it cannot.
 - **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `youtube/sync.go` retries recent ≤14d `unavailable`/Premiere videos (up to 5 attempts), stamps `model_name='all-MiniLM-L6-v2'` only when all spans embed, and backfills/sets `content_kind` (`short`/`regular`); `runs.go` unified on `llm.BoxMinDurationMs`.
 
-## Live State Snapshot (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `9.1/10`, 0 P0s -> Loop 26 Ready)
+## Live State Snapshot (2026-12-19 — Wave 99 Deployed @ `0a89faee`, source `48afb68e` · Loop 26: `9.2/10`, 0 P0s -> Loop 27 Ready)
 - **Channels, Boxes & Vectors:** **18/18 enabled channels** healthy, **`344/344` `>=13m` videos boxed (`0` unboxed)**, `backfill-vectors -dry-run = 0/0/0`, `reconcile-db -dry-run = 0`, `yt-dlp 2026.12.12` + proxy cap=1 fallback active.
-<!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 9.1 (code 9.2)/10 | Audit Loop 25 Ready | 2026-12-19 -->
+<!-- Wave 99B Sync: 0a89faeef841ac6be082a3bbdf8954de5c3d3255 (source 48afb68e20d6ef2aea0ee42015acddda16298fa5) | Loop 26: 9.2/10 | Audit Loop 27 Ready | 2026-12-19 -->
