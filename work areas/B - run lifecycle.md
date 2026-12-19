@@ -1,6 +1,6 @@
 # Work Area B - run lifecycle
 
-> **Live Status (2026-12-19 - Mega-Wave 106 @ `44513d6e` (`BIN_SHA`) / `05dfd7c7` (`SOURCE_SHA`) · Loop 33 -> Audit Loop 34 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 107b @ `d0109a14` (`BIN_SHA`) / `765074ea` (`SOURCE_SHA`) · Loop 34 -> Audit Loop 35 Ready):**
 > - **Mega-Wave 106 closures:** `8/8` `\TweetIntel*` tasks `Hidden=True` (`0` direct `powershell.exe`; 7 via `ti-bridge.exe --exec-hidden`, bridge direct `-H=windowsgui`); Bridge `HWND=0`, WS `7.64 MiB` (`< 10 MiB`); all 12 `ti-core.exe` batch/sync subcommands run `BelowNormal`.
 > - **Known gates (`NOTRUN`):** live mid-render interruption, genuine >25-record source, and production mid-write interruption gates remain user-gated `NOTRUN`.
 
@@ -30,7 +30,6 @@
 
 
 
-The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
 - **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `runs.go` enforces D-022 terminal run immutability (`409 RUN_ALREADY_TERMINAL`) and skips duplicate `capture-errors` inserts (incrementing `occurrences`); `DiagnosticsView.tsx` treats `'cancelled'` as terminal; `/v1/status` derives live `x_state`/`youtube_state` via `deriveSourceState`.
 
 ## 3. All user standards
@@ -95,6 +94,6 @@ The 07:00 run starts with nobody involved. He comes back to one truthful line: w
 
 1. **Prove interruption and rendering-transition honesty** without needing his window; keep NOTRUN until reproduced (2026-11-23: live Core active_runs=0, no run to interrupt; needs a real browser/run - owner after-build live). Not testable read-only.
 2. **Genuine >25-record source and production mid-write gates.** 2026-11-23: >25 cap is code-VERIFIED removed (31-record test passes; legacy Python `core.py` retired under `D-134`), but a real >25-record source and a production mid-write are still NOTRUN - need a real source/run. Owner after-build live.
-3. ~~Move resume/continuation onto the journal~~ **CODE DONE 2026-11-23** (OF-106/OF-121): journal MERGE wired into all three resume sites; `worker.resume-journal.test.ts` + full suite green (189/189), tsc clean; adversarial self-review 9/10 in the test header. Design/risk in §3a. REMAINING (owner main): build + dist-sync + installed-dist live repro (restart mid-run, journal kept, checkpoint stale -> confirm no re-scrape/recount and divergence warning if facts conflict). No Area B code work pending unless the live repro finds a gap.
+3. ~~Move resume/continuation onto the journal~~ **CODE DONE 2026-11-23** (OF-106/OF-121): journal MERGE wired into all three resume sites; `TestWave106*`/`TestWave107*` Go suites green; adversarial self-review 9/10 in the test header. Design/risk in §3a. REMAINING (owner main): build + dist-sync + installed-dist live repro (restart mid-run, journal kept, checkpoint stale -> confirm no re-scrape/recount and divergence warning if facts conflict). No Area B code work pending unless the live repro finds a gap.
 4. **Checkpoint probe on worker startup** so a dead collector becomes `lost` in seconds, not 35 minutes. STILL OPEN; the 35-min deadline/stall watchdog is time-bound by design (D-107 flag in §3a) - mechanism is post-build, do not change now.
 5. ~~Terminal-ise a permanently rejected outbox batch~~ **DONE (verified 2026-11-20):** `blocked` quarantine + non-forced automatic replay + explicit-force manual recovery are implemented and test-pinned (see current state above). No further work.

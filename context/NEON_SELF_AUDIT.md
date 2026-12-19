@@ -1,22 +1,22 @@
-﻿# Neon Independent Adversarial Self-Audit - Mega-Wave 106 (`D-124` / `D-127`)
+﻿# Neon Independent Adversarial Self-Audit - Mega-Wave 107b (`D-124` / `D-127`)
 
-- **Date:** 2026-12-19 | **Locked Code/Binary SHA:** `44513d6e73ba8d500acb948cb5a4cae869445c43` (source `05dfd7c738411cf9c7000a8990c1ecc9b28c219e`, all three binaries `vcs.modified=false`).
+- **Date:** 2026-12-19 | **Locked Code/Binary SHA:** `d0109a14a8890a9f4015a861357b49a3b530db59` (source `765074ea4b995d1a2d354357b958d261bbbebadc`, all three binaries `vcs.modified=false`).
 - **Core Question (`D-124`):** *"Are there any remaining gaps that would disappoint Bharat when using Tweet Intelligence?"*
 
-## Audit Loop 33 scores (3 parallel Gemini Tasks Neon primary auditors, `D-136`)
+## Audit Loop 34 scores (3 parallel Neon auditors)
 | Area | A | X-BM | B | C | D | E | F | G | H | I | J | Avg |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Score | 9.2 | 9.3 | 8.8 | 9.1 | 9.5 | 9.1 | 9.2 | 8.6 | 9.5 | 9.5 | 9.4 | **9.20** |
+| Score | 9.6 | 9.4 | 9.1 | 9.2 | 9.5 | 9.1 | 9.3 | 9.4 | 9.3 | 9.7 | 9.8 | **9.40** |
 
-- **Verdict:** `D-127` gate NOT MET (two consecutive rounds >= 9.9 on every area required) -> Audit Loop 34 Ready.
+- **Verdict:** `D-127` gate NOT MET (two consecutive rounds >= 9.9 on every area required) -> Audit Loop 35 Ready.
 
-## Verified live after Mega-Wave 106
-- **Suites:** Go **9/9** PASS (`go vet` 0) - Vitest **40/40** files (**318/318** tests) - Python **32/32**.
-- **Binaries:** 3x `vcs.revision=05dfd7c7`, `vcs.modified=false`; `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge `HWND=0`, WS `7.66 MiB`, `/health` `42 ms`, Wake `622 ms` (`wake_ms=537`).
-- **Probes:** `whats_new(bookmarked_only:false)` `0` 80-char leaks + `4` `[LinkedIn post, N words]`; `whats_new(bookmarked_only:true)` `0` leaks; `search(bookmarked_only:true)` `0` leaks; `backup` `5,952 ms`, `19` tables verified; `ti-mcp` 3x36 RAM `13.20-13.30 MiB WS` / `16.82-17.06 MiB Private`; 8/8 tasks `Hidden=True`.
+## Verified live after Mega-Wave 107b
+- **Suites:** Go **9/9** PASS (`go vet` 0) - Vitest **40/40** files (**318/318**) - Python **35/35**.
+- **Binaries:** 3x `vcs.revision=765074ea`, `vcs.modified=false`; `ti-mcp` **0** `net/http`, **0** `crypto/*`, `.data` `705 KB`; Bridge `HWND=0`, WS `7.68 MiB`, `/health` `50 ms`, Wake `573 ms` (`wake_ms=558`).
+- **Probes:** `whats_new` (both modes) **0** 80-char leaks; `search(bookmarked_only)` **0** leaks; bookmarked `kind="youtube"` correctly rejected; `narrow` `desc [verbatim]:` = **0**; `backup` `5,351 ms`, `19` tables verified; 8/8 tasks `Hidden=True`; 5/5 `D-122` clients wired.
 
 ## Honest remaining blockers
 1. Upstream X cloud collector `HTTP 403`; `X_AUTH_TOKEN`/`X_CT0` are app-bound (`v20`) in Brave/Chrome/Edge.
-2. `research(bookmarked_only:true)` still emits one verbatim post sentence into its manifest (`D-060` residual).
+2. `/v1/status` reports `accounts.is_matched=false` (detected vs expected X handle differ) - needs a signed-in account check.
 3. `\TweetIntelBridge` and `\TweetIntelEnrichIncomplete` need an Administrator shell to re-register.
 4. Cold-start/reboot and packaging e2e gates NOT RUN.

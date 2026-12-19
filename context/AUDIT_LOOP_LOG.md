@@ -41,3 +41,17 @@
 - `EnsureDailyBackupTask` `reconcile-db` alignment; `WhatsNewFiltered` LinkedIn `D-060` fix (no raw `p.text`, deadlock-free); `ResearchBookmarkedE` FTS5 + UTF-8 rune truncation + error propagation.
 - `D-114` `ocr_text` removal; `media_vision.go` ms `run_id` + single `isBlankVideoThumb`; `linkedin.go` `error` field + CDN URL refresh on `local_path=''`.
 - Python collectors: wall-clock budgets, 1.1 `AuthExpiredError`/CT0 rotation, re-bookmark `bookmark_sort_index` awareness.
+
+## Audit Loop 34 (HEAD `dbb0427b699f62f31b309c89419d9494649b109a`, 3 parallel Neon auditors)
+
+| Area | A | X-BM | B | C | D | E | F | G | H | I | J |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Score | 9.6 | 9.4 | 9.1 | 9.2 | 9.5 | 9.1 | 9.3 | 9.4 | 9.3 | 9.7 | 9.8 |
+
+- **Average:** `9.40/10` (Loop 33 `9.20/10`); 0 P0, 2 P1.
+- **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 35 Ready.
+
+## Mega-Wave 107 / 107b closures
+
+- **Mega-Wave 107** (`SOURCE_SHA e549f407` -> `BIN_SHA 1e647327`): Audit Loop 34 P1/P2/P3 gaps across 21 product/test files + 3 test files in Areas A-J (`server.go` settings helper, errors filters, media byte accounting, `Narrow`/`Research` fixes, bridge chunked-copy deadlines, disk hysteresis, YouTube sync, Python collectors).
+- **Mega-Wave 107b** (`SOURCE_SHA 765074ea4b995d1a2d354357b958d261bbbebadc` -> `BIN_SHA d0109a14a8890a9f4015a861357b49a3b530db59`): `Narrow` fallback no longer emits verbatim text or `prov: "verbatim"` (`research.go`); YouTube titles stay `metadata`, tweets prefer `ai_summary` (`AI-summary`), otherwise `[<kind>, N words; call pull(refs=[...]) for full text]`. New `TestWave107NarrowNoVerbatimMarker`; live probe `desc [verbatim]:` = `0` (`desc [metadata]:` = `1`).
