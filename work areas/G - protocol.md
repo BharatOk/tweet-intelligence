@@ -85,6 +85,7 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - Suites: Go **9/9** PASS (`go vet` 0), Vitest standalone dashboard **40/40** files (**320/320** tests), Python **47/47**.
 - Bridge `HWND=0`, WS `7.55 MiB` (`< 10 MiB`), `/health` `200` in `96 ms`, wake `672 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `backup` `10,133 ms`, `integrity_check=ok`, **19 tables verified**; `ti-mcp` 3x36 RAM WS `13.25–13.39 MiB` / Private `16.96-17.23 MiB` (`< 24 MiB`).
 - Known remaining gates: upstream X cloud collector `HTTP 403` (external cookie refresh); cold-start/reboot & packaging e2e gates `NOTRUN`.
+- **Vitest & cloud-feed refs (2026-12-19):** plain `cd config && npx vitest run` now `40/40` files (`320/320`) via `config/vitest.config.ts` (root pinned to the repo, absolute includes, `server.fs.allow`); `git fetch origin cloud-x-feed` updates only `FETCH_HEAD`, so read `FETCH_HEAD` or fetch `+cloud-x-feed:refs/remotes/origin/cloud-x-feed` before trusting `origin/cloud-x-feed`.
 - **Line endings (2026-12-19):** the Windows working tree is true CRLF (`bare_LF=0`); the Git index/blobs are normalized to LF (`i/lf` per `git ls-files --eol`), so Git blobs must never be described as CRLF.
 
 ## Decision Log (moved from project intelligence.md, Mega-Wave 102)
