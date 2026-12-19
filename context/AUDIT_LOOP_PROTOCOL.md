@@ -1,8 +1,8 @@
 # Mandatory Audit Loop Protocol (`D-126`) & 2× Consecutive Honest >= 9.9/10 Release Gate (`D-127`)
 
-**Version:** `v1.4`  
+**Version:** `v1.6`  
 **Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat, 2026-12-18)  
-**Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`SubQ Savant 1.4`, `max` effort starting Loop 16+; `DeepSeek 4.1 Flash` `max` through Loop 15)  
+**Owner:** Gemini (Primary Codebase & Context Owner) + All T3 Code Auditors (`Gemini 4 Helium` (`antigravity/gemini-helium`, `xhigh`) starting Loop 23+ per `D-132`; temporary fallback `SubQ Savant 1.4` (`max`) ONLY when Helium 5h quota runs out)  
 **Companion Docs:** [`context/AUDIT_LOOP_LOG.md`](AUDIT_LOOP_LOG.md) (permanent ledger & streak counter), [`docs/T3-SYNC-AND-AUDIT-PROTOCOL.md`](../docs/T3-SYNC-AND-AUDIT-PROTOCOL.md) (`D-119`/`D-120` 3-way SHA lock), [`project intelligence.md`](../project%20intelligence.md) (`D-118`, `D-119`, `D-124`, `D-126`, `D-127`).
 
 > **Invocation Rule:** Read and execute this protocol **BEFORE EVERY SINGLE AUDIT ROUND** without miss, exception, or shortcut. Skipping any rule below invalidates the audit round and resets affected streaks to `0/2`.
@@ -49,19 +49,34 @@ Both **Gemini** and **every subagent handling T3 threads** MUST read every T3 fi
 
 ---
 
+
+### Rule 5 — Gap-Only Third-Party Audit Reporting (`D-131`, 2026-12-19)
+Third-party T3 auditors relentlessly and empirically hunt for gaps that would disappoint Bharat and report **ONLY**:
+1. Gaps found, severity (`P0`/`P1`/`P2`/`P3`), and exact empirical evidence/commands/outputs.
+2. Honest numerical scores (`0.0–10.0`) per assigned work area.
+- **NEVER ask third-party auditors for fix suggestions** (Neon plans all fixes; Neon's own self-audit is exempt).
+- Log every loop's number, locked SHA, and scores contemporaneously in overwrite-in-place `context/AUDIT_LOOP_LOG.md` (and `context/NEON_SELF_AUDIT.md`).
+
+### Rule 6 — GitHub MCP Push-First Execution (`D-133`, 2026-12-19)
+- Neon pushes ALL pure documentation edits and source-code edits directly via GitHub MCP (`push_files` / `create_or_update_file`) — never delegating doc or source authoring to `TI Glm`.
+- Local audit threads simply run `git pull --ff-only origin master` to receive the exact locked SHA.
+- `TI Glm` is strictly reserved for Windows-only execution (compiling `bin/*.exe` with `vcs.modified=false`, `npm run build` for `dist/`, Windows test suites, restarting `\TweetIntelBridge`, live `:3011` probes, and live mutations on gitignored `data/ti.sqlite`).
+
+---
+
 ## 2. The 2× Consecutive Honest >= 9.9/10 Release Gate (`D-127`, Updated 2026-12-18 20:24 IST)
 
-**Single Mandatory Stop Condition:** NEVER stop working, declare victory, or end audit rounds until **ALL auditors (both Neon's independent adversarial self-audit AND Gemini 4 Helium `xhigh` (fallback SubQ Savant 1.4 `max` on 5h quota exhaustion) third-party audits)** honestly give **`>= 9.9 / 10`** to **EVERY SINGLE active work area (`A`–`J` + `X-BM`)** **TWO CONSECUTIVE ROUNDS in a row** (not once). Continue autonomously through build → deploy → audit loops until this stop condition arrives.
+**Single Mandatory Stop Condition:** NEVER stop working, declare victory, or end audit rounds until **ALL auditors (both Neon's independent adversarial self-audit AND SubQ Savant 1.4 `max` third-party audits)** honestly give **`>= 9.9 / 10`** to **EVERY SINGLE active work area (`A`–`J` + `X-BM`)** **TWO CONSECUTIVE ROUNDS in a row** (not once). Continue autonomously through build → deploy → audit loops until this stop condition arrives.
 
 | Requirement | Threshold |
 |---|---|
 | **Auditors Required per Area per Round** | **ALL auditors:** T3 Reasoning Auditor (`SubQ Savant 1.4` `max` starting Loop 16+; fallback `Gemini 4 Hydrogen` `high` -> `DeepSeek 4.1 Flash` `max`) **AND** Neon Independent Adversarial Self-Audit (`D-124`) |
-| **Required Score per Area** | **`>= 9.9 / 10`** from Gemini 4 Helium (`xhigh`, fallback Gemini 4 Helium `xhigh` (fallback SubQ Savant 1.4 `max` on 5h quota exhaustion) only on 5h quota exhaustion) **AND** **`>= 9.9 / 10`** from Neon |
+| **Required Score per Area** | **`>= 9.9 / 10`** from SubQ Savant 1.4 (`max`) **AND** **`>= 9.9 / 10`** from Neon |
 | **Consecutive Streak Required** | **`2` consecutive full audit rounds** (`2/2 CERTIFIED`) on locked, clean SHAs with live empirical proof |
 | **P0 / P1 / P2 Open Gaps Allowed at >= 9.9/10** | **`0` P0, `0` P1, `0` unaddressed P2**; zero doc overclaims; zero untested live surfaces; zero gaps that would disappoint Bharat |
 
 ### Streak Reset & Honesty Rules
-1. **Strict Reset:** If ANY auditor (Gemini 4 Helium `xhigh` (fallback SubQ Savant 1.4 `max` on 5h quota exhaustion) OR Neon) scores an area **`< 9.9`** (e.g., `9.8/10`) or discovers a live gap, that area's consecutive streak immediately resets to **`0/2`**.
+1. **Strict Reset:** If ANY auditor (SubQ Savant 1.4 `max` OR Neon) scores an area **`< 9.9`** (e.g., `9.8/10`) or discovers a live gap, that area's consecutive streak immediately resets to **`0/2`**.
 2. **Mandatory Self-Audit Disappointment Hunt:** At every single self-audit loop, Neon must explicitly hunt and ask: ***"Are there any gaps that would disappoint Bharat?"***
 3. **Code-Change Re-Verification:** Any code change touching an area (or shared core/infra affecting it) requires fresh empirical verification in the next round; a prior `>= 9.9/10` cannot be carried forward blindly over unverified code changes.
 4. **Zero Grade Inflation:** Neither Neon nor SubQ Savant may round up a `9.5` or `9.8` to `>= 9.9/10` to finish early. A `>= 9.9/10` means: if Bharat opens the app, runs any MCP query, inspects Task Manager, or checks logs right now, he encounters **zero defects, zero surprises, and zero missing capabilities** across every facet of that area's `What "Done" looks like` and `All user standards`.
@@ -70,7 +85,7 @@ Both **Gemini** and **every subagent handling T3 threads** MUST read every T3 fi
 ---
 
 <!-- WAVE75_T3_ROUTING_START -->
-## 2A. Approved T3 Model Routing Policy (Bharat Override, 2026-12-18)
+## 2A. Approved T3 Model Routing Policy (`D-132`, Updated 2026-12-19)
 
 - **Rationale:** `SubQ Savant 1.4` is much more reliable and gets things done vs DeepSeek with only marginal reasoning loss; DeepSeek is still stronger for creative reasoning but ~10× slower.
 - **Provider-Before-Model Fallback Rule (2026-12-18, PERMANENT):** When a model's usage or quota runs out on the current provider, switch to another available provider offering the **same model** first before falling back to a different model in the routing chain (e.g., exhaust alternate providers for SubQ Savant 1.4 — `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4` — before stepping down to Gemini 4 Hydrogen).
@@ -78,9 +93,9 @@ Both **Gemini** and **every subagent handling T3 threads** MUST read every T3 fi
   1. **1st:** `Muse Ember 1.1` (`opencode/muse-ember-1.1-free`, `variant="max"`) — exhaust other providers offering Muse Ember 1.1 first if quota runs out
   2. **Fallback:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="high"`)
 - **Reasoning / audits / best-effort (starting Loop 16+):**
-  1. **1st:** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`)
-  2. **2nd fallback:** `Gemini 4 Hydrogen` (`antigravity/gemini-4-hydrogen`, `thought_level="high"`)
-  3. **Last fallback:** `DeepSeek 4.1 Flash` (`tokenrouter/deepseek/deepseek-v4.1-flash-1214-free`, `variant="max"`)
+  1. **1st (`D-132`):** `Gemini 4 Helium` (`antigravity/gemini-helium`, `thought_level="xhigh"`)
+  2. **Temporary fallback (ONLY when Helium 5-hour quota runs out):** `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`, `variant="max"`)
+  3. **NEVER revert `Gemini 4 Helium` to `Gemini 4 Hydrogen`.**
 <!-- WAVE75_T3_ROUTING_END -->
 
 ---
@@ -94,7 +109,7 @@ Complete every box **in order** before sending a single message to any T3 audito
   - VM `git rev-parse HEAD` == `<LOCKED_SHA>`
   - GitHub `origin/master` == `<LOCKED_SHA>`
   - Laptop `git rev-parse HEAD` == `<LOCKED_SHA>` (and `git status -s` clean for context/tracked files)
-- [ ] **Step 3 — Live Laptop Services Current:** `\TweetIntelBridge` running the `<LOCKED_SHA>` binary under Task Scheduler (`State=Running`, `RestartOnFailure=999`); standalone localhost dashboard (`http://127.0.0.1:3011/`) verified (`D-130`) on `<LOCKED_SHA>` `dist/`.
+- [ ] **Step 3 — Live Laptop Services Current:** `\TweetIntelBridge` running the `<LOCKED_SHA>` binary under Task Scheduler (`State=Running`, `RestartOnFailure=999`); extension reloaded/verified on `<LOCKED_SHA>` `dist/`.
 - [ ] **Step 4 — Auditor Assignment Verified:**
   - `SubQ Savant 1.4` (`opencode/subq-savant-1.4-free`, **`max`** effort starting Loop 16+; fallbacks: `Gemini 4 Hydrogen` `thought_level="high"` -> `DeepSeek 4.1 Flash` `max`) on active audit threads:
     - Thread `08c3f068-7074-4642-8c62-a46249faed4d` → Areas **A, D, I** (and **J** or dedicated Area J thread once LinkedIn ships)
@@ -146,7 +161,9 @@ PRE-FLIGHT SHA, FULL-CONTEXT & EMPIRICAL AUDIT LOCK (MANDATORY — D-119 / D-126
 | `v1.1` | `2026-12-18` | Added mandatory overwrite-in-place persistence rule for `context/NEON_SELF_AUDIT.md` and `context/AUDIT_LOOP_LOG.md` (zero appended past-audit history). |
 | `v1.2` | `2026-12-18` | Recorded Bharat's approved T3 Model Routing Policy override: `Muse Ember 1.1` (`max`) -> `SubQ Savant 1.4` (`high`) for fast/mechanical; `SubQ Savant 1.4` (`max`) -> `Gemini 4 Hydrogen` (`high`) -> `DeepSeek 4.1 Flash` (`max`) for reasoning/audits starting Loop 16+. |
 | `v1.3` | `2026-12-18` | Added Bharat's **Provider-Before-Model Fallback Rule**: when a model's usage/quota runs out on the current provider, exhaust alternate providers for the **same model** first (e.g., `opencode/subq-savant-1.4-free` → `subq/subq-savant-1.4` → `freeai/subq-savant-1.4`) before stepping down to the next model (`Gemini 4 Hydrogen`). |
-| `v1.4` | `2026-12-18` | **Bharat 20:24 IST `D-127` Update:** Single mandatory stop condition set to **`>= 9.9 / 10` TWO CONSECUTIVE ROUNDS** across EVERY SINGLE work area from ALL auditors (both Neon independent adversarial self-audit AND Gemini 4 Helium `xhigh` (fallback SubQ Savant 1.4 `max` on 5h quota exhaustion)), plus mandatory self-audit question *"Are there any gaps that would disappoint Bharat?"* and autonomous build → deploy → audit looping. |
+| `v1.5` | `2026-12-19` | Codified `D-131` (Gap-Only Third-Party Audit Reporting), `D-132` (`Gemini 4 Helium` `xhigh` primary auditor with `SubQ Savant 1.4` `max` 5h-quota fallback), and `D-133` (GitHub MCP Push-First rule). |
+| `v1.6` | `2026-12-19` | Wave 98B restoration: re-established `v1.5` from `15f84c0`, re-confirmed Rule 5 (`D-131`) and Rule 6 (`D-133`, `TI Glm` strictly Windows-only), and cleaned §2A routing (primary auditor `Gemini 4 Helium` `xhigh`; 5h-quota fallback `SubQ Savant 1.4` `max`; mechanical execution `Muse Ember 1.1` `max` → `SubQ Savant 1.4` `high`, never Helium). |
+| `v1.4` | `2026-12-18` | **Bharat 20:24 IST `D-127` Update:** Single mandatory stop condition set to **`>= 9.9 / 10` TWO CONSECUTIVE ROUNDS** across EVERY SINGLE work area from ALL auditors (both Neon independent adversarial self-audit AND SubQ Savant 1.4 `max`), plus mandatory self-audit question *"Are there any gaps that would disappoint Bharat?"* and autonomous build → deploy → audit looping. |
 
 ## Mandatory Neon Self-Audit Persistence Rule (Overwrite-in-Place)
 

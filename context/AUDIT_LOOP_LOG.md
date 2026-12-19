@@ -1,26 +1,22 @@
-# Tweet Intelligence — Contemporaneous Audit Loop Log (`D-126` / `D-127` / `D-131` / `D-132`)
+# Tweet Intelligence - Contemporaneous Audit Loop Log (`D-126` / `D-127` / `D-131` / `D-132`)
 
 > **Policy (`D-126` / `D-127`):** Overwritten in place on every audit round. Permanent release gate requires **EVERY SINGLE WORK AREA (`A`, `X-BM`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `I`, `J`) to honestly score `>= 9.9 / 10` TWO CONSECUTIVE ROUNDS** with BOTH Neon's independent adversarial self-audit and third-party `Gemini 4 Helium` (`xhigh`) auditors.
-> **Current Locked Code/Binary SHA:** `e466c37b00fccf8cd1e7d3d533462c71ab7c329e` (source `2a8662187510404dc16740b32cbc5ad3e593eb7e`, Mega-Wave 97A verified live 2026-12-19; awaiting Audit Loop 25).
+> **Current Locked Code/Binary SHA:** `5bc8181f49440ecb983bdddb6ea649d1466f7ee9` (source `6a591600eb571c8d6a976552453fbb742f0bb096`, Mega-Wave 98A verified live 2026-12-19; Mega-Wave 98B docs restoration applied; ready for Audit Loop 26).
 
-## Audit Loop 24 — Complete 11-Area Scorecard (Locked SHA `15f84c0b82a897cba20a2ee63d520b4bdd8afa68`, `Gemini 4 Helium` `xhigh`, 2026-12-19)
+## Audit Loop 25 - Complete 11-Area Scorecard (Locked SHA `ecf0e7b7ce9fad222251d64b29762503fbb00ee1`, `Gemini 4 Helium` `xhigh`, 2026-12-19)
 
-| Area | Loop 24 Score | Loop 23 Score | P0 | P1 | P2 | P3 | Streak (`>= 9.9`) | Primary Loop 24 Findings & Wave 97A/97B Resolution |
+| Area | Loop 25 Score | Loop 24 Score | P0 | P1 | P2 | P3 | Streak (`>= 9.9`) | Primary Loop 25 Findings & Wave 98A/98B Resolution |
 |---|---:|---:|---:|---:|---:|---:|:---:|---|
-| **A — X Ingestion** | **7.2** (code `8.6`) | 7.2 | 0 | 1 | 3 | 0 | `0/2` | Cloud X `degraded_partial` (upstream X 403); Wave 97A set `x-cloud-collector.yml` `cancel-in-progress: true`, drained `32` unclassified tweets, populated `sources.x.errors` |
-| **X-BM — X Bookmarks** | **9.4** (code `9.5`) | 7.6 | 0 | 0 | 2 | 1 | `0/2` | `20/20` complete/FTS/`extra_vecs`, `13/13` media+Vision, `0` poisoned; Wave 97B updated `X_BOOKMARKS_INITIAL_PLAN.md` checkboxes & schema (`bookmarked_only=true`) |
-| **B — Run Lifecycle** | **8.9** | 9.0 | 0 | 1 | 2 | 2 | `0/2` | Wave 97A exposed `sources.x.errors`, added `--log llm_drain.log` to `\TweetIntelLLMDrain`, ran `drain-llm` (`32` classified) |
-| **C — Core & Storage** | **8.6** | 8.7 | 0 | 1 | 7 | 6 | `0/2` | Wave 97A removed `chrome-extension://` & portless CORS, fixed `/v1/diagnostics` `ledger_stale` (`819==819`), `OPTIONS` `403`, `:3010` proxy-header `403`, added `linkedin_*` to `backup.go`, `reconcile-db -dry-run=0` |
-| **D — YouTube & Whisper** | **9.1** (code `9.2`) | 9.1 | 0 | 0 | 3 | 0 | `0/2` | `18/18` enabled channels, `0` `last_error`, `903` videos / `842` transcripts (`backfill-vectors -dry-run=0/0/0/0`) |
-| **E — Retrieval & MCP** | **8.7** | 8.4 | 0 | 2 | 8 | 5 | `0/2` | Wave 97A fixed 3/3 stdio RAM (`20.54–20.90 MiB` WS / `22.65–23.61 MiB` PF `< 24`), `pull(linkedin, include_images=true)` (`imgs=2`), `narrow(linkedin)` hydration, `outboundphd`=`@ENowoslawski` unification, `search(offset)` disjoint (`overlap=0`), OpenCode/Antigravity `D-122` configs |
-| **F — Ops, Backups & RAM** | **8.6** | 9.1 | 0 | 1 | 5 | 4 | `0/2` | Wave 97A cut `drain-llm` PeakWS to `17.48 MiB` (`< 50`), fixed `enrich.log` mojibake (`0` non-ASCII), installed `llm_drain.log`, removed dangling Chrome registry key, updated `package.ps1` for `D-130`, fresh backup with `linkedin_posts=50` / `linkedin_media=30` |
-| **G — Living Context** | **6.8** | 6.5 | 0 | 0 | 5 | 0 | `0/2` | Wave 97B updated ALL 17 living docs (`project intelligence.md`, `project&session notes.md`, `AUDIT_LOOP_*`, `NEON_SELF_AUDIT`, both plans, all 10 `work areas/A..J`) to `e466c37b` with zero stale refs |
-| **H — YT Errors & UI** | **9.2** | 9.3 | 0 | 0 | 3 | 3 | `0/2` | Wave 97A fixed `/v1/diagnostics` `ledger_stale`, removed standalone `"Open X for setup"` in `OnboardingWizard.tsx`, called `onClose()` on `#/channels`, fixed `getChannels` raw-array test stub |
-| **I — Shared Runtime** | **8.8** (code `9.0`) | 8.8 | 0 | 0 | 6 | 2 | `0/2` | Wave 97A fixed `/v1/diagnostics` `ledger_stale`, `OPTIONS /mcp` `403`, removed literal token from `opencode.jsonc`, removed Chrome registry key, verified Bridge `HWND=0` WS `7.57 MiB` |
-| **J — LinkedIn** | **8.9** (code `9.0`) | 8.8 | 0 | 0 | 4 | 0 | `0/2` | Wave 97A fixed `pull(include_images=true)` (`imgs=2`), `narrow` hydration, `outboundphd` cross-platform dossier, backup verification; Wave 97B updated `LINKEDIN_INITIAL_PLAN.md` |
+| **A - X Ingestion** | **6.8** | 7.2 | 0 | 1 | 3 | 0 | `0/2` | Upstream X returns **HTTP 403 for every handle** -> collector `degraded_all_failed`; Wave 98A surfaced `runs.errors` (10 samples) into `sources.x.errors` and restored `x_state == sources.x.status` |
+| **X-BM - X Bookmarks** | **9.3** | 9.4 | 0 | 0 | 1 | 1 | `0/2` | `20/20` bookmarks visible, `0` "No text content" summaries; Wave 98B restored `X_BOOKMARKS_INITIAL_PLAN.md` `v1.3` -> `v1.4` (no duplicated `search(bookmarked_only=true)` line) |
+| **B - Run Lifecycle** | **8.8** | 8.9 | 0 | 0 | 3 | 2 | `0/2` | `\TweetIntelLLMDrain` verified with `--log llm_drain.log`; 8/8 `\TweetIntel*` tasks execute `ti-bridge.exe`; two tasks need an admin shell to re-register |
+| **C - Core & Storage** | **8.8** | 8.6 | 0 | 0 | 5 | 4 | `0/2` | `:3010`/`:3011` `OPTIONS /mcp` headers **identical**; disallowed origin **403** both; `ledger_stale` parity `819 == 819`; strict loopback origin (no `chrome-extension://`, no portless) |
+| **D - YouTube & Whisper** | **9.1** | 9.1 | 0 | 0 | 3 | 0 | `0/2` | `18/18` enabled channels; the 8 `>=13m` videos with `0` `chunk_meta` rows already hold **30-150 `extra_vecs` rows each (`558` total)**; `backfill-vectors` `0` missing / `0` remaining |
+| **E - Retrieval & MCP** | **9.1** | 8.7 | 0 | 0 | 4 | 3 | `0/2` | 3x 36-call stdio RAM **`20.85/23.32`, `20.96/23.51`, `20.84/23.50 MiB`** (3/3 `< 24` PASS); 23 MCP tools; `opencode mcp list` -> `tweet-intelligence connected` |
+| **F - Ops, Backups & RAM** | **8.8** | 8.6 | 0 | 0 | 4 | 2 | `0/2` | `\TweetIntelCloudTrigger` manual run **rc=0** (`HTTP 204`); backup verified (`linkedin_posts 50`, `linkedin_media 30`); deleted stale `errors.log` (430,110 B) and `windowless.log` (297 B); bridge WS `8.28 MiB` |
+| **G - Living Context** | **5.5** | 6.8 | 0 | 0 | 6 | 0 | `0/2` | Stale pre-Loop-25 banners and regressed protocol docs; Wave 98B restores `AUDIT_LOOP_PROTOCOL.md` `v1.6`, `X_BOOKMARKS_INITIAL_PLAN.md` `v1.4`, and syncs all 18 living docs |
+| **H - YT Errors & UI** | **9.4** | 9.2 | 0 | 0 | 2 | 2 | `0/2` | Standalone-only `dist/` (`app.html` + `assets/`) with zero retired extension/native-host files; headless `:3011/` render **0 console errors**, `0` `'Open X for setup'` |
+| **I - Shared Runtime** | **8.4** | 8.8 | 0 | 0 | 5 | 2 | `0/2` | Proxy headers **403 8/8** on `:3010`+`:3011` (authed/unauthed); T3 `settings.json` `sensitive: true`; `~/.claude.json` & `~/.gemini/settings.json` still have **0** TI registrations |
+| **J - LinkedIn** | **9.0** | 8.9 | 0 | 0 | 3 | 0 | `0/2` | `linkedin_media_fts` live (**30 rows**); `linkedin_media.error` column live; `list_experts` bidirectional `also on LinkedIn` (`@NickAbraham12`, `@ENowoslawski`); `related_content` 0 `RT @` |
 
-- **Loop 24 Verdict:** `D-127` **NOT MET (`0/2` streak)**. Mega-Wave 97A (`e466c37b`) + Mega-Wave 97B (living docs) deployed and verified; **Audit Loop 25** next.
-
-## Prior Rounds Summary
-- **Loop 23 (`976572d`, `Gemini 4 Helium` `xhigh`):** A `7.2`, X-BM `7.6`, B `9.0`, C `8.7`, D `9.1`, E `8.4`, F `9.1`, G `6.5`, H `9.3`, I `8.8`, J `8.8` -> triggered Mega-Wave 96A/96B.
-- **Loop 22 (`c9cf183`, `SubQ Savant 1.4` `max`):** Early `D-130` standalone UI & LinkedIn verification -> triggered Mega-Wave 95.
+- **Loop 25 Verdict:** `D-127` **NOT MET (`0/2` streak)**. Mega-Wave 98A (`6a591600` -> `5bc8181f`) deployed and empirically verified; Mega-Wave 98B restored the living docs. **Ready for Audit Loop 26** (target `>= 9.9/10` x 2 consecutive rounds; streak `0/2`).

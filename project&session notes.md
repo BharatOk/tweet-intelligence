@@ -14,7 +14,7 @@
   - 3× 36-call `ti-mcp.exe` stdio: Run 1 `20.90 / 23.61 MiB`, Run 2 `20.54 / 22.65 MiB`, Run 3 `20.57 / 22.74 MiB` (**3/3 `< 24.0 MiB` PASS**).
   - `ti-core.exe drain-llm -limit 100`: PeakWS **`17.48 MiB`** / PeakPriv `19.70 MiB` (`< 50 MiB` PASS; classified `32`, kept `32`).
   - `ti-bridge.exe`: `Running`, `HWND=0`, WS **`7.57 MiB`** (`< 10 MiB` PASS).
-  - `\TweetIntelLLMDrain` updated with `--log llm_drain.log`; `data/task-logs/enrich.log` repaired to clean UTF-8 ASCII (`3,654 B`, `0` non-ASCII, `0` `U+FFFD`); `reconcile-db -dry-run` = **`total_changes: 0`**; verified backup updated with `linkedin_posts: 50`, `linkedin_media: 30`.
+  - Wave 98A (`6a591600` -> `5bc8181f`): `9/9` Go, `71/71` (`804/804`) Vitest, `opencode mcp list` connected, spotless `dist/`, headless `:3011/` render `0` console errors; 3x 36-call stdio RAM `20.85/23.32`, `20.96/23.51`, `20.84/23.50 MiB` (all `< 24`); Bridge WS `8.28 MiB` `HWND=0`; `linkedin_media_fts` `30` rows + `linkedin_media.error` column; `sources.x.errors` non-empty (`10`); proxy headers `403` `8/8`; `reconcile-db -dry-run` = **`total_changes: 0`**; backup verified (`linkedin_posts: 50`, `linkedin_media: 30`).
 - **Live MCP & HTTP Security Proofs:**
   - `pull(refs=["linkedin:7536414419652694016"], include_images=true)` -> **`imgs=2`**; `narrow(linkedin:...)` -> hydrated author/date/text; `expert_dossier` (`Eric Nowoslawski` & `outboundphd`) -> **`has_X=True, has_YT=True, has_LI=True`**; `search(queries=["cold email deliverability"], offset=0 vs 8)` -> **`overlap=0`**.
   - `/v1/diagnostics` vs `/v1/status` `ledger_stale`: **`819 == 819`**; `sources.x.errors` populated on degraded cloud runs.

@@ -3,8 +3,8 @@
 > **Unified Authoritative Work Area Document** (merged from `B - run lifecycle (intelligence).md` + `B - run lifecycle (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 97 Deployed @ `e466c37b` (source `2a866218`) · Loop 20: Savant `8.9/10` · Neon `8.9/10`, 0 P0s -> Audit Loop 25 Ready):**
-> - **`D-130` Retired Local Scheduled X Runs (2026-12-19):** Unpacked Brave extension retired completely (zero local X runs in Brave; eliminates the Loop 20 legacy extension failure-rate P1).
+> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `8.8/10` · Neon `8.8/10`, 0 P0s -> Audit Loop 26 Ready):**
+> - **`D-130` Retired Local Scheduled X Runs (2026-12-19):** Unpacked Brave extension retired completely (zero local X runs in Brave; eliminates the legacy-extension failure-rate P1 tracked in earlier loops).
 > - **Live State (`e466c37b`):** `0` paused runs, `8/8` zero-window `\TweetIntel*` tasks, Bridge `State=Running`, `HWND=0`, WS **`7.57 MiB (< 10 MiB)`**.
 <!-- WAVE69_STATUS_END -->
 
@@ -284,6 +284,6 @@ He returns after days away and reads one line. He cares whether the record match
 The 07:00 run starts with nobody involved. He comes back to one truthful line: what ran, what arrived, what failed and why. A failed row stays immutable and a linked successor resumes from the committed cursor. Pause/resume continues the same run; expiry is not termination. Nothing is silently restarted, re-scraped or recounted. Delivery survives restarts, sleep and his own tampering. A saved stop is a complete overlap, and the configured cap is restored after any test bypass. Interruption mid-render, a >25-record source and a mid-write are proven safe, not assumed. What fails him: anything needing him to watch, nudge or re-run; any recount; any record that lied.
 - **2026-12-16 (Waves 55–56 `25e0963`/`d140d35`):** `runs.go` enforces D-022 terminal run immutability (`409 RUN_ALREADY_TERMINAL`) and skips duplicate `capture-errors` inserts (incrementing `occurrences`); `DiagnosticsView.tsx` treats `'cancelled'` as terminal; `/v1/status` derives live `x_state`/`youtube_state` via `deriveSourceState`.
 
-## Live State Snapshot (2026-12-19 — Wave 97 Deployed @ `e466c37b`, source `2a866218` · Loop 20: `8.9/10`, 0 P0s -> Loop 21 Ready)
+## Live State Snapshot (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `8.8/10`, 0 P0s -> Loop 26 Ready)
 - **`D-130` Extension Retirement:** Local scheduled X runs retired permanently; full Dashboard runs on `http://127.0.0.1:3011/`; `0` paused runs; `8/8` zero-window tasks; Bridge `HWND=0` WS `7.57 MiB (< 10 MiB)`.
 <!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 8.9/10 | Audit Loop 25 Ready | 2026-12-19 -->

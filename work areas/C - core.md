@@ -3,7 +3,7 @@
 > **Unified Authoritative Work Area Document** (merged from `C - core (intelligence).md` + `C - core (notes).md` per Bharat's 1-file-per-work-area directive, 2026-12-14). Zero flattening: all durable standards, "What Done looks like", architectural decisions, empirical proofs, and active open loops are preserved below.
 
 <!-- WAVE69_STATUS_START -->
-> **Live Status (2026-12-19 — Wave 97 Deployed @ `e466c37b` (source `2a866218`) · Loop 20: Savant `9.5/10` · Neon `9.5/10`, 0 P0s -> Audit Loop 25 Ready):**
+> **Live Status (2026-12-19 — Wave 98 Deployed @ `5bc8181f` (source `6a591600`) · Loop 25: Savant `8.8/10` · Neon `8.8/10`, 0 P0s -> Audit Loop 26 Ready):**
 > - **Clean Binaries & Tests (`e466c37b`):** `go vet ./...` 0 warnings, **9/9** Go packages PASS (incl. `TestWave93LocalhostStaticUIServingAndRemoteGuard` + `wave93e_test.go`), `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data` **`149,504 / 136,192 / 77,312 B`** (`< 1 MiB`).
 > - **Live DB Hygiene:** `reconcile-db` Pass S applied `bookmarked_media_unskipped=6` -> **`-dry-run: total_changes=0`**; **`backfill-vectors -dry-run = 0/0/0`**; `tweets.posted_ts IS NULL = 0`; YT author-cache leak fixed.
 <!-- WAVE69_STATUS_END -->
@@ -302,6 +302,6 @@ Nothing in this pass closed by inference: loops 1/2/4 stay not-run, and the read
 - **2026-12-16 (Waves 55–57 `25e0963`/`d140d35`/`97315a8`, live-verified):** `server.go` enforces loopback `Host` & `chrome-extension://`/loopback `Origin` CORS guard (`403`), fail-closed atomic `settings.json` RMW, covering SQLite indexes (`ensureStatusIndexes()`, cutting `/v1/status` ~4× from 573 ms to 129–146 ms), live `deriveSourceState`, and 100% `/v1/diagnostics` `need_attention` parity with `/v1/status` (`0 == 0`; `87–133 ms` vs `77–82 ms`). `bin/ti-bridge.exe` rebuilt with `-H=windowsgui` (PE `WINDOWS_GUI`, `MainWindowHandle == 0`, zero console popup without elevated Task Scheduler). `drain-llm` queue reached **0 remaining unclassified** (`Peak WS 7.89 MiB`).
 - **2026-12-16 (Mega-Wave 58, `dc25805`, verified):** Added `ti-core reconcile-db` idempotent DB self-healing (zero-false-positive `complete`→`partial` stub downgrade, legacy HTML entity unescape, safe `^[A-Za-z0-9_]{1,15}$` `@`-handle normalization across `tweets`/`articles`/`authors`/`chunk_meta`/`fts`, orphaned `tweet_media` cleanup) + write-path fixes in `engine_enrich.go`/`engine_sync.go`/`author_display.go`. Open loop: retired `data\tweet_intelligence.duckdb` (**638.26 MiB** + 39 KB WAL; 0 live Go/extension runtime refs; `25.17 GiB` free on C: — awaiting Bharat's go-ahead to delete after cleaning stale `install-contract.ps1`/`install.ps1` checks).
 
-## Live State Snapshot (2026-12-19 — Wave 97 Deployed @ `e466c37b`, source `2a866218` · Loop 20: `9.5/10`, 0 P0s -> Loop 21 Ready)
+## Live State Snapshot (2026-12-19 — Wave 98 Deployed @ `5bc8181f`, source `6a591600` · Loop 25: `8.8/10`, 0 P0s -> Loop 26 Ready)
 - **Binaries & Storage:** `9/9` Go PASS, `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data` `149,504 / 136,192 / 77,312 B`, `reconcile-db -dry-run = 0`, `backfill-vectors -dry-run = 0/0/0`, Bridge `HWND=0` WS `7.57 MiB (< 10 MiB)`.
 <!-- Wave 97B Sync: e466c37b00fccf8cd1e7d3d533462c71ab7c329e (source 2a8662187510404dc16740b32cbc5ad3e593eb7e) | Loop 24: 8.6/10 | Audit Loop 25 Ready | 2026-12-19 -->

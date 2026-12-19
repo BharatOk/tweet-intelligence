@@ -1,6 +1,6 @@
 # Feature #2: LinkedIn Full Untruncated Posts + Multi-Image Scraping — Initial Architecture Plan (`D-129`, Work Area `J`)
 
-**Version:** `v1.1` *(Updated 2026-12-18 20:25 IST — Apify Free Verified, `APIFY_TOKEN` Configured & Live Run `50318656647` Green)*  
+**Version:** `v1.2` *(Updated 2026-12-19 - Loop 25 J `9.0/10`; Wave 98A closures: `linkedin_media_fts` live, `linkedin_media.error` column, bidirectional `also on LinkedIn`)*  
 **Date:** `2026-12-18`  
 **Status:** **LIVE-PROVEN (Former External Blocker CLOSED 2026-12-18)** — Apify Free account verified live (`bharat.yadav.10feb`, `$5/mo` free usage, HTTP 200), token `t3-tweet-intelligence-ci` (`apify_api_po...`, 46 chars) saved as **`APIFY_TOKEN`** on `BharatOk/tweet-intelligence` (`2026-12-18T14:42:14Z`); live `workflow_dispatch` `.github/workflows/linkedin-cloud-collector.yml` **Run `50318656647`** (`completed` / **`success`**), publishing `linkedin_feed.json` and `linkedin_watchlist.json` to `cloud-x-feed`  
 **Owner:** Tweet Intelligence (`Work Area J — LinkedIn Cloud Capture, UI & Unified Intelligence`)
@@ -210,3 +210,4 @@ An honest **`>= 9.9 / 10`** (across ALL auditors — both Neon independent adver
 |---|---|---|
 | `v1.0` | `2026-12-18` | Initial comprehensive architecture plan for Feature #2: LinkedIn Full Untruncated Posts + Multi-Image Scraping (`D-129`, Work Area `J`). |
 | `v1.1` | `2026-12-18` | **Live-Proven Closure (20:25 IST):** Apify Free account verified live (`bharat.yadav.10feb`, `$5/mo`, HTTP 200), token `t3-tweet-intelligence-ci` (`apify_api_po...`, 46 chars) saved as `APIFY_TOKEN` (`14:42:14Z`); live `workflow_dispatch` **Run `50318656647`** (`completed` / **`success`**), publishing `linkedin_feed.json` & `linkedin_watchlist.json` to `cloud-x-feed`; updated `D-127` criteria to `>= 9.9/10` × 2 consecutive rounds. |
+| `v1.2` | `2026-12-19` | **Loop 25 (`9.0/10`) + Wave 98A closures (`5bc8181f`):** `linkedin_media_fts` FTS5 index live (**30 rows**, backfilled), `linkedin_media.error` column live, `list_experts` bidirectional `also on LinkedIn` annotations (`@NickAbraham12` -> `nick-abraham`, `@ENowoslawski` -> `outboundphd`); `pull(linkedin, include_images=true)` = `imgs=2` and `narrow(linkedin)` hydrated (no `(indexed in extra_vecs)`). |

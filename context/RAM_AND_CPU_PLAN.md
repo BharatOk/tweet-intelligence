@@ -1,6 +1,6 @@
 # RAM and CPU Optimization Initial Plan — Tweet Intelligence
 
-> **Status**: Living Architecture Plan (v3.9 - 2026-12-18, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Loop 18 Post-Mega-Wave 77 `32d5acd1` (source `e4f68326`) -> Mega-Wave 78 Active + `D-125` 8 GB CLI Cap**)
+> **Status**: Living Architecture Plan (v4.1 - 2026-12-19, consolidated to `context/RAM_AND_CPU_PLAN.md`, **PROVEN LIVE through Loop 25 Mega-Wave 98A `5bc8181f` (source `6a591600`) -> Audit Loop 26 Active + `D-125` 8 GB CLI Cap**)
 > **Hardware Constraint**: Windows 11 laptop, **8 GB total RAM** (~80% constantly occupied by OS + browser + daily apps).
 > **Hard Non-Negotiable Targets**:
 > 1. **IDLE State** (no active ingestion, embedding, DB query, search, or MCP call): **0.0 MB RAM** and **0.0% CPU**.
@@ -140,6 +140,14 @@ Wave 13 (commit `60d5be7`) closed the P0/P1 items from Audit #6 and the Wave 11 
 - [ ] Re-benchmark IVF `nprobe` / centroid counts at production scale inside `ti-core` after Mega-Wave 49–50 `IVF16.Search` bounded pruning lands.
 - [ ] Legacy Python rollback (`-LegacyPython`) retirement date: keep until one full unattended week on the Go core, then archive `backend/` DuckDB path.
 
+
+## Loop 25 / Wave 98A (`5bc8181f`, source `6a591600`) Verified Footprint (`D-110` + `D-122` + `D-123` + `D-125`)
+
+- **3x 36-call `bin/ti-mcp.exe` stdio (PeakWorkingSetSize / PeakPagefileUsage via `PROCESS_MEMORY_COUNTERS_EX`):** Run 1 **`20.85 MiB` / `23.32 MiB`** (21,860,352 / 24,457,216 B) - Run 2 **`20.96 MiB` / `23.51 MiB`** (21,979,136 / 24,649,728 B) - Run 3 **`20.84 MiB` / `23.50 MiB`** (21,852,160 / 24,645,632 B). **ALL 3/3 `< 24.0 MiB` PASS**, `0` errors, `rc=0` each.
+- **`bin/ti-bridge.exe` daemon:** `Running`, `HWND=0`, WS **`8.28 MiB`** (`< 10 MiB` PASS). A concurrent `--exec-hidden` LLMDrain wrapper accounts for the rest of any summed total.
+- **`ti-core.exe drain-llm -limit 100`:** PeakWS **`17.48 MiB`** / PeakPriv `19.70 MiB` (`< 50 MiB` PASS).
+- **`ti-core.exe` idle:** **`0.0 MiB`** (60 s idle auto-exit, `0.0% CPU` in quiet windows).
+- **Binaries:** all `vcs.revision=6a591600`, `vcs.modified=false`, `0 net/http`, `0 crypto/*`, PE `.data` `149,504` / `136,192` / `77,312 B` (`< 1 MiB`).
 
 ## Loop 18 (`32d5acd1`, source `e4f68326`, 0 P0s) & Wave 77–78 Verified Footprint (`D-110` + `D-122` + `D-123` + `D-125`)
 
