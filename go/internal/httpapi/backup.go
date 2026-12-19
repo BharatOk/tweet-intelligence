@@ -185,15 +185,19 @@ func EnsureDailyBackupTask(exePath, dataDir string) error {
 		exePath = exe
 	}
 	workDir := filepath.Dir(filepath.Dir(exePath))
-	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; $wd=$env:TI_BACKUP_WORKDIR; ` +
-		`$psArg = '-NoProfile -NonInteractive -WindowStyle Hidden -Command "& ''' + $exe.Replace('''','''''') + ''' backup -data-dir ''' + $dd.Replace('''','''''') + '''"'; ` +
-		`$action=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $psArg -WorkingDirectory $wd; ` +
+	bridgeExe := filepath.Join(filepath.Dir(exePath), "ti-bridge.exe")
+	logPath := filepath.Join(workDir, "data", "task-logs", "daily_backup.log")
+	script := `$exe=$env:TI_BACKUP_EXE; $dd=$env:TI_BACKUP_DATADIR; $wd=$env:TI_BACKUP_WORKDIR; $bridge=$env:TI_BACKUP_BRIDGE; $lp=$env:TI_BACKUP_LOG; ` +
+		`$arg = '--exec-hidden --timeout 10m --workdir "' + $wd + '" --log "' + $lp + '" -- "' + $exe + '" backup -data-dir "' + $dd + '" -no-register-task'; ` +
+		`$action=New-ScheduledTaskAction -Execute $bridge -Argument $arg -WorkingDirectory $wd; ` +
 		`$trigger=New-ScheduledTaskTrigger -Daily -At 3:30AM; ` +
-		`$settings=New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15); ` +
+		`$settings=New-ScheduledTaskSettingsSet -Hidden -StartWhenAvailable -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15); ` +
 		`$principal=New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive; ` +
 		`Register-ScheduledTask -TaskName 'TweetIntelDailyBackup' -TaskPath '\' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null`
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
-	cmd.Env = append(os.Environ(), "TI_BACKUP_EXE="+exePath, "TI_BACKUP_DATADIR="+dataDir, "TI_BACKUP_WORKDIR="+workDir)
+	cmd.Env = append(os.Environ(),
+		"TI_BACKUP_EXE="+exePath, "TI_BACKUP_DATADIR="+dataDir, "TI_BACKUP_WORKDIR="+workDir,
+		"TI_BACKUP_BRIDGE="+bridgeExe, "TI_BACKUP_LOG="+logPath)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("register scheduled task: %v: %s", err, strings.TrimSpace(string(out)))

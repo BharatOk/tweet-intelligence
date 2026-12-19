@@ -117,14 +117,14 @@ $taskSpecs = @(
   @{
     Name      = 'TweetIntelCloudSync'
     Execute   = $bridgeExe
-    Arguments = "--exec-hidden --timeout 15m --workdir `"$RepoRoot`" -- `"$coreExe`" sync-cloud -data-dir `"$DataDir`" --then `"$coreExe`" backfill-vectors -data-dir `"$DataDir`" -limit 60"
+    Arguments = "--exec-hidden --timeout 15m --log `"$RepoRoot\data\task-logs\cloud_sync.log`" --workdir `"$RepoRoot`" -- `"$coreExe`" sync-cloud -data-dir `"$DataDir`" --then `"$coreExe`" backfill-vectors -data-dir `"$DataDir`" -limit 60"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Minutes 30) -StartAt $startAt.AddMinutes(2)
     TimeLimit = New-TimeSpan -Minutes 18
   },
   @{
     Name      = 'TweetIntelCloudTrigger'
     Execute   = $bridgeExe
-    Arguments = "--exec-hidden --timeout 5m --workdir `"$RepoRoot`" -- powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$cloudTriggerScript`""
+    Arguments = "--exec-hidden --timeout 5m --log `"$RepoRoot\data\task-logs\cloud_trigger.log`" --workdir `"$RepoRoot`" -- powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$cloudTriggerScript`""
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 1) -StartAt $startAt.AddMinutes(5)
     TimeLimit = New-TimeSpan -Minutes 7
   },
@@ -138,7 +138,7 @@ $taskSpecs = @(
   @{
     Name      = 'TweetIntelYouTubeSync'
     Execute   = $bridgeExe
-    Arguments = "--exec-hidden --timeout 25m --workdir `"$RepoRoot`" -- `"$coreExe`" sync-youtube -data-dir `"$DataDir`" -limit 25"
+    Arguments = "--exec-hidden --timeout 25m --log `"$RepoRoot\data\task-logs\youtube_sync.log`" --workdir `"$RepoRoot`" -- `"$coreExe`" sync-youtube -data-dir `"$DataDir`" -limit 25"
     Trigger   = New-RepeatingTrigger -Interval (New-TimeSpan -Hours 2) -StartAt $startAt.AddMinutes(11)
     TimeLimit = New-TimeSpan -Minutes 30
   },
@@ -152,7 +152,7 @@ $taskSpecs = @(
   @{
     Name      = 'TweetIntelDailyBackup'
     Execute   = $bridgeExe
-    Arguments = "--exec-hidden --timeout 15m --workdir `"$RepoRoot`" -- `"$coreExe`" reconcile-db -data-dir `"$DataDir`" --then `"$coreExe`" backup -data-dir `"$DataDir`" -no-register-task"
+    Arguments = "--exec-hidden --timeout 15m --log `"$RepoRoot\data\task-logs\daily_backup.log`" --workdir `"$RepoRoot`" -- `"$coreExe`" reconcile-db -data-dir `"$DataDir`" --then `"$coreExe`" backup -data-dir `"$DataDir`" -no-register-task"
     Trigger   = New-ScheduledTaskTrigger -Daily -At '03:30'
     TimeLimit = New-TimeSpan -Minutes 18
   },

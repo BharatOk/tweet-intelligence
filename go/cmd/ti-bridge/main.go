@@ -457,6 +457,13 @@ func (b *bridge) handleConn(client net.Conn) {
 	// Clear read deadline for long-lived / streaming calls
 	_ = client.SetReadDeadline(time.Time{})
 
+	// Wave 98A: proxy-forwarded requests are never legitimate on loopback.
+	// Reject before OPTIONS /mcp, /v1/wake, static UI and Bearer auth, matching :3010.
+	if hasProxyHeader {
+		writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "FORBIDDEN_PROXY_HEADER"})
+		return
+	}
+
 	// Wave 73 (Area A P1-1): Loopback-only POST /v1/wake before Bearer auth.
 	// Rejects non-loopback or proxy-forwarded (e.g. Cloudflare Tunnel) callers;
 	// wakes ti-core via ensureUpstreamReady() without exposing data or secrets.
@@ -468,13 +475,13 @@ func (b *bridge) handleConn(client net.Conn) {
 		}
 	}
 
-	// Wave 97 (Area C/E/I P2): Reject disallowed origins on OPTIONS /mcp with 403 and unify CORS headers.
+	// Wave 97/98A (Area C/E/I P2): OPTIONS /mcp mirrors :3010/mcp headers exactly.
 	if pathOnly == "/mcp" && method == "OPTIONS" {
 		if reqOrigin != "" && !isAllowedCORSOrigin(reqOrigin) {
 			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "forbidden_origin"})
 			return
 		}
-		cors := "Vary: Origin\r\nAccess-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Mcp-Session-Id, MCP-Protocol-Version\r\n"
+		cors := "MCP-Protocol-Version: 2025-03-26\r\nAccess-Control-Expose-Headers: Mcp-Session-Id, MCP-Protocol-Version\r\nAllow: POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Methods: POST, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version\r\nVary: Origin\r\n"
 		if isAllowedCORSOrigin(reqOrigin) {
 			cors += "Access-Control-Allow-Origin: " + reqOrigin + "\r\n"
 		}

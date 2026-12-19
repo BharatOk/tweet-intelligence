@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ApiClient } from '../../api';
-import { ExtensionResponse } from '../../messages';
 import { readAllChannels } from '../channel-list';
 
 const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'Schedule and verification'];
@@ -10,14 +9,6 @@ const steps = ['Welcome', 'Core connection', 'X account', 'YouTube channels', 'S
 // blocking on the retired browser extension.
 const chromeAvailable = (): boolean =>
   typeof chrome !== 'undefined' && Boolean((chrome as any)?.runtime?.sendMessage);
-
-const openTab = (url: string): void => {
-  if (typeof chrome !== 'undefined' && (chrome as any)?.tabs?.create) {
-    void chrome.tabs.create({ url });
-    return;
-  }
-  window.open(url, '_blank', 'noopener,noreferrer');
-};
 
 const persistOnboarding = async (value: Record<string, unknown>): Promise<void> => {
   if (typeof chrome !== 'undefined' && (chrome as any)?.storage?.local) {
@@ -36,7 +27,6 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
   const [error, setError] = useState('');
   const [coreReady, setCoreReady] = useState(false);
   const [coreNote, setCoreNote] = useState('');
-  const [handle, setHandle] = useState('');
   const [confirmed, setConfirmed] = useState(standalone);
   const [channelCount, setChannelCount] = useState<number | null>(null);
   const [schedule, setSchedule] = useState({
@@ -58,7 +48,7 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
   const checkCore = async () => {
     setCoreReady(false); setCoreNote('');
     const health = await api.getHealth();
-    if (!health.ok) throw new Error(health.error?.message || 'Core is not reachable at http://127.0.0.1:3010.');
+    if (!health.ok) throw new Error(health.error?.message || 'Core is not reachable at http://127.0.0.1:3011.');
     if (!(health.data as any)?.ready) throw new Error('Core answered, but it is not ready yet.');
     const settings = await api.getSettings();
     if (settings.ok && settings.data?.schedule) setSchedule((s) => ({ ...s, ...(settings.data as any).schedule }));
@@ -73,74 +63,32 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
     }
     try { new Intl.DateTimeFormat('en', { timeZone: schedule.time_zone }); }
     catch { throw new Error('Enter a valid time zone, such as America/New_York.'); }
-    if (!standalone) {
-      const observed = await chrome.runtime.sendMessage({ type: 'GET_SETUP_ACCOUNT' });
-      if (!observed?.ok || observed.data?.handle?.toLowerCase() !== handle.toLowerCase()) {
-        throw new Error(observed?.error?.message || 'X account changed. Go back and confirm it again.');
-      }
-      const saved = await api.putSettings({ schedule, accounts: { expected_x_handle: handle } } as any);
-      if (!saved.ok) throw new Error(saved.error?.message || 'Could not save settings.');
-    } else {
-      const saved = await api.putSettings({ schedule } as any);
-      if (!saved.ok) throw new Error(saved.error?.message || 'Could not save settings.');
-    }
+    const saved = await api.putSettings({ schedule } as any);
+    if (!saved.ok) throw new Error(saved.error?.message || 'Could not save settings.');
     const health = await api.getHealth();
     if (!health.ok || !(health.data as any)?.ready) throw new Error('Core health check failed.');
     setVerified(true);
-    return { core_ready: true, x_handle: standalone ? 'cloud-actions' : handle, schedule };
+    return { core_ready: true, x_handle: 'cloud-actions', schedule };
   };
 
   return (
     <section className="panel" aria-label="First-run setup">
       <div className="row"><h2>Setup: {steps[step]} ({step + 1}/{steps.length})</h2><button type="button" onClick={onClose}>Close setup</button></div>
       {error && <p className="error">{error}</p>}
-      {step === 0 && <p>{standalone
-        ? 'Tweet Intelligence runs directly on localhost (http://127.0.0.1:3011) with Cloud X, Bookmarks, LinkedIn, and YouTube sync. This setup verifies Core, optional YouTube channels, and your schedule.'
-        : 'Tweet Intelligence archives saved X content and YouTube transcripts locally. This setup verifies Core, your X account, optional YouTube channels, and your daily schedule.'}</p>}
+      {step === 0 && <p>Tweet Intelligence runs directly on localhost (http://127.0.0.1:3011) with Cloud X, Bookmarks, LinkedIn, and YouTube sync. This setup verifies Core, optional YouTube channels, and your schedule.</p>}
       {step === 1 && <>
         <p>Core runs on demand behind the localhost bridge (http://127.0.0.1:3011 -&gt; 127.0.0.1:3010). Check Core below to verify connectivity.</p>
         <button type="button" disabled={busy} onClick={() => perform(checkCore)}>Check Core</button>
-        <button type="button" disabled={busy} onClick={() => perform(async () => {
-          if (standalone) {
-            await checkCore();
-            return;
-          }
-          const result = await chrome.runtime.sendMessage({ type: 'START_BACKEND' });
-          if (!result?.ok) throw new Error(result?.error?.message || 'Could not start Core.');
-          await checkCore();
-        })}>Start backend</button>
+        <button type="button" disabled={busy} onClick={() => perform(checkCore)}>Start backend</button>
         {coreNote && <p>{coreNote}</p>}
       </>}
       {step === 2 && <>
-        {standalone ? (
-          <>
-            <p>Cloud X capture and bookmarks sync run automatically via GitHub Actions (browser extension retired per D-130). No local browser X binding is required.</p>
-            <button type="button" disabled={busy} onClick={() => { setConfirmed(true); setError(''); }}>Confirm cloud X sync</button>
-          </>
-        ) : (
-          <>
-            <p>Open a signed-in X tab in this browser profile. Collection always blocks an account mismatch.</p>
-            <button type="button" disabled={busy} onClick={() => perform(async () => { openTab('https://x.com/home'); })}>Open X for setup</button>
-            <button type="button" disabled={busy} onClick={() => perform(async () => {
-              setConfirmed(false); setHandle(''); setVerified(false);
-              const result = await chrome.runtime.sendMessage({ type: 'GET_SETUP_ACCOUNT' });
-              if (!result?.ok || !result.data?.handle) throw new Error(result?.error?.message || 'No signed-in X account detected.');
-              setHandle(result.data.handle);
-            })}>Check signed-in X account</button>
-            {handle && <label className="row"><input type="checkbox" checked={confirmed} onChange={(e) => { setConfirmed(e.target.checked); setVerified(false); }} /> Bind collection to @{handle}</label>}
-          </>
-        )}
+        <p>Cloud X capture and bookmarks sync run automatically via GitHub Actions (browser extension retired per D-130). No local browser X binding is required.</p>
+        <button type="button" disabled={busy} onClick={() => { setConfirmed(true); setError(''); }}>Confirm cloud X sync</button>
       </>}
       {step === 3 && <>
         <p>YouTube is optional. Add channels using the channel manager, then return here.</p>
-        <button type="button" disabled={busy} onClick={() => perform(async () => {
-          if (!standalone && chrome.tabs?.create) {
-            await chrome.tabs.create({ url: chrome.runtime.getURL('app.html#/channels') });
-          } else {
-            window.location.hash = '#/channels';
-            onClose();
-          }
-        })}>Open channel manager</button>
+        <button type="button" disabled={busy} onClick={() => { window.location.hash = '#/channels'; onClose(); }}>Open channel manager</button>
         <button type="button" disabled={busy} onClick={() => perform(async () => {
           setChannelCount(null);
           const channels = await readAllChannels(api);
@@ -157,19 +105,8 @@ export const OnboardingWizard: React.FC<{ api: ApiClient; onClose: () => void }>
         <button type="button" disabled={busy} onClick={() => perform(async () => { await verify(); })}>Save and verify</button>
         <button type="button" disabled={busy || !verified || collectionRequested} onClick={() => {
           setCollectionRequested(true); setError('');
-          if (standalone) {
-            setCollection('Local X collection is retired; cloud collection runs via GitHub Actions.');
-            setCollectionRequested(false);
-            return;
-          }
-          setCollection('X collection requested. Open Overview to observe progress; extraction is not yet verified.');
-          chrome.runtime.sendMessage({ type: 'RUN_NOW', payload: { source: 'x' } }).then((result: ExtensionResponse) => {
-            if (!result?.ok) { setError(result?.error?.message || 'Could not start first collection.'); setCollectionRequested(false); }
-            else setCollection('X collection finished. Open Overview and Diagnostics to verify captured counts and any errors.');
-          }).catch((err: unknown) => {
-            setError(err instanceof Error ? err.message : String(err));
-            setCollectionRequested(false);
-          });
+          setCollection('Local X collection is retired; cloud collection runs via GitHub Actions.');
+          setCollectionRequested(false);
         }}>Run first collection</button>
         {verified && <p>Setup verified.</p>}
         {collection && <p>{collection}</p>}

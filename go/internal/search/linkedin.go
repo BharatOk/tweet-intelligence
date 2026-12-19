@@ -108,6 +108,17 @@ func EnsureWave72Schema(db *sqlite.DB) {
 		processed_at TEXT,
 		UNIQUE(post_id, media_index)
 	)`)
+	// Idempotent migrations for pre-existing linkedin_media tables (errors are expected on re-run).
+	_, _ = db.ExecArgs(`ALTER TABLE linkedin_media ADD COLUMN error TEXT DEFAULT ''`)
+	_, _ = db.ExecArgs(`CREATE VIRTUAL TABLE IF NOT EXISTS linkedin_media_fts USING fts5(post_id UNINDEXED, media_index UNINDEXED, vision_summary)`)
+	var liMediaFtsCount int64
+	_ = db.Query(`SELECT COUNT(*) FROM linkedin_media_fts`, func(st *sqlite.Stmt) error {
+		liMediaFtsCount = st.ColumnInt64(0)
+		return nil
+	})
+	if liMediaFtsCount == 0 {
+		_, _ = db.ExecArgs(`INSERT INTO linkedin_media_fts(post_id, media_index, vision_summary) SELECT post_id, media_index, vision_summary FROM linkedin_media WHERE TRIM(COALESCE(vision_summary,'')) != ''`)
+	}
 	_, _ = db.ExecArgs(`CREATE VIRTUAL TABLE IF NOT EXISTS linkedin_posts_fts USING fts5(
 		post_id UNINDEXED,
 		author_handle,
@@ -486,15 +497,16 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 	// D-125: Strictly 1-worker sequential Vision LLM pass for downloaded pending LinkedIn media.
 	const maxVisionWorkers = 1
 	type visTask struct {
-		id        int64
-		postID    string
-		localPath string
+		id         int64
+		postID     string
+		mediaIndex int
+		localPath  string
 	}
 	var visTasks []visTask
-	_ = e.DB.Query(`SELECT id, post_id, local_path FROM linkedin_media
+	_ = e.DB.Query(`SELECT id, post_id, media_index, local_path FROM linkedin_media
 		WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')=''
 		ORDER BY id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
-		visTasks = append(visTasks, visTask{id: st.ColumnInt64(0), postID: st.ColumnText(1), localPath: st.ColumnText(2)})
+		visTasks = append(visTasks, visTask{id: st.ColumnInt64(0), postID: st.ColumnText(1), mediaIndex: int(st.ColumnInt64(2)), localPath: st.ColumnText(3)})
 		return nil
 	}, limit)
 
@@ -507,8 +519,11 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 				absPath = filepath.Join(baseDir, absPath)
 			}
 			if summary, verr := LinkedInVisionFunc(e, vt.id, absPath); verr == nil && strings.TrimSpace(summary) != "" {
+				clean := strings.TrimSpace(summary)
 				_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET vision_summary=?, processed_at=? WHERE id=?`,
-					strings.TrimSpace(summary), time.Now().UTC().Format(time.RFC3339), vt.id)
+					clean, time.Now().UTC().Format(time.RFC3339), vt.id)
+				_, _ = e.DB.ExecArgs(`DELETE FROM linkedin_media_fts WHERE post_id = ? AND media_index = ?`, vt.postID, vt.mediaIndex)
+				_, _ = e.DB.ExecArgs(`INSERT INTO linkedin_media_fts(post_id, media_index, vision_summary) VALUES (?, ?, ?)`, vt.postID, vt.mediaIndex, clean)
 				visionProcessed++
 				if strings.TrimSpace(vt.postID) != "" {
 					refreshedPosts[vt.postID] = true
@@ -650,6 +665,10 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 			VALUES (?, ?, ?, ?, ?, ?)`, post.PostID, mIdx, mType, u, m.LocalPath, m.VisionSummary)
 		if merr == nil && n > 0 {
 			mediaUpserted++
+		}
+		if vs := strings.TrimSpace(m.VisionSummary); vs != "" {
+			_, _ = db.ExecArgs(`DELETE FROM linkedin_media_fts WHERE post_id = ? AND media_index = ?`, post.PostID, mIdx)
+			_, _ = db.ExecArgs(`INSERT INTO linkedin_media_fts(post_id, media_index, vision_summary) VALUES (?, ?, ?)`, post.PostID, mIdx, vs)
 		}
 	}
 	return true, mediaUpserted

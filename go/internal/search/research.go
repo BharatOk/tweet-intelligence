@@ -908,6 +908,10 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		if c == nil || c.Text == "" {
 			continue
 		}
+		// Wave 98A: related_content never returns retweet rows.
+		if p.SeedSource != "" && isRetweetText(c.Text) {
+			continue
+		}
 		if c.Kind == "tweet" {
 			if idx := strings.IndexByte(c.Source, ':'); idx > 0 && c.Source[:idx] == "tweet" {
 				if !allowedTweets[strings.TrimSpace(c.Source[idx+1:])] {

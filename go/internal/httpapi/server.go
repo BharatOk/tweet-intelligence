@@ -647,15 +647,12 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	cloudCollectorStatus := "unknown"
 	cloudZeroDiscovery := []string{}
 	cloudSampleErrors := []any{}
-	_ = s.eng.DB.Query(`SELECT COALESCE(counts,'{}') FROM runs WHERE source='x' AND trigger='cloud_sync' ORDER BY started_at DESC LIMIT 1`,
+	_ = s.eng.DB.Query(`SELECT COALESCE(counts,'{}'), COALESCE(errors,'[]') FROM runs WHERE source='x' AND trigger='cloud_sync' ORDER BY started_at DESC LIMIT 1`,
 		func(st *sqlite.Stmt) error {
 			var cm map[string]any
 			if json.Unmarshal([]byte(st.ColumnText(0)), &cm) == nil {
 				if cs, ok := cm["collector_status"].(string); ok && strings.TrimSpace(cs) != "" {
 					cloudCollectorStatus = strings.TrimSpace(cs)
-				}
-				if se, ok := cm["sample_errors"].([]any); ok {
-					cloudSampleErrors = append(cloudSampleErrors, se...)
 				}
 				if zd, ok := cm["zero_discovery_handles"].([]any); ok {
 					for _, h := range zd {
@@ -665,8 +662,24 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 					}
 				}
 			}
+			var runErrs []any
+			if json.Unmarshal([]byte(st.ColumnText(1)), &runErrs) == nil && len(runErrs) > 0 {
+				if len(runErrs) > 10 {
+					runErrs = runErrs[:10]
+				}
+				cloudSampleErrors = append(cloudSampleErrors, runErrs...)
+			} else if cm != nil {
+				if se, ok := cm["sample_errors"].([]any); ok {
+					cloudSampleErrors = append(cloudSampleErrors, se...)
+				}
+			}
 			return nil
 		})
+	// Wave 98A: one xState feeds both the top-level x_state and sources.x.status.
+	xState := deriveSourceState("x", activeRuns)
+	if xState == "idle" && (cloudCollectorStatus == "degraded_all_failed" || cloudCollectorStatus == "degraded_partial") {
+		xState = cloudCollectorStatus
+	}
 	// Wave 92A: X Bookmarks visibility for the Overview UI.
 	var bookmarksCount int64
 	_ = s.eng.DB.Query("SELECT COUNT(*) FROM tweets WHERE is_bookmarked = 1", func(st *sqlite.Stmt) error {
@@ -718,7 +731,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			"backup_age_hours": bkpAgeH,
 			"backup_stale":     bkpStale,
 		},
-		"x_state":       deriveSourceState("x", activeRuns),
+		"x_state":       xState,
 		"youtube_state": deriveSourceState("youtube", activeRuns),
 		"active_run":    activeRun,
 		"active_runs":   activeRuns,
@@ -753,10 +766,6 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			}
 			if ytTracked > 0 {
 				ytCoverage = fmt.Sprintf("%d/%d tracked channels", ytWithVideos, ytTracked)
-			}
-			xState := deriveSourceState("x", activeRuns)
-			if xState == "idle" && (cloudCollectorStatus == "degraded_all_failed" || cloudCollectorStatus == "degraded_partial") {
-				xState = cloudCollectorStatus
 			}
 			return map[string]any{
 				"x":       map[string]any{"status": xState, "items_count": twCount, "last_complete_at": nullableStrHTTP(xLast), "last_attempt_at": nullableStrHTTP(xAttempt), "coverage_label": xCoverage, "errors": cloudSampleErrors},

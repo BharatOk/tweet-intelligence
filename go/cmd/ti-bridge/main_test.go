@@ -267,8 +267,8 @@ func TestWave74WakeRejectsRFC7239ForwardedAndBudget(t *testing.T) {
 	if !strings.Contains(status, "403 Forbidden") || wakeCalled {
 		t.Fatalf("expected 403 Forbidden for RFC 7239 Forwarded header without waking, got status=%q wakeCalled=%v payload=%+v", status, wakeCalled, payload)
 	}
-	if payload["error"] != "loopback_only" {
-		t.Fatalf("expected error=loopback_only, got %+v", payload)
+	if payload["error"] != "FORBIDDEN_PROXY_HEADER" {
+		t.Fatalf("expected error=FORBIDDEN_PROXY_HEADER, got %+v", payload)
 	}
 }
 
@@ -367,10 +367,10 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 		t.Fatalf("expected 403/404 for traversal, got %q", status)
 	}
 
-	// 4. Proxy-forwarded GET / (Cloudflare Tunnel) must still require Bearer (401).
-	status, _, _ = sendRawBridgeReqRaw(t, b, "GET / HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nCF-Connecting-IP: 203.0.113.5\r\n\r\n")
-	if !strings.Contains(status, "401 Unauthorized") {
-		t.Fatalf("expected 401 for proxied GET /, got %q", status)
+	// 4. Proxy-forwarded GET / (Cloudflare Tunnel) is rejected with 403 before auth (Wave 98A, matches :3010).
+	status, _, body = sendRawBridgeReqRaw(t, b, "GET / HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nCF-Connecting-IP: 203.0.113.5\r\n\r\n")
+	if !strings.Contains(status, "403 Forbidden") || !strings.Contains(body, "FORBIDDEN_PROXY_HEADER") {
+		t.Fatalf("expected 403 FORBIDDEN_PROXY_HEADER for proxied GET /, got status=%q body=%q", status, body)
 	}
 
 	// 5. Loopback OPTIONS /v1/wake echoes only validated loopback Origin (no *, no prefix bypass).
@@ -404,12 +404,25 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 			t.Fatalf("POST /v1/wake with bad origin %q must return 403, got %q", badOrigin, status)
 		}
 	}
-	// 5c. Unauthenticated OPTIONS /mcp returns 204 with MCP CORS headers (Area E P1-4).
+	// 5c. Unauthenticated OPTIONS /mcp returns 204 with :3010-parity MCP CORS headers (Area E P1-4).
 	status, hdrs, _ = sendRawBridgeReqRaw(t, b, "OPTIONS /mcp HTTP/1.1\r\nHost: localhost:3011\r\nOrigin: http://127.0.0.1:3011\r\n\r\n")
 	if !strings.Contains(status, "204 No Content") ||
 		!strings.Contains(hdrs, "Access-Control-Allow-Origin: http://127.0.0.1:3011") ||
-		!strings.Contains(hdrs, "Mcp-Session-Id") ||
-		!strings.Contains(hdrs, "MCP-Protocol-Version") {
-		t.Fatalf("expected 204 + MCP CORS headers on OPTIONS /mcp, got status=%q hdrs=%q", status, hdrs)
+		!strings.Contains(hdrs, "MCP-Protocol-Version: 2025-03-26") ||
+		!strings.Contains(hdrs, "Access-Control-Expose-Headers: Mcp-Session-Id, MCP-Protocol-Version") ||
+		!strings.Contains(hdrs, "Allow: POST, DELETE, OPTIONS") ||
+		!strings.Contains(hdrs, "Access-Control-Allow-Methods: POST, DELETE, OPTIONS") ||
+		!strings.Contains(hdrs, "Access-Control-Allow-Headers: Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version") ||
+		!strings.Contains(hdrs, "Vary: Origin") {
+		t.Fatalf("expected 204 + full MCP CORS parity on OPTIONS /mcp, got status=%q hdrs=%q", status, hdrs)
+	}
+	// 5d. Proxy headers are rejected with 403 on every path, authed or not (Wave 98A).
+	for _, hdr := range []string{"CF-Connecting-IP: 1.2.3.4", "X-Forwarded-For: 1.2.3.4"} {
+		for _, reqPath := range []string{"OPTIONS /mcp", "POST /v1/wake", "GET /"} {
+			status, _, body = sendRawBridgeReqRaw(t, b, reqPath+" HTTP/1.1\r\nHost: 127.0.0.1:3011\r\n"+hdr+"\r\nOrigin: http://127.0.0.1:3011\r\nContent-Length: 0\r\n\r\n")
+			if !strings.Contains(status, "403 Forbidden") || !strings.Contains(body, "FORBIDDEN_PROXY_HEADER") {
+				t.Fatalf("%s with %q must return 403 FORBIDDEN_PROXY_HEADER, got status=%q body=%q", reqPath, hdr, status, body)
+			}
+		}
 	}
 }

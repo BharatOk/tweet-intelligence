@@ -384,7 +384,7 @@ func (e *Engine) ListExperts(limit int) string {
 				}
 			}
 			out = append(out, fmt.Sprintf("  %s | %s | %d | %s%s",
-				handle, dispName, st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(handle, false)))
+				handle, dispName, st.ColumnInt64(2), formatDateStr(st.ColumnText(3)), CrossPlatformNote(handle, false))+linkedInNoteForX(handle))
 			return nil
 		}, limit)
 	if xCnt == 0 {
@@ -440,6 +440,17 @@ func linkedInXNote(handle string) string {
 		return " (also on X: @NickAbraham12)"
 	case "outboundphd":
 		return " (also on X: @ENowoslawski)"
+	}
+	return ""
+}
+
+// linkedInNoteForX is the symmetric annotation for X author rows.
+func linkedInNoteForX(handle string) string {
+	switch strings.ToLower(strings.TrimPrefix(strings.TrimSpace(handle), "@")) {
+	case "nickabraham12":
+		return " | also on LinkedIn nick-abraham"
+	case "enowoslawski":
+		return " | also on LinkedIn outboundphd"
 	}
 	return ""
 }
