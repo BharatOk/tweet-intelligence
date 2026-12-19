@@ -2,7 +2,7 @@
 
 > **Live Status (2026-12-19 - Mega-Wave 112 @ `275a4473` (`BIN_SHA`) / `351c87a1` (`SOURCE_SHA`) · Loop 39 -> Audit Loop 40 Ready):**
 > - **Wave 110:** `320/320` Vitest, `47/47` Python; typed `ChannelVideosResponse`/`ChannelVideoInfo` with `0` `as any`.
-> - **Mega-Wave 112 closures:** Headless Edge smoke render on `:3011/` across all **5 routes** (`/`, `#/channels`, `#/linkedin`, `#/diagnostics`, `#/errors`) passed with **0 404s**, **0 dashboard console errors**, and all 5 DOM markers rendered; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`320/320`); `24/24` bookmarks; `50/50` LinkedIn posts (`30/30` media).
+> - **Mega-Wave 112 closures:** Headless Edge (Playwright + installed Edge, Mega-Wave 113) smoke on `:3011/` across all **8 routes** (`#/overview`, `#/channels`, `#/linkedin`, `#/library`, `#/rejected`, `#/settings`, `#/diagnostics`, `#/errors`): every route HTTP `200` with rendered DOM (`12` nav items), **0 console errors** and **0 uncaught exceptions** on two consecutive runs; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `40/40` files (`320/320`); `24/24` bookmarks; `50/50` LinkedIn posts (`30/30` media).
 
 ## Requirements, Standards & Constraints
 
