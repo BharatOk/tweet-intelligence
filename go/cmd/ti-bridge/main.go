@@ -50,11 +50,14 @@ type bridge struct {
 	autoWake        bool
 	wakeMu          sync.Mutex
 	lastSpawn       time.Time
+	lastSpawnDone   chan struct{}
 	wakeFn          func() (bool, int64, error)
 }
 
 var probeHealthTimeout = 500 * time.Millisecond
+var probeReadTimeout = 1500 * time.Millisecond
 var wakeTimeout = 60 * time.Second
+var proxyReadTimeout = 120 * time.Second
 
 func isLoopbackAddr(addr net.Addr) bool {
 	if addr == nil {
@@ -71,18 +74,11 @@ func isLoopbackAddr(addr net.Addr) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// isAllowedCORSOrigin permits ONLY exact loopback web origins on ports 3010/3011
-// (or default port 80) and valid chrome-extension://<id> origins.
-// Wave 96: strict host+port parsing prevents prefix bypasses like http://127.0.0.1.evil.example
+// isAllowedCORSOrigin permits ONLY exact loopback http:// web origins on ports 3010/3011.
+// Wave 96/103: strict host+port parsing prevents prefix bypasses like http://127.0.0.1.evil.example
 // or http://127.0.0.1:3011.evil.example, and supports IPv6 loopback [::1].
 func isAllowedCORSOrigin(origin string) bool {
 	o := strings.ToLower(strings.TrimSpace(origin))
-	if o == "" || strings.ContainsAny(o, " \t\r\n/@?#") {
-		if !strings.HasPrefix(o, "http://") && !strings.HasPrefix(o, "chrome-extension://") {
-			return false
-		}
-	}
-	// D-130: Browser extension retired; chrome-extension:// origins are no longer permitted.
 	if !strings.HasPrefix(o, "http://") {
 		return false
 	}
@@ -324,9 +320,17 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 			if ok, _ := b.probeHealth(); ok {
 				return false, time.Since(t0).Milliseconds(), nil
 			}
+			if b.lastSpawnDone != nil {
+				select {
+				case <-b.lastSpawnDone:
+					goto respawn
+				default:
+				}
+			}
 			time.Sleep(200 * time.Millisecond)
 		}
 	}
+respawn:
 	args := []string{"serve", "--host", "127.0.0.1", "--port", b.upstreamPort, "--idle-timeout", b.coreIdleTimeout.String()}
 	if b.dataDir != "" {
 		args = append(args, "--data-dir", b.dataDir)
@@ -340,12 +344,22 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 		return false, 0, fmt.Errorf("failed to start %s: %w", b.coreExe, startErr)
 	}
 	b.lastSpawn = time.Now()
-	_ = cmd.Process.Release()
+	done := make(chan struct{})
+	b.lastSpawnDone = done
+	go func(c *exec.Cmd, ch chan struct{}) {
+		_ = c.Wait()
+		close(ch)
+	}(cmd, done)
 
 	deadline := time.Now().Add(wakeTimeout)
 	for time.Now().Before(deadline) {
 		if ok, _ := b.probeHealth(); ok {
 			return true, time.Since(t0).Milliseconds(), nil
+		}
+		select {
+		case <-done:
+			return true, time.Since(t0).Milliseconds(), fmt.Errorf("upstream exited before becoming healthy")
+		default:
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
@@ -360,18 +374,18 @@ func writeJSONResp(w io.Writer, status int, reason string, obj any) {
 }
 
 func (b *bridge) probeHealth() (ok bool, detail string) {
-	conn, err := net.DialTimeout("tcp", b.upstreamHost, 500*time.Millisecond)
+	conn, err := net.DialTimeout("tcp", b.upstreamHost, probeHealthTimeout)
 	if err != nil {
 		return false, err.Error()
 	}
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(probeHealthTimeout))
+	_ = conn.SetDeadline(time.Now().Add(probeReadTimeout))
 	_, _ = fmt.Fprintf(conn, "GET /health HTTP/1.1\r\nHost: %s\r\nOrigin: %s\r\nConnection: close\r\n\r\n",
 		b.upstreamHost, b.upstreamBase)
 	rd := bufio.NewReader(conn)
 	statusLine, err := rd.ReadString('\n')
 	if err != nil {
-		return false, err.Error()
+		return false, "core_busy_timeout: " + err.Error()
 	}
 	parts := strings.Fields(statusLine)
 	if len(parts) >= 2 {
@@ -506,10 +520,6 @@ func (b *bridge) handleConn(client net.Conn) {
 			_, _ = fmt.Fprintf(client, "HTTP/1.1 204 No Content\r\n%sConnection: close\r\n\r\n", cors)
 			return
 		}
-		if reqOrigin != "" && !isAllowedCORSOrigin(reqOrigin) {
-			writeJSONResp(client, 403, "Forbidden", map[string]any{"ok": false, "error": "forbidden_origin"})
-			return
-		}
 		corsHdr := "Vary: Origin\r\n"
 		if reqOrigin != "" {
 			corsHdr += "Access-Control-Allow-Origin: " + reqOrigin + "\r\n"
@@ -551,6 +561,8 @@ func (b *bridge) handleConn(client net.Conn) {
 		coreState := "sleeping"
 		if upOK {
 			coreState = "awake"
+		} else if strings.HasPrefix(detail, "core_busy_timeout") {
+			coreState = "busy"
 		}
 		writeJSONResp(client, 200, "OK", map[string]any{
 			"ok":                 true,
@@ -609,11 +621,17 @@ func (b *bridge) handleConn(client net.Conn) {
 	}
 
 	// Stream upstream response directly back (zero buffering for /sse or HTTP/1.1 Connection: close).
-	_ = isSSE
+	// Wave 103: bound non-SSE upstream reads/writes so a stalled Core never hangs bridge goroutines.
+	if !isSSE {
+		_ = up.SetDeadline(time.Now().Add(proxyReadTimeout))
+	}
 	var buf [4096]byte
 	for {
 		n, rerr := up.Read(buf[:])
 		if n > 0 {
+			if !isSSE {
+				_ = client.SetWriteDeadline(time.Now().Add(30 * time.Second))
+			}
 			if _, werr := client.Write(buf[:n]); werr != nil {
 				return
 			}
