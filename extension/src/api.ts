@@ -7,6 +7,35 @@ export const LOOPBACK_BASE_URL = 'http://127.0.0.1:3010';
 export const BRIDGE_BASE_URL = 'http://127.0.0.1:3011';
 export const BRIDGE_TOKEN_STORAGE_KEY = 'ti_bridge_token';
 
+export interface DashboardApiTargets {
+  baseUrl: string;
+  bridgeUrl: string;
+}
+
+/**
+ * Mega-Wave 114: when the dashboard is served over loopback HTTP (:3011 bridge
+ * or :3010 core), talk to that same origin so requests go through the bridge's
+ * auto-wake instead of hitting an asleep Core directly (ERR_CONNECTION_REFUSED).
+ * Extension/file contexts keep the explicit loopback defaults.
+ */
+export function resolveDashboardApi(
+  loc?: { protocol?: string; hostname?: string; port?: string; origin?: string }
+): DashboardApiTargets {
+  const l = loc ?? (typeof window !== 'undefined' ? window.location : undefined);
+  const protocol = (l?.protocol || '').toLowerCase();
+  const host = (l?.hostname || '').toLowerCase();
+  const port = l?.port || '';
+  if (
+    (protocol === 'http:' || protocol === 'https:') &&
+    (host === '127.0.0.1' || host === 'localhost') &&
+    (port === '3011' || port === '3010') &&
+    l?.origin
+  ) {
+    return { baseUrl: l.origin, bridgeUrl: l.origin };
+  }
+  return { baseUrl: LOOPBACK_BASE_URL, bridgeUrl: BRIDGE_BASE_URL };
+}
+
 export interface ApiErrorDetail {
   code: string;
   message: string;
@@ -1213,4 +1242,5 @@ export class ApiClient {
   }
 }
 
-export const defaultApiClient = new ApiClient();
+const dashboardApi = resolveDashboardApi();
+export const defaultApiClient = new ApiClient(dashboardApi.baseUrl, 8000, dashboardApi.bridgeUrl);

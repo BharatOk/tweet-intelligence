@@ -161,15 +161,20 @@ func run(argv []string) int {
 		}
 		defer lock.Release()
 
-		eng, err := search.OpenEngine(ddir)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
-			return 1
-		}
-		defer eng.Close()
-
-		srv := httpapi.New(eng, *idleTimeout)
-		fmt.Fprintf(os.Stderr, "ti-core listening on http://%s (idle-timeout=%s, chunks=%d)\n", addr, *idleTimeout, eng.IVF.NVec)
+		// Mega-Wave 114: bind and serve /health immediately; open the engine in
+		// the background so a cold start (SQLite/IVF/model reads) never delays
+		// the TCP bind. Engine-backed paths wait on the readiness gate.
+		srv := httpapi.NewWaking(*idleTimeout)
+		go func() {
+			eng, err := search.OpenEngine(ddir)
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
+				os.Exit(1)
+			}
+			srv.SetEngine(eng)
+			fmt.Fprintf(os.Stderr, "ti-core engine ready (chunks=%d)\n", eng.IVF.NVec)
+		}()
+		fmt.Fprintf(os.Stderr, "ti-core listening on http://%s (idle-timeout=%s)\n", addr, *idleTimeout)
 		if err := srv.ListenAndServe(ctx, addr); err != nil {
 			if portReachable(addr) {
 				fmt.Fprintf(os.Stderr, "ti-core serve port %s already in use; exiting\n", addr)

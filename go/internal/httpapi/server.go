@@ -97,6 +97,8 @@ type Server struct {
 	activeReqs  atomic.Int64
 	lastActive  atomic.Int64
 	diskPaused  atomic.Bool
+	ready       chan struct{}
+	readyOnce   sync.Once
 }
 
 func (s *Server) evalDiskSpace(freeB int64) (status string, paused bool, msg any) {
@@ -121,24 +123,68 @@ func (s *Server) evalDiskSpace(freeB int64) (status string, paused bool, msg any
 }
 
 func New(eng *search.Engine, idleTimeout time.Duration) *Server {
+	s := NewWaking(idleTimeout)
+	s.SetEngine(eng)
+	return s
+}
+
+// NewWaking returns a Server whose listener and /health are usable before the
+// engine is open. Call SetEngine once OpenEngine finishes; requests that need
+// the engine wait for it instead of blocking the TCP bind.
+func NewWaking(idleTimeout time.Duration) *Server {
 	s := &Server{
-		eng:         eng,
 		startedAt:   time.Now().UTC(),
 		idleTimeout: idleTimeout,
+		ready:       make(chan struct{}),
 	}
 	s.touch()
-	s.mcpSrv = mcp.NewServer(eng, func(delta int) {
-		s.activeReqs.Add(int64(delta))
-		s.touch()
-		httpLogf("%s MCP_ACTIVITY delta=%d active=%d", time.Now().UTC().Format(time.RFC3339Nano), delta, s.activeReqs.Load())
-	})
-	// Wave 76 Area B P2-1: Idempotent paused_at column migration for accurate paused-run aging (D-021).
-	if eng != nil && eng.DB != nil {
-		_, _ = eng.DB.ExecArgs(`ALTER TABLE runs ADD COLUMN paused_at TEXT`)
-	}
-	// Wave 73: Reap stale >5m x/scheduled runs with saved=0 on startup so /v1/status stays clean.
-	s.reapStaleScheduledXRuns()
 	return s
+}
+
+// SetEngine installs the opened engine exactly once, initializes MCP and the
+// startup DB maintenance, then releases gated requests.
+func (s *Server) SetEngine(eng *search.Engine) {
+	s.readyOnce.Do(func() {
+		s.eng = eng
+		s.touch()
+		if eng == nil {
+			close(s.ready)
+			return
+		}
+		s.mcpSrv = mcp.NewServer(eng, func(delta int) {
+			s.activeReqs.Add(int64(delta))
+			s.touch()
+			httpLogf("%s MCP_ACTIVITY delta=%d active=%d", time.Now().UTC().Format(time.RFC3339Nano), delta, s.activeReqs.Load())
+		})
+		// Wave 76 Area B P2-1: Idempotent paused_at column migration for accurate paused-run aging (D-021).
+		if eng.DB != nil {
+			_, _ = eng.DB.ExecArgs(`ALTER TABLE runs ADD COLUMN paused_at TEXT`)
+		}
+		// Wave 73: Reap stale >5m x/scheduled runs with saved=0 on startup so /v1/status stays clean.
+		s.reapStaleScheduledXRuns()
+		close(s.ready)
+	})
+}
+
+// EngineReady reports whether SetEngine has completed.
+func (s *Server) EngineReady() bool {
+	select {
+	case <-s.ready:
+		return true
+	default:
+		return false
+	}
+}
+
+// waitEngine blocks until the engine is ready or ctx is cancelled.
+func (s *Server) waitEngine(ctx context.Context) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	select {
+	case <-s.ready:
+	case <-ctx.Done():
+	}
 }
 
 // reapStaleScheduledXRuns marks any x/scheduled run stuck in 'running' for >5m with saved=0
@@ -369,6 +415,15 @@ func (s *Server) ServeRequest(w *Response, r *Request) {
 	}
 
 	p := r.Path
+	// Mega-Wave 114: the engine opens in the background so the listener and
+	// /health answer immediately on cold wake. Only engine-backed API paths wait.
+	if !s.EngineReady() && needsEngine(r.Method, p) {
+		s.waitEngine(r.Ctx)
+		if !s.EngineReady() {
+			writeError(w, 503, "CORE_WAKING", "Core is still starting; retry shortly.", nil)
+			return
+		}
+	}
 	switch {
 	case p == "/health" || p == "/v1/health":
 		s.handleHealth(w, r)
@@ -576,7 +631,8 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 				case <-done:
 					return
 				case <-tick.C:
-					if s.activeReqs.Load() == 0 {
+					// Never idle-exit while the engine is still opening on cold wake.
+					if s.EngineReady() && s.activeReqs.Load() == 0 {
 						idleFor := time.Since(time.Unix(0, s.lastActive.Load()))
 						if idleFor >= s.idleTimeout {
 							idleTriggered.Store(true)
@@ -616,6 +672,19 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 	}
 }
 
+// needsEngine reports whether a request is served by engine-backed handlers.
+// /health, OPTIONS and the static dashboard never wait for the engine.
+func needsEngine(method, path string) bool {
+	if method == httpMethodOptions {
+		return false
+	}
+	if path == "/health" || path == "/v1/health" {
+		return false
+	}
+	return strings.HasPrefix(path, "/v1/") || path == "/mcp" || path == "/sse" ||
+		path == "/messages" || path == "/messages/"
+}
+
 func writeJSON(w *Response, statusCode int, v any) {
 	w.SetHeader("Content-Type", "application/json")
 	w.WriteStatus(statusCode)
@@ -636,14 +705,20 @@ func writeError(w *Response, statusCode int, code, msg string, details any) {
 
 // handleHealth is strictly non-blocking: zero DB locks or queries so /health never stalls under background write contention.
 func (s *Server) handleHealth(w *Response, r *Request) {
+	ready := s.EngineReady()
+	status := "ok"
+	if !ready {
+		status = "starting"
+	}
 	writeSuccess(w, map[string]any{
-		"product":   "Tweet Intelligence",
-		"version":   "2.0.0-go",
-		"engine":    "native-go-ivf16",
-		"status":    "ok",
-		"ready":     true,
-		"timestamp": time.Now().UTC().Format(time.RFC3339),
-		"message":   "OK",
+		"product":      "Tweet Intelligence",
+		"version":      "2.0.0-go",
+		"engine":       "native-go-ivf16",
+		"status":       status,
+		"ready":        ready,
+		"engine_ready": ready,
+		"timestamp":    time.Now().UTC().Format(time.RFC3339),
+		"message":      "OK",
 	})
 }
 
