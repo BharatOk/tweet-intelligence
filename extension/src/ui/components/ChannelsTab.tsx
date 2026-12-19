@@ -145,7 +145,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
   const loadVideos = async (channelId: string) => {
     const seq = (videoSeqRef.current[channelId] = (videoSeqRef.current[channelId] || 0) + 1);
     try {
-      const res = await api.getChannelVideos(channelId, 100);
+      const res = await api.getChannelVideos(channelId, 500);
       if (!mountedRef.current || videoSeqRef.current[channelId] !== seq) return;
       if (res.ok && res.data) {
         setVideoInfo(prev => ({ ...prev, [channelId]: { items: res.data!.items || [], total: res.data!.total } }));
@@ -169,7 +169,7 @@ export const ChannelsTab: React.FC<ChannelsTabProps> = ({
         await Promise.all(ids.slice(i, i + 2).map(async id => {
           const seq = (videoSeqRef.current[id] = (videoSeqRef.current[id] || 0) + 1);
           try {
-            const res = await api.getChannelVideos(id, 100);
+            const res = await api.getChannelVideos(id, 500);
             if (cancelled || !mountedRef.current || videoSeqRef.current[id] !== seq) return;
             if (res.ok && res.data) {
               setVideoInfo(prev => ({ ...prev, [id]: { items: res.data!.items || [], total: res.data!.total } }));

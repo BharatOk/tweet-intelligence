@@ -520,7 +520,8 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 			if err != nil || info.IsDir() || info.Size() == 0 || info.Size() > int64(maxTotalBytes) {
 				continue
 			}
-			if usedBytes+int(info.Size()) > maxTotalBytes && len(blocks) > 0 {
+			b64Est := ((int(info.Size()) + 2) / 3) * 4
+			if usedBytes+b64Est > maxTotalBytes && len(blocks) > 0 {
 				continue
 			}
 			raw, err := os.ReadFile(fullPath)

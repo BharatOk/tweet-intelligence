@@ -314,8 +314,14 @@ func (b *bridge) ensureUpstreamReady() (woke bool, wakeMS int64, err error) {
 	t0 := time.Now()
 	// Wave 96: if we just spawned ti-core.exe recently and it is still booting under
 	// CPU load, wait for it instead of spawning a duplicate ti-core.exe process.
+	// Wave 104: bound total wake wait to a single wakeTimeout budget (never stack 120s).
+	totalDeadline := t0.Add(wakeTimeout)
 	if !b.lastSpawn.IsZero() && time.Since(b.lastSpawn) < wakeTimeout {
-		waitDeadline := time.Now().Add(wakeTimeout)
+		remaining := wakeTimeout - time.Since(b.lastSpawn)
+		waitDeadline := time.Now().Add(remaining)
+		if waitDeadline.After(totalDeadline) {
+			waitDeadline = totalDeadline
+		}
 		for time.Now().Before(waitDeadline) {
 			if ok, _ := b.probeHealth(); ok {
 				return false, time.Since(t0).Milliseconds(), nil
@@ -351,7 +357,10 @@ respawn:
 		close(ch)
 	}(cmd, done)
 
-	deadline := time.Now().Add(wakeTimeout)
+	deadline := totalDeadline
+	if time.Until(deadline) < 10*time.Second {
+		deadline = time.Now().Add(10 * time.Second)
+	}
 	for time.Now().Before(deadline) {
 		if ok, _ := b.probeHealth(); ok {
 			return true, time.Since(t0).Milliseconds(), nil
@@ -458,7 +467,9 @@ func (b *bridge) handleConn(client net.Conn) {
 			}
 			headers = append(headers, kv{hk, hv})
 		case "accept":
-			if strings.Contains(strings.ToLower(hv), "text/event-stream") {
+			// Wave 104: Streamable HTTP POST /mcp sends "Accept: application/json, text/event-stream";
+			// only treat GET SSE stream subscriptions as unbounded SSE so POST /mcp retains 120s/30s deadlines.
+			if strings.EqualFold(method, "GET") && strings.Contains(strings.ToLower(hv), "text/event-stream") {
 				isSSE = true
 			}
 			headers = append(headers, kv{hk, hv})

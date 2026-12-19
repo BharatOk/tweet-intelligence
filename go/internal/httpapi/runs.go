@@ -355,7 +355,8 @@ func (s *Server) handleRunByID(w *Response, r *Request) {
 		dup := false
 		for _, e := range errs {
 			if em, ok := e.(map[string]any); ok {
-				if em["code"] == body.Code && em["message"] == body.Message && fmt.Sprint(em["item_id"]) == itemID {
+				existingItemID, _ := em["item_id"].(string)
+				if em["code"] == body.Code && em["message"] == body.Message && existingItemID == itemID {
 					dup = true
 					break
 				}

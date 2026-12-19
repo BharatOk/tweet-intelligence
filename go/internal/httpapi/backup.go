@@ -51,7 +51,10 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		required = need
 	}
 	free := diskFreeBytes(dataDir)
-	if free > 0 && free < required {
+	if free <= 0 {
+		return nil, fmt.Errorf("%w: could not verify free disk space (got %d bytes)", ErrInsufficientDiskSpace, free)
+	}
+	if free < required {
 		return nil, fmt.Errorf("%w: free %d bytes < required %d bytes (3x DB %d + 512MiB floor)", ErrInsufficientDiskSpace, free, required, effectiveSize)
 	}
 
@@ -72,7 +75,7 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 	// Capture live row-count floor before VACUUM INTO so a truncated backup
 	// can never pass verification silently.
 	liveCounts := map[string]int64{}
-	for _, t := range []string{"tweets", "articles", "videos", "transcripts", "tweet_media"} {
+	for _, t := range backupVerifyTables {
 		var c int64
 		if qerr := db.Query("SELECT COUNT(*) FROM "+t, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil }); qerr == nil {
 			liveCounts[t] = c
@@ -112,13 +115,21 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		return nil
 	})
 	counts := map[string]int64{}
+	var verifyErr error
 	for _, t := range backupVerifyTables {
 		var c int64
 		if qerr := vdb.Query("SELECT COUNT(*) FROM "+t, func(st *sqlite.Stmt) error { c = st.ColumnInt64(0); return nil }); qerr == nil {
 			counts[t] = c
+		} else if _, hadLive := liveCounts[t]; hadLive {
+			verifyErr = fmt.Errorf("backup verify query failed for table %s: %w", t, qerr)
+			break
 		}
 	}
 	vdb.Close()
+	if verifyErr != nil {
+		cleanupTmp()
+		return nil, verifyErr
+	}
 	if !strings.EqualFold(integrity, "ok") {
 		cleanupTmp()
 		return nil, fmt.Errorf("backup integrity_check = %q, want ok", integrity)
@@ -156,12 +167,18 @@ func RunVerifiedBackup(db *sqlite.DB, dataDir string) (map[string]any, error) {
 		"secrets_scrubbed":  secretsScrubbed,
 		"tables":            counts,
 	}
-	if b, err := json.MarshalIndent(record, "", "  "); err == nil {
-		metaPath := filepath.Join(backupDir, "last_verified_backup.json")
-		tmpPath := metaPath + ".tmp"
-		if os.WriteFile(tmpPath, b, 0o644) == nil {
-			_ = os.Rename(tmpPath, metaPath)
-		}
+	b, merr := json.MarshalIndent(record, "", "  ")
+	if merr != nil {
+		return nil, fmt.Errorf("backup metadata marshal failed: %w", merr)
+	}
+	metaPath := filepath.Join(backupDir, "last_verified_backup.json")
+	tmpPath := metaPath + ".tmp"
+	if werr := os.WriteFile(tmpPath, b, 0o644); werr != nil {
+		return nil, fmt.Errorf("backup metadata write failed: %w", werr)
+	}
+	if rerr := os.Rename(tmpPath, metaPath); rerr != nil {
+		_ = os.Remove(tmpPath)
+		return nil, fmt.Errorf("backup metadata rename failed: %w", rerr)
 	}
 
 	pruned := pruneBackups(backupDir, backupRetentionKeep)

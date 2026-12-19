@@ -81,6 +81,7 @@ func defaultYtDlpRunner(vid string, langs []string, proxyURL, outDir string) err
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, bin, args...)
+	hideYtDlpWindow(cmd)
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {

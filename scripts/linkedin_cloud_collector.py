@@ -612,7 +612,7 @@ def collect_linkedin(
         status = "degraded_partial"
         top_err = f"{len(errors)}/{len(experts)} LinkedIn experts failed during collection."
     elif errors:
-        status = "degraded_partial"
+        status = "degraded_all_failed"
         top_err = f"All {len(errors)} LinkedIn experts encountered errors during collection."
     else:
         status = "ok"

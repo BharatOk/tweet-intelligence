@@ -2419,13 +2419,15 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 			dt := formatDateStr(st.ColumnText(3))
 			txt := strings.TrimSpace(st.ColumnText(4))
 			rel := math.Max(0.45, 0.88-float64(len(rows))*0.05)
+			// Wave 104 (D-060): manifests must never leak verbatim post text.
+			wordCnt := len(strings.Fields(txt))
 			rows = append(rows, &manifestRow{
 				Ref:    "linkedin:" + pid,
 				Kind:   "linkedin",
 				Family: "linkedin",
 				Author: authorDisp,
 				Date:   dt,
-				Desc:   clipWords(txt, DescMax),
+				Desc:   fmt.Sprintf("[undescribed LinkedIn post, %d words]", wordCnt),
 				Prov:   "linkedin",
 				Tokens: int(float64(len(txt))/CharsPerToken) + 1,
 				Rel:    rel,
@@ -2509,7 +2511,8 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 			dt := formatDateStr(st.ColumnText(2))
 			desc := strings.TrimSpace(st.ColumnText(3))
 			if desc == "" {
-				desc = strings.TrimSpace(st.ColumnText(4))
+				// Wave 104 (D-060): never leak verbatim tweet text into manifests.
+				desc = "[undescribed]"
 			}
 			toks := int(float64(len(st.ColumnText(4)))/CharsPerToken) + 1
 			rows = append(rows, fmt.Sprintf("  [X bookmark] %s | %s | ~%d tok | %s | ref: tweet:%s",
@@ -2937,8 +2940,10 @@ func (e *Engine) buildManifestItem(
 		desc := th.summary
 		prov := "AI-summary"
 		if desc == "" {
-			prov = "verbatim"
-			desc = "(AI description pending) thread starting: " + clipWords(firstTxt, 160)
+			// Wave 104 (D-060): never leak verbatim thread text into manifests.
+			prov = "pending"
+			desc = fmt.Sprintf("[undescribed thread, %d posts]", len(th.texts))
+			_ = firstTxt
 		}
 		it.Kind = "thread"
 		it.Family = "social"
@@ -2969,8 +2974,9 @@ func (e *Engine) buildManifestItem(
 		prov := "AI-summary"
 		desc := clipWords(summ, 900)
 		if summ == "" {
-			prov = "verbatim"
-			desc = "(unclassified; AI description pending) " + clipWords(txt, 200)
+			// Wave 104 (D-060): never leak verbatim tweet text into manifests.
+			prov = "pending"
+			desc = "[undescribed]"
 		}
 		it.Kind = "tweet"
 		it.Family = "social"

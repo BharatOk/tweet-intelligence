@@ -46,8 +46,8 @@ func TestWave76ReapStalePausedUsesPausedAt(t *testing.T) {
 	if st, _ := statusOf("sched_recent_pause"); st != "paused" {
 		t.Fatalf("sched_recent_pause (started 45m ago, paused 2m ago) must stay paused, got %q", st)
 	}
-	if st, sr := statusOf("sched_old_pause_saved"); st != "completed" || !strings.Contains(sr, "auto-retired stale paused scheduled run (>30m)") {
-		t.Fatalf("sched_old_pause_saved: want completed + auto-retired reason, got status=%q stop_reason=%q", st, sr)
+	if st, sr := statusOf("sched_old_pause_saved"); st != "partial" || !strings.Contains(sr, "auto-retired stale paused scheduled run (>30m)") {
+		t.Fatalf("sched_old_pause_saved: want partial + auto-retired reason, got status=%q stop_reason=%q", st, sr)
 	}
 	if st, sr := statusOf("sched_old_pause_zero"); st != "failed" || !strings.Contains(sr, "auto-retired stale paused scheduled run (>30m)") {
 		t.Fatalf("sched_old_pause_zero: want failed + auto-retired reason, got status=%q stop_reason=%q", st, sr)

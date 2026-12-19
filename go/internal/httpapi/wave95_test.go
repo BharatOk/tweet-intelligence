@@ -39,10 +39,10 @@ func TestWave95PausedAtAgingThresholdBoundary(t *testing.T) {
 	if under != "paused" {
 		t.Fatalf("p_under (29m) must stay paused, got %q", under)
 	}
-	if over != "completed" {
-		t.Fatalf("p_over (31m, saved>0) must be completed, got %q", over)
+	if over != "partial" {
+		t.Fatalf("p_over (31m, saved>0) must be partial, got %q", over)
 	}
-	if legacy != "completed" {
-		t.Fatalf("p_legacy (no paused_at, started 90m) must be completed, got %q", legacy)
+	if legacy != "partial" {
+		t.Fatalf("p_legacy (no paused_at, started 90m) must be partial, got %q", legacy)
 	}
 }

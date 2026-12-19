@@ -433,6 +433,15 @@ func AnalyzeImageFile(cfg *Config, absPath string) (string, string, error) {
 	if err != nil || info.IsDir() || info.Size() == 0 {
 		return "", "", fmt.Errorf("missing local file")
 	}
+	if isBlankVideoThumb(absPath) {
+		return "", "", fmt.Errorf("blank video thumbnail")
+	}
+	if isBlankVideoThumb(absPath) {
+		return "", "", fmt.Errorf("blank video thumbnail")
+	}
+	if isBlankVideoThumb(absPath) {
+		return "", "", fmt.Errorf("blank video thumbnail")
+	}
 	mimeType := "image/jpeg"
 	switch strings.ToLower(filepath.Ext(absPath)) {
 	case ".png":

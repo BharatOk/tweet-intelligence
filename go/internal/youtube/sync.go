@@ -652,7 +652,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 					           AND COALESCE(retry_attempts,0) < 5))
 					ORDER BY last_attempt_at ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 					vid2, stName, att, terr := st.ColumnText(0), st.ColumnText(1), st.ColumnInt64(2), st.ColumnText(3)
-					eligible := (stName == "unavailable" && (att < 5 || isUpcomingLiveOrPremiereErr(terr))) || retryEligible(stName, att)
+					eligible := (stName == "unavailable" && (att < 5 || (isUpcomingLiveOrPremiereErr(terr) && att < 15))) || retryEligible(stName, att)
 					if !queuedVideos[vid2] && eligible && len(pending) < rem {
 						pending = append(pending, vid2)
 						queuedVideos[vid2] = true
@@ -1217,9 +1217,13 @@ func parsePublishDateJSON(body []byte) string {
 }
 
 // innertubeKeyFor scrapes a fresh Innertube API key from a watch page.
-func innertubeKeyFor(vid string) string {
+func innertubeKeyFor(vid string, proxyURL ...string) string {
+	pURL := ""
+	if len(proxyURL) > 0 {
+		pURL = proxyURL[0]
+	}
 	watchURL := "https://www.youtube.com/watch?v=" + vid
-	_, pageBody, err := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60)
+	_, pageBody, err := curlx.DoWithProxy("GET", watchURL, []string{browserUA, "Accept-Language: en-US"}, nil, 60, pURL)
 	if err != nil {
 		return ""
 	}
@@ -1227,7 +1231,7 @@ func innertubeKeyFor(vid string) string {
 	key := ExtractInnertubeKey(page)
 	if key == "" && strings.Contains(page, "consent.youtube.com") {
 		if m := consentValRe.FindStringSubmatch(page); m != nil {
-			_, b2, e2 := curlx.Do("GET", watchURL, []string{browserUA, "Accept-Language: en-US", "Cookie: CONSENT=YES+" + m[1]}, nil, 60)
+			_, b2, e2 := curlx.DoWithProxy("GET", watchURL, []string{browserUA, "Accept-Language: en-US", "Cookie: CONSENT=YES+" + m[1]}, nil, 60, pURL)
 			if e2 == nil {
 				key = ExtractInnertubeKey(string(b2))
 			}
@@ -1239,13 +1243,17 @@ func innertubeKeyFor(vid string) string {
 // fetchPublishDateWEB POSTs Innertube player (WEB client) and returns the
 // microformat publish date. WEB returns microformat even when playability is
 // UNPLAYABLE, which is sufficient for date backfill.
-func fetchPublishDateWEB(vid, key string) (string, error) {
+func fetchPublishDateWEB(vid, key string, proxyURL ...string) (string, error) {
+	pURL := ""
+	if len(proxyURL) > 0 {
+		pURL = proxyURL[0]
+	}
 	payload, _ := json.Marshal(map[string]any{
 		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en"}},
 		"videoId": vid,
 	})
-	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
-		[]string{browserUA, "Content-Type: application/json"}, payload, 30)
+	code, resp, err := curlx.DoWithProxy("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
+		[]string{browserUA, "Content-Type: application/json"}, payload, 30, pURL)
 	if err != nil {
 		return "", err
 	}
@@ -1354,13 +1362,17 @@ func parseDescriptionJSON(body []byte) string {
 
 // fetchDescriptionWEB POSTs the Innertube player (WEB client) once for the
 // video description.
-func fetchDescriptionWEB(vid, key string) (string, error) {
+func fetchDescriptionWEB(vid, key string, proxyURL ...string) (string, error) {
+	pURL := ""
+	if len(proxyURL) > 0 {
+		pURL = proxyURL[0]
+	}
 	payload, _ := json.Marshal(map[string]any{
 		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en"}},
 		"videoId": vid,
 	})
-	code, resp, err := curlx.Do("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
-		[]string{browserUA, "Content-Type: application/json"}, payload, 30)
+	code, resp, err := curlx.DoWithProxy("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
+		[]string{browserUA, "Content-Type: application/json"}, payload, 30, pURL)
 	if err != nil {
 		return "", err
 	}
@@ -1390,12 +1402,13 @@ func BackfillDescriptions(eng *search.Engine, limit int) (map[string]any, error)
 		ids = append(ids, st.ColumnText(0))
 		return nil
 	}, args...)
+	proxyURL := ResolveYouTubeProxy(eng.DataDir)
 	var errSamples []any
 	key := ""
 	for _, vid := range ids {
 		stats["checked"] = stats["checked"].(int) + 1
 		if key == "" {
-			key = innertubeKeyFor(vid)
+			key = innertubeKeyFor(vid, proxyURL)
 		}
 		if key == "" {
 			stats["errors"] = stats["errors"].(int) + 1
@@ -1404,11 +1417,11 @@ func BackfillDescriptions(eng *search.Engine, limit int) (map[string]any, error)
 			}
 			continue
 		}
-		desc, err := fetchDescriptionWEB(vid, key)
+		desc, err := fetchDescriptionWEB(vid, key, proxyURL)
 		if err != nil {
-			key = innertubeKeyFor(vid)
+			key = innertubeKeyFor(vid, proxyURL)
 			if key != "" {
-				desc, err = fetchDescriptionWEB(vid, key)
+				desc, err = fetchDescriptionWEB(vid, key, proxyURL)
 			}
 		}
 		if err != nil {

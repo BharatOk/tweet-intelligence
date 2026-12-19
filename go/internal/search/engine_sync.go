@@ -904,11 +904,15 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 			continue
 		}
 		aid := e.upsertCloudAuthor(rec.AuthorID, authorHandle, rec.AuthorName, nowISO)
+		bmState := "complete"
+		if isTruncatedTweetStub(txt) || strings.TrimSpace(txt) == "" {
+			bmState = "partial"
+		}
 		_, err := e.DB.ExecArgs(
 			`INSERT OR IGNORE INTO tweets(tweet_id,url,author_id,author_handle,author_name,raw_text,clean_text,posted_at,posted_ts,collected_at,likes,replies,reposts,content_state,unread_media,is_bookmarked,bookmarked_at,quote_tweet_id,reply_to_tweet_id)
-			 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,'complete',?,1,?,NULLIF(?,''),NULLIF(?,''))`,
+			 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,NULLIF(?,''),NULLIF(?,''))`,
 			tid, rec.URL, aid, authorHandle, rec.AuthorName, rawTxt, txt, postedAt, pts, nowISO,
-			rec.Likes, rec.Replies, rec.Reposts, mCnt, bmAt, qID, rID,
+			rec.Likes, rec.Replies, rec.Reposts, bmState, mCnt, bmAt, qID, rID,
 		)
 		if err == nil {
 			if txt != "" {
@@ -920,6 +924,10 @@ func (e *Engine) SyncBookmarksFeed(feedURL, feedPath string) map[string]any {
 			saved++
 		}
 	}
+	bmRunID := fmt.Sprintf("bm_%d", time.Now().UTC().UnixNano())
+	bmCounts, _ := json.Marshal(map[string]any{"fetched": len(records), "saved": saved, "updated": updated, "media_upserted": mediaUpserted})
+	_, _ = e.DB.ExecArgs(`INSERT OR IGNORE INTO runs(run_id,source,trigger,status,started_at,finished_at,counts,errors) VALUES (?,'x','cloud_bookmarks','success',?,?,?,'[]')`,
+		bmRunID, nowISO, time.Now().UTC().Format(time.RFC3339), string(bmCounts))
 	return map[string]any{
 		"fetched":        len(records),
 		"saved":          saved,
@@ -978,8 +986,12 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 	}
 	if json.Unmarshal(raw, &wrapper) == nil && (len(wrapper.Posts) > 0 || len(wrapper.Records) > 0) {
 		records = append(wrapper.Posts, wrapper.Records...)
-	} else {
-		_ = json.Unmarshal(raw, &records)
+	} else if uerr := json.Unmarshal(raw, &records); uerr != nil && len(strings.TrimSpace(string(raw))) > 0 {
+		// Allow valid empty wrapper object {"posts":[]} without failing.
+		var emptyObj map[string]any
+		if json.Unmarshal(raw, &emptyObj) != nil {
+			return map[string]any{"fetched": 0, "saved": 0, "media_upserted": 0, "error": "invalid_json: " + uerr.Error(), "source_url": srcLabel}
+		}
 	}
 	nowISO := time.Now().UTC().Format(time.RFC3339)
 	saved, mediaUpserted, embedded := 0, 0, 0
@@ -1057,6 +1069,10 @@ func (e *Engine) SyncLinkedInFeed(feedURL, feedPath string) map[string]any {
 	for slug := range syncedHandles {
 		_, _ = e.DB.ExecArgs(`UPDATE linkedin_experts SET last_synced_at = ?, last_error = NULL WHERE handle = ?`, nowISO, slug)
 	}
+	liRunID := fmt.Sprintf("li_%d", time.Now().UTC().UnixNano())
+	liCounts, _ := json.Marshal(map[string]any{"fetched": len(records), "saved": saved, "media_upserted": mediaUpserted, "embedded": embedded})
+	_, _ = e.DB.ExecArgs(`INSERT OR IGNORE INTO runs(run_id,source,trigger,status,started_at,finished_at,counts,errors) VALUES (?,'linkedin','cloud_linkedin','success',?,?,?,'[]')`,
+		liRunID, nowISO, time.Now().UTC().Format(time.RFC3339), string(liCounts))
 	var mediaSyncStats map[string]any
 	// Wave 93E: always drain pending LinkedIn carousel images on sync, not only when new rows landed.
 	if linkedInTableExists(e.DB, "linkedin_media") {

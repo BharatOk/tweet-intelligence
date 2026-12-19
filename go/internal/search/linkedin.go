@@ -312,13 +312,16 @@ func (e *Engine) LinkedInStatus() map[string]any {
 	if lastSyncedAt == "" {
 		lastSyncedAt = lastFetchedAt
 	}
+	var failedMedia int64
 	_ = e.DB.Query(`SELECT COUNT(*),
-		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')='' AND COALESCE(url,'')!='' THEN 1 ELSE 0 END),0),
-		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')='' THEN 1 ELSE 0 END),0)
+		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')='' AND COALESCE(url,'')!='' AND COALESCE(error,'')='' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')='' AND COALESCE(error,'')='' THEN 1 ELSE 0 END),0),
+		COALESCE(SUM(CASE WHEN COALESCE(error,'')!='' THEN 1 ELSE 0 END),0)
 		FROM linkedin_media`, func(st *sqlite.Stmt) error {
 		mediaCount = st.ColumnInt64(0)
 		pendingMedia = st.ColumnInt64(1)
 		pendingVision = st.ColumnInt64(2)
+		failedMedia = st.ColumnInt64(3)
 		return nil
 	})
 	var latestErr string
@@ -346,6 +349,7 @@ func (e *Engine) LinkedInStatus() map[string]any {
 		"media_count":           mediaCount,
 		"pending_media":         pendingMedia,
 		"pending_vision":        pendingVision,
+		"failed_media":          failedMedia,
 		"experts_total":         expertCount,
 		"experts_enabled":       enabledExperts,
 		"posts_total":           postCount,
@@ -436,9 +440,12 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 		url        string
 	}
 	var tasks []liMediaTask
-	_ = e.DB.Query(`SELECT id, post_id, media_index, url FROM linkedin_media
-		WHERE COALESCE(local_path,'')='' AND COALESCE(url,'')!=''
-		ORDER BY id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+	_ = e.DB.Query(`SELECT m.id, m.post_id, m.media_index, m.url FROM linkedin_media m
+		LEFT JOIN linkedin_posts p ON p.post_id = m.post_id
+		LEFT JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
+		WHERE COALESCE(m.local_path,'')='' AND COALESCE(m.url,'')!='' AND COALESCE(m.error,'')=''
+		  AND (le.handle IS NULL OR le.enabled = 1)
+		ORDER BY m.id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
 		tasks = append(tasks, liMediaTask{
 			id:         st.ColumnInt64(0),
 			postID:     st.ColumnText(1),
@@ -460,14 +467,23 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 		cmd := exec.Command("curl.exe", "-fsSL", "--max-time", "20", "--max-filesize", "10485760",
 			"-A", "tweet-intelligence-core/2.0-go", "-o", tmpPath, task.url)
 		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x08000000, HideWindow: true}
-		if _, cerr := cmd.CombinedOutput(); cerr != nil {
+		if out, cerr := cmd.CombinedOutput(); cerr != nil {
 			_ = os.Remove(tmpPath)
+			errMsg := strings.TrimSpace(string(out))
+			if errMsg == "" {
+				errMsg = cerr.Error()
+			}
+			if len(errMsg) > 240 {
+				errMsg = errMsg[:240]
+			}
+			_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET error=? WHERE id=?`, "download: "+errMsg, task.id)
 			failed++
 			continue
 		}
 		info, serr := os.Stat(tmpPath)
 		if serr != nil || info.Size() == 0 {
 			_ = os.Remove(tmpPath)
+			_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET error=? WHERE id=?`, "download: empty file", task.id)
 			failed++
 			continue
 		}
@@ -486,11 +502,12 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 		_ = os.Remove(finalPath)
 		if rerr := os.Rename(tmpPath, finalPath); rerr != nil {
 			_ = os.Remove(tmpPath)
+			_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET error=? WHERE id=?`, "rename: "+rerr.Error(), task.id)
 			failed++
 			continue
 		}
 		relPath := filepath.ToSlash(filepath.Join("media", "linkedin", baseName))
-		_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET local_path=?, downloaded_at=? WHERE id=?`, relPath, nowISO, task.id)
+		_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET local_path=?, downloaded_at=?, error=NULL WHERE id=?`, relPath, nowISO, task.id)
 		downloaded++
 	}
 
@@ -503,9 +520,12 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 		localPath  string
 	}
 	var visTasks []visTask
-	_ = e.DB.Query(`SELECT id, post_id, media_index, local_path FROM linkedin_media
-		WHERE COALESCE(local_path,'')!='' AND COALESCE(processed_at,'')='' AND COALESCE(vision_summary,'')=''
-		ORDER BY id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+	_ = e.DB.Query(`SELECT m.id, m.post_id, m.media_index, m.local_path FROM linkedin_media m
+		LEFT JOIN linkedin_posts p ON p.post_id = m.post_id
+		LEFT JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
+		WHERE COALESCE(m.local_path,'')!='' AND COALESCE(m.processed_at,'')='' AND COALESCE(m.vision_summary,'')='' AND COALESCE(m.error,'')=''
+		  AND (le.handle IS NULL OR le.enabled = 1)
+		ORDER BY m.id DESC LIMIT ?`, func(st *sqlite.Stmt) error {
 		visTasks = append(visTasks, visTask{id: st.ColumnInt64(0), postID: st.ColumnText(1), mediaIndex: int(st.ColumnInt64(2)), localPath: st.ColumnText(3)})
 		return nil
 	}, limit)
@@ -520,7 +540,7 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 			}
 			if summary, verr := LinkedInVisionFunc(e, vt.id, absPath); verr == nil && strings.TrimSpace(summary) != "" {
 				clean := strings.TrimSpace(summary)
-				_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET vision_summary=?, processed_at=? WHERE id=?`,
+				_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET vision_summary=?, processed_at=?, error=NULL WHERE id=?`,
 					clean, time.Now().UTC().Format(time.RFC3339), vt.id)
 				_, _ = e.DB.ExecArgs(`DELETE FROM linkedin_media_fts WHERE post_id = ? AND media_index = ?`, vt.postID, vt.mediaIndex)
 				_, _ = e.DB.ExecArgs(`INSERT INTO linkedin_media_fts(post_id, media_index, vision_summary) VALUES (?, ?, ?)`, vt.postID, vt.mediaIndex, clean)
@@ -528,6 +548,13 @@ func (e *Engine) SyncLinkedInMedia(limit int) map[string]any {
 				if strings.TrimSpace(vt.postID) != "" {
 					refreshedPosts[vt.postID] = true
 				}
+			} else if verr != nil {
+				msg := strings.TrimSpace(verr.Error())
+				if len(msg) > 240 {
+					msg = msg[:240]
+				}
+				_, _ = e.DB.ExecArgs(`UPDATE linkedin_media SET error=? WHERE id=?`, "vision: "+msg, vt.id)
+				failed++
 			}
 		}
 	}

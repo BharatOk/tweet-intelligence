@@ -119,8 +119,17 @@ export function useShellController(options: ShellOptions = {}): ShellController 
   const acknowledgedControl = useRef<RunControlAck | null>(null);
   const lastWakeAttemptMs = useRef(0);
 
+  const wakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Any request still in flight when the shell unmounts must not write state.
-  useEffect(() => () => { statusRequest.current++; channelRequest.current++; }, []);
+  useEffect(() => () => {
+    statusRequest.current++;
+    channelRequest.current++;
+    if (wakeTimerRef.current) {
+      clearTimeout(wakeTimerRef.current);
+      wakeTimerRef.current = null;
+    }
+  }, []);
 
   const fetchStatus = useCallback(async () => {
     const request = ++statusRequest.current;
@@ -134,8 +143,13 @@ export function useShellController(options: ShellOptions = {}): ShellController 
       lastWakeAttemptMs.current = now;
       setActionError({ code: 'WAKING_CORE', message: 'Waking Core...', retryable: true, action: OFFLINE_ACTION });
       try {
-          } catch { /* extension messaging unavailable (tests/native) */ }
-      setTimeout(() => { void fetchStatus(); }, 600);
+        void fetch('/v1/wake', { method: 'POST' }).catch(() => {});
+      } catch { /* fetch unavailable in non-DOM test env */ }
+      if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
+      wakeTimerRef.current = setTimeout(() => {
+        wakeTimerRef.current = null;
+        void fetchStatus();
+      }, 600);
     };
     try {
       const res = await defaultApiClient.getStatus();

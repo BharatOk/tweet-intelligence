@@ -41,8 +41,8 @@ func TestWave75ReapStalePausedScheduledXRuns(t *testing.T) {
 		return st, sr
 	}
 
-	if st, sr := statusOf("sched_paused_saved"); st != "completed" || !strings.Contains(sr, "auto-retired stale paused scheduled run (>30m)") {
-		t.Fatalf("sched_paused_saved: want completed + auto-retired reason, got status=%q stop_reason=%q", st, sr)
+	if st, sr := statusOf("sched_paused_saved"); st != "partial" || !strings.Contains(sr, "auto-retired stale paused scheduled run (>30m)") {
+		t.Fatalf("sched_paused_saved: want partial + auto-retired reason, got status=%q stop_reason=%q", st, sr)
 	}
 	if st, sr := statusOf("sched_paused_zero"); st != "failed" || !strings.Contains(sr, "auto-retired stale paused scheduled run (>30m)") {
 		t.Fatalf("sched_paused_zero: want failed + auto-retired reason, got status=%q stop_reason=%q", st, sr)

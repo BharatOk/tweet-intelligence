@@ -145,11 +145,16 @@ func (s *Server) reapStaleScheduledXRuns() int {
 			}
 			return nil
 		}, cutoff)
+	const staleRunningErrJSON = `[{"source":"httpapi","code":"STALE_SCHEDULED_X_TIMEOUT","message":"reaped stale running scheduled X run (>5m, 0 saved)"}]`
 	for _, rid := range staleIDs {
 		if n, err := s.eng.DB.ExecArgs(
-			`UPDATE runs SET status='failed', finished_at=?, stop_reason='stale_scheduled_x_timeout' WHERE run_id=? AND status='running'`,
-			nowISO, rid,
+			`UPDATE runs SET status='failed', finished_at=?, stop_reason='stale_scheduled_x_timeout', errors=CASE WHEN COALESCE(errors,'')='' OR errors='[]' THEN ? ELSE errors END WHERE run_id=? AND status='running'`,
+			nowISO, staleRunningErrJSON, rid,
 		); err == nil && n > 0 {
+			_, _ = s.eng.DB.ExecArgs(
+				`INSERT INTO errors(source,code,message,stage,run_id,item_id,timestamp,resolved,retryable,action,occurrences,last_seen_at) VALUES ('x','STALE_SCHEDULED_X_TIMEOUT','reaped stale running scheduled X run (>5m, 0 saved)','lifecycle',?,'',?,0,1,'Inspect scheduled X run logs.',1,?)`,
+				rid, nowISO, nowISO,
+			)
 			reaped++
 		}
 	}
@@ -182,14 +187,20 @@ func (s *Server) reapStaleScheduledXRuns() int {
 	const retiredMsg = "auto-retired stale paused scheduled run (>30m)"
 	const retiredErrJSON = `[{"source":"httpapi","code":"STALE_PAUSED_SCHEDULED_RETIRED","message":"auto-retired stale paused scheduled run (>30m)"}]`
 	for _, sp := range stalePausedRuns {
+		// Wave 104 (Area B P1): never mark an interrupted/retired paused run "completed";
+		// productive runs with saved > 0 finish "partial", 0 saved finishes "failed".
 		nextStatus := "failed"
 		if sp.saved > 0 {
-			nextStatus = "completed"
+			nextStatus = "partial"
 		}
 		if n, err := s.eng.DB.ExecArgs(
 			`UPDATE runs SET status=?, finished_at=?, stop_reason=?, errors=CASE WHEN COALESCE(errors,'')='' OR errors='[]' THEN ? ELSE errors END WHERE run_id=? AND status='paused' AND trigger='scheduled'`,
 			nextStatus, nowISO, retiredMsg, retiredErrJSON, sp.runID,
 		); err == nil && n > 0 {
+			_, _ = s.eng.DB.ExecArgs(
+				`INSERT INTO errors(source,code,message,stage,run_id,item_id,timestamp,resolved,retryable,action,occurrences,last_seen_at) VALUES ('x','STALE_PAUSED_SCHEDULED_RETIRED',?,'lifecycle',?,'',?,0,1,'Review paused scheduled run retirement.',1,?)`,
+				retiredMsg, sp.runID, nowISO, nowISO,
+			)
 			reaped++
 		}
 	}
@@ -817,7 +828,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 
 func (s *Server) handleDiagnostics(w *Response, r *Request) {
 	tables := map[string]int64{}
-	for _, t := range []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors"} {
+	for _, t := range []string{"tweets", "articles", "threads", "transcripts", "videos", "youtube_channels", "runs", "authors", "errors", "tweet_media", "linkedin_posts", "linkedin_media", "watchlist", "pins"} {
 		var c int64
 		_ = s.eng.DB.Query("SELECT COUNT(*) FROM "+t, func(st *sqlite.Stmt) error {
 			c = st.ColumnInt64(0)
@@ -1160,17 +1171,44 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 		writeError(w, 400, "INVALID_JSON", err.Error(), nil)
 		return
 	}
-	// Preserve stored credentials when the client sends the redacted form
-	// returned by GET ("" or "***") or omits them (OF-199 round-trip safety).
+	// Preserve stored credentials (top-level AND nested llm.layers.*) when the
+	// client sends the redacted form returned by GET ("" or "***") or omits them.
+	restoreRedactedSecrets := func(existingMap, updMap map[string]any) {
+		for k, ev := range existingMap {
+			if !isSensitiveSettingKey(k) {
+				continue
+			}
+			stored, ok := ev.(string)
+			if !ok || strings.TrimSpace(stored) == "" {
+				continue
+			}
+			cur, _ := updMap[k].(string)
+			if strings.TrimSpace(cur) == "" || cur == "***" {
+				updMap[k] = stored
+			}
+		}
+		for _, k := range []string{"api_key", "fallback_api_key"} {
+			cur, _ := updMap[k].(string)
+			if strings.TrimSpace(cur) == "" || cur == "***" {
+				if stored, ok := existingMap[k].(string); ok && stored != "" {
+					updMap[k] = stored
+				} else {
+					delete(updMap, k)
+				}
+			}
+		}
+	}
 	if existingLLM, ok := settings["llm"].(map[string]any); ok {
 		if updLLM, ok := upd["llm"].(map[string]any); ok {
-			for _, k := range []string{"api_key", "fallback_api_key"} {
-				cur, _ := updLLM[k].(string)
-				if strings.TrimSpace(cur) == "" || cur == "***" {
-					if stored, ok := existingLLM[k].(string); ok && stored != "" {
-						updLLM[k] = stored
-					} else {
-						delete(updLLM, k)
+			restoreRedactedSecrets(existingLLM, updLLM)
+			if exLayers, ok := existingLLM["layers"].(map[string]any); ok {
+				if upLayers, ok := updLLM["layers"].(map[string]any); ok {
+					for layerName, exLV := range exLayers {
+						exLM, ok1 := exLV.(map[string]any)
+						upLM, ok2 := upLayers[layerName].(map[string]any)
+						if ok1 && ok2 {
+							restoreRedactedSecrets(exLM, upLM)
+						}
 					}
 				}
 			}
@@ -1195,18 +1233,14 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 			}
 		}
 		settings["author_weights"] = cleaned
-		if enc, err := json.Marshal(cleaned); err == nil {
-			_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc))
-		}
 	}
 	for k, v := range upd {
 		if k != "author_weights" {
 			settings[k] = v
-			if enc, err := json.Marshal(v); err == nil {
-				_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES (?, ?)", k, string(enc))
-			}
 		}
 	}
+	// Wave 104 (Area C P2): atomically persist settings.json BEFORE mutating SQLite
+	// so a disk/rename failure never leaves SQLite and settings.json out of sync.
 	b, merr := json.MarshalIndent(settings, "", "  ")
 	if merr != nil {
 		writeError(w, 500, "SETTINGS_ENCODE_FAILED", merr.Error(), nil)
@@ -1221,6 +1255,18 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 		_ = os.Remove(tmp)
 		writeError(w, 500, "SETTINGS_WRITE_FAILED", "Could not atomically replace settings.json: "+rerr.Error(), nil)
 		return
+	}
+	if _, ok := upd["author_weights"]; ok {
+		if enc, err := json.Marshal(settings["author_weights"]); err == nil {
+			_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES ('author_weights', ?)", string(enc))
+		}
+	}
+	for k, v := range upd {
+		if k != "author_weights" {
+			if enc, err := json.Marshal(v); err == nil {
+				_, _ = s.eng.DB.ExecArgs("INSERT OR REPLACE INTO settings VALUES (?, ?)", k, string(enc))
+			}
+		}
 	}
 	writeSuccess(w, sanitizeSettingsForResponse(settings))
 }
