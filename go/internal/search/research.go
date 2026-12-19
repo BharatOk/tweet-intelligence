@@ -4048,12 +4048,27 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 				}
 				synthMap := e.hydrateSynthSources([]uint32{0x80000001}, map[uint32]string{0x80000001: src})
 				desc := "(indexed in extra_vecs)"
+				prov := "metadata"
 				nAuth, nDate, nTok := "", "", 20
 				if sc := synthMap[0x80000001]; sc != nil {
-					if sc.Title != "" && sc.Kind == "youtube" {
+					switch {
+					case sc.Kind == "youtube" && sc.Title != "":
 						desc = truncateOneLine(sc.Title, 140)
-					} else if sc.Text != "" {
-						desc = truncateOneLine(sc.Text, 140)
+					case k == "tweet":
+						summary := ""
+						tid := strings.SplitN(strings.SplitN(strings.TrimPrefix(src, "tweet:"), "#", 2)[0], "@", 2)[0]
+						_ = e.DB.Query("SELECT COALESCE(ai_summary,'') FROM tweets WHERE tweet_id=?", func(st *sqlite.Stmt) error {
+							summary = strings.TrimSpace(st.ColumnText(0))
+							return nil
+						}, tid)
+						if summary != "" {
+							desc = truncateOneLine(summary, 140)
+							prov = "AI-summary"
+						} else {
+							desc = fmt.Sprintf("[%s, %d words; call pull(refs=[%q]) for full text]", k, len(strings.Fields(sc.Text)), r)
+						}
+					default:
+						desc = fmt.Sprintf("[%s, %d words; call pull(refs=[%q]) for full text]", k, len(strings.Fields(sc.Text)), r)
 					}
 					nAuth = sc.Author
 					if sc.DateTS != vectors.UnknownDate && sc.DateTS > 0 {
@@ -4063,10 +4078,10 @@ func (e *Engine) Narrow(refs []string, question string) (string, error) {
 						nTok = max(20, len(sc.Text)/4)
 					}
 				}
-				rows = append(rows, nrow{ref: r, desc: desc, tokens: nTok, kind: k, author: nAuth, date: nDate, best: r, sem: evBest, prov: "verbatim"})
+				rows = append(rows, nrow{ref: r, desc: desc, tokens: nTok, kind: k, author: nAuth, date: nDate, best: r, sem: evBest, prov: prov})
 				continue
 			}
-			rows = append(rows, nrow{ref: r, desc: "(not in the index; pull it directly)", kind: "tweet", best: r, prov: "verbatim"})
+			rows = append(rows, nrow{ref: r, desc: "(not in the index; pull it directly)", kind: "tweet", best: r, prov: "metadata"})
 			continue
 		}
 		cmap := e.fetchChunksByGIDs(gids, qVec != nil)

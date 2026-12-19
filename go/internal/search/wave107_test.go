@@ -63,3 +63,23 @@ func TestWave107MediaBase64ByteAccounting(t *testing.T) {
 		t.Fatalf("expected 1 block under 1800-byte base64 cap, got %d", len(blocks))
 	}
 }
+
+func TestWave107NarrowNoVerbatimMarker(t *testing.T) {
+	dir := t.TempDir()
+	db, err := sqlite.Open(filepath.Join(dir, "ti.sqlite"), false)
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer db.Close()
+	_ = db.Exec(`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, ai_summary TEXT, raw_text TEXT, clean_text TEXT)`)
+	_ = db.Exec(`CREATE TABLE extra_vecs (source TEXT PRIMARY KEY, kind TEXT, author_id TEXT, date_ts INTEGER, vec BLOB)`)
+	_ = db.Exec(`CREATE TABLE chunk_meta (gid INTEGER PRIMARY KEY, source TEXT, ordinal INTEGER)`)
+	eng := &Engine{DB: db, DataDir: dir}
+	out, _ := eng.Narrow([]string{"tweet:missing123"}, "cold email")
+	if strings.Contains(out, "desc [verbatim]:") {
+		t.Fatalf("D-060 violation: narrow emitted desc [verbatim]: %s", out)
+	}
+	if !strings.Contains(out, "desc [metadata]:") {
+		t.Fatalf("expected desc [metadata]: marker, got: %s", out)
+	}
+}
