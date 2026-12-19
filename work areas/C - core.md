@@ -1,9 +1,8 @@
 # Work Area C - core
 
-> **Live Status (2026-12-19 - Mega-Wave 102 @ `78a24d74` (`BIN_SHA`), source `2349049f` - Loop 29 P2/P3 closed):**
-> - **Mega-Wave 102:** `wakeTimeout=60s`; `/health` probe cap `500ms`; batch subcommands `BELOW_NORMAL_PRIORITY_CLASS`; 10/10 loopback requests `200` under concurrent `backfill-vectors`+`drain-llm` (max `455 ms`, 0 timeouts).
-> - **Wave 101A (`D-134`) closures:** `OPTIONS /mcp` `Vary: Origin` parity on `:3010`/`:3011`; `x_state == sources.x.status`; `sources.x.errors` 10 items; restore rehearsal `7/7`.
-> - **Known gap:** Loop 28 `P2-1` DB-backed HTTP endpoints can time out during concurrent `backfill-vectors` + `drain-llm`; cold-start/reboot & packaging e2e gates NOT RUN.
+> **Live Status (2026-12-19 - Mega-Wave 103 @ `870a3ee7` (`BIN_SHA`), source `af7aa300` · Loop 30: `8.7/10` -> Audit Loop 31 Ready):**
+> - **Mega-Wave 103 closures:** `P1` `drain-llm` fixed (`LoadConfig` only auto-selects `scripts/agy_adapter.cmd` if `opencode_cli_adapter.py` exists, and missing-file stderr wraps `errAgyBinUnavailable` for clean HTTP failover — live `drain-llm --limit 5` **exit 0**, `classified=3`); `lowerProcessPriority()` added to all 9 remaining batch/sync subcommands in `go/cmd/ti-core/main.go` (12/12 total); duplicate `FallbackAPIKey` block removed; Loop 28 `P2-1` **CLOSED** (live 5/5 HTTP `200` under concurrent `backfill-vectors`+`drain-llm`, 0 timeouts).
+> - **Known gates (`NOTRUN`):** cold-start/reboot and packaging clean-install e2e gates remain `NOTRUN` (user-gated on live laptop).
 
 ## 1. Standing directives & user standards (area-scoped)
 
