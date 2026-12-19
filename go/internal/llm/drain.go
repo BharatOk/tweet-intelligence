@@ -122,10 +122,13 @@ func LoadConfig(dataDir string) (*Config, error) {
 		TimeoutSeconds:   180,
 	}
 	cfg.FallbackAPIKey = os.Getenv("TWEET_INTELLIGENCE_FALLBACK_API_KEY")
-	// Default agy adapter: the committed scripts/agy_adapter.cmd next to data/
+	// Default agy adapter: only auto-select scripts/agy_adapter.cmd if its Python target also exists.
 	if cand := filepath.Join(filepath.Dir(dataDir), "scripts", "agy_adapter.cmd"); dataDir != "" {
+		adapterPy := filepath.Join(filepath.Dir(dataDir), "backend", "tweet_intelligence", "opencode_cli_adapter.py")
 		if _, err := os.Stat(cand); err == nil {
-			cfg.AgyBin = cand
+			if _, pyErr := os.Stat(adapterPy); pyErr == nil {
+				cfg.AgyBin = cand
+			}
 		}
 	}
 	raw, err := os.ReadFile(filepath.Join(dataDir, "settings.json"))
@@ -157,11 +160,6 @@ func LoadConfig(dataDir string) (*Config, error) {
 	}
 	if v := getStr("api_key"); v != "" {
 		cfg.APIKey = v
-	}
-	if cfg.FallbackAPIKey == "" {
-		if v := getStr("fallback_api_key"); v != "" {
-			cfg.FallbackAPIKey = v
-		}
 	}
 	if cfg.FallbackAPIKey == "" {
 		if v := getStr("fallback_api_key"); v != "" {
@@ -311,6 +309,10 @@ func callAgy(cfg *Config, prompt string) (string, error) {
 			detail := strings.TrimSpace(stderr.String())
 			if len(detail) > 300 {
 				detail = detail[len(detail)-300:]
+			}
+			low := strings.ToLower(detail)
+			if strings.Contains(low, "no such file") || strings.Contains(low, "can't open file") || strings.Contains(low, "cannot find the path") {
+				return "", fmt.Errorf("%w: %s (%v: %s)", errAgyBinUnavailable, bin, err, detail)
 			}
 			return "", fmt.Errorf("agy: adapter failed (%v): %s", err, detail)
 		}
