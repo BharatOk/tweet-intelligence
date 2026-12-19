@@ -111,6 +111,64 @@ class TestWave111CookieSelfHealAndBookmarksAltOp(unittest.TestCase):
             self.assertTrue(sh.save_local_x_cookies(cache, "tok123", "ct0456"))
             self.assertEqual(sh.load_local_x_cookies(cache), ("tok123", "ct0456"))
 
+    def test_refresh_prefers_page_target_network_get_all_cookies(self):
+        def fake_http(url, timeout_s):
+            if url.endswith("/json/list"):
+                return [
+                    {"type": "page", "url": "https://example.com", "webSocketDebuggerUrl": "ws://127.0.0.1:6726/devtools/page/1"},
+                    {"type": "page", "url": "https://x.com/home", "webSocketDebuggerUrl": "ws://127.0.0.1:6726/devtools/page/2"},
+                    {"type": "service_worker", "webSocketDebuggerUrl": "ws://127.0.0.1:6726/sw"},
+                ]
+            if url.endswith("/json/version"):
+                return {"webSocketDebuggerUrl": "ws://127.0.0.1:6726/devtools/browser/1"}
+            return {}
+
+        calls = []
+
+        def fake_caller(ws_url, method, params=None, timeout_s=5.0):
+            calls.append((ws_url, method))
+            if method == "Network.getAllCookies":
+                return {"result": {"cookies": [
+                    {"name": "auth_token", "value": "tok", "domain": ".x.com"},
+                    {"name": "ct0", "value": "c", "domain": ".x.com"}]}}
+            return {"result": {"cookies": []}}
+
+        orig = sh._http_json
+        sh._http_json = fake_http
+        try:
+            got = sh.refresh_x_cookies_via_brave_cdp(6726, 1.0, cdp_caller=fake_caller)
+        finally:
+            sh._http_json = orig
+        self.assertEqual(got, ("tok", "c"))
+        self.assertEqual(calls[0], ("ws://127.0.0.1:6726/devtools/page/2", "Network.getAllCookies"))
+
+    def test_refresh_falls_back_to_version_storage_get_cookies(self):
+        def fake_http(url, timeout_s):
+            if url.endswith("/json/list"):
+                return [{"type": "page", "url": "https://example.com", "webSocketDebuggerUrl": "ws://127.0.0.1:6726/devtools/page/1"}]
+            if url.endswith("/json/version"):
+                return {"webSocketDebuggerUrl": "ws://127.0.0.1:6726/devtools/browser/1"}
+            return {}
+
+        calls = []
+
+        def fake_caller(ws_url, method, params=None, timeout_s=5.0):
+            calls.append((ws_url, method))
+            if ws_url.endswith("/devtools/browser/1") and method == "Storage.getCookies":
+                return {"result": {"cookies": [
+                    {"name": "auth_token", "value": "tok2", "domain": ".twitter.com"},
+                    {"name": "ct0", "value": "c2", "domain": ".twitter.com"}]}}
+            return {"result": {"cookies": []}}
+
+        orig = sh._http_json
+        sh._http_json = fake_http
+        try:
+            got = sh.refresh_x_cookies_via_brave_cdp(6726, 1.0, cdp_caller=fake_caller)
+        finally:
+            sh._http_json = orig
+        self.assertEqual(got, ("tok2", "c2"))
+        self.assertIn(("ws://127.0.0.1:6726/devtools/browser/1", "Storage.getCookies"), calls)
+
     def test_bookmarks_auto_refresh_via_brave_cdp_on_401(self):
         class _Resp:
             def __init__(self, status_code: int, text: str):

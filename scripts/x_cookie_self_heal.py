@@ -176,28 +176,62 @@ def extract_x_cookies_from_list(cookies: list[dict[str, Any]]) -> tuple[str, str
     return best_auth[1], best_ct0[1]
 
 
+def _http_json(url: str, timeout_s: float) -> Any:
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def _cookies_via_ws(caller, ws_url: str, methods: tuple[str, ...], timeout_s: float) -> tuple[str, str] | None:
+    for method in methods:
+        try:
+            res = caller(ws_url, method, {}, timeout_s=timeout_s)
+        except Exception:
+            continue
+        cookies = ((res or {}).get("result") or {}).get("cookies") or []
+        found = extract_x_cookies_from_list(cookies)
+        if found:
+            return found
+    return None
+
+
 def refresh_x_cookies_via_brave_cdp(
     cdp_port: int = DEFAULT_CDP_PORT,
     timeout_s: float = 5.0,
     cdp_caller=None,
 ) -> tuple[str, str] | None:
-    """Query local Brave CDP for fresh x.com auth_token & ct0 cookies (zero tabs/UI flash)."""
+    """Query local Brave CDP for fresh x.com auth_token & ct0 cookies (zero tabs/UI flash).
+
+    Prefers an existing page target (Network.getAllCookies), then falls back to the
+    browser-level endpoint (Storage.getCookies). Never logs cookie values.
+    """
     if cdp_port <= 0 or cdp_port > 65535:
         return None
     caller = cdp_caller or _cdp_call
+    base = f"http://127.0.0.1:{int(cdp_port)}"
     try:
-        version_url = f"http://127.0.0.1:{int(cdp_port)}/json/version"
-        req = urllib.request.Request(version_url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            meta = json.loads(resp.read().decode("utf-8", errors="replace"))
+        targets = _http_json(base + "/json/list", timeout_s)
+    except Exception:
+        targets = []
+    pages: list[dict[str, Any]] = []
+    if isinstance(targets, list):
+        for tgt in targets:
+            if isinstance(tgt, dict) and tgt.get("type") == "page" and str(tgt.get("webSocketDebuggerUrl") or "").strip():
+                pages.append(tgt)
+    pages.sort(key=lambda tgt: 0 if "x.com" in str(tgt.get("url") or "").lower() else 1)
+    for tgt in pages:
+        found = _cookies_via_ws(caller, str(tgt["webSocketDebuggerUrl"]).strip(),
+                               ("Network.getAllCookies", "Storage.getCookies"), timeout_s)
+        if found:
+            return found
+    try:
+        meta = _http_json(base + "/json/version", timeout_s)
         ws_url = str(meta.get("webSocketDebuggerUrl") or "").strip()
-        if not ws_url:
-            return None
-        res = caller(ws_url, "Storage.getCookies", {}, timeout_s=timeout_s)
-        cookies = ((res or {}).get("result") or {}).get("cookies") or []
-        return extract_x_cookies_from_list(cookies)
+        if ws_url:
+            return _cookies_via_ws(caller, ws_url, ("Storage.getCookies",), timeout_s)
     except Exception:
         return None
+    return None
 
 
 def load_local_x_cookies(cache_path: str | Path | None) -> tuple[str, str]:
