@@ -99,6 +99,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Description: "[START HERE] Manifest-first hybrid search returning compact labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
 			InputSchema: objSchema(map[string]any{
 				"queries":        strArrSchema(),
+				"query":          map[string]any{"type": "string", "description": "Optional single-query alias for queries (e.g. 'cold email deliverability')."},
 				"rows_per_query": intSchema(8),
 				"limit":          intSchema(8),
 				"kind":           strSchema(),
@@ -149,8 +150,9 @@ func (s *Server) ToolDefs() []ToolDef {
 				"kind":          strSchema(),
 				"author":        strSchema(),
 				"days":          intSchema(0),
-				"per_author":    intSchema(4),
-				"prefer_recent": boolSchema(true),
+				"per_author":      intSchema(4),
+				"prefer_recent":   boolSchema(true),
+				"bookmarked_only": boolSchema(false),
 			}),
 		},
 		{
@@ -292,7 +294,8 @@ func (s *Server) ToolDefs() []ToolDef {
 			Description: "[LEGACY — prefer search + pull] Hybrid search over X tweets.",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
-				"historical": boolSchema(false), "limit": intSchema(50), "offset": intSchema(0),
+				"historical": map[string]any{"type": "boolean", "default": false, "description": "When true, includes older historical tweets beyond default recency windows."},
+				"limit": intSchema(50), "offset": intSchema(0),
 			}, "query"),
 		},
 		{
@@ -636,10 +639,15 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			rKind := strings.TrimSpace(asString(args["kind"]))
 			rAuth := strings.TrimSpace(asString(args["author"]))
 			rDays := asInt(args["days"], 0)
-			if rKind != "" || rAuth != "" || rDays > 0 {
-				return s.browseManifest(rKind, rAuth, rDays, 12, 0, false)
+			rBookmarked := asBool(args["bookmarked_only"], false)
+			if rKind != "" || rAuth != "" || rDays > 0 || rBookmarked {
+				return s.browseManifest(rKind, rAuth, rDays, 12, 0, rBookmarked)
 			}
 			return "Provide at least one research question via 'questions' or 'query' (or filter by 'kind'/'author'/'days').", true
+		}
+		if asBool(args["bookmarked_only"], false) {
+			res := s.eng.ResearchBookmarked(qs, asString(args["author"]), asInt(args["days"], 0), asInt(args["max_tokens"], 6000), asInt(args["per_author"], 4))
+			return search.FormatPack(res), false
 		}
 		aw := s.eng.LoadAuthorWeights()
 		res, err := s.eng.Research(search.ResearchParams{
@@ -702,11 +710,9 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return s.eng.DailyBrief(asInt(args["hours"], 24)), false
 
 	case "weekly_pulse":
-		defer debug.FreeOSMemory()
 		return s.eng.WeeklyPulse(asInt(args["days"], 7), asInt(args["limit"], 10)), false
 
 	case "expert_dossier":
-		defer debug.FreeOSMemory()
 		author := strings.TrimSpace(asString(args["author"]))
 		if author == "" {
 			author = strings.TrimSpace(asString(args["handle"]))
@@ -734,27 +740,15 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
 
 	case "compare_experts":
-		defer func() {
-			runtime.GC()
-			debug.FreeOSMemory()
-		}()
 		return s.eng.CompareExperts(asString(args["topic"]), strings.Join(asStringSlice(args["authors"]), ","), asInt(args["days"], 0), asInt(args["limit"], 6)), false
 
 	case "playbook_synthesis":
-		defer func() {
-			runtime.GC()
-			debug.FreeOSMemory()
-		}()
 		return s.eng.PlaybookSynthesis(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500)), false
 
 	case "trending_topics":
 		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
 
 	case "campaign_diagnose":
-		defer func() {
-			runtime.GC()
-			debug.FreeOSMemory()
-		}()
 		sym := strings.TrimSpace(asString(args["symptom"]))
 		if sym == "" {
 			sym = strings.TrimSpace(asString(args["issue"]))
@@ -921,13 +915,9 @@ func (s *Server) browseManifest(kind, author string, days, limit, offset int, bo
 			label = "LinkedIn"
 			ref = "linkedin:" + cid
 		}
+		// D-060: Manifests never emit verbatim post text; use explicit placeholder when undescribed.
 		if summary == "" {
-			if ct, _ := it["clean_text"].(string); strings.TrimSpace(ct) != "" {
-				summary = strings.Join(strings.Fields(ct), " ")
-				if rs := []rune(summary); len(rs) > 160 {
-					summary = string(rs[:157]) + "..."
-				}
-			}
+			summary = "[undescribed]"
 		}
 		// Wave 92A P2-1: never double the @ when the author string already carries "(@handle)".
 		if auth != "" && !strings.Contains(auth, "(@") {
