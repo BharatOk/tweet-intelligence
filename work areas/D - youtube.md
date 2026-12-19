@@ -1,7 +1,7 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
-> - **Mega-Wave 112 live DB:** `908` videos (`829` described), `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
+> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
+> - **Mega-Wave 112 live DB:** `909` videos (`830` described), `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -69,7 +69,7 @@
 
 ## 6. Open loops / tasks / jobs
 
-- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **829** of **908** videos (live total videos **908**, transcripts **842**).
+- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **830** of **909** videos (live total videos **909**, transcripts **842**).
 - **Policy/track variants and honest-unavailability paths.** Next: exercise premieres, no-caption, wrong-language and source-block cases without needing him present.
 - **Real-transcript chunking quality and 2-hour ingest timing.** Thresholds are synthetic-only.
 - **YouTube IP-blocking strategy — RESOLVED / IMPLEMENTED in Mega-Wave 79 (2026-12-18).** Directed by Bharat; proxy (`curlx` `DoWithProxy`/`GetWithProxy`, `ResolveYouTubeProxy`) + `yt-dlp` fallback (`ytDlpMu` `D-125` cap=1, `fetchTranscriptViaYtDlp`, `shouldFallbackToYtDlp`, `sync.go`, `wave79_test.go` 3 tests) implemented for IP-block/429/PO-token errors (`D-086` unchanged for genuinely uncaptioned videos).

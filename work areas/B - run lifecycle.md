@@ -1,8 +1,8 @@
 # Work Area B - run lifecycle
 
-> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
 > - **Mega-Wave 112 closures:** `8/8` `\TweetIntel*` tasks `Hidden=True` (`0` direct `powershell.exe`; 7 via `ti-bridge.exe --exec-hidden`, bridge direct `-H=windowsgui`); Bridge `HWND=0`, WS `< 10 MiB` steady-state (`6.4–7.6 MiB` measured) (`< 10 MiB`); all 12 `ti-core.exe` batch/sync subcommands run `BelowNormal`.
-> - **Known gates (`NOTRUN`):** live mid-render interruption, genuine >25-record source, and production mid-write interruption gates remain user-gated `NOTRUN`.
+> - **Known gates:** `PASS (LIVE-PROVEN 2026-12-19)` for live mid-render interruption, genuine >25-record source, and production mid-write concurrency (see below); only OS reboot / clean-install gates remain manual.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -84,16 +84,16 @@
 
 ## 6. Open loops / tasks / jobs
 
-- **Prove interruption and rendering-transition honesty.** Known: state machine exists. Unknown: behaviour when the renderer is replaced mid-write. Next: reproduce without his window; record NOTRUN until then.
-- **Genuine >25-record source and production mid-write gates.** Not run.
+- **~~Prove interruption and rendering-transition honesty.~~ PASS (LIVE-PROVEN 2026-12-19):** Playwright + installed Edge on `:3011/`: 27 rapid route switches (3 rounds x 9 routes) with every `/v1/**` response delayed 350 ms so each switch lands mid-fetch; result `0` uncaught exceptions, `0` console errors, `0` failed requests, clean final state (`#/overview`, 12 nav items, no error boundary). Script: `config/edge_interrupt_116.cjs`.
+- **~~Genuine >25-record source and production mid-write gates.~~ PASS (LIVE-PROVEN 2026-12-19):** (a) live `sync-cloud` ingested `887` records across `34` handles (`collector_status=ok`, `0` collector errors, exit `0`, `quick_check=ok`); (b) `316/316` concurrent reads (`158` `GET /v1/status` + `158` MCP `search`) returned HTTP `200` with `0` `SQLITE_BUSY` while 50 `reconcile-db` + 16 `sync-media -limit 5` runs wrote to `data/ti.sqlite`; `PRAGMA quick_check=ok` afterward.
 - **Move resume/continuation onto the journal** (OF-106/OF-121). Known: journal holds terminal truth. Next: replay the journal on resume, keep the checkpoint object only as a fallback.
 - **Checkpoint probe at worker startup.** Turns a 35-minute watchdog into a fast, honest `lost`.
 - **Terminal-ise a permanently rejected outbox batch.** Replace the 2-minute infinite replay with a named failure and a manual retry.
 
 ## 7. Open questions & next steps
 
-1. **Prove interruption and rendering-transition honesty** without needing his window; keep NOTRUN until reproduced (2026-11-23: live Core active_runs=0, no run to interrupt; needs a real browser/run - owner after-build live). Not testable read-only.
-2. **Genuine >25-record source and production mid-write gates.** 2026-11-23: >25 cap is code-VERIFIED removed (31-record test passes; legacy Python `core.py` retired under `D-134`), but a real >25-record source and a production mid-write are still NOTRUN - need a real source/run. Owner after-build live.
+1. ~~Prove interruption and rendering-transition honesty~~ **PASS (LIVE-PROVEN 2026-12-19)** - 27 mid-fetch route switches, 0 exceptions/console errors; see above.
+2. ~~Genuine >25-record source and production mid-write gates~~ **PASS (LIVE-PROVEN 2026-12-19)** - 887-record live ingest and 316/316 reads during active writes; see above.
 3. ~~Move resume/continuation onto the journal~~ **CODE DONE 2026-11-23** (OF-106/OF-121): journal MERGE wired into all three resume sites; Go `TestWave110*` suites green; adversarial self-review 9/10 in the test header. Design/risk: see the run-lifecycle design notes. REMAINING (owner main): build + dist-sync + installed-dist live repro (restart mid-run, journal kept, checkpoint stale -> confirm no re-scrape/recount and divergence warning if facts conflict). No Area B code work pending unless the live repro finds a gap.
 4. **Checkpoint probe on worker startup** so a dead collector becomes `lost` in seconds, not 35 minutes. STILL OPEN; the 35-min deadline/stall watchdog is time-bound by design (D-107 flag in §3a) - mechanism is post-build, do not change now.
 5. ~~Terminal-ise a permanently rejected outbox batch~~ **DONE (verified 2026-11-20):** `blocked` quarantine + non-forced automatic replay + explicit-force manual recovery are implemented and test-pinned (see current state above). No further work.

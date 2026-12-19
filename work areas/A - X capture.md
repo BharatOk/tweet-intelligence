@@ -1,6 +1,6 @@
 # Work Area A - X capture
 
-> **Live Status (2026-12-19 - Mega-Wave 115 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 42 -> Audit Loop 43 Ready):**
+> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
 > - **Cloud feed (2026-12-19):** `provider=apify:hyperbach~x-tweet-scraper`, `collector_status=ok`, `handles_polled=34`, `records_total` `~888–893` (republished each run); local DB watchlist `34` (reconciled 1:1). `git fetch origin cloud-x-feed` only updates `FETCH_HEAD` - a stale `origin/cloud-x-feed` tracking ref showed `808`/`degraded_partial`; force-fetch the ref (or read `FETCH_HEAD`) before trusting it.
 > - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 34 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
 
