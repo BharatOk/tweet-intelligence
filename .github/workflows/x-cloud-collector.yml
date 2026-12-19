@@ -9,7 +9,7 @@ name: x-cloud-collector
 
 on:
   schedule:
-    - cron: '4,19,34,49 * * * *'
+    - cron: '17 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -94,14 +94,19 @@ jobs:
           fi
 
       - name: Run cloud collector
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: |
           set -euo pipefail
           WATCHLIST_FILE="${WATCHLIST_PATH:-config/x_watchlist.json}"
           python3 -c 'import json, sys; d=json.load(open(sys.argv[1], encoding="utf-8")); h=d.get("handles") if isinstance(d, dict) else d; assert isinstance(h, list) and len(h) > 0, "empty watchlist"' "$WATCHLIST_FILE"
+          APIFY_INTERVAL=210
+          if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then APIFY_INTERVAL=0; fi
           python3 scripts/x_cloud_collector.py \
             --watchlist "$WATCHLIST_FILE" \
             --output feed.json \
-            --max-enrich 200
+            --max-enrich 200 \
+            --apify-min-interval-minutes "$APIFY_INTERVAL" 
 
       - name: Publish feed.json (and preserve watchlist + sibling feeds) to orphan branch cloud-x-feed
         run: |

@@ -1324,11 +1324,19 @@ func resolveYouTubeRetryErrors(db *sqlite.DB, stats map[string]any, itemURL, ite
 		if sErr, ok := stats["error"].(string); ok && strings.TrimSpace(sErr) != "" {
 			hasYTErrs = true
 		}
-		if statPositiveInt(stats, "errors_count") || statPositiveInt(stats, "failed") {
+		if statPositiveInt(stats, "errors_count") || statPositiveInt(stats, "failed") || statPositiveInt(stats, "transcripts_failed") {
 			hasYTErrs = true
 		}
 	}
 	if hasYTErrs {
+		return
+	}
+	hasSyncedWork := statPositiveInt(stats, "channels_synced") ||
+		statPositiveInt(stats, "transcripts_completed") ||
+		statPositiveInt(stats, "transcripts_synced") ||
+		statPositiveInt(stats, "videos_synced") ||
+		statPositiveInt(stats, "synced")
+	if !hasSyncedWork {
 		return
 	}
 	switch {
@@ -1339,10 +1347,7 @@ func resolveYouTubeRetryErrors(db *sqlite.DB, stats map[string]any, itemURL, ite
 	case itemVID != "":
 		_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED') AND item_id=?", itemVID)
 	default:
-		// Broad resolution only when a real sync actually processed channels/videos/transcripts.
-		if statPositiveInt(stats, "channels_synced") || statPositiveInt(stats, "synced") || statPositiveInt(stats, "videos_synced") || statPositiveInt(stats, "transcripts_synced") {
-			_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
-		}
+		_, _ = db.ExecArgs("UPDATE errors SET resolved=1 WHERE source='youtube' AND resolved=0 AND stale=0 AND code IN ('TRANSCRIPT_FETCH_FAILED','RSS_SYNC_FAILED')")
 	}
 }
 

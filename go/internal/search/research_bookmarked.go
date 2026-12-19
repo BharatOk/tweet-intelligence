@@ -221,7 +221,11 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 		}
 		body := c.txt
 		if ms := e.FormatTweetMediaSection(c.tid); ms != "" {
-			body = strings.TrimSpace(body) + "\n" + ms
+			if strings.TrimSpace(body) == "" {
+				body = ms
+			} else {
+				body = strings.TrimSpace(body) + "\n" + ms
+			}
 		}
 		cost := int(float64(len(body))/CharsPerToken) + 48
 		if usedTok+cost > maxTok {

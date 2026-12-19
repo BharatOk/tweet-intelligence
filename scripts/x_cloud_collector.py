@@ -451,6 +451,183 @@ def load_watchlist(path) -> list:
     return out
 
 
+APIFY_API_BASE = "https://api.apify.com/v2/acts"
+APIFY_X_ACTORS = (
+    "hyperbach~x-tweet-scraper",
+    "feedminer~x-tweet-scraper",
+    "kaitoeasyapi~twitter-x-data-tweet-scraper-pay-per-result-cheapest",
+)
+APIFY_TIMEOUT_S = 180
+DEFAULT_APIFY_MIN_INTERVAL_MINUTES = 210
+DEFAULT_APIFY_MAX_PER_HANDLE = 15
+DEFAULT_APIFY_MAX_ITEMS = 300
+
+
+class ApifyXQuotaExceededError(RuntimeError):
+    """Raised when Apify returns HTTP 402 or monthly quota exhaustion."""
+
+
+def _load_existing_feed_meta(output_path) -> dict:
+    p = Path(output_path)
+    if not p.exists():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _build_apify_actor_input(actor: str, handles: list[str], since_dt: datetime, max_per_handle: int, max_items: int) -> dict:
+    clean_handles = [str(h).lstrip("@").strip() for h in handles if str(h).strip()]
+    since_iso = since_dt.astimezone(timezone.utc).strftime("%Y-%m-%d")
+    if actor.startswith("hyperbach~"):
+        return {
+            "twitterHandles": clean_handles,
+            "maxTweetsPerTarget": max(1, int(max_per_handle)),
+            "maxItems": max(1, int(max_items)),
+            "start": since_iso,
+        }
+    if actor.startswith("feedminer~"):
+        return {
+            "twitterHandles": clean_handles,
+            "maxItems": max(1, int(max_items)),
+        }
+    return {
+        "twitterHandles": clean_handles,
+        "maxItems": max(1, int(max_items)),
+        "since": since_iso,
+    }
+
+
+def _call_apify_x_actor(actor: str, payload: dict, token: str, timeout_s: float = APIFY_TIMEOUT_S) -> list[dict]:
+    """Call an Apify actor synchronously and return dataset items. Never logs token."""
+    qs = urllib.parse.urlencode({"token": token, "clean": "true", "format": "json"})
+    url = f"{APIFY_API_BASE}/{actor}/run-sync-get-dataset-items?{qs}"
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "tweet-intelligence-cloud/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as exc:
+        err_body = ""
+        try:
+            err_body = exc.read().decode("utf-8", errors="replace")[:240]
+        except Exception:
+            pass
+        if exc.code == 402 or "monthly usage" in err_body.lower() or "exceeded" in err_body.lower():
+            raise ApifyXQuotaExceededError(f"Apify {actor} quota exceeded (HTTP {exc.code})") from None
+        raise RuntimeError(f"Apify {actor} HTTP {exc.code}: {err_body}") from None
+    except Exception as exc:
+        raise RuntimeError(f"Apify {actor} request failed: {type(exc).__name__}: {str(exc)[:180]}") from None
+
+    parsed = json.loads(raw) if raw.strip() else []
+    if isinstance(parsed, list):
+        return [it for it in parsed if isinstance(it, dict)]
+    if isinstance(parsed, dict) and isinstance(parsed.get("items"), list):
+        return [it for it in parsed["items"] if isinstance(it, dict)]
+    return []
+
+
+def _apify_item_to_fx_payload(item: dict) -> tuple[str, dict] | None:
+    """Normalize an Apify X tweet item (hyperbach/feedminer/kaitoeasyapi) to FxEmbed-shaped payload."""
+    if not isinstance(item, dict):
+        return None
+    tid = str(item.get("id") or item.get("id_str") or item.get("tweetId") or item.get("tweet_id") or "").strip()
+    if not tid or not tid.isdigit():
+        url_cand = str(item.get("url") or item.get("twitterUrl") or item.get("tweetUrl") or "")
+        m = re.search(r"/status/(\d+)", url_cand)
+        if m:
+            tid = m.group(1)
+    if not tid or not tid.isdigit():
+        return None
+
+    author_raw = item.get("author") if isinstance(item.get("author"), dict) else (
+        item.get("user") if isinstance(item.get("user"), dict) else {}
+    )
+    handle = str(
+        author_raw.get("userName")
+        or author_raw.get("screen_name")
+        or author_raw.get("username")
+        or author_raw.get("handle")
+        or item.get("author_handle")
+        or item.get("username")
+        or item.get("screen_name")
+        or ""
+    ).strip().lstrip("@")
+    if not handle:
+        url_cand = str(item.get("url") or item.get("twitterUrl") or "")
+        m = re.search(r"(?:x\.com|twitter\.com)/([A-Za-z0-9_]+)/status/", url_cand, re.I)
+        if m:
+            handle = m.group(1)
+    if not handle:
+        return None
+
+    text = str(item.get("fullText") or item.get("full_text") or item.get("text") or "").strip()
+    media_out = []
+    raw_media = item.get("media")
+    if not raw_media and isinstance(item.get("extendedEntities"), dict):
+        raw_media = item["extendedEntities"].get("media")
+    if isinstance(raw_media, list):
+        for m in raw_media:
+            if isinstance(m, str) and m.startswith("http"):
+                media_out.append({"type": "photo", "url": m})
+            elif isinstance(m, dict):
+                mu = m.get("media_url_https") or m.get("url") or m.get("mediaUrl") or ""
+                if mu:
+                    media_out.append({"type": str(m.get("type") or "photo"), "url": mu})
+    for photo_key in ("photos", "images"):
+        if isinstance(item.get(photo_key), list):
+            for ph in item[photo_key]:
+                pu = ph if isinstance(ph, str) else (ph.get("url") if isinstance(ph, dict) else "")
+                if pu and not any(x.get("url") == pu for x in media_out):
+                    media_out.append({"type": "photo", "url": pu})
+
+    quote_raw = item.get("quote") if isinstance(item.get("quote"), dict) else (
+        item.get("quotedTweet") if isinstance(item.get("quotedTweet"), dict) else (
+            item.get("quoted_status") if isinstance(item.get("quoted_status"), dict) else None
+        )
+    )
+    quote_fx = None
+    if quote_raw:
+        qnorm = _apify_item_to_fx_payload(quote_raw)
+        if qnorm:
+            quote_fx = qnorm[1]["tweet"]
+
+    tweet_obj: dict = {
+        "id": tid,
+        "url": item.get("url") or item.get("twitterUrl") or f"https://x.com/{handle}/status/{tid}",
+        "text": text,
+        "created_at": item.get("createdAt") or item.get("created_at") or item.get("posted_at") or "",
+        "author": {
+            "id": author_raw.get("id") or author_raw.get("id_str") or item.get("author_id"),
+            "screen_name": handle,
+            "name": author_raw.get("name") or item.get("author_name") or "",
+        },
+        "likes": int(item.get("likeCount") or item.get("likes") or item.get("favorite_count") or 0),
+        "replies": int(item.get("replyCount") or item.get("replies") or item.get("reply_count") or 0),
+        "retweets": int(item.get("retweetCount") or item.get("retweets") or item.get("retweet_count") or 0),
+        "replying_to": item.get("inReplyToUsername") or item.get("in_reply_to_screen_name") or "",
+        "replying_to_status": str(item.get("inReplyToId") or item.get("in_reply_to_status_id_str") or ""),
+        "quoted_status_id_str": str(item.get("quotedStatusId") or item.get("quoted_status_id_str") or (quote_fx.get("id") if quote_fx else "") or ""),
+        "media": media_out,
+    }
+    if quote_fx:
+        tweet_obj["quote"] = quote_fx
+    if isinstance(item.get("article"), dict):
+        tweet_obj["article"] = item["article"]
+    return handle, {"tweet": tweet_obj}
+
+
 def load_existing(output_path) -> dict:
     p = Path(output_path)
     if not p.exists():
@@ -635,16 +812,183 @@ def fetch_status_payload(handle: str, tweet_id: str, fetch=fetch_text) -> dict:
 
 def collect(watchlist_path, output_path, max_enrich=200, max_records=MAX_RECORDS,
             max_age_days=MAX_AGE_DAYS, fetch=fetch_text, workers=2, now=None,
-            max_wall_s=450.0) -> dict:
+            max_wall_s=450.0, apify_token=None,
+            apify_min_interval_minutes=DEFAULT_APIFY_MIN_INTERVAL_MINUTES,
+            apify_max_per_handle=DEFAULT_APIFY_MAX_PER_HANDLE,
+            apify_caller=None) -> dict:
     handles = load_watchlist(watchlist_path)
     if not handles:
         raise ValueError(f"Watchlist {watchlist_path} contains no valid handles.")
+    prior_meta = _load_existing_feed_meta(output_path)
     existing = load_existing(output_path)
     now = now or datetime.now(timezone.utc)
     wall_start = time.monotonic()
     errors = []
     discovered: dict = {}  # tweet_id -> handle
     handle_stats = {h: {"discovered": 0, "enriched": 0, "error": None} for h in handles}
+
+    token = (apify_token if apify_token is not None else os.environ.get("APIFY_TOKEN", "")).strip()
+    if token:
+        last_apify_raw = str(prior_meta.get("last_apify_run_at") or "").strip()
+        last_apify_dt = None
+        if last_apify_raw:
+            try:
+                last_apify_dt = datetime.fromisoformat(last_apify_raw.replace("Z", "+00:00"))
+                if last_apify_dt.tzinfo is None:
+                    last_apify_dt = last_apify_dt.replace(tzinfo=timezone.utc)
+            except ValueError:
+                last_apify_dt = None
+        if (
+            apify_min_interval_minutes > 0
+            and last_apify_dt is not None
+            and existing
+            and (now - last_apify_dt) < timedelta(minutes=apify_min_interval_minutes)
+        ):
+            out_path = Path(output_path)
+            return {
+                "handles_polled": len(handles),
+                "collector_status": "ok",
+                "provider": "apify_throttled",
+                "last_apify_run_at": last_apify_raw,
+                "discovered": 0,
+                "enriched": 0,
+                "skipped_existing": len(existing),
+                "capped": False,
+                "records_total": len(existing),
+                "handle_stats": handle_stats,
+                "errors": [],
+                "output": str(out_path),
+            }
+
+        since_dt = (last_apify_dt - timedelta(minutes=15)) if last_apify_dt else (now - timedelta(days=2))
+        floor_dt = now - timedelta(days=2)
+        if since_dt < floor_dt:
+            since_dt = floor_dt
+
+        caller = apify_caller or _call_apify_x_actor
+        apify_items = None
+        actor_used = ""
+        for actor in APIFY_X_ACTORS:
+            try:
+                actor_input = _build_apify_actor_input(
+                    actor, handles, since_dt, apify_max_per_handle, max(DEFAULT_APIFY_MAX_ITEMS, len(handles) * apify_max_per_handle)
+                )
+                apify_items = caller(actor, actor_input, token)
+                actor_used = actor
+                break
+            except ApifyXQuotaExceededError as exc:
+                errors.append({"provider": actor, "error": str(exc)})
+                break
+            except Exception as exc:
+                errors.append({"provider": actor, "error": str(exc)[:240]})
+
+        if apify_items is not None:
+            records = dict(existing)
+            enriched = 0
+            watched_set = {str(h).lower().lstrip("@") for h in handles}
+            for item in apify_items:
+                norm = _apify_item_to_fx_payload(item)
+                if not norm:
+                    continue
+                handle, payload = norm
+                ah_key = handle.lower().lstrip("@")
+                if watched_set and ah_key not in watched_set:
+                    continue
+                rec = map_status(handle, payload)
+                tid = rec.get("tweet_id")
+                if not tid:
+                    continue
+                discovered.setdefault(tid, handle)
+                handle_stats.setdefault(ah_key, {"discovered": 0, "enriched": 0, "error": None})["discovered"] += 1
+                is_new = tid not in records
+                records[tid] = rec
+                if is_new:
+                    enriched += 1
+                    handle_stats[ah_key]["enriched"] += 1
+                arec = map_article(handle, payload)
+                if arec and arec.get("article_id"):
+                    records.setdefault(f"article:{arec['article_id']}", arec)
+                qtweet = (payload.get("tweet") or {}).get("quote")
+                if isinstance(qtweet, dict) and qtweet.get("id"):
+                    qauthor = qtweet.get("author") if isinstance(qtweet.get("author"), dict) else {}
+                    qhandle = qauthor.get("screen_name") or handle
+                    qrec = map_status(qhandle, {"tweet": qtweet})
+                    qrec["is_quote_parent"] = True
+                    if qrec.get("tweet_id") and qrec["tweet_id"] not in records:
+                        records[qrec["tweet_id"]] = qrec
+
+            watched_context_ids = set()
+            for rec in records.values():
+                if str(rec.get("author_handle") or "").lower().lstrip("@") in watched_set:
+                    if rec.get("quote_tweet_id"):
+                        watched_context_ids.add(str(rec["quote_tweet_id"]))
+            cutoff = now - timedelta(days=max_age_days)
+            kept = []
+            for rec in records.values():
+                ah = str(rec.get("author_handle") or "").lower().lstrip("@")
+                tid_s = str(rec.get("tweet_id") or rec.get("linked_tweet_id") or "")
+                if watched_set and ah not in watched_set and tid_s not in watched_context_ids:
+                    continue
+                posted = rec.get("posted_at") or ""
+                try:
+                    dt = datetime.fromisoformat(posted.replace("Z", "+00:00")) if posted else None
+                except ValueError:
+                    dt = None
+                if dt is not None and dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                if dt is not None and dt < cutoff:
+                    continue
+                kept.append(rec)
+            kept = _dedupe_records(kept)
+            kept.sort(key=lambda r: (r.get("posted_at") or "", str(r.get("tweet_id") or "")), reverse=True)
+            kept = kept[:max_records]
+            out_path = Path(output_path)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            strict_handle_stats = {h: handle_stats[h] for h in handles if h in handle_stats}
+            zero_disc_handles = [h for h in handles if strict_handle_stats.get(h, {}).get("discovered", 0) == 0]
+            feed = {
+                "generated_at": now.isoformat(),
+                "last_apify_run_at": now.isoformat(),
+                "provider": f"apify:{actor_used}",
+                "handles_polled": len(handles),
+                "collector_status": "ok",
+                "zero_discovery_handles": zero_disc_handles,
+                "handle_stats": strict_handle_stats,
+                "errors": errors,
+                "records": kept,
+            }
+            tmp_name = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", dir=str(out_path.parent),
+                    prefix=f".{out_path.name}.", suffix=".tmp", delete=False,
+                ) as f:
+                    tmp_name = f.name
+                    json.dump(feed, f, ensure_ascii=False)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_name, out_path)
+            except Exception:
+                if tmp_name:
+                    try:
+                        os.unlink(tmp_name)
+                    except OSError:
+                        pass
+                raise
+            return {
+                "handles_polled": len(handles),
+                "collector_status": "ok",
+                "provider": f"apify:{actor_used}",
+                "last_apify_run_at": now.isoformat(),
+                "discovered": len(discovered),
+                "enriched": enriched,
+                "skipped_existing": max(0, len(discovered) - enriched),
+                "capped": False,
+                "records_total": len(kept),
+                "handle_stats": strict_handle_stats,
+                "errors": errors,
+                "output": str(out_path),
+            }
     stop_event = threading.Event()
 
     def _discover(handle):
@@ -861,9 +1205,13 @@ def main(argv=None) -> int:
     ap.add_argument("--max-enrich", type=int, default=200)
     ap.add_argument("--max-records", type=int, default=MAX_RECORDS)
     ap.add_argument("--max-age-days", type=int, default=MAX_AGE_DAYS)
+    ap.add_argument("--apify-min-interval-minutes", type=int, default=DEFAULT_APIFY_MIN_INTERVAL_MINUTES)
+    ap.add_argument("--apify-max-per-handle", type=int, default=DEFAULT_APIFY_MAX_PER_HANDLE)
     args = ap.parse_args(argv)
     summary = collect(args.watchlist, args.output, max_enrich=args.max_enrich,
-                      max_records=args.max_records, max_age_days=args.max_age_days)
+                      max_records=args.max_records, max_age_days=args.max_age_days,
+                      apify_min_interval_minutes=args.apify_min_interval_minutes,
+                      apify_max_per_handle=args.apify_max_per_handle)
     print(json.dumps(summary, indent=2)[:4000])
     return 0
 

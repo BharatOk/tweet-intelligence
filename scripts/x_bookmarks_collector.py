@@ -933,6 +933,30 @@ def _fetch_bookmarks_page(
     return status, parsed, rotated_ct0
 
 
+def _try_brave_cdp_refresh(
+    cdp_port: int | None,
+    cookie_cache: str | Path | None = None,
+    refresher: Callable[[int], tuple[str, str] | None] | None = None,
+) -> tuple[str, str] | None:
+    if not cdp_port or int(cdp_port) <= 0:
+        return None
+    try:
+        if refresher is not None:
+            pair = refresher(int(cdp_port))
+        else:
+            from scripts.x_cookie_self_heal import refresh_x_cookies_via_brave_cdp, save_local_x_cookies
+            pair = refresh_x_cookies_via_brave_cdp(int(cdp_port))
+            if pair and cookie_cache:
+                save_local_x_cookies(cookie_cache, pair[0], pair[1])
+            return pair
+        if pair and cookie_cache:
+            from scripts.x_cookie_self_heal import save_local_x_cookies
+            save_local_x_cookies(cookie_cache, pair[0], pair[1])
+        return pair
+    except Exception:
+        return None
+
+
 def collect_bookmarks(
     output_path: str | Path,
     *,
@@ -945,6 +969,10 @@ def collect_bookmarks(
     dry_run: bool = False,
     session_factory: Callable[[], Any] = _default_session_factory,
     now: datetime | None = None,
+    auto_refresh_cdp_port: int | None = None,
+    cookie_cache_path: str | Path | None = None,
+    cdp_refresher: Callable[[int], tuple[str, str] | None] | None = None,
+    _cdp_retried: bool = False,
 ) -> dict[str, Any]:
     """Run incremental X Bookmarks collection and write bookmarks_feed.json."""
     now = now or datetime.now(timezone.utc)
@@ -952,8 +980,25 @@ def collect_bookmarks(
     out_p = Path(output_path)
     prior_meta, existing_by_id = load_existing_feed(existing_path or out_p)
 
+    if auto_refresh_cdp_port is None:
+        env_port = os.environ.get("TI_BRAVE_CDP_PORT", "").strip()
+        if env_port.isdigit():
+            auto_refresh_cdp_port = int(env_port)
+
     token = (auth_token if auth_token is not None else os.environ.get("X_AUTH_TOKEN", "")).strip()
     csrf = (ct0 if ct0 is not None else os.environ.get("X_CT0", "")).strip()
+    if not token and cookie_cache_path:
+        try:
+            from scripts.x_cookie_self_heal import load_local_x_cookies
+            c_tok, c_ct0 = load_local_x_cookies(cookie_cache_path)
+            if c_tok:
+                token, csrf = c_tok, (csrf or c_ct0)
+        except Exception:
+            pass
+    if not token and auto_refresh_cdp_port and not _cdp_retried:
+        refreshed = _try_brave_cdp_refresh(auto_refresh_cdp_port, cookie_cache_path, cdp_refresher)
+        if refreshed and refreshed[0]:
+            token, csrf = refreshed[0], refreshed[1]
 
     def _finalize(
         collector_status: str,
@@ -1055,22 +1100,22 @@ def collect_bookmarks(
                         tx_client=tx_client,
                         features=active_features,
                     )
-                    if status in (400, 404):
-                        alt_op = DEFAULT_BOOKMARKS_OP_NAME if op_name != DEFAULT_BOOKMARKS_OP_NAME else "Bookmarks"
-                        alt_status, alt_payload, alt_csrf = _fetch_bookmarks_page(
-                            session,
-                            query_id,
-                            token,
-                            csrf,
-                            operation_name=alt_op,
-                            count=count,
-                            cursor=cursor,
-                            tx_client=tx_client,
-                            features=active_features,
-                        )
-                        if alt_status not in (400, 404):
-                            op_name = alt_op
-                            status, payload, csrf = alt_status, alt_payload, alt_csrf
+                if status in (400, 404):
+                    alt_op = DEFAULT_BOOKMARKS_OP_NAME if op_name != DEFAULT_BOOKMARKS_OP_NAME else "Bookmarks"
+                    alt_status, alt_payload, alt_csrf = _fetch_bookmarks_page(
+                        session,
+                        query_id,
+                        token,
+                        csrf,
+                        operation_name=alt_op,
+                        count=count,
+                        cursor=cursor,
+                        tx_client=tx_client,
+                        features=active_features,
+                    )
+                    if alt_status not in (400, 404):
+                        op_name = alt_op
+                        status, payload, csrf = alt_status, alt_payload, alt_csrf
             # Self-healing missing feature flags on HTTP 422/400 (up to 3 rounds)
             for _heal_round in range(3):
                 if status not in (400, 422):
@@ -1105,7 +1150,7 @@ def collect_bookmarks(
                     "error",
                     merged,
                     query_id_used=query_id,
-        operation_name_used=op_name,
+                    operation_name_used=op_name,
                     new_count=new_count,
                     pages_fetched=pages_fetched,
                     watermark_hit=watermark_hit,
@@ -1143,12 +1188,32 @@ def collect_bookmarks(
                 break
             cursor = next_cursor
     except AuthExpiredError as exc:
+        if auto_refresh_cdp_port and not _cdp_retried:
+            refreshed = _try_brave_cdp_refresh(auto_refresh_cdp_port, cookie_cache_path, cdp_refresher)
+            if refreshed and refreshed[0] and (refreshed[0] != token or refreshed[1] != csrf):
+                print("[x-bookmarks] Auto-refreshed X cookies via local Brave CDP; retrying once.", file=sys.stderr)
+                return collect_bookmarks(
+                    output_path,
+                    existing_path=existing_path,
+                    auth_token=refreshed[0],
+                    ct0=refreshed[1],
+                    count=count,
+                    max_pages=max_pages,
+                    max_records=max_records,
+                    dry_run=dry_run,
+                    session_factory=session_factory,
+                    now=now,
+                    auto_refresh_cdp_port=auto_refresh_cdp_port,
+                    cookie_cache_path=cookie_cache_path,
+                    cdp_refresher=cdp_refresher,
+                    _cdp_retried=True,
+                )
         return _finalize(
             "BOOKMARKS_AUTH_EXPIRED",
             "auth_expired",
             merged,
             query_id_used=query_id,
-        operation_name_used=op_name,
+            operation_name_used=op_name,
             new_count=new_count,
             pages_fetched=pages_fetched,
             watermark_hit=watermark_hit,
@@ -1160,7 +1225,7 @@ def collect_bookmarks(
             "error",
             merged,
             query_id_used=query_id,
-        operation_name_used=op_name,
+            operation_name_used=op_name,
             new_count=new_count,
             pages_fetched=pages_fetched,
             watermark_hit=watermark_hit,
@@ -1191,6 +1256,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-records", type=int, default=MAX_RECORDS)
     ap.add_argument("--dry-run", action="store_true", help="Do not write output file")
     ap.add_argument(
+        "--auto-refresh-cdp-port",
+        type=int,
+        default=None,
+        help="Local Brave CDP port (e.g. 6726) for automatic cookie self-heal on HTTP 401/403",
+    )
+    ap.add_argument(
+        "--cookie-cache",
+        default=None,
+        help="Optional local gitignored JSON path to cache refreshed X cookies",
+    )
+    ap.add_argument(
         "--fail-on-auth-expired",
         action="store_true",
         help="Exit with non-zero code (2) if collector_status is BOOKMARKS_AUTH_EXPIRED",
@@ -1204,6 +1280,8 @@ def main(argv: list[str] | None = None) -> int:
         max_pages=args.max_pages,
         max_records=args.max_records,
         dry_run=args.dry_run,
+        auto_refresh_cdp_port=args.auto_refresh_cdp_port,
+        cookie_cache_path=args.cookie_cache,
     )
     summary = {k: v for k, v in feed.items() if k != "records"}
     print(json.dumps(summary, indent=2))

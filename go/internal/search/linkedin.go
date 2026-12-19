@@ -688,7 +688,7 @@ func UpsertLinkedInPost(db *sqlite.DB, post LinkedInPost) (bool, int) {
 		comments = MAX(linkedin_posts.comments, excluded.comments),
 		reposts = MAX(linkedin_posts.reposts, excluded.reposts),
 		media_count = MAX(linkedin_posts.media_count, excluded.media_count),
-		content_state = COALESCE(NULLIF(excluded.content_state,''), linkedin_posts.content_state),
+		content_state = CASE WHEN length(trim(excluded.text)) >= length(trim(linkedin_posts.text)) THEN COALESCE(NULLIF(excluded.content_state,''), linkedin_posts.content_state) ELSE linkedin_posts.content_state END,
 		fetched_at = excluded.fetched_at`,
 		post.PostID, handle, post.AuthorName, post.PostURL, post.Text,
 		nullableStr(post.PostedAt), post.Likes, post.Comments, post.Reposts, mediaCount, contentState, fetchedAt)
@@ -736,7 +736,7 @@ func (e *Engine) refreshLinkedInPostVisionIndex(postID string) {
 	var post LinkedInPost
 	found := false
 	_ = e.DB.Query(`SELECT post_id, author_handle, COALESCE(author_name,''), COALESCE(post_url,''),
-		COALESCE(text,''), COALESCE(posted_at,''), COALESCE(fetched_at,'')
+		COALESCE(text,''), COALESCE(posted_at,''), COALESCE(fetched_at,''), COALESCE(content_state,'')
 		FROM linkedin_posts WHERE post_id = ? LIMIT 1`, func(st *sqlite.Stmt) error {
 		found = true
 		post = LinkedInPost{
@@ -747,6 +747,7 @@ func (e *Engine) refreshLinkedInPostVisionIndex(postID string) {
 			Text:         st.ColumnText(4),
 			PostedAt:     st.ColumnText(5),
 			FetchedAt:    st.ColumnText(6),
+			ContentState: st.ColumnText(7),
 		}
 		return nil
 	}, postID)
@@ -871,7 +872,7 @@ func (e *Engine) ListLinkedInPosts(handleFilter, query string, limit, offset int
 	postIDs := []string{}
 	_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(p.post_url,''),
 		p.text, COALESCE(p.posted_at,''), COALESCE(p.likes,0), COALESCE(p.comments,0),
-		COALESCE(p.reposts,0), COALESCE(p.media_count,0), COALESCE(p.fetched_at,'') `+
+		COALESCE(p.reposts,0), COALESCE(p.media_count,0), COALESCE(p.fetched_at,''), COALESCE(p.content_state,'') `+
 		fromClause+whereSQL+` ORDER BY COALESCE(p.posted_at, p.fetched_at) DESC, p.post_id DESC LIMIT ? OFFSET ?`,
 		func(st *sqlite.Stmt) error {
 			pid := st.ColumnText(0)
@@ -887,6 +888,7 @@ func (e *Engine) ListLinkedInPosts(handleFilter, query string, limit, offset int
 				Reposts:      st.ColumnInt64(8),
 				MediaCount:   st.ColumnInt64(9),
 				FetchedAt:    st.ColumnText(10),
+				ContentState: st.ColumnText(11),
 				Media:        []LinkedInMedia{},
 			})
 			postIDs = append(postIDs, pid)

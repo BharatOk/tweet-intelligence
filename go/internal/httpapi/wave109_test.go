@@ -90,8 +90,28 @@ func TestWave109ScopedYouTubeErrorResolutionWhenItemVIDEmpty(t *testing.T) {
 		t.Fatalf("expected no-op broad retry to leave 2 open errors, got %d", openCnt)
 	}
 
-	// 3. Scoped itemURL with empty itemVID resolves ONLY matching item_url.
-	resolveYouTubeRetryErrors(db, map[string]any{"channels_synced": 1}, "https://youtube.com/@chan1", "")
+	// 2b. transcripts_failed > 0 blocks error resolution even when channels_synced > 0.
+	resolveYouTubeRetryErrors(db, map[string]any{"channels_synced": 1, "transcripts_failed": 1}, "https://youtube.com/@chan1", "")
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE source='youtube' AND resolved=0`, func(st *sqlite.Stmt) error {
+		openCnt = st.ColumnInt64(0)
+		return nil
+	})
+	if openCnt != 2 {
+		t.Fatalf("expected transcripts_failed > 0 to block resolution (2 open), got %d", openCnt)
+	}
+
+	// 2c. Scoped itemURL with no-op sync (0 synced/completed) must NOT resolve errors.
+	resolveYouTubeRetryErrors(db, map[string]any{"channels_synced": 0, "transcripts_completed": 0}, "https://youtube.com/@chan1", "")
+	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE source='youtube' AND resolved=0`, func(st *sqlite.Stmt) error {
+		openCnt = st.ColumnInt64(0)
+		return nil
+	})
+	if openCnt != 2 {
+		t.Fatalf("expected scoped no-op sync to leave 2 open errors, got %d", openCnt)
+	}
+
+	// 3. Scoped itemURL with empty itemVID and transcripts_completed > 0 resolves ONLY matching item_url.
+	resolveYouTubeRetryErrors(db, map[string]any{"transcripts_completed": 1}, "https://youtube.com/@chan1", "")
 	_ = db.Query(`SELECT COUNT(*) FROM errors WHERE source='youtube' AND resolved=0`, func(st *sqlite.Stmt) error {
 		openCnt = st.ColumnInt64(0)
 		return nil

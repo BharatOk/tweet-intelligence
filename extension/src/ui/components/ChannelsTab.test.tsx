@@ -1,21 +1,47 @@
 // @vitest-environment jsdom
 import React, {act} from 'react';
 import {createRoot, Root} from 'react-dom/client';
-import {afterEach, beforeEach, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, expect, it, vi, type MockInstance} from 'vitest';
 import {ChannelsTab} from './ChannelsTab';
 import {defaultApiClient} from '../../api';
 
+type ChannelRecord = React.ComponentProps<typeof ChannelsTab>['channels'][number];
+type ChannelVideoRecord = NonNullable<Awaited<ReturnType<typeof defaultApiClient.getChannelVideos>>['data']>['items'][number];
+type ErrorRecord = NonNullable<Awaited<ReturnType<typeof defaultApiClient.getYoutubeErrors>>['data']>['items'][number];
+
+type ChannelVideosSpy = MockInstance<typeof defaultApiClient.getChannelVideos>;
+type YoutubeErrorsSpy = MockInstance<typeof defaultApiClient.getYoutubeErrors>;
+let getChannelVideosSpy: ChannelVideosSpy;
+let getYoutubeErrorsSpy: YoutubeErrorsSpy;
+const setActEnv = () => {
+  (globalThis as typeof globalThis & {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
+};
+const makeChannel = (overrides: Partial<ChannelRecord> & {channel_id: string; name?: string}): ChannelRecord => {
+  const {channel_id, ...rest} = overrides;
+  return {
+    channel_id,
+    handle: rest.handle ?? null,
+    rss_url: rest.rss_url ?? '',
+    enabled: rest.enabled ?? true,
+    preferred_languages: rest.preferred_languages ?? ['en'],
+    last_checked_at: rest.last_checked_at ?? null,
+    status: rest.status ?? 'idle',
+    title: rest.title ?? rest.name ?? 'Test channel',
+    ...rest,
+  };
+};
+
 beforeEach(()=>{
-  vi.spyOn(defaultApiClient,'getChannelVideos').mockResolvedValue({ok:true,data:{channel_id:'UC_test',items:[],total:0,limit:100,offset:0}} as any);
-  vi.spyOn(defaultApiClient,'getYoutubeErrors').mockResolvedValue({ok:true,data:{items:[],total:0,has_more:false,source:'youtube'}} as any);
+  getChannelVideosSpy = vi.spyOn(defaultApiClient,'getChannelVideos').mockResolvedValue({ok:true,data:{channel_id:'UC_test',items:[],total:0,limit:100,offset:0}});
+  getYoutubeErrorsSpy = vi.spyOn(defaultApiClient,'getYoutubeErrors').mockResolvedValue({ok:true,data:{items:[],total:0,has_more:false,source:'youtube'}});
 });
 let root: Root;
 let container: HTMLDivElement;
 async function render(save: ReturnType<typeof vi.fn>, toggle=vi.fn(), remove=vi.fn(), add=vi.fn()) {
   container=document.createElement('div');document.body.append(container);
-  root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  root=createRoot(container);setActEnv();
   await act(async()=>root.render(<ChannelsTab
-    channels={[{channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true} as any]}
+    channels={[makeChannel({channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true})]}
     isLoading={false} onResolveChannel={vi.fn().mockResolvedValue({channel_id:'UC_new',title:'New channel',canonical_url:'https://www.youtube.com/channel/UC_new'})} onAddChannel={add}
     onToggleChannel={toggle} onDeleteChannel={remove} onUpdateLanguages={save}/>));
 }
@@ -30,11 +56,11 @@ async function saveDraft(value:string) {
 }
 afterEach(()=>{if(root)act(()=>root.unmount());container?.remove();vi.restoreAllMocks();});
 
-async function renderWith(channel:any, videos:any[]=[], errors:any[]=[]) {
-  (defaultApiClient.getChannelVideos as any).mockResolvedValue({ok:true,data:{channel_id:channel.channel_id,items:videos,total:videos.length,limit:100,offset:0}});
-  (defaultApiClient.getYoutubeErrors as any).mockResolvedValue({ok:true,data:{items:errors,total:errors.length,has_more:false,source:'youtube'}});
+async function renderWith(channel:ChannelRecord, videos:Partial<ChannelVideoRecord>[]=[], errors:Partial<ErrorRecord>[]=[]) {
+  getChannelVideosSpy.mockResolvedValue({ok:true,data:{channel_id:channel.channel_id,items:videos as ChannelVideoRecord[],total:videos.length,limit:100,offset:0}});
+  getYoutubeErrorsSpy.mockResolvedValue({ok:true,data:{items:errors as ErrorRecord[],total:errors.length,has_more:false,source:'youtube'}});
   container=document.createElement('div');document.body.append(container);
-  root=createRoot(container);(globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
+  root=createRoot(container);setActEnv();
   await act(async()=>root.render(<ChannelsTab
     channels={[channel]}
     isLoading={false} onResolveChannel={vi.fn()} onAddChannel={vi.fn()}
@@ -43,7 +69,7 @@ async function renderWith(channel:any, videos:any[]=[], errors:any[]=[]) {
 
 it('derives stored / not-yet-stored / needs-attention counts from transcript status',async()=>{
   await renderWith(
-    {channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true},
+    makeChannel({channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true}),
     [
       {video_id:'v1',title:'One',transcript_status:'complete',transcript_error:null},
       {video_id:'v2',title:'Two',transcript_status:'pending',transcript_error:null},
@@ -60,7 +86,7 @@ it('derives stored / not-yet-stored / needs-attention counts from transcript sta
 
 it('labels a stale transcript_error on a pending video as last attempt, not a current failure',async()=>{
   await renderWith(
-    {channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true},
+    makeChannel({channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true}),
     [{video_id:'v1',title:'One',transcript_status:'pending',transcript_error:'stale network error'}]);
   expect(container.textContent).toContain('Stored: 0 of 1');
   expect(container.textContent).not.toContain('video transcript error(s)'); // not counted as failing
@@ -70,8 +96,8 @@ it('labels a stale transcript_error on a pending video as last attempt, not a cu
 
 it('renders current channel last_error and generic ledger errors with no code special-casing',async()=>{
   await renderWith(
-    {channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true,
-      last_error:'Video type is unverified'},
+    makeChannel({channel_id:'UC_test',title:'Test channel',name:'Test channel',preferred_languages:['en'],enabled:true,
+      last_error:'Video type is unverified'}),
     [],
     [{code:'A_BRAND_NEW_FUTURE_CODE',message:'future failure text',source:'youtube',resolved:false,last_seen_at:'2026-11-20T00:00:00Z'}]);
   expect(container.textContent).toContain('Channel: Video type is unverified');
@@ -186,11 +212,11 @@ it('focuses preview Close and restores channel input after keyboard cancellation
 });
 
 it('wave109: preserves server stored_count, pending_count, attention_count on initial load', async () => {
-  (defaultApiClient.getChannelVideos as any).mockResolvedValue({
+  getChannelVideosSpy.mockResolvedValue({
     ok: true,
     data: {
       channel_id: 'UC_srv',
-      items: [{ video_id: 'v1', title: 'One', transcript_status: 'complete', transcript_error: null }],
+      items: [{ video_id: 'v1', title: 'One', transcript_status: 'complete', transcript_error: null } as ChannelVideoRecord],
       total: 42,
       limit: 500,
       offset: 0,
@@ -199,15 +225,15 @@ it('wave109: preserves server stored_count, pending_count, attention_count on in
       attention_count: 5,
     },
   });
-  (defaultApiClient.getYoutubeErrors as any).mockResolvedValue({ ok: true, data: { items: [], total: 0, has_more: false, source: 'youtube' } });
+  getYoutubeErrorsSpy.mockResolvedValue({ ok: true, data: { items: [], total: 0, has_more: false, source: 'youtube' } });
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  setActEnv();
   await act(async () =>
     root.render(
       <ChannelsTab
-        channels={[{ channel_id: 'UC_srv', title: 'Server Counts', name: 'Server Counts', preferred_languages: ['en'], enabled: true } as any]}
+        channels={[makeChannel({ channel_id: 'UC_srv', title: 'Server Counts', name: 'Server Counts', preferred_languages: ['en'], enabled: true })]}
         isLoading={false}
         onResolveChannel={vi.fn()}
         onAddChannel={vi.fn()}
@@ -221,11 +247,11 @@ it('wave109: preserves server stored_count, pending_count, attention_count on in
   expect(container.textContent).toContain('Needs attention: 5');
 
   // Wave 110: manual Refresh (loadVideos) also preserves updated server counts.
-  (defaultApiClient.getChannelVideos as any).mockResolvedValueOnce({
+  getChannelVideosSpy.mockResolvedValueOnce({
     ok: true,
     data: {
       channel_id: 'UC_srv',
-      items: [{ video_id: 'v1', title: 'One', transcript_status: 'complete', transcript_error: null }],
+      items: [{ video_id: 'v1', title: 'One', url: 'https://www.youtube.com/watch?v=v1', published_at: null, transcript_status: 'complete', transcript_error: null }],
       total: 45,
       limit: 500,
       offset: 0,

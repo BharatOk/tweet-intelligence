@@ -1384,8 +1384,10 @@ func (s *Server) handleSettings(w *Response, r *Request) {
 				restoreErr = rerr
 				_ = os.Remove(restoreTmp)
 			}
-		} else {
+		} else if os.IsNotExist(prevErr) {
 			restoreErr = os.Remove(s.eng.SettingsPath)
+		} else {
+			restoreErr = prevErr
 		}
 		msg := "Could not commit SQLite settings transaction: " + cerr.Error()
 		if restoreErr != nil {

@@ -520,8 +520,8 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 			if err != nil || info.IsDir() || info.Size() == 0 {
 				continue
 			}
-			b64Est := ((int(info.Size()) + 2) / 3) * 4
-			if b64Est > maxTotalBytes || (usedBytes+b64Est > maxTotalBytes && len(blocks) > 0) {
+			b64Est := ((info.Size() + 2) / 3) * 4
+			if b64Est > int64(maxTotalBytes) || (int64(usedBytes)+b64Est > int64(maxTotalBytes) && len(blocks) > 0) {
 				continue
 			}
 			raw, err := os.ReadFile(fullPath)
@@ -556,7 +556,6 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 					}
 					idx := int(st.ColumnInt64(0))
 					lp := strings.TrimSpace(st.ColumnText(1))
-					mime := "" 
 					if lp == "" {
 						return nil
 					}
@@ -568,17 +567,15 @@ func (e *Engine) CollectMediaBlocks(refs []string, maxImages int, maxTotalBytes 
 					if err != nil || info.IsDir() || info.Size() == 0 {
 						return nil
 					}
-					b64Est := ((int(info.Size()) + 2) / 3) * 4
-					if b64Est > maxTotalBytes || usedBytes+b64Est > maxTotalBytes {
+					b64Est := ((info.Size() + 2) / 3) * 4
+					if b64Est > int64(maxTotalBytes) || int64(usedBytes)+b64Est > int64(maxTotalBytes) {
 						return nil
 					}
 					raw, err := os.ReadFile(fullPath)
 					if err != nil || len(raw) == 0 {
 						return nil
 					}
-					if mime == "" {
-						mime = detectImageMime(fullPath, raw)
-					}
+					mime := detectImageMime(fullPath, raw)
 					b64 := base64.StdEncoding.EncodeToString(raw)
 					blocks = append(blocks, MCPImageBlock{
 						TweetID:    "linkedin:" + pid,
@@ -776,8 +773,8 @@ func (e *Engine) readLinkedInMedia(ref string, includeImages bool) (string, []MC
 				fullPath = filepath.Join(e.DataDir, fullPath)
 			}
 			if info, serr := os.Stat(fullPath); serr == nil && !info.IsDir() && info.Size() > 0 {
-				b64Est := ((int(info.Size()) + 2) / 3) * 4
-				if b64Est <= 4500000 && (usedBytes+b64Est <= 4500000 || len(blocks) == 0) {
+				b64Est := ((info.Size() + 2) / 3) * 4
+				if b64Est <= 4500000 && (int64(usedBytes)+b64Est <= 4500000 || len(blocks) == 0) {
 					if raw, rerr := os.ReadFile(fullPath); rerr == nil && len(raw) > 0 {
 						b64 := base64.StdEncoding.EncodeToString(raw)
 						blocks = append(blocks, MCPImageBlock{
