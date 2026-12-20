@@ -1,7 +1,7 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
-> - **Mega-Wave 112 live DB:** `909` videos (`830` described), `842` transcripts (`336/344` `>=13m` boxed in `chunk_meta.box`, remaining `8/344` indexed via `558` `extra_vecs`); `sync-youtube` & `backfill-published` now run `BelowNormal` priority.
+> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
+> - **Mega-Wave 118 verified DB:** `909` videos (`842` complete, `61` unavailable, `4` captions_disabled, `2` no_matching_language; `74/842` complete missing `videos.description`, mostly `@BlueprintGTM` `40`, `@ReplyappIopage` `12`, `@lexfridman` `8`, `@LeviMunnekeBusiness` `6`, `@Cbwritescopy` `5`). **All `344/344` (`100%`) `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON** (`336` in `chunk_meta.box` + `8` newer videos indexed in `extra_vecs`, `558` vectors total across `93` boxes: `6uBrLzfEZXo`, `WyahOTh7P18`, `46HlNSvy5zg`, `b7rExEE-PxA`, `GrUOsnuAFXI`, `qnwmu892yno`, `gSLw-ysh15g`, `oBoYmrI4Nhk`); `sync-youtube` & `backfill-published` run `BelowNormal` priority.
 
 ## 1. Standing directives & user standards (area-scoped)
 

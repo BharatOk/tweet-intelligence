@@ -1,6 +1,6 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
+> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
 > - **Schema:** `linkedin_posts.content_state` is tracked and read back; tables include `linkedin_media_fts`.
 > - **Wave 109:** `_merge_record` recomputes `content_state`.
 > - **Mega-Wave 112 closures:** `51` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.

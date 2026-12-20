@@ -1,6 +1,7 @@
 # Work Area E - retrieval-mcp
 
-> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
+> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
+> - **Loop 45 Area E:** **`9.9 / 9.9` (3rd consecutive round)**; `0` P0 / `0` P1.
 > - **Wave 112 RAM/health:** `ti-mcp` memory stays inside the `D-125` budget: last measured 36-call peak WS `19.84 MiB` / Private `22.84 MiB` (`< 24 MiB`). `/health` is idle-fast (`96 ms` asleep) but load-sensitive (upstream probe cap `500 ms`).
 > - **Wave 109-110 Area E:** media base64 single-image cap + legacy OCR label, bookmarked manifest param clamps, `Narrow` metadata-only fallback (0 `desc [verbatim]:`).
 > - **Mega-Wave 112 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**).

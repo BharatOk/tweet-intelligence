@@ -1,8 +1,7 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
-> - **Mega-Wave 112 closures:** `sync-media` & `drain-media` now run `BelowNormal` priority; `1,307` total X media (`1,193` downloaded, `114` undownloaded; `0` pending download, `0` pending Vision, `727` Vision = `727` FTS); `16/16` bookmark media + `30/30` LinkedIn media Vision-indexed; standalone bundle `chrome.* = 0`.
-> - **Known open loops:** `114` undownloaded historical media rows + `13` unanalyzed pre-purity non-watchlist `tweet_media` rows (watchlist media is 100% clean).
+> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
+> - **Mega-Wave 118 media breakdown (`1,307` total, `1,193` downloaded, `114` undownloaded):** `58` `error='skipped_policy_class'` (`46` `story`, `12` `ad` — intentional policy skip, do not retry); `56` `error=''` (**100% `non_watchlist`**, `is_bookmarked=0`, `ai_class=NULL`, `46` `photo` + `10` `video_thumb`). **`0` eligible watchlist media, `0` bookmarked media, and `0` permanent 404 retry loops** undownloaded. `0` pending Vision, `727` Vision = `727` FTS, `16/16` bookmark media + `30/30` LinkedIn media Vision-indexed.
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
