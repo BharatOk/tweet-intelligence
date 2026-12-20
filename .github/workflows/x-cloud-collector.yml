@@ -79,6 +79,7 @@ jobs:
         env:
           X_AUTH_TOKEN: ${{ secrets.X_AUTH_TOKEN }}
           X_CT0: ${{ secrets.X_CT0 }}
+          X_TWID: ${{ secrets.X_TWID }}
         run: |
           if [ -z "${X_AUTH_TOKEN:-}" ] || [ -z "${X_CT0:-}" ]; then
             echo "::warning::X_AUTH_TOKEN / X_CT0 not set; skipping D-130 notifications-on watchlist sync."

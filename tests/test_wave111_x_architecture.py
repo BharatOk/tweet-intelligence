@@ -165,7 +165,7 @@ class TestWave111CookieSelfHealAndBookmarksAltOp(unittest.TestCase):
         orig = sh._http_json
         sh._http_json = fake_http
         try:
-            got = sh.refresh_x_cookies_via_brave_cdp(6726, 1.0, cdp_caller=fake_caller)
+            got = sh.refresh_x_cookies_via_brave_cdp(9333, 1.0, cdp_caller=fake_caller)
         finally:
             sh._http_json = orig
         self.assertEqual(got, ("tok", "c"))
@@ -192,11 +192,41 @@ class TestWave111CookieSelfHealAndBookmarksAltOp(unittest.TestCase):
         orig = sh._http_json
         sh._http_json = fake_http
         try:
-            got = sh.refresh_x_cookies_via_brave_cdp(6726, 1.0, cdp_caller=fake_caller)
+            got = sh.refresh_x_cookies_via_brave_cdp(9333, 1.0, cdp_caller=fake_caller)
         finally:
             sh._http_json = orig
         self.assertEqual(got, ("tok2", "c2"))
         self.assertIn(("ws://127.0.0.1:6726/devtools/browser/1", "Storage.getCookies"), calls)
+
+    def test_relay_port_defaults_and_honors_bu_cdp_url(self):
+        import os
+        orig = os.environ.get("BU_CDP_URL")
+        try:
+            os.environ.pop("BU_CDP_URL", None)
+            self.assertEqual(sh.DEFAULT_CDP_PORT, 9333)
+            self.assertEqual(sh.resolve_cdp_relay_port(), 9333)
+            os.environ["BU_CDP_URL"] = "http://127.0.0.1:9444"
+            self.assertEqual(sh.resolve_cdp_relay_port(), 9444)
+            # Explicit port overrides env; non-loopback env falls back to 9333
+            self.assertEqual(sh.resolve_cdp_relay_port(9555), 9555)
+            os.environ["BU_CDP_URL"] = "http://example.com:9999"
+            self.assertEqual(sh.resolve_cdp_relay_port(), 9333)
+        finally:
+            if orig is None:
+                os.environ.pop("BU_CDP_URL", None)
+            else:
+                os.environ["BU_CDP_URL"] = orig
+
+    def test_extract_twid_prefers_x_com_over_twitter(self):
+        cookies = [
+            {"name": "twid", "value": "u%3D111", "domain": ".twitter.com"},
+            {"name": "twid", "value": "u%3D222", "domain": ".x.com"},
+        ]
+        self.assertEqual(sh.extract_twid_from_list(cookies), "u%3D222")
+        self.assertEqual(sh.extract_twid_from_list([]), "")
+
+    def test_refresh_never_reads_devtools_active_port_directly(self):
+        self.assertFalse(hasattr(sh, "devtools_active_port_ws_url"))
 
     def test_bookmarks_auto_refresh_via_brave_cdp_on_401(self):
         class _Resp:

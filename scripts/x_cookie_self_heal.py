@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Zero-dependency local Brave CDP cookie self-heal helper for X Bookmarks & Bell Sync.
+"""Zero-dependency local cdp-share relay cookie self-heal helper for X Bookmarks & Bell Sync.
 
 When Windows 11 Chromium v20 App-Bound Encryption blocks reading Brave's SQLite
-Cookies file directly off disk, this helper connects to Brave's local DevTools
-endpoint (127.0.0.1:<port>/json/version -> webSocketDebuggerUrl) and sends a
-single browser-level `Storage.getCookies` CDP command over a minimal stdlib
-RFC 6455 WebSocket connection.
+Cookies file directly off disk, this helper connects ONLY through the shared
+`cdp-share` relay (`BU_CDP_URL`, default `http://127.0.0.1:9333`) and sends a
+single `Storage.getCookies` (or `Network.getAllCookies`) command over a minimal
+stdlib RFC 6455 WebSocket connection.
 
-Zero tabs opened, zero clicks, zero UI flash, zero extra pip dependencies, and
-cookie values are NEVER printed or logged.
+NEVER connects directly to Brave's `DevToolsActivePort` endpoint (6726/9222/etc.),
+so it triggers ZERO Brave "Allow remote debugging?" prompts. Zero tabs opened,
+zero clicks, zero UI flash, zero extra pip dependencies, and cookie values are
+NEVER printed or logged.
 """
 from __future__ import annotations
 
@@ -24,8 +26,23 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-DEFAULT_CDP_PORT = 6726
+DEFAULT_CDP_PORT = 9333
 _WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+
+def resolve_cdp_relay_port(cdp_port: int | None = None) -> int:
+    """Return the local cdp-share relay port (explicit > BU_CDP_URL > 9333)."""
+    if cdp_port is not None and int(cdp_port) > 0:
+        return int(cdp_port)
+    env_url = os.environ.get("BU_CDP_URL", "").strip()
+    if env_url:
+        try:
+            parsed = urllib.parse.urlparse(env_url)
+            if parsed.hostname in ("127.0.0.1", "localhost", "::1") and parsed.port:
+                return int(parsed.port)
+        except Exception:
+            pass
+    return DEFAULT_CDP_PORT
 
 
 def _ws_build_client_frame(payload: bytes, opcode: int = 0x1) -> bytes:
@@ -176,6 +193,29 @@ def extract_x_cookies_from_list(cookies: list[dict[str, Any]]) -> tuple[str, str
     return best_auth[1], best_ct0[1]
 
 
+def extract_twid_from_list(cookies: list[dict[str, Any]]) -> str:
+    """Extract X `twid` cookie from a CDP cookies list, preferring x.com over twitter.com."""
+    best: tuple[int, str] = (-1, "")
+    for c in cookies or []:
+        if not isinstance(c, dict):
+            continue
+        if str(c.get("name") or "").strip().lower() != "twid":
+            continue
+        val = str(c.get("value") or "").strip()
+        if not val:
+            continue
+        dom = str(c.get("domain") or "").strip().lower().lstrip(".")
+        if dom == "x.com" or dom.endswith(".x.com"):
+            prio = 2
+        elif dom == "twitter.com" or dom.endswith(".twitter.com"):
+            prio = 1
+        else:
+            continue
+        if prio > best[0]:
+            best = (prio, val)
+    return best[1]
+
+
 def _http_json(url: str, timeout_s: float) -> Any:
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
@@ -196,19 +236,22 @@ def _cookies_via_ws(caller, ws_url: str, methods: tuple[str, ...], timeout_s: fl
 
 
 def refresh_x_cookies_via_brave_cdp(
-    cdp_port: int = DEFAULT_CDP_PORT,
+    cdp_port: int | None = None,
     timeout_s: float = 5.0,
     cdp_caller=None,
 ) -> tuple[str, str] | None:
-    """Query local Brave CDP for fresh x.com auth_token & ct0 cookies (zero tabs/UI flash).
+    """Query the shared cdp-share relay for fresh x.com auth_token & ct0 cookies.
 
-    Prefers an existing page target (Network.getAllCookies), then falls back to the
-    browser-level endpoint (Storage.getCookies). Never logs cookie values.
+    Uses `BU_CDP_URL` (default `http://127.0.0.1:9333`). Never reads Brave's
+    `DevToolsActivePort` directly (zero per-attach Allow prompts). Prefers an
+    existing page target (Network.getAllCookies), then /json/version
+    (Storage.getCookies). Never logs cookie values.
     """
-    if cdp_port <= 0 or cdp_port > 65535:
+    port = resolve_cdp_relay_port(cdp_port)
+    if port <= 0 or port > 65535:
         return None
     caller = cdp_caller or _cdp_call
-    base = f"http://127.0.0.1:{int(cdp_port)}"
+    base = f"http://127.0.0.1:{port}"
     try:
         targets = _http_json(base + "/json/list", timeout_s)
     except Exception:
@@ -251,8 +294,11 @@ def probe_cdp_endpoint(cdp_port: int, timeout_s: float = 2.0) -> str:
     return "non_cdp_404" if saw_404 and not saw_other else "unreachable"
 
 
-def probe_brave_cdp_ports(ports: tuple[int, ...] = (9222, 9223, 6726), timeout_s: float = 2.0) -> dict[int, str]:
-    """Probe the standard Brave CDP ports and return {{port: cdp_status}}."""
+def probe_brave_cdp_ports(ports: tuple[int, ...] = (9333,), timeout_s: float = 2.0) -> dict[int, str]:
+    """Probe the shared cdp-share relay port and return {{port: cdp_status}}.
+
+    Never probes Brave's direct DevToolsActivePort endpoints (6726/9222/etc.).
+    """
     return {int(p): probe_cdp_endpoint(int(p), timeout_s) for p in ports}
 
 
