@@ -1,8 +1,8 @@
 # Work Area A - X capture
 
-> **Live Status (2026-12-19 - Mega-Wave 116 @ `0751605` (`BIN_SHA`) / `d5fcf01` (`SOURCE_SHA`) · Loop 43 -> Audit Loop 44 Ready):**
-> - **Cloud feed (2026-12-19):** `provider=apify:hyperbach~x-tweet-scraper`, `collector_status=ok`, `handles_polled=34`, `records_total` `~888–893` (republished each run); local DB watchlist `34` (reconciled 1:1). `git fetch origin cloud-x-feed` only updates `FETCH_HEAD` - a stale `origin/cloud-x-feed` tracking ref showed `808`/`degraded_partial`; force-fetch the ref (or read `FETCH_HEAD`) before trusting it.
-> - **Known external gap (P1):** upstream X cloud collector returns `HTTP 403` on 34 handles (`degraded_all_failed`). `X_AUTH_TOKEN`/`X_CT0` are `v20` app-bound-encrypted in Brave/Chrome/Edge; DPAPI on `app_bound_encrypted_key` fails, so cookie refresh requires a signed-in browser session from Bharat.
+> **Live Status (2026-12-20 - Mega-Wave 117b @ `0751605` (`BIN_SHA`) / `c1427fa` (`SOURCE_SHA`) · Loop 44 -> Audit Loop 45 Ready):**
+> - **Cloud feed (2026-12-20):** `provider=apify:hyperbach~x-tweet-scraper`, `collector_status=ok`, `handles_polled=34`, `records_total=887` (republished each run); `ti-core.exe sync-cloud` exit `0` (`51.1s`, `bookmarks_updated=24`, `linkedin_posts_saved=51`, `skipped_non_watchlist=0`, `collector_errors=[]`). `git fetch origin cloud-x-feed` only updates `FETCH_HEAD` - force-fetch the ref (or read `FETCH_HEAD`) before trusting it.
+> - **MANDATORY X Bell Sync & Cookie Self-Heal (`D-121`/`D-130`, NOT optional — LIVE-PROVEN 2026-12-20):** `ENABLE_X_BELL_SYNC=true`; `X_AUTH_TOKEN` (`len=40`), `X_CT0` (`len=160`), and `X_TWID` (`len=23`) refreshed via the shared `cdp-share` relay (`127.0.0.1:9333`, zero Allow prompts, zero direct `DevToolsActivePort` attaches) and piped via stdin to GitHub Secrets. Workflow run **`50579907012`** (`c1427fa`) passed live: `ok: true`, `sync_status: "ok"`, `total_following: 471`, `pages_fetched: 3`, `handles_count: 34` (`added: 0`, `removed: 0`), published to `cloud-x-feed:watchlist.json` (`2026-12-20T04:17:04Z`).
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -81,7 +81,7 @@
 
 ## 6. Open loops & external gates
 
-1. **External P1 — X cloud collector `HTTP 403` (`X_AUTH_TOKEN`/`X_CT0` refresh):** Upstream X GraphQL returns `403` on 34 handles (`degraded_all_failed`); local browsers encrypt cookies with `v20` app-bound DPAPI, so refresh requires fresh tokens from Bharat's signed-in session.
+1. **MANDATORY X Cookie Self-Heal & Bell Sync (`D-121`/`D-130`, CLOSED LIVE 2026-12-20):** Cookie self-heal & X Bell Sync are **mandatory, not optional**. Prior `HTTP 404/404` on run `50578229868` occurred because `x.com/home` stopped embedding `rest_id`/`user_id` and `x-cloud-collector.yml` omitted `X_TWID`, falling back to retired `1.1/account/*` endpoints. Fixed at `c1427fa`: `scripts/x_cookie_self_heal.py` routes strictly through `cdp-share` (`BU_CDP_URL`, default `http://127.0.0.1:9333` — NEVER direct `DevToolsActivePort`/`6726`), `x-cloud-collector.yml` passes `X_TWID`, and live run **`50579907012`** succeeded (`ok: true`, `471` following, `3` pages, `34` bell-ON handles, `0` warnings). Upstream `account_screen_name` is blank because `x.com/home` HTML omits `screen_name` (`twid` gives `user_id`). Future cookie rotation refreshes via `127.0.0.1:9333` + stdin `gh secret set` (never print secret values).
 2. **Home-feed scope:** Collector tracks notifications-ON (`device_follow`) accounts (`D-121`/`D-130`); home-feed widening remains an explicit user scope decision, not a defect.
 3. **Minimized-window / long real-run local-capture gates:** Retired as primary path under `D-130` (cloud collector is primary); any legacy local-capture interruption gates remain `NOTRUN` unless re-enabled.
 4. **Do-not-revisit:** Never use Brave extension polling for X Bookmarks (`D-128`), never widen to home feed unasked, never store partial previews as complete (`D-025`), and never use own-profile scraping as the normal collector source (`D-106a`).

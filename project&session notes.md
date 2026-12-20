@@ -5,9 +5,16 @@
 - Repo: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (`BharatOk/tweet-intelligence`, `master`).
 
 ## Current state (`D-119` / `D-133`)
-- **Source SHA:** `d5fcf012e2c93905f244ea794e7938846b8d1175` (`SOURCE_SHA_116`, unchanged - no source edits this wave)
+- **Source SHA:** `c1427fa37876da216b33096394775d7bca7d379a` (`SOURCE_SHA_117B`)
 - **Bin SHA:** `0751605360e24e27f81b64adfaad1f8aa5ee7a05` (`BIN_SHA_116`, unchanged - no Go changes)
-- **Mega-Wave 116:** Area B live gates PASS (887-record ingest; 316/316 HTTP 200 during active writes, 0 `SQLITE_BUSY`, `quick_check=ok`; 27 mid-fetch route switches, 0 exceptions/console errors); Go `10/10`, Vitest `41/41` (`323/323`), Python `49/49`.
+- **Mega-Wave 117b (2026-12-20, MANDATORY X Bell Sync & Cookie Self-Heal LIVE-PROVEN):**
+  - Cookie self-heal & X Bell Sync (`D-121`/`D-130`) are **mandatory, not optional**.
+  - Brave Allow-prompt storm root cause fixed permanently via `cdp-share` relay (`127.0.0.1:9333`, `CdpShareSupervisor` running, `noFocus: true`); `scripts/x_cookie_self_heal.py` locked to `BU_CDP_URL`/`:9333` (never direct `DevToolsActivePort`/`6726`).
+  - Run `50578229868` had failed Bell Sync (`account_verification_failed`, `HTTP 404/404`) because `x.com/home` HTML stopped embedding `rest_id`/`user_id` and `x-cloud-collector.yml` omitted `X_TWID`.
+  - Synced fresh `X_AUTH_TOKEN` (`len=40`), `X_CT0` (`len=160`), `X_TWID` (`len=23`) via `127.0.0.1:9333` + stdin `gh secret set` (zero prompts, zero secret printing), set `ENABLE_X_BELL_SYNC=true`, added `X_TWID` to `x-cloud-collector.yml`.
+  - Live workflow run **`50579907012`** passed (`43s`, `ok: true`, `sync_status: "ok"`, `total_following: 471`, `pages_fetched: 3`, `handles_count: 34`, `added: 0`, `removed: 0`, `0` warnings).
+  - `bin\ti-core.exe sync-cloud -data-dir data`: exit `0`, `51.1s`, `fetched=887`, `skipped_existing=862`, `updated=3`, `bookmarks_updated=24`, `linkedin_posts_saved=51`, `media_upserted=369`, `skipped_non_watchlist=0`, `collector_errors=[]`. Python **52/52 OK**.
+- **Mega-Wave 116:** Area B live gates PASS (887-record ingest; 316/316 HTTP 200 during active writes, 0 `SQLITE_BUSY`, `quick_check=ok`; 27 mid-fetch route switches, 0 exceptions/console errors); Go `10/10`, Vitest `41/41` (`323/323`).
 - **Auditors (`D-137`):** each auditor gets its own dedicated T3 Code thread on `SubQ Savant 1.4` (`max`), empirical verification only.
 
 ## Verified (Mega-Wave 112b/113)
@@ -19,9 +26,9 @@
 - Vitest: `npm test` `41/41` (`323/323`) and plain `npx vitest run` `41/41` (`323/323`); Go `9/9`; Python `49/49`.
 
 ## Open loops
-- `X_AUTH_TOKEN`/`X_CT0` still cannot be refreshed from Brave CDP; `sources.x.status` is `idle` but the cloud collector's next run depends on the secrets.
-- Brave CDP `6726` has no page targets, so X cookie refresh still depends on a working CDP profile.
+- `account_screen_name` in `watchlist.json` is empty because `x.com/home` HTML omits `screen_name` (`X_TWID` gives `user_id`); only matters if `X_EXPECTED_ACCOUNT` is later set.
+- `C:\Users\mohit\.codex\AGENTS.md` is absent and `browser-use\SKILL.md` copies in `.claude`/`.codex`/`.agents` still need syncing with the `cdp-share` section (global user-level files outside repo scope).
 - Cold-start/reboot and packaging e2e gates remain `NOTRUN`.
 
 ## Next steps
-- Audit Loop 44 (empirical T3 `SubQ Savant 1.4` `max` per `D-137`) at Mega-Wave 116 `DOCS_SHA`.
+- Audit Loop 45 (empirical T3 `SubQ Savant 1.4` `max` per `D-137`) at Mega-Wave 117b `DOCS_SHA`.
