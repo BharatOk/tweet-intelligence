@@ -50,7 +50,7 @@ He never watches this work. He only ever sees its absence of noise.
 
 ### `D-127` - 2x consecutive honest `>= 9.9/10` release gate (PERMANENT)
 - Never stop until **ALL auditors** (Neon self-audit AND the third-party auditors) honestly give `>= 9.9/10` to **EVERY** work area (`A`-`J` + `X-BM`) **TWO CONSECUTIVE ROUNDS**.
-- Continue autonomously through build -> deploy -> audit loops. Overwrite `context/AUDIT_LOOP_LOG.md` and `context/NEON_SELF_AUDIT.md` in place each round (zero appended history).
+- Continue autonomously through build -> deploy -> audit loops. Overwrite `audit_log.md` in place each round (zero appended history; self-audit file retired under `v3.1`).
 
 ### `D-131` - Gap-only third-party reporting (2026-12-19)
 Third-party auditors report ONLY gaps (severity + exact evidence) and honest numerical scores. They never propose fixes; Neon plans all fixes.
@@ -62,7 +62,7 @@ Use the GitHub MCP push-first for repo operations; `TI Glm` is strictly Windows-
 Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants and overflow docs are deleted; living docs stay crisp and under their caps. Never re-introduce a retired tree; one home per fact.
 
 ### `D-135` - Lean auditor context protocol (2026-12-19, PERMANENT)
-- **NEVER** feed `context/NEON_SELF_AUDIT.md`, `context/AUDIT_LOOP_PROTOCOL.md`, `context/RAM_AND_CPU_PLAN.md`, `context/AUDIT_LOOP_LOG.md`, or ANY unneeded file to auditors (prevents context rot).
+- **NEVER** feed `context/AUDIT_LOOP_PROTOCOL.md`, `audit_log.md`, `ACTIVE_PLAN.md`, or ANY unneeded file to auditors (prevents context rot).
 - Feed auditors **ONLY** `project intelligence.md` + their assigned `work areas/*.md` file(s).
 
 ### `D-136` - Auditor routing (2026-12-19, PERMANENT, supersedes `D-132` for Tweet Intelligence)

@@ -4,7 +4,7 @@ These project-level rules supplement the global `AGENTS.md` and `mandatory-agent
 
 ## Cold-Start Reading Order
 1. Read [`project intelligence.md`](project%20intelligence.md) (durable intent, product definition `D-059`, directives) and [`project&session notes.md`](project%26session%20notes.md) (live state, active tasks, open loops).
-2. Read [`context/LIVING_PLAN_AND_BRAINSTORM.md`](context/LIVING_PLAN_AND_BRAINSTORM.md) (active multi-agent plan, 30-40x brainstorms, Do-Not-Revisit disqualifications) and [`context/USER_PROMPTS_VERBATIM.md`](context/USER_PROMPTS_VERBATIM.md) (exact user words).
+2. Read [`ACTIVE_PLAN.md`](ACTIVE_PLAN.md) (active phased plan, assumptions, Do-Not-Revisit disqualifications) and [`BHARATS_VERBATIM_PROMPTS.md`](BHARATS_VERBATIM_PROMPTS.md) (exact user words).
 3. Read the relevant owning work-area doc in `work areas/` (`A`-`J`, 1 file per area).
 
 ## Production SQLite & Go Binary Ownership
@@ -17,8 +17,8 @@ These project-level rules supplement the global `AGENTS.md` and `mandatory-agent
 
 ## Context Document Maintenance
 - **Sole Owner**: Gemini maintains all context docs (`project intelligence.md`, `project&session notes.md`, `context/*`, `work areas/A..J`).
-- **Caps & Discipline**: `project intelligence.md <= 35,000` bytes, `project&session notes.md <= 15,000` bytes, CRLF. Supersede in place; one home per fact; never duplicate a work area across multiple files; always preserve verbatim user prompts in `context/USER_PROMPTS_VERBATIM.md`.
-- **`D-135` Lean Auditor Context**: NEVER feed `context/NEON_SELF_AUDIT.md`, `context/AUDIT_LOOP_PROTOCOL.md`, `context/RAM_AND_CPU_PLAN.md`, `context/AUDIT_LOOP_LOG.md`, or any unneeded file to auditors. Feed ONLY `project intelligence.md` + their assigned `work areas/*.md`.
+- **Caps & Discipline**: `project intelligence.md <= 35,000` bytes, `project&session notes.md <= 15,000` bytes, CRLF. Supersede in place; one home per fact; never duplicate a work area across multiple files; always preserve verbatim user prompts in `BHARATS_VERBATIM_PROMPTS.md`.
+- **`D-135` Lean Auditor Context**: NEVER feed `context/AUDIT_LOOP_PROTOCOL.md`, `audit_log.md`, `ACTIVE_PLAN.md`, or any unneeded file to auditors. Feed ONLY `project intelligence.md` + their assigned `work areas/*.md`.
 - **Git Hygiene (`D-012`)**: Named-file commits only. Never `git add -A`. Never commit `data/`, `bin/`, or `dist/`.
 
 ## Error Ledger

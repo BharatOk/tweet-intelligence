@@ -2,6 +2,7 @@
 
 **Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat)
 **Scope:** Global Tasks Protocol (`workflows/tasks_protocol`) & Repo Audit Loop Protocol (`context/AUDIT_LOOP_PROTOCOL.md`)
+Primary Auditor: SubQ Savant 1.4 'Max' Effort
 
 ---
 

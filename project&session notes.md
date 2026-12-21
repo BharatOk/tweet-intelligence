@@ -37,4 +37,4 @@
 - Cold-start/reboot and packaging e2e gates remain `NOTRUN`.
 
 ## Next steps
-- Audit Loop 46 (empirical T3 `SubQ Savant 1.4` `max` per `D-137`) at Mega-Wave 118 `DOCS_SHA`.
+- Pre-Flight complete (layout aligned with `context/AUDIT_LOOP_PROTOCOL.md` v3.1: `BHARATS_VERBATIM_PROMPTS.md`, `ACTIVE_PLAN.md`, `audit_log.md` at root; Primary Auditor `SubQ Savant 1.4 'Max' Effort`; obsolete plans & `NEON_SELF_AUDIT.md` removed). Stopped before Loop 1 — ready to enter Loop 1.
