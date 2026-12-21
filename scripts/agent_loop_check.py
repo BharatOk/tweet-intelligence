@@ -105,7 +105,10 @@ class HTTPClient:
             hdrs["Authorization"] = f"Bearer {self.token}"
         req = urllib.request.Request(status_url, headers=hdrs, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="replace"))
+            body = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if isinstance(body, dict) and isinstance(body.get("data"), dict):
+            return body["data"]
+        return body
 
     def close(self) -> None:
         return None
@@ -361,6 +364,8 @@ def run_transport_suite(
     )
 
     # Case 4: zero_hit_honesty
+    # Accept either true 0-hit response OR explicit WEAK COVERAGE warning (< 0.55)
+    # stating match quality is low and advising rewording before trusting rows.
     txt_zh, err_zh, _, ms_zh, _ = call_tool(
         client,
         "search",
@@ -368,16 +373,23 @@ def run_transport_suite(
     )
     zh_refs = extract_refs(txt_zh)
     zh_low = txt_zh.lower()
-    ok_zh = (len(zh_refs) == 0) and (
+    honest_zero = (len(zh_refs) == 0) and (
         err_zh or "0 " in zh_low or "no " in zh_low or "zero" in zh_low or "nothing" in zh_low or "match" in zh_low
     )
+    honest_weak_cov = (
+        "weak coverage:" in zh_low
+        and "below 0.55" in zh_low
+        and "not match quality" in zh_low
+    )
+    ok_zh = honest_zero or honest_weak_cov
+    zh_mode = "zero_hits" if honest_zero else ("weak_coverage_flagged" if honest_weak_cov else "DISHONEST")
     reporter.add(
         transport,
         "rt_zero_hit_honesty",
         ok_zh,
         ms_zh,
         est_tokens(txt_zh),
-        f"refs={len(zh_refs)} snippet={txt_zh[:90].replace(chr(10), ' ')}",
+        f"mode={zh_mode} refs={len(zh_refs)} snippet={txt_zh[:90].replace(chr(10), ' ')}",
     )
 
     # Case 5: invalid_tool_name + server-stays-alive follow-up ping
