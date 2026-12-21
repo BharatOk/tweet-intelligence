@@ -239,7 +239,7 @@ Required Locked Areas & Scoring (0–100 per area):
 For EVERY locked area and deliverable area, report:
 1. Every concrete gap against Bharat's nuanced intentions (empirical evidence required).
 2. Honest score `0–100` with empirical evidence and reasoning.
-3. Every exact plan adjustment / next meta-step required to push that area to `100` and exceed Bharat's expectations by `50x`.
+3. Every exact plan steps and phase adjustment / added next steps/phases required to push that area to `100` and exceed Bharat's expectations by `50x`.
 ```
 
 ---
