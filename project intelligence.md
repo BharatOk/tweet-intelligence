@@ -173,10 +173,10 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-20 - Mega-Wave 118 / Audit Loop 45 @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
-- **Loop 45 scores:** **0 P0 / 0 P1**, Area E **`9.9 / 9.9` (3rd consecutive round)**, Repo mean **`9.61 / 10`**, Prod mean **`9.48 / 10`**.
-- **Mega-Wave 117b–118 verified:** X Bell Sync & Cookie Self-Heal **MANDATORY (`D-121`/`D-130`)**, live-proven (`50579907012`, `471` following, `34` bell-ON, `cdp-share` `:9333` `running: true`, zero prompts); `sync-cloud` exit `0` (`fetched=887`, `29/34` handles in SQLite — 5 quiet: `capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`). Area D: `344/344` `>=13m` complete videos `box_valid=1` (`336` `chunk_meta.box` + `8` in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description`. Area I: `114` undownloaded = `58` `skipped_policy_class` (`46` story, `12` ad) + `56` empty-error `non_watchlist` (`0` eligible watchlist/bookmarked/404 loops). Python **52/52 OK**, Go **10/10**, Vitest **41/41** (`323/323`), `283` tracked files.
-- **X cookies:** offline SQLite blocked by `v20`; self-heal uses `cdp-share` (`127.0.0.1:9333`, zero prompts). `account_screen_name` blank while `x.com/home` omits it (`twid` resolves `user_id`).
+**Verified State (2026-12-21 - Loop 2 Stage 3 / ACTIVE_PLAN v3 · Loop 1 Audit @ `88604c63`):**
+- **Loop 1 External Audit (`SubQ Savant 1.4 'Max' Effort`):** `Locked-1: 88`, `Locked-2: 85`, `Area E: 92`; Bird's-eye `A:68 X-BM:92 B:88 C:93 D:88 F:95 G:82 H:95 I:93 J:94`. Gate: `>96` stop, `D-127` `>= 99/100` x2.
+- **Loop 2 live DB:** `26/26` bookmarks, `53` LinkedIn posts (`31/31` Vision), `3,300` complete tweets (`watchlist=0` unembedded, `2,640` `extra_vecs`), `921` YT videos (`844` complete, `344/345` `>=13m` boxed, `75/75` missing desc confirmed empty via InnerTube). Go `10/10`, Vitest `41/41` (`326/326`), Python `58/58` OK. `mcp_telemetry` + `scripts/agent_loop_check.py` live.
+- **X cookies:** offline SQLite blocked by `v20`; self-heal uses `cdp-share` (`127.0.0.1:9333`, zero prompts). `UserByRestId` resolves `account_screen_name` from `X_TWID` (`404 != auth expiry`).
 
 ### Shared Language & Concepts
 
@@ -193,12 +193,12 @@ Each area's durable record, live state, and next actions live in its single unif
 - **A - X capture & watchlist.** `work areas\A - X capture.md`. Cloud `device_follow` capture (`cloud-x-feed`), `D-128` bookmarks, `D-130` cloud X bell-experts sync.
 - **B - Run lifecycle & scheduling.** `work areas\B - run lifecycle.md`. Unattended truthful runs, immutable terminal rows (`409`), linked cursor retries, `D-130` local-X retirement.
 - **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`< 10 MiB` steady-state, `6.4–7.6 MiB` measured), `exec_job_windows.go`, `reconcile-db` Pass A–V. `ti-core serve` binds `:3010` before `OpenEngine`, opening the engine in the background so `/health` and the listener answer immediately on cold wake.
-- **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. **909** videos (`830` described) / **842** transcripts live; 18/18 channels, `336/344` `>=13m` videos in `chunk_meta.box`; remaining `8/344` indexed via `558` `extra_vecs` rows, `yt-dlp` + proxy cap=1 fallback.
+- **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. **921** videos (**841** described) / **844** transcripts; `344/345` `>=13m` boxed; InnerTube checked all `75` empty-desc rows (`0` errors).
 - **E - Retrieval, MCP & LLM (the product).** `work areas\E - retrieval-mcp.md`. `D-122` Streamable HTTP `POST /mcp` primary + `ti-mcp.exe` stdio (`< 24 MiB`), 23 tools, `extra_vecs` YT+X+bookmarks+LinkedIn.
 - **F - Operations, backups & RAM.** `work areas\F - operations.md`. Verified `VACUUM INTO` backups, 8 zero-window `D-123` tasks (`ti-bridge.exe` direct AtLogOn + `--exec-hidden`), `\TweetIntelLLMDrain --log`.
 - **G - Protocol & error ledger.** `work areas\G - protocol.md`. `D-126`/`D-127` 4-rule Audit Loop Protocol & 2x >= 9.9/10 gate, `D-119`/`D-120` sync lock, CRLF caps, lean auditor context (`D-135`).
 - **H - YT errors & Localhost UI.** `work areas\H - YouTube error surfacing & Channels UI.md`. `D-130` standalone localhost Dashboard UI on `:3011/`, error filters, status<->diagnostics parity, LinkedIn tab.
-- **I - X Media & Vision Intelligence.** `work areas\I - X Media & Vision Intelligence.md`. **1,307** media rows (live), **1,193** downloaded, **114** undownloaded (`0` pending download, `0` pending Vision, `0` failed, `unregistered_media_tweets` `0`); Vision LLM-only (`D-114`, zero OCR), `tweet_media_fts` (`727` = `727` Vision), native MCP `image` blocks, 16/16 bookmark + 30/30 LinkedIn media Vision.
+- **I - X Media & Vision Intelligence.** `work areas\I - X Media & Vision Intelligence.md`. **1,311** media (1,195 downloaded, 116 undownloaded, `0` pending watchlist Vision); Vision LLM-only (`D-114`), FTS `729`=`729`, `17/17` bookmark + `31/31` LinkedIn Vision.
 
-- **J - LinkedIn Cloud Intelligence.** `work areas/J - linkedin.md`. `D-129` free cloud LinkedIn posts + carousels (Apify via GH Actions -> `linkedin_feed.json`), 51/51 posts, 30/30 media Vision (`ACTIVE_PLAN.md`).
+- **J - LinkedIn Cloud Intelligence.** `work areas/J - linkedin.md`. `D-129` cloud LinkedIn posts + carousels, `53` posts, `31/31` media Vision, ~220-rune manifest preview (`ACTIVE_PLAN.md`).
 

@@ -1,7 +1,7 @@
 # Work Area E - retrieval-mcp
 
-> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
-> - **Loop 45 Area E:** **`9.9 / 9.9` (3rd consecutive round)**; `0` P0 / `0` P1.
+> **Live Status (2026-12-21 - Loop 2 Stage 3 / ACTIVE_PLAN v3 · Loop 1 Audit @ `88604c63`):**
+> - **Loop 1 External Audit Area E:** `92/100` (`Locked-1: 88`, `Locked-2: 85`); **Loop 2 live DB parity:** `26/26 bookmarks` (`17/17` media Vision), `53 LinkedIn posts` (`31/31 LinkedIn media Vision`), `3,300 complete tweets` (`32` partial, `watchlist=0` unembedded, `2,640` `extra_vecs`), `921 videos (844 complete)`, `tweet_media` `1,311/1,195/729` (`total/downloaded/vision`).
 > - **Wave 112 RAM/health:** `ti-mcp` memory stays inside the `D-125` budget: last measured 36-call peak WS `19.84 MiB` / Private `22.84 MiB` (`< 24 MiB`). `/health` is idle-fast (`96 ms` asleep) and non-blocking (`needsEngine=false`; bridge `probeHealthTimeout=500ms` dial, `probeReadTimeout=1500ms` read).
 > - **Wave 109-110 Area E:** media base64 single-image cap + legacy OCR label, bookmarked manifest param clamps, `Narrow` metadata-only fallback (0 `desc [verbatim]:`).
 > - **Mega-Wave 112 closures:** `D-060` `browseManifest` emits `[undescribed]` (never verbatim `clean_text`); `search.InputSchema` exposes `query` alias; `research.InputSchema` exposes `bookmarked_only` wired to `ResearchBookmarked`; `search_tweets.historical` fixed; redundant per-tool GC removed (centralized in `reclaimAfterCall`); `ti-bridge` bounded `120s`/`30s` proxy deadlines + dead-PID early wake exit + dead CORS cleanup; SSE full-channel returns `503 session_queue_full`; `TestWave103ToolSchemasAndBackpressure` PASS. Concurrent `backfill-vectors`+`drain-llm` while querying `status`+MCP `search`/`pull`/`archive_status`: **5/5 HTTP 200**, 0 timeouts (`P2-1` **CLOSED**).
@@ -83,8 +83,8 @@ This is what everything else exists to feed, and he has said what it is twice: "
 
 ## 5. Open loops / tasks / jobs
 
-- **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `24/24` bookmarks (`16/16` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`, Mega-Wave 112), and `whats_new`.
-- **Unified LinkedIn Experts Retrieval (`D-129`, LIVE-PROVEN):** `50/50` posts + `30/30` media Vision live in SQLite + `linkedin_posts_fts` + `linkedin_media_fts` + `extra_vecs`; full MCP coverage (`search`, `research`, `pull`, `read_source`, `read_media`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, `archive_status`).
+- **Unified Cloud X Bookmarks Retrieval (`D-128`, LIVE-PROVEN):** `26/26` bookmarks (`17/17` media Vision) live in SQLite + FTS5 + `extra_vecs`; MCP `bookmarked_only` live across `search`, `research` (`ResearchBookmarked`), and `whats_new`.
+- **Unified LinkedIn Experts Retrieval (`D-129`, LIVE-PROVEN):** `53` LinkedIn posts + `31/31` media Vision live in SQLite + `linkedin_posts_fts` + `linkedin_media_fts` + `extra_vecs`; zero `[undescribed LinkedIn post` manifest placeholders (deterministic ~220-rune preview + `[img:N vision]`); full MCP coverage + dual-transport `scripts/agent_loop_check.py` + `mcp_telemetry` in `/v1/status`.
 
 - **`D-122` desktop clients:** 5/5 wired to `http://127.0.0.1:3011/mcp` (Claude, Gemini, OpenCode, T3 Code, Cursor); stdio is legacy fallback only.
 - **Drain queue:** `drain-llm --limit 5` now exits `0` cleanly via HTTP failover (`10` watchlist items remaining in queue, `278` total `ai_class IS NULL` including historical non-watchlist rows).

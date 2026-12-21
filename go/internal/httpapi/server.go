@@ -971,8 +971,17 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			"next_due_time": time.Now().UTC().Truncate(30 * time.Minute).Add(30 * time.Minute).Format(time.RFC3339),
 			"time_zone":     "Asia/Kolkata",
 		},
-		"index_chunks": chunks,
+		"index_chunks":  chunks,
+		"mcp_telemetry": s.mcpTelemetrySnapshot(),
 	})
+}
+
+func (s *Server) mcpTelemetrySnapshot() mcp.TelemetrySnapshot {
+	if s.mcpSrv == nil {
+		var zero mcp.MCPTelemetry
+		return zero.Snapshot()
+	}
+	return s.mcpSrv.TelemetrySnapshot()
 }
 
 func (s *Server) handleDiagnostics(w *Response, r *Request) {

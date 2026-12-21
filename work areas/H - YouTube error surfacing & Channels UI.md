@@ -1,8 +1,8 @@
 # Work Area H - YouTube error surfacing & Channels UI
 
-> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
+> **Live Status (2026-12-21 - Loop 2 Stage 3 / ACTIVE_PLAN v3 · Loop 1 Audit @ `88604c63`):**
 > - **Wave 114:** `323/323` Vitest, `49/49` Python, `280` tracked files; typed `ChannelVideosResponse`/`ChannelVideoInfo` with `0` `as any`.
-> - **Mega-Wave 112 closures:** Headless Edge (Playwright + installed Edge, Mega-Wave 113) smoke on `:3011/` across all **8 routes** (`#/overview`, `#/channels`, `#/linkedin`, `#/library`, `#/rejected`, `#/settings`, `#/diagnostics`, `#/errors`): every route HTTP `200` with rendered DOM (`12` nav items), **0 console errors** and **0 uncaught exceptions** on two consecutive runs; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `41/41` files (`323/323`); `24/24` bookmarks; `51` LinkedIn posts (`30/30` media).
+> - **Mega-Wave 112 closures:** Headless Edge (Playwright + installed Edge, Mega-Wave 113) smoke on `:3011/` across all **8 routes** (`#/overview`, `#/channels`, `#/linkedin`, `#/library`, `#/rejected`, `#/settings`, `#/diagnostics`, `#/errors`): every route HTTP `200` with rendered DOM (`12` nav items), **0 console errors** and **0 uncaught exceptions** on two consecutive runs; `dist/assets/app-*.js` `chrome.*` = `0`; Vitest `41/41` files (`326/326`); `26/26` bookmarks; `53` LinkedIn posts (`31/31` media).
 
 ## Requirements, Standards & Constraints
 
@@ -29,7 +29,7 @@
 4. ~~Build~~ **DONE:** `cd config && npm run build` exit 0; new strings present in hashed bundles (`app-CRZAOj_q.js`, `styles-DKXGvlfS.js`). Soak-install reload deliberately not performed (GLOBAL RELOAD SAFETY GATE + soak browser ownership); isolated fresh-profile verification covers the identical built code.
 5. ~~End-to-end live verification~~ **DONE + PASSED:** see Live Evidence (final). All 18 channels truthful counts cross-checked against live API; YouTube error ledger + Diagnostics YouTube filter render real error text. Zero correction needed.
 
-8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 109 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts verified (`50/50` posts, `30/30` media Vision-indexed).
+8. **Dedicated LinkedIn Experts UI Tab (`D-129`, Shipped Wave 72 -> Verified Wave 109 — `work areas/J - linkedin.md`):** `LinkedInTab.tsx` (**`9/9`** Vitest PASS) is shipped alongside YouTube Channels UI (`app.tsx` + `CommandPalette.tsx`) with live `post_count`/`media_count` from `GET /v1/linkedin/experts`, `PATCH` enable/disable toggle, and initial-mount `GET /v1/linkedin/status` rendering the truthful `linkedin-setup-banner` when `missing_optional || linkedin_feed_missing || post_count === 0` (built & verified in `dist/`). Live LinkedIn posts verified (`53` posts, `31/31` media Vision-indexed).
 
 
 ## What exactly "Done" looks like to him & how things are supposed to work

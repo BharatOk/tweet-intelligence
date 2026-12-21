@@ -1,10 +1,10 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
+> **Live Status (2026-12-21 - Loop 2 Stage 3 / ACTIVE_PLAN v3 · Loop 1 Audit @ `88604c63`):**
 > - **Schema:** `linkedin_posts.content_state` is tracked and read back; tables include `linkedin_media_fts`.
 > - **Wave 109:** `_merge_record` recomputes `content_state`.
-> - **Mega-Wave 112 closures:** `51` posts, `30/30` media Vision-indexed, `linkedin_media_fts` `30` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
-> - **Known open loops:** none in code/DB; live (`51` posts, `30/30` media Vision-indexed) -> Audit Loop 44 Ready.
+> - **Mega-Wave 112 closures:** `53` posts, `31/31` media Vision-indexed, `linkedin_media_fts` `31` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
+> - **Known open loops:** none in code/DB; live (`53` posts, `31/31` media Vision-indexed; deterministic ~220-rune manifest preview live, `0` `[undescribed LinkedIn post`).
 
 ### Product Intent
 Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose posts frequently contain long-form playbooks, teardown frameworks, and **multi-image carousels / infographic slides**. Tweet Intelligence MUST capture those experts' **full untruncated posts AND every attached image/carousel slide** completely in the cloud without ever requiring a LinkedIn login or browser scraping session, manage the expert list through a dedicated Standalone Dashboard (:3011/) LinkedIn tab, run Vision LLM (`D-114`) on every image, and serve the combined text + visual intelligence seamlessly through the local MCP server alongside X and YouTube.

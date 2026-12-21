@@ -27,6 +27,16 @@ type Server struct {
 	lastCall    atomic.Int64
 	startedAt   time.Time
 	tightMemory bool
+	telemetry   MCPTelemetry
+}
+
+// TelemetrySnapshot returns a snapshot of recent MCP tool call latencies and cached heap stats.
+func (s *Server) TelemetrySnapshot() TelemetrySnapshot {
+	if s == nil {
+		var zero MCPTelemetry
+		return zero.Snapshot()
+	}
+	return s.telemetry.Snapshot()
 }
 
 // SetTightMemory enables per-call embedder release + GC/FreeOSMemory after heavy
@@ -499,7 +509,9 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
 		if err := json.Unmarshal(req.Params, &call); err != nil {
 			return replyErr(-32602, "Invalid params: "+err.Error())
 		}
+		start := time.Now()
 		content, isErr := s.callToolContent(call.Name, call.Arguments)
+		s.telemetry.Record(call.Name, time.Since(start))
 		s.reclaimAfterCall(call.Name)
 		return reply(map[string]any{
 			"content": content,

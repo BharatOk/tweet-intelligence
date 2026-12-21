@@ -28,3 +28,10 @@
 - **Phase 2 (Hours 4–8) — Zero-Friction Capture & Auth Hardening:** Close `account_screen_name` resolution (`EJ-3`), verify `BOOKMARKS_AUTH_EXPIRED` alert determinism (`DL-2.4`/`DL-2.9`), and confirm `cdp-share` `:9333` remains the sole browser path with zero prompt storms.
 - **Phase 3 (Hours 8–18) — Retrieval Craft & Metadata Enrichment:** Ship Go LinkedIn manifest previews (`EJ-1`), close `watchlist=0` missing embeddings (`EJ-2`), lock mixed-source golden provenance tests (`EJ-5`), run safe paced YouTube description backfill (`EJ-4`), and reconcile `/health` + idle WAL checkpoint behavior.
 - **Phase 4 (Hours 18–24) — Empirical Live Proof & Release Lock:** Rebuild all 3 Go binaries (`-ldflags="-s -w" -trimpath`, `vcs.modified=false`, `0` `net/http`/`crypto/*`, `.data < 1 MiB`), restart `ti-bridge.exe` (`HWND=0`, `< 10 MiB`), execute live MCP/HTTP/SQLite proofs + full Go/Vitest/Python suites, verify CRLF/caps/hygiene, commit, and push.
+
+## Loop 2 Addendum — `EJ-L2-1` (Cold Email Benchmark Anchor & Closed-Loop E2E Proof)
+
+| Source / Expert | Finding | Action in `ACTIVE_PLAN — v3` |
+|---|---|---|
+| `@andrehaykaljr` (Cold Email Benchmark) | `1.85%` median reply rate vs top-10% `~20 sends/reply` (~5% reply rate) — contrasts starkly with baseline `0.6%` cold-email campaign diagnosing. | Anchor the multi-turn GTM scenario in `scripts/agent_loop_check.py` (`Phase 2.3`, `DL-3.4`) to diagnosing `0.6%` cold email reply rate against `@andrehaykaljr`'s `1.85%` median / top-10% `~20 sends/reply` benchmark. |
+| `@MitchellKeller_` (Closed-Loop Agent Workflow) | Agents must execute closed-loop `search` -> `pull` -> `narrow` (or follow-up `search`) -> `pull` with verifiable citations and bounded token usage rather than single-shot dumps. | Hard pass criterion on BOTH `:3011/mcp` AND stdio `bin/ti-mcp.exe`: exact citation-exists verification + explicit per-answer `estimated_tokens <= budget` ceiling (`DL-3.4`, `STEP-3.2`). |

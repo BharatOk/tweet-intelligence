@@ -7,7 +7,7 @@
 ## Current state (`D-119` / `D-133`)
 - **Source SHA:** `c1427fa37876da216b33096394775d7bca7d379a` (`SOURCE_SHA_117B`)
 - **Bin SHA:** `0751605360e24e27f81b64adfaad1f8aa5ee7a05` (`BIN_SHA_116`, unchanged - no Go changes)
-- **Mega-Wave 118 (2026-12-20, Audit Loop 45 verified @ `2eb247c`):**
+- **Historical baseline (2026-12-20, pre-Loop-2 @ `2eb247c`):** 0 P0 / 0 P1, Area E `9.9/9.9` x3, Repo `9.61`, Prod `9.48` (archived in `audit_log.md`).
   - Loop 45 scores: **0 P0 / 0 P1**, Area E **`9.9 / 9.9` (3rd consecutive round)**, Repo mean **`9.61 / 10`**, Prod mean **`9.48 / 10`**.
   - Area A (`29/34` in SQLite, `24/34` in latest rolling `feed.json`): **no case/normalization bug** (`watchlist` all lowercase, `skipped_non_watchlist=0`); 5 quiet handles with `0` DB tweets & `0` feed errors: `capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`. `cdp-share status` & `:9333/json/version` agree (`running: true`, `pid: 1052`, `rssMB: 7`, HTTP `200`).
   - Area D: **`344/344` (`100%`)** `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description` (no YT spam performed).
@@ -32,9 +32,9 @@
 - Vitest: `npm test` `41/41` (`323/323`) and plain `npx vitest run` `41/41` (`323/323`); Go `9/9`; Python `49/49`.
 
 ## Open loops
-- `account_screen_name` in `watchlist.json` is empty because `x.com/home` HTML omits `screen_name` (`X_TWID` gives `user_id`); only matters if `X_EXPECTED_ACCOUNT` is later set.
+- `UserByRestId` resolution + `404` `queryId` self-heal shipped in Loop 1 (`scripts/x_notifications_watchlist.py`, Python `58/58` OK).
 - `C:\Users\mohit\.codex\AGENTS.md` is absent and `browser-use\SKILL.md` copies in `.claude`/`.codex`/`.agents` still need syncing with the `cdp-share` section (global user-level files outside repo scope).
 - Cold-start/reboot and packaging e2e gates remain `NOTRUN`.
 
 ## Next steps
-- Pre-Flight complete (layout aligned with `context/AUDIT_LOOP_PROTOCOL.md` v3.1: `BHARATS_VERBATIM_PROMPTS.md`, `ACTIVE_PLAN.md`, `audit_log.md` at root; Primary Auditor `SubQ Savant 1.4 'Max' Effort`; obsolete plans & `NEON_SELF_AUDIT.md` removed). Stopped before Loop 1 — ready to enter Loop 1.
+- Loop 2 Stage 3 (`ACTIVE_PLAN — v3`) implemented: `mcp_telemetry` ring buffer, `scripts/agent_loop_check.py` dual-transport E2E + red-team + `--check-docs`, InnerTube 75/75 YT desc sweep (`remaining_unprobed=0`, all empty on YT), doc parity synced, clean binaries rebuilt & committed. Ready for Loop 2 Stage 4 verifier & External Auditor.

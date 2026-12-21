@@ -1,7 +1,7 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
-> - **Mega-Wave 118 media breakdown (`1,307` total, `1,193` downloaded, `114` undownloaded):** `58` `error='skipped_policy_class'` (`46` `story`, `12` `ad` — intentional policy skip, do not retry); `56` `error=''` (**100% `non_watchlist`**, `is_bookmarked=0`, `ai_class=NULL`, `46` `photo` + `10` `video_thumb`). **`0` eligible watchlist media, `0` bookmarked media, and `0` permanent 404 retry loops** undownloaded. `0` pending Vision, `727` Vision = `727` FTS, `16/16` bookmark media + `30/30` LinkedIn media Vision-indexed.
+> **Live Status (2026-12-21 - Loop 2 Stage 3 / ACTIVE_PLAN v3 · Loop 1 Audit @ `88604c63`):**
+> - **Loop 2 live media breakdown (`1,311` total, `1,195` downloaded, `116` undownloaded):** `58` `error='skipped_policy_class'` (intentional policy skip, do not retry); `58` `error=''` (**100% `non_watchlist`**, `0` bookmarked). **`0` eligible watchlist media, `0` bookmarked media, and `0` permanent 404 retry loops** undownloaded. `0` pending watchlist Vision, `729` Vision = `729` FTS, `17/17` bookmark media + `31/31` LinkedIn media Vision-indexed.
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.
@@ -38,4 +38,4 @@ Bharat's X archive frequently includes high-signal images (pricing screenshots, 
 - `go/internal/llm/media_vision.go` — `--image <path>` flag + Vision LLM routing.
 
 ### Open Loops
-- `1,307` total live (`1,193` downloaded, `114` undownloaded at last media sweep; the `9` pending Vision rows drained to `0` and `VISION_RATE_LIMITED` error `2718` is resolved) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).
+- `1,311` total live (`1,195` downloaded, `116` undownloaded; `0` pending watchlist Vision) + `13` unanalyzed pre-purity historical non-watchlist `tweet_media` rows (honest historical backlog; watchlist media is 100% clean).

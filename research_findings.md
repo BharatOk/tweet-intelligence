@@ -14,3 +14,9 @@
 - **Never confuse HTTP `404` with auth expiry** in either X GraphQL discovery (`UserByRestId`) or dashboard auth-expiry UX (`BOOKMARKS_AUTH_EXPIRED`).
 - **Keep `ti-core.exe` / `ti-mcp.exe` / `ti-bridge.exe` zero-`net/http` / zero-`crypto/*`** and built with `-ldflags="-s -w" -trimpath` (no UPX) to preserve PE `.data < 1 MiB` and fast cold wake.
 - **Separate dial vs read timeouts explicitly in docs** (`probeHealthTimeout=500ms`, `probeReadTimeout=1500ms`) so Areas C, E, and F match Go source verbatim.
+
+## Loop 2 Research Addendum — `R-4` (Zero-Dep MCP Telemetry & Dual-Transport Adversarial Red-Team)
+
+| Job ID | Question & Target | Findings & Design Decision |
+|---|---|---|
+| **`R-4`** | How to add live MCP latency/heap observability in `ti-core`/`ti-mcp` without adding `net/http` or `crypto/*`, and prove honesty under adversarial tool inputs across BOTH HTTP and stdio? | (1) **Zero-dep `MCPTelemetry` (`go/internal/mcp/telemetry.go`):** stdlib `math`, `runtime`, `slices`, `sync`, `time` only; 64-slot fixed ring buffer storing `(tool, duration_ms)`; `Record(name, time.Since(start))` wired in `mcp/server.go` `tools/call`; `Snapshot()` computes `p50_ms`, `p95_ms`, `max_ms`, `last_call_ms`, non-null `recent_tools` (newest <=10), and caches `runtime.ReadMemStats` (`heap_alloc_mib`, `sys_mib`) with 1s TTL so `/v1/status` polling never induces GC/STW storms (`DL-3.5`, `STEP-3.1`). (2) **Dual-transport `scripts/agent_loop_check.py` (stdlib Python 3):** runs identical multi-turn GTM scenario (`0.6%` vs `@andrehaykaljr` `1.85%` median / `~20 sends/reply`) + 6-case adversarial matrix (`malformed_ref`, `kind_filter_conflict`, `over_budget_clamp`, `zero_hit_honesty`, `invalid_tool_name`, `telemetry_cross_check`) on BOTH `POST http://127.0.0.1:3011/mcp` AND stdio `bin/ti-mcp.exe`, plus `--check-docs` live DB-vs-doc drift gate (`DL-3.4`, `STEP-3.2`). |

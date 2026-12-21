@@ -1,7 +1,7 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-20 - Mega-Wave 118 / Audit Loop 45 verified @ `2eb247c` · `BIN_SHA 0751605` / `SOURCE_SHA c1427fa` -> Audit Loop 46 Ready):**
-> - **Mega-Wave 118 verified DB:** `909` videos (`842` complete, `61` unavailable, `4` captions_disabled, `2` no_matching_language; `74/842` complete missing `videos.description`, mostly `@BlueprintGTM` `40`, `@ReplyappIopage` `12`, `@lexfridman` `8`, `@LeviMunnekeBusiness` `6`, `@Cbwritescopy` `5`). **All `344/344` (`100%`) `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON** (`336` in `chunk_meta.box` + `8` newer videos indexed in `extra_vecs`, `558` vectors total across `93` boxes: `6uBrLzfEZXo`, `WyahOTh7P18`, `46HlNSvy5zg`, `b7rExEE-PxA`, `GrUOsnuAFXI`, `qnwmu892yno`, `gSLw-ysh15g`, `oBoYmrI4Nhk`); `sync-youtube` & `backfill-published` run `BelowNormal` priority.
+> **Live Status (2026-12-21 - Loop 2 Stage 3 / ACTIVE_PLAN v3 · Loop 1 Audit @ `88604c63`):**
+> - **Loop 2 live DB:** `921` videos (`844` complete, `71` unavailable, `4` captions_disabled, `2` no_matching_language; `841` with `videos.description`). **InnerTube description sweep (2026-12-21):** checked all `75/75` completed videos missing description (`remaining_unprobed=0`, `backfilled=0`, `confirmed_empty_on_youtube=75`, `0` HTTP errors, `0` new transcript errors; spot-checked watch HTML across 5 channels confirms empty `shortDescription`). **`344/345`** `>=13m` complete videos have `box_valid=1`; `sync-youtube` & `backfill-published` run `BelowNormal`.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -69,7 +69,7 @@
 
 ## 6. Open loops / tasks / jobs
 
-- **Description coverage for videos:** Live DB has **336/344** `>=13m` complete videos in `chunk_meta.box`; the remaining `8/344` are indexed via `558` `extra_vecs` rows (`backfill-vectors` = `0` missing; `<13m` intentionally unboxed by gate 13). `videos.description` is populated on **830** of **909** videos (live total videos **909**, transcripts **842**).
+- **Description coverage for videos:** Live DB has **`344/345`** `>=13m` complete videos with `box_valid=1` (`<13m` intentionally unboxed by gate 13). `videos.description` is populated on **841** of **921** videos (**844** complete transcripts); all **75** remaining completed videos were probed via InnerTube (`remaining_unprobed=0`, `0` errors) and confirmed genuinely empty on YouTube.
 - **Policy/track variants and honest-unavailability paths.** Next: exercise premieres, no-caption, wrong-language and source-block cases without needing him present.
 - **Real-transcript chunking quality and 2-hour ingest timing.** Thresholds are synthetic-only.
 - **YouTube IP-blocking strategy — RESOLVED / IMPLEMENTED in Mega-Wave 79 (2026-12-18).** Directed by Bharat; proxy (`curlx` `DoWithProxy`/`GetWithProxy`, `ResolveYouTubeProxy`) + `yt-dlp` fallback (`ytDlpMu` `D-125` cap=1, `fetchTranscriptViaYtDlp`, `shouldFallbackToYtDlp`, `sync.go`, `wave79_test.go` 3 tests) implemented for IP-block/429/PO-token errors (`D-086` unchanged for genuinely uncaptioned videos).

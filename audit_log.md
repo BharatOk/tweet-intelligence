@@ -146,3 +146,10 @@
 | `STEP-3.4.2` | PASS | Rebuilt 3 Go binaries (`-trimpath -ldflags="-s -w"`, `vcs.modified=false`, `bad_net_http=0`, `bad_crypto=0`, PE `.data < 1 MiB`); `\TweetIntelBridge` restarted (`PID 16008`, `HWND=0`, `WS 5.96–7.52 MiB`); `go vet` `0`, `go test` `10/10` PASS; `ti-mcp.exe` 37/37 RPC OK (`19.12 MiB` WS / `21.70 MiB` Private `< 24 MiB`); SQLite `quick_check=ok`, `0` FK violations. |
 | `STEP-3.4.3` | PASS | Independently live-verified MCP `archive_status`, `search(kind="linkedin")`, `search(bookmarked_only=true)`, `whats_new(bookmarked_only=true)` (`26/26`), `daily_brief`, `read_source`, `errors` (`0 unresolved`); `read_media` (`content_types=['text','image']`, `51368 B`) verified in Stage 3. |
 | `STEP-3.4.4` | PASS | `HYGIENE_OK=True` across `19/19` tracked `.md` files (`bare_lf=0`, `project intelligence.md` `33,465 B <= 35,000 B`, `project&session notes.md` `5,303 B <= 15,000 B`), pushed `9b9b940b0f1405bc723e75f8e9df73b9dc257b8c`. |
+
+## Loop 1 — External Auditor Scores & Findings (v2 @ 88604c63)
+
+- **Auditor:** `SubQ Savant 1.4 'Max' Effort` (`ordinal:53`), archived in `external_audit.md`.
+- **Scores:** `Locked-1: 88/100`, `Locked-2: 85/100`, `Area E: 92/100`; Bird's-eye: `A: 68`, `X-BM: 92`, `B: 88`, `C: 93`, `D: 88`, `F: 95`, `G: 82`, `H: 95`, `I: 93`, `J: 94`.
+- **Reasons & Evidence:** Core engineering fixes from `v2` (`STEP-3.1.1` LinkedIn previews, `STEP-3.1.2` `watchlist=0` unembedded, `STEP-3.2.1` `UserByRestId`, `STEP-3.2.2` `BOOKMARKS_AUTH_EXPIRED` Vitest, `STEP-3.4.1` `CheckpointPassive` + timeout parity) passed live; gaps remaining are `STEP-3.3.1` (`23/75` YT videos probed via `yt_dlp`, `52` unprobed), missing live `mcp_telemetry` ring buffer, missing dual-transport E2E + adversarial red-team runner (`scripts/agent_loop_check.py`), `EG-5`/`Phase 2.3` plan strengthening, stale `Mega-Wave 118 / Audit Loop 45` doc headers/counts, and uncommitted `bin/ti-{core,mcp,bridge}.exe`.
+- **Actioned into `ACTIVE_PLAN — v3`:** All 7 items (`Audit-L1-1`–`Audit-L1-7`) mapped to `DL-3.1`–`DL-3.8` and `STEP-3.1`–`STEP-3.6`.
