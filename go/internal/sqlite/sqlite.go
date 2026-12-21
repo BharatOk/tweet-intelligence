@@ -216,6 +216,17 @@ func (s *DB) errmsg() string {
 	return string(unsafe.Slice(p, n))
 }
 
+// CheckpointPassive runs a non-blocking WAL PASSIVE checkpoint on idle exit
+// so concurrent readers are never stalled.
+func (s *DB) CheckpointPassive() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.db == 0 || s.readOnly {
+		return nil
+	}
+	return s.ExecLocked("PRAGMA wal_checkpoint(PASSIVE)")
+}
+
 // CheckpointTruncate runs a best-effort WAL TRUNCATE checkpoint to reclaim WAL disk space.
 func (s *DB) CheckpointTruncate() error {
 	s.mu.Lock()

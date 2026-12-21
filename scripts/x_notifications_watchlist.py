@@ -44,12 +44,18 @@ ACCOUNT_SETTINGS_URL = "https://x.com/i/api/1.1/account/settings.json"
 FRIENDS_LIST_URL = "https://x.com/i/api/1.1/friends/list.json"
 HOME_URL = "https://x.com/home"
 FOLLOWING_GRAPHQL_URL = "https://x.com/i/api/graphql/{query_id}/Following"
+USER_BY_REST_ID_GRAPHQL_URL = "https://x.com/i/api/graphql/{query_id}/UserByRestId"
 _JS_CHUNK_RE = re.compile(r"https://abs\.twimg\.com/x-web/[^\s\"'<>]+\.js")
 _MAPDEPS_RE = re.compile(r"m\.f=\[([^\]]+)\]")
 _FOLLOWING_ARTIFACT_RES = (
     re.compile(r"params:\{id:`([A-Za-z0-9_-]{8,})`,metadata:\{\},name:`Following`"),
     re.compile(r"queryId\s*:\s*[`'\"]([A-Za-z0-9_-]{8,})[`'\"]\s*,\s*operationName\s*:\s*[`'\"]Following[`'\"]"),
     re.compile(r"operationName\s*:\s*[`'\"]Following[`'\"]\s*,\s*queryId\s*:\s*[`'\"]([A-Za-z0-9_-]{8,})[`'\"]"),
+)
+_USER_BY_REST_ID_ARTIFACT_RES = (
+    re.compile(r"params:\{id:`([A-Za-z0-9_-]{8,})`,metadata:\{\},name:`UserByRestId`"),
+    re.compile(r"queryId\s*:\s*[`'\"]([A-Za-z0-9_-]{8,})[`'\"]\s*,\s*operationName\s*:\s*[`'\"]UserByRestId[`'\"]"),
+    re.compile(r"operationName\s*:\s*[`'\"]UserByRestId[`'\"]\s*,\s*queryId\s*:\s*[`'\"]([A-Za-z0-9_-]{8,})[`'\"]"),
 )
 _MAX_DISCOVERY_CHUNKS = 80
 
@@ -358,6 +364,112 @@ def build_following_graphql_url(query_id: str, user_id: str, count: int, cursor:
     return f"{FOLLOWING_GRAPHQL_URL.format(query_id=query_id)}?{params}"
 
 
+def discover_user_by_rest_id_query_id(session: Any, headers: dict[str, str], home_html: str) -> str:
+    """Bounded dynamic discovery of the GraphQL `UserByRestId` queryId from X JS bundles."""
+    urls = list(dict.fromkeys(_JS_CHUNK_RE.findall(home_html or "")))
+    if not urls:
+        return ""
+    safe_headers = {k: v for k, v in (headers or {}).items() if k.lower() != "cookie"}
+    texts: list[str] = []
+    queue = list(urls)
+    seen: set[str] = set()
+    fetched = 0
+    while queue and fetched < _MAX_DISCOVERY_CHUNKS:
+        url = queue.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        try:
+            resp = session.get(url, headers=safe_headers, timeout=TIMEOUT_S)
+            txt = getattr(resp, "text", "") or ""
+        except Exception:
+            continue
+        fetched += 1
+        texts.append(txt)
+        m = _MAPDEPS_RE.search(txt)
+        if m:
+            for f in re.findall(r'"assets/([^"]+\.js)"', m.group(1)):
+                cand = f"https://abs.twimg.com/x-web/x-web/assets/{f}"
+                if cand not in seen:
+                    queue.append(cand)
+    for txt in texts:
+        for pat in _USER_BY_REST_ID_ARTIFACT_RES:
+            m = pat.search(txt)
+            if m:
+                return m.group(1)
+    return ""
+
+
+def build_user_by_rest_id_url(query_id: str, user_id: str) -> str:
+    variables = {"userId": user_id, "withSafetyModeUserFields": True}
+    params = urllib.parse.urlencode({"variables": json.dumps(variables, separators=(",", ":"))})
+    return f"{USER_BY_REST_ID_GRAPHQL_URL.format(query_id=query_id)}?{params}"
+
+
+def parse_user_by_rest_id_screen_name(payload: Any) -> str:
+    """Extract screen_name from `result.core?.screen_name || result.legacy?.screen_name`."""
+    if not isinstance(payload, dict):
+        return ""
+    data = payload.get("data") or {}
+    user = data.get("user") if isinstance(data.get("user"), dict) else {}
+    res = user.get("result") if isinstance(user.get("result"), dict) else {}
+    core = res.get("core") if isinstance(res.get("core"), dict) else {}
+    legacy = res.get("legacy") if isinstance(res.get("legacy"), dict) else {}
+    return normalize_handle(core.get("screen_name") or legacy.get("screen_name") or "")
+
+
+def resolve_screen_name_via_graphql(
+    session: Any,
+    auth_token: str,
+    ct0: str,
+    user_id: str,
+    home_html: str = "",
+    query_id: str = "",
+) -> tuple[str, str]:
+    """Resolve `account_screen_name` for numeric `user_id` via `UserByRestId`.
+
+    Auto-heals `<queryId>` from X JS bundles once on HTTP 404.
+    NEVER treats HTTP 404 as auth expiry; only 401/403/AUTH_ERROR_CODES raise AuthExpiredError.
+    """
+    uid = parse_twid_user_id(user_id)
+    if not uid:
+        return "", ct0
+    active_ct0 = ct0
+    qid = (query_id or "").strip() or discover_user_by_rest_id_query_id(
+        session, _build_api_headers(auth_token, active_ct0), home_html
+    )
+    if not qid:
+        return "", active_ct0
+    for attempt in range(2):
+        url = build_user_by_rest_id_url(qid, uid)
+        try:
+            resp = session.get(url, headers=_build_api_headers(auth_token, active_ct0), timeout=TIMEOUT_S)
+        except Exception:
+            return "", active_ct0
+        rotated = _extract_ct0_from_response(resp, session)
+        if rotated:
+            active_ct0 = rotated
+        status = int(getattr(resp, "status_code", 0) or 0)
+        payload: Any = None
+        try:
+            payload = resp.json()
+        except Exception:
+            payload = None
+        _check_auth_payload(status, payload)
+        if status == 404 and attempt == 0:
+            refreshed = discover_user_by_rest_id_query_id(
+                session, _build_api_headers(auth_token, active_ct0), home_html
+            )
+            if refreshed and refreshed != qid:
+                qid = refreshed
+                continue
+            return "", active_ct0
+        if status == 200:
+            return parse_user_by_rest_id_screen_name(payload), active_ct0
+        return "", active_ct0
+    return "", active_ct0
+
+
 def parse_following_graphql(payload: Any) -> tuple[list[dict], str]:
     """Extract (users, next_cursor) from a 2026 Following GraphQL response.
 
@@ -495,6 +607,10 @@ def sync_notifications_watchlist(
         user_id, screen_name, active_ct0 = resolve_account_identity(
             session, auth_token, active_ct0, twid=twid, home_html=home_html, home_twid=home_twid
         )
+        if user_id and not screen_name:
+            screen_name, active_ct0 = resolve_screen_name_via_graphql(
+                session, auth_token, active_ct0, user_id, home_html=home_html
+            )
     except AuthExpiredError as exc:
         return {
             "ok": False,

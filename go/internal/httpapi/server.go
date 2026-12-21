@@ -635,6 +635,9 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 					if s.EngineReady() && s.activeReqs.Load() == 0 {
 						idleFor := time.Since(time.Unix(0, s.lastActive.Load()))
 						if idleFor >= s.idleTimeout {
+							if s.eng != nil && s.eng.DB != nil {
+								_ = s.eng.DB.CheckpointPassive()
+							}
 							idleTriggered.Store(true)
 							_ = ln.Close()
 							return

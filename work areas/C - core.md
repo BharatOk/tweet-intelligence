@@ -52,7 +52,7 @@ He turns the machine on, or reboots, or returns after sleep, and Core is simply 
 
 **Functional**
 - Managed task + native host start path; recovery after reboot; logon start without a terminal window.
-- Health endpoint distinct from storage readiness.
+- Health endpoint distinct from storage readiness (`needsEngine=false`; non-blocking during cold wake; bridge `probeHealthTimeout=500ms` dial, `probeReadTimeout=1500ms` read; `PRAGMA wal_checkpoint(PASSIVE)` on idle exit).
 - Atomic writes for settings; corrupt files quarantined, locked files never overwritten.
 - Long builds (index warm, backups) never hold the lock while the app answers.
 - Blocking work (embedding, urlopen) never runs on the event loop.

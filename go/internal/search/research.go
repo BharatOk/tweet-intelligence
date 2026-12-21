@@ -2405,7 +2405,7 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 		}
 		args = append(args, limit)
 		var rows []*manifestRow
-		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
+		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text, COALESCE(p.media_count, 0)
 			FROM linkedin_posts_fts f
 			JOIN linkedin_posts p ON p.post_id = f.post_id
 			JOIN linkedin_experts le ON LOWER(le.handle) = LOWER(p.author_handle)
@@ -2421,16 +2421,15 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 			}
 			dt := formatDateStr(st.ColumnText(3))
 			txt := strings.TrimSpace(st.ColumnText(4))
+			mediaCnt := st.ColumnInt64(5)
 			rel := math.Max(0.45, 0.88-float64(len(rows))*0.05)
-			// Wave 104 (D-060): manifests must never leak verbatim post text.
-			wordCnt := len(strings.Fields(txt))
 			rows = append(rows, &manifestRow{
 				Ref:    "linkedin:" + pid,
 				Kind:   "linkedin",
 				Family: "linkedin",
 				Author: authorDisp,
 				Date:   dt,
-				Desc:   fmt.Sprintf("[undescribed LinkedIn post, %d words]", wordCnt),
+				Desc:   linkedInManifestPreview(txt, "", mediaCnt),
 				Prov:   "linkedin",
 				Tokens: int(float64(len(txt))/CharsPerToken) + 1,
 				Rel:    rel,
@@ -2445,6 +2444,30 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 		rows = buildQuery(fqOr)
 	}
 	return rows
+}
+
+// linkedInManifestPreview formats a deterministic, zero-LLM-cost single-line
+// preview excerpt (~220 runes, normalized whitespace, ellipsis if truncated)
+// with an optional [img:N vision] badge when mediaCount > 0. An AI summary wins
+// if one exists.
+func linkedInManifestPreview(text, aiSummary string, mediaCount int64) string {
+	src := strings.TrimSpace(aiSummary)
+	if src == "" {
+		src = strings.TrimSpace(text)
+	}
+	preview := strings.Join(strings.Fields(src), " ")
+	if preview == "" {
+		preview = "[empty LinkedIn post]"
+	} else {
+		runes := []rune(preview)
+		if len(runes) > 220 {
+			preview = strings.TrimSpace(string(runes[:219])) + "…"
+		}
+	}
+	if mediaCount > 0 {
+		preview += fmt.Sprintf(" [img:%d vision]", mediaCount)
+	}
+	return preview
 }
 
 func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rpq int, offset int) string {

@@ -316,6 +316,86 @@ class TestXNotificationsWatchlist(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertFalse(out_path.exists())
 
+    def test_user_by_rest_id_core_screen_name(self):
+        payload = {"data": {"user": {"result": {"core": {"screen_name": "BharatCore"}}}}}
+        sess = _FakeSession([_FakeResp(200, payload)])
+        sn, _ = xnw.resolve_screen_name_via_graphql(sess, "tok", "ct0", "123456", query_id="QID_OLD")
+        self.assertEqual(sn, "bharatcore")
+        self.assertIn("/graphql/QID_OLD/UserByRestId", sess.calls[0][0])
+
+    def test_user_by_rest_id_legacy_screen_name(self):
+        payload = {"data": {"user": {"result": {"legacy": {"screen_name": "BharatLegacy"}}}}}
+        sess = _FakeSession([_FakeResp(200, payload)])
+        sn, _ = xnw.resolve_screen_name_via_graphql(sess, "tok", "ct0", "u%3D123456", query_id="QID_OK")
+        self.assertEqual(sn, "bharatlegacy")
+
+    def test_user_by_rest_id_404_refreshes_query_id_and_retries(self):
+        payload = {"data": {"user": {"result": {"core": {"screen_name": "HealedHandle"}}}}}
+        sess = _FakeSession([_FakeResp(404, {}), _FakeResp(200, payload)])
+        with mock.patch.object(
+            xnw, "discover_user_by_rest_id_query_id", side_effect=["QID_STALE", "QID_FRESH"]
+        ) as disc:
+            sn, _ = xnw.resolve_screen_name_via_graphql(sess, "tok", "ct0", "123456", home_html="<html/>")
+        self.assertEqual(sn, "healedhandle")
+        self.assertEqual(disc.call_count, 2)
+        self.assertIn("/graphql/QID_STALE/UserByRestId", sess.calls[0][0])
+        self.assertIn("/graphql/QID_FRESH/UserByRestId", sess.calls[1][0])
+
+    def test_user_by_rest_id_404_is_not_auth_expiry(self):
+        sess = _FakeSession([_FakeResp(404, {}), _FakeResp(404, {})])
+        with mock.patch.object(
+            xnw, "discover_user_by_rest_id_query_id", side_effect=["QID_1", "QID_2"]
+        ):
+            sn, _ = xnw.resolve_screen_name_via_graphql(sess, "tok", "ct0", "123456", home_html="<html/>")
+        self.assertEqual(sn, "")
+
+    def test_user_by_rest_id_invalid_or_missing_twid_skips_http(self):
+        sess = _FakeSession([])
+        for bad in ("", "not-a-user-id", "u="):
+            sn, _ = xnw.resolve_screen_name_via_graphql(sess, "tok", "ct0", bad, query_id="QID_X")
+            self.assertEqual(sn, "")
+        self.assertEqual(len(sess.calls), 0)
+
+    def test_sync_resolves_screen_name_via_user_by_rest_id_when_home_omits_it(self):
+        home = "<html><body>no embedded screen name</body></html>"
+        gql_user = {"data": {"user": {"result": {"core": {"screen_name": "ResolvedBharat"}}}}}
+        gql_following = {
+            "data": {
+                "user": {
+                    "result": {
+                        "timeline": {
+                            "timeline": {
+                                "instructions": [
+                                    {
+                                        "entries": [
+                                            {"content": {"itemContent": {"user_results": {"result": {"rest_id": "9", "core": {"screen_name": "BellOne"}, "legacy": {"notifications": True}}}}}},
+                                            {"content": {"cursorType": "Bottom", "value": "0"}},
+                                        ]
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        sess = _FakeSession([_FakeResp(200, {}, text=home), _FakeResp(200, gql_user), _FakeResp(200, gql_following)])
+        with (
+            mock.patch.object(xnw, "discover_user_by_rest_id_query_id", return_value="QID_UBR"),
+            mock.patch.object(xnw, "discover_following_query_id", return_value="QID_FOL"),
+        ):
+            res = xnw.sync_notifications_watchlist(
+                "secret_auth",
+                "ct0_val",
+                twid="u%3D424242",
+                expected_account="resolvedbharat",
+                page_delay_s=0,
+                session_factory=lambda: sess,
+            )
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["account_screen_name"], "resolvedbharat")
+        self.assertEqual(res["handles"], ["bellone"])
+
 
 if __name__ == "__main__":
     unittest.main()
