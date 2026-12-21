@@ -1,4 +1,4 @@
-# Master Autonomous Tasks & Audit Loop Protocol (`v3.1`)
+# Master Autonomous Tasks & Audit Loop Protocol
 
 **Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat)
 **Scope:** Global Tasks Protocol (`workflows/tasks_protocol`) & Repo Audit Loop Protocol (`context/AUDIT_LOOP_PROTOCOL.md`)
