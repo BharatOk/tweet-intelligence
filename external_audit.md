@@ -1,20 +1,21 @@
-# External Audit — Loop 3 — SHA f9491c90c9c05fd8e5abdfa9b933d15ffa8c1112
+﻿# External Audit — Loop 4 — SHA 9f3c5717d461ed16c0f00f58ace2d3ec0ab3cb1f
 
-- **Audited Deliverable:** `# Tweet Intelligence — v4` (`ACTIVE_PLAN — v4`, Stage 4 `f9491c9`)
+- **Audited Deliverable:** `# Tweet Intelligence — v5` (`ACTIVE_PLAN — v5`, Stage 4 `9f3c571`)
 - **Target Gate:** Protocol stop condition **`>96`** every area; Bharat `D-127` release gate **`>= 99/100`** on two consecutive rounds.
 
-## Auditor 1 — Area E (retrieval / MCP / LLM)
+## Auditor 1 — Area E (`ordinal:56`)
 
-- **Scores:** `Locked-1: 97`, `Locked-2: 95`, `Area E: 99`
-- **P3-1:** stale SHAs in `project&session notes.md:8-9`.
-- **P3-2:** open `STEP-3.5: FAIL` (`368/369` Topic Box).
+- **Scores:** `Locked-1: 97`, `Locked-2: 93`, `Area E: 94`
+- **P2-1:** cold-start `30s` HTTP RPC timeout crash.
+- **P3-1:** live `yt_ge13m_box` `344/346`.
+- **P3-2:** stale `work areas/E - retrieval-mcp.md:3` header.
 
-## Auditor 2 — Areas B / C / F / G / H
+## Auditor 2 — Areas B/C/F/G/H (`ordinal:59`)
 
-- **Scores:** `Locked-1: 93`, `Locked-2: 84`, `EG-1: 95`, `EG-2: 94`, `EG-3: 95`, `EG-4: 89`, `EG-5: 87` (Mean `91.0`)
-- **Findings:** schema drops in the plan, a `bp3_fail_continuity` blind spot, the `yt_ge13m_box` contradiction, and the HTML-comment ledger.
+- **Scores:** `Locked-1: 95`, `Locked-2: 90`, `EG-1: 95`, `EG-2: 94`, `EG-3: 95`, `EG-4: 90`, `EG-5: 86`, `EG-6: 95`, `EG-7: 92`, `EG-8: 94` (Mean `92.6`)
+- **Findings:** `\TweetIntelDailyBackup` `0xC0000142`; `57` vs `113` keyword-only mismatch; sub-phase semantics; `D-110` bridge budget; `:9333` relay.
 
-## Auditor 3 — Areas A / X-BM / D / I / J
+## Auditor 3 — Areas A/X-BM/D/I/J (`ordinal:64`)
 
-- **Scores:** `Locked-1: 92`, `Locked-2: 90`, `EG-1: 96`, `EG-2: 94`, `EG-3: 96`, `EG-4: 88`, `EG-5: 90`
-- **Findings:** `yt_ge13m_box` `344/345` vs a claimed `100%`, missing `Locked & Deliverable Areas` bullet, and the 36-call RAM proof should fold into `--bharat-proof`.
+- **Scores:** `Locked-1: 95`, `Locked-2: 91`, `EG-1: 95`, `EG-2: 95`, `EG-3: 97`, `EG-4: 89`, `EG-5: 88`, `EG-6: 96`, `EG-7: 92`, `EG-8: 93`
+- **Findings:** `1` transcript missing embeddings (`partial-spans=1`); `344/346` live growth; `57` vs `113`.

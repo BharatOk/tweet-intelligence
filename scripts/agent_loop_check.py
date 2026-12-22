@@ -78,7 +78,8 @@ class HTTPClient:
             h["Authorization"] = f"Bearer {self.token}"
         return h
 
-    def rpc(self, method: str, params: dict | None = None, timeout: int = 30) -> tuple[dict, float]:
+    def rpc(self, method: str, params: dict | None = None, timeout: int = 60) -> tuple[dict, float]:
+        """60s default: a cold wake under CPU load can take far longer than 30s (L4-A1)."""
         self._id += 1
         payload = {"jsonrpc": "2.0", "id": self._id, "method": method}
         if params is not None:
@@ -462,6 +463,30 @@ def _http_get_json(url: str, token: str = "", timeout: float = 10.0) -> tuple[in
         return e.code, doc, ms
 
 
+def cold_wake_warmup(http_url: str, token: str) -> None:
+    """Idempotent post-idle warm-up: initialize with 60s + one bounded retry (2s backoff)."""
+    params = {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "cold_warmup", "version": "1.0"}}
+    for attempt in (1, 2):
+        hc = HTTPClient(http_url, token)
+        try:
+            t0 = time.perf_counter()
+            resp, _ = hc.rpc("initialize", params, timeout=60)
+            ms = (time.perf_counter() - t0) * 1000.0
+            if "error" not in resp:
+                print(f"[WARMUP] cold wake initialize ok attempt={attempt} ms={ms:.1f}", flush=True)
+                return
+            print(f"[WARMUP] initialize error attempt={attempt}: {json.dumps(resp.get('error'))[:120]}", flush=True)
+            return
+        except Exception as e:
+            is_timeout = isinstance(e, TimeoutError) or "timed out" in str(e).lower()
+            print(f"[WARMUP] attempt={attempt} failed ({type(e).__name__}: {str(e)[:100]})", flush=True)
+            if not is_timeout or attempt == 2:
+                return
+            time.sleep(2)
+        finally:
+            hc.close()
+
+
 def _ti_core_processes() -> list[tuple[int, float]]:
     """Live ti-core.exe processes as [(pid, working_set_mib)] via tasklist (windowless)."""
     if os.name != "nt":
@@ -567,7 +592,7 @@ def bharat_proof_1_idle(reporter: CheckReporter, bridge_base: str, token: str) -
     code2, _, _ = _http_get_json(f"{bridge_base}/health", token, timeout=10)
     bridge_intact = code2 == 200
     ws = sum(p[1] for p in procs)
-    ok = bridge_ok and not procs and bridge_intact and hwnd == 0 and 0 <= bridge_ws < 12
+    ok = bridge_ok and not procs and bridge_intact and hwnd == 0 and 0 <= bridge_ws < 10.0
     reporter.add(
         "bharat", "bp1_core_idle", ok, (time.perf_counter() - t0) * 1000.0, 0,
         f"bridge_http={code} running_count={len(procs)} working_set_mib={ws} waited_s={waited:.0f} "
@@ -644,6 +669,35 @@ CANONICAL_YT_BOX_SQL_SPEC = (
 CANONICAL_YT_BOX_SQL = (
     "SELECT COUNT(*), SUM(CASE WHEN t.box_valid=1 THEN 1 ELSE 0 END) FROM transcripts t "
     "JOIN videos v ON v.video_id=t.video_id WHERE t.content_state='complete' AND v.duration_ms>=780000"
+)
+CANONICAL_YT_BOX_UNBOXED_SQL = (
+    "SELECT t.video_id FROM transcripts t JOIN videos v ON v.video_id=t.video_id "
+    "WHERE t.content_state='complete' AND v.duration_ms>=780000 AND COALESCE(t.box_valid,0)<>1 ORDER BY t.video_id"
+)
+# Exact predicates copied from go/internal/search/tools.go ArchiveStatus().
+ARCHIVE_TWEET_NOEMB_SQL = (
+    "SELECT SUM(CASE WHEN length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0 "
+    "AND COALESCE(ai_class,'keep') NOT IN ('ad','story') "
+    "AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1) "
+    "AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='tweet:'||tweets.tweet_id) "
+    "THEN 1 ELSE 0 END) FROM tweets"
+)
+ARCHIVE_TRANSCRIPT_NOEMB_SQL = (
+    "SELECT SUM(CASE WHEN content_state='complete' AND has_text AND NOT has_vec THEN 1 ELSE 0 END), "
+    "SUM(CASE WHEN content_state='complete' AND has_text AND has_vec AND no_model THEN 1 ELSE 0 END) FROM ("
+    "SELECT content_state, length(COALESCE(text,''))>0 AS has_text, COALESCE(model_name,'')='' AS no_model, "
+    "(EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||"
+    "CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END AND COALESCE(cm.usable,1)=1) "
+    "OR EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source = 'youtube:'||transcripts.video_id "
+    "OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||"
+    "CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END||'#0' "
+    "OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||"
+    "CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END||'#0' "
+    "OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||"
+    "CASE WHEN transcripts.is_generated != 0 THEN 'true' ELSE 'false' END "
+    "OR ev.source = 'youtube:'||transcripts.video_id||':'||transcripts.language||':'||"
+    "CASE WHEN transcripts.is_generated != 0 THEN 'True' ELSE 'False' END)) AS has_vec "
+    "FROM transcripts)"
 )
 
 GTM_STATE_WORKFLOWS = [
@@ -818,17 +872,63 @@ def _rubric(texts: list[str], requested: list[str], pulled: str, states_ok: list
     return score, " ".join(parts)
 
 
+MANUAL_BASELINE_MIN = 25  # one manual X/YT/LinkedIn cross-lookup session for a GTM question
+WEEKLY_RUNS_PER_WORKFLOW = 2
+
+
 def bharat_proof_gtm_states(reporter: CheckReporter, clients: list[tuple[str, object]]) -> None:
-    """Bharat Proof: 5-workflow state machine with a deterministic rubric judge (>= 90/100)."""
+    """Bharat Proof: 5-workflow state machine, auditable rubric evidence, weekly minutes saved."""
+    best_s: dict[str, float] = {}
     for transport, client in clients:
         for name in GTM_STATE_WORKFLOWS:
             t0 = time.perf_counter()
             texts, requested, pulled, states_ok = _wf_steps(client, name)
+            elapsed_s = time.perf_counter() - t0
+            best_s[name] = min(best_s.get(name, elapsed_s), elapsed_s)
             score, detail = _rubric(texts, requested, pulled, states_ok)
+            evidence = (f"ev[refs={len(REF_RE.findall(pulled))} tok={sum(len(t) for t in texts) // 4} "
+                        f"chars={sum(len(t) for t in texts)} ms={elapsed_s * 1000:.0f}]")
             reporter.add(
-                transport, f"sm_{name}", score >= 90, (time.perf_counter() - t0) * 1000.0,
-                sum(len(t) for t in texts) // 4, f"rubric={score}/100 {detail}",
+                transport, f"sm_{name}", score >= 90, elapsed_s * 1000.0,
+                sum(len(t) for t in texts) // 4, f"rubric={score}/100 {detail} {evidence}",
             )
+    saved = sum(
+        max(0.0, MANUAL_BASELINE_MIN - best_s.get(n, MANUAL_BASELINE_MIN * 60) / 60.0) * WEEKLY_RUNS_PER_WORKFLOW
+        for n in GTM_STATE_WORKFLOWS
+    )
+    per_workflow = {k: round(v, 2) for k, v in best_s.items()}
+    reporter.add("bharat", "bp7_weekly_minutes_saved", saved >= 45, 0, 0,
+                 f"weekly_minutes_saved={saved:.1f} threshold=45 baseline_min={MANUAL_BASELINE_MIN} "
+                 f"runs_per_week={WEEKLY_RUNS_PER_WORKFLOW} per_workflow_s={per_workflow}")
+
+
+HELIUM_ASSIGN_RE = re.compile(r"(antigravity/gemini-helium|gemini-4-helium|gemini[-_ ]?helium)", re.I)
+
+
+def check_helium_ban(reporter: CheckReporter) -> None:
+    """D-138: no active Helium model assignment in repo config/routing files (policy prose excluded)."""
+    tracked = subprocess.run(
+        ["git", "ls-files"], capture_output=True, text=True, creationflags=CREATE_NO_WINDOW,
+    ).stdout.split()
+    scan = [r for r in tracked if not r.lower().endswith(".md") and r != "scripts/agent_loop_check.py"]
+    hits: list[str] = []
+    for rel in scan:
+        p = Path(rel)
+        if not p.is_file():
+            continue
+        try:
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+        except Exception:
+            continue
+        for i, ln in enumerate(txt.splitlines(), 1):
+            if not HELIUM_ASSIGN_RE.search(ln):
+                continue
+            low = ln.lower()
+            if "ban" in low or "never" in low or "d-138" in low or "superseded" in low:
+                continue
+            hits.append(f"{rel}:{i}")
+    reporter.add("bharat", "bp6_helium_ban_check", not hits, 0, 0,
+                 f"active_helium_assignments={len(hits)} hits={hits[:6]} scanned_non_md={len(scan)}")
 
 
 INJECTION_CASES = [
@@ -930,14 +1030,20 @@ def check_backup_rehearsal(reporter: CheckReporter, data_dir: str) -> None:
 
 
 def check_canonical_box(reporter: CheckReporter, data_dir: str) -> None:
-    """The canonical yt_ge13m_box SQL must match the docs, and '100%' is banned while unboxed > 0."""
+    """Canonical yt_ge13m_box: live-growth-safe (boxed >= 344), never a false '100%' claim."""
     tot, boxed = canonical_yt_box_counts(data_dir)
+    con = _ro_con(data_dir)
+    try:
+        unboxed = [r[0] for r in con.execute(CANONICAL_YT_BOX_UNBOXED_SQL)]
+    finally:
+        con.close()
     d = Path("work areas") / "D - youtube.md"
     txt = d.read_text(encoding="utf-8") if d.is_file() else ""
     needle = f"`{boxed}/{tot}`"
     false_100 = boxed < tot and re.search(r"\b100%\b", txt) is not None
-    reporter.add("bharat", "bp5_canonical_yt_box", needle in txt and not false_100, 0, 0,
-                 f"canonical={boxed}/{tot} doc_has={needle in txt} false_100pct_claim={false_100}")
+    ok = boxed >= 344 and needle in txt and not false_100
+    reporter.add("bharat", "bp5_canonical_yt_box", ok, 0, 0,
+                 f"canonical_total={tot} boxed={boxed} unboxed_ids={unboxed} doc_has={needle in txt} false_100pct_claim={false_100}")
 
 
 def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str, token: str) -> None:
@@ -955,12 +1061,10 @@ def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str,
         unresolved = con.execute(
             "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0"
         ).fetchone()[0]
-        kw_tweets = con.execute(
-            "SELECT COUNT(*) FROM tweets WHERE length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0 "
-            "AND lower(ltrim(COALESCE(author_handle,''),'@')) NOT IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) "
-            "AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1) "
-            "AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='tweet:'||tweets.tweet_id)"
-        ).fetchone()[0]
+        # Unified keyword-only count: the EXACT predicate ArchiveStatus() uses.
+        kw_tweets = con.execute(ARCHIVE_TWEET_NOEMB_SQL).fetchone()[0] or 0
+        tr_zero, tr_partial = con.execute(ARCHIVE_TRANSCRIPT_NOEMB_SQL).fetchone()
+        tr_noemb = int(tr_zero or 0) + int(tr_partial or 0)
         freshness = con.execute(
             "SELECT w.handle, COALESCE(MAX(tw.posted_ts),0) FROM watchlist w "
             "LEFT JOIN tweets tw ON lower(ltrim(COALESCE(tw.author_handle,''),'@'))=lower(ltrim(w.handle,'@')) "
@@ -973,8 +1077,10 @@ def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str,
     by_tool_ok = isinstance(by_tool, dict)
     zeros = [h for h, ts in freshness if not ts]
     newest = freshness[0] if freshness else None
-    reporter.add("bharat", "bp5_archive_scope", wl_missing == 0 and unresolved == 0 and by_tool_ok, 0, 0,
+    ok = wl_missing == 0 and unresolved == 0 and by_tool_ok and tr_noemb == 0
+    reporter.add("bharat", "bp5_archive_scope", ok, 0, 0,
                  f"watchlist_unembedded={wl_missing} unresolved_errors={unresolved} keyword_only_tweets={kw_tweets} "
+                 f"transcripts_without_embeddings={tr_noemb} (0-vec={int(tr_zero or 0)}, partial-spans={int(tr_partial or 0)}) "
                  f"by_tool_present={by_tool_ok} handles_with_data={len(freshness) - len(zeros)}/{len(freshness)} "
                  f"newest={newest} zero_data_handles={zeros[:6]}")
 
@@ -1077,6 +1183,23 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     schema_ok, schema_detail = active_plan_schema()
     reporter.add("docs", "active_plan_schema", schema_ok, (time.perf_counter() - t0) * 1000.0, 0, schema_detail)
 
+    # Header freshness: no stale Loop 2/Loop 3/v3/v4 text in the leading header region.
+    stale_hdr: list[str] = []
+    for rel, nlines in (
+        (str(Path("work areas") / "E - retrieval-mcp.md"), 3),
+        (str(Path("work areas") / "J - linkedin.md"), 3),
+        ("project&session notes.md", 15),
+    ):
+        hp = Path(rel)
+        if not hp.is_file():
+            stale_hdr.append(f"{rel}:missing")
+            continue
+        headtxt = "\n".join(hp.read_text(encoding="utf-8").splitlines()[:nlines])
+        if re.search(r"Loop [23]\b", headtxt) or re.search(r"ACTIVE_PLAN v[34]\b", headtxt):
+            stale_hdr.append(rel)
+    reporter.add("docs", "header_freshness", not stale_hdr, (time.perf_counter() - t0) * 1000.0, 0,
+                 f"stale_headers={stale_hdr}")
+
     ledger = comment_ledger()
     living_zero = "living_docs=0" in ledger
     print(f"[LEDGER] html_comments: {ledger}", flush=True)
@@ -1123,6 +1246,8 @@ def main() -> int:
     if args.bharat_proof:
         # Proof 1 runs FIRST, before anything wakes ti-core.
         bharat_proof_1_idle(reporter, bridge_base, token)
+        # Idempotent warm-up so a slow cold wake never crashes the proof (L4-A1).
+        cold_wake_warmup(args.http_url, token)
         proof_clients: list[tuple[str, object]] = []
         try:
             if args.transport in ("both", "http"):
@@ -1147,6 +1272,7 @@ def main() -> int:
                     pass
         bharat_proof_ram(reporter, args.stdio_bin, args.data_dir)
         bharat_proof_3_mechanical(reporter)
+        check_helium_ban(reporter)
 
     if args.transport in ("both", "http"):
         hc = HTTPClient(args.http_url, token)

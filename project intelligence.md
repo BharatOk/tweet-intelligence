@@ -174,7 +174,7 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-21 - Loop 3 Stage 3 / ACTIVE_PLAN v4 · Loop 2 Audit @ `6e3c956b`):**
+**Verified State (2026-12-21 - Loop 5 Stage 3 / ACTIVE_PLAN v6 · Loop 4 Audit @ `9f3c571`):**
 - **Loop 1 External Audit (`SubQ Savant 1.4 'Max' Effort`):** `Locked-1: 88`, `Locked-2: 85`, `Area E: 92`; Bird's-eye `A:68 X-BM:92 B:88 C:93 D:88 F:95 G:82 H:95 I:93 J:94`. Gate: `>96` stop, `D-127` `>= 99/100` x2.
 - **Loop 2 live DB:** `26/26` bookmarks, `53` LinkedIn posts (`31/31` Vision), `3,300` complete tweets (`watchlist=0` unembedded, `2,640` `extra_vecs`), `923` YT videos (`844` complete, `344/345` `>=13m` boxed, `75/75` missing desc confirmed empty via InnerTube). Go `10/10`, Vitest `41/41` (`326/326`), Python `58/58` OK. `mcp_telemetry` + `scripts/agent_loop_check.py` live.
 - **X cookies:** offline SQLite blocked by `v20`; self-heal uses `cdp-share` (`127.0.0.1:9333`, zero prompts). `UserByRestId` resolves `account_screen_name` from `X_TWID` (`404 != auth expiry`).

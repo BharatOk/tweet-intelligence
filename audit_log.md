@@ -205,3 +205,13 @@
 | `STEP-4.3` | PASS | Canonical `yt_ge13m_box` SQL honestly recorded as `344/345` (`Ghu6Od2nCuA` pending LLM `429` quota, no false `100%` claim) across `ACTIVE_PLAN.md`, `project intelligence.md`, `work areas/D - youtube.md`, and `project&session notes.md`; blind wipe endpoint never called. |
 | `STEP-4.4` | PASS | `scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` `56/56 PASS (exit 0)`: `bp1_core_idle` (`running_count=0 bridge_hwnd=0 bridge_ws_mib=5.8`), 5-workflow state-machine rubric (`100/100`), `rt_prompt_injection_6x` (`6/6`), `bp4_mcp_ram_36` (`18.66/21.05 MiB < 24`), `bp4_backup_rehearsal` (`quick_check=ok data_loss=[]`), `bp5_canonical_yt_box` (`344/345 doc_has=True`), `bp3_fail_continuity` + `bp3_fail_continuity_mutation`, 6-doc parity incl. `project&session notes.md` SHAs + HTML-comment ledger. Live MCP independently verified (`watchlist=0` unembedded, `0` unresolved errors, cited retrieval). |
 | `STEP-4.5` | PASS | `b59ec66` -> `49add5f` (clean committed binaries `vcs.modified=false`) -> `0e2cac7`; `go vet 0`, `go test 10/10`, Vitest `41/41 (326/326)`, Python `58/58`, `PRAGMA quick_check=ok`, `foreign_key_check=0`, `\TweetIntelBridge` restarted (`HWND=0`, WS `6.27 MiB`), `git status -s` empty. |
+
+## Loop 4 — External Auditor Scores (v5 @ 9f3c571)
+
+| Auditor | Scope | Locked-1 | Locked-2 | Area E / EG mean | Findings |
+|---|---|---:|---:|---:|---|
+| 1 | Area E (`ordinal:56`) | 97 | 93 | Area E 94 | P2-1 cold-start 30s RPC timeout; `yt_ge13m_box` `344/346`; stale E:3 header |
+| 2 | B/C/F/G/H (`ordinal:59`) | 95 | 90 | Mean 92.6 | DailyBackup `0xC0000142`; `57` vs `113`; sub-phase semantics; bridge budget; `:9333` relay |
+| 3 | A/X-BM/D/I/J (`ordinal:64`) | 95 | 91 | EG-4 89, EG-5 88 | `partial-spans=1`; `344/346`; `57` vs `113` |
+
+- **Actioned into `ACTIVE_PLAN — v6`:** `DL-6.1`–`DL-6.6` (mapped to `L4-A1`–`L4-A6`, `EJ-L5-1`).

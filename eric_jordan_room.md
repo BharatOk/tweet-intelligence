@@ -50,3 +50,9 @@
 - **Ref:** `tweet:2108243839601475692` (@MitchellKeller_)
 - **Why it matters:** agent-facing products should expose an explicit state machine, so a caller knows which state it is in and what transition is legal next.
 - **Decision / upgrade:** the Loop 4 GTM eval judges explicit state transitions (`search -> pull -> narrow -> pull -> rubric_score`) per workflow instead of only the final text blob.
+
+## EJ-L5-1 — @joshwhitfieldai auditable rubric citations
+
+- **Ref:** `tweet:2119817928480616923` (@joshwhitfieldai)
+- **Why it matters:** a quality score is only credible when each criterion points at the evidence behind it.
+- **Decision / upgrade:** the GTM rubric judge now emits per-criterion evidence (ref IDs, token counts, chars, latency ms) alongside every score.

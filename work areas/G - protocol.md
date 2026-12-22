@@ -1,6 +1,6 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-21 - Loop 3 Stage 3 / ACTIVE_PLAN v4 · Loop 2 Audit @ `6e3c956b`):**
+> **Live Status (2026-12-21 - Loop 5 Stage 3 / ACTIVE_PLAN v6 · Loop 4 Audit @ `9f3c571`):**
 > - **Mega-Wave 114:** `280` tracked files; Go `9/9` (`go vet` 0), Vitest `41/41` (`323/323`), Python `49/49`; cold MCP `initialize` `422 ms`, `/v1/status` `160 ms`, `/health` max `59 ms`; 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
 > - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
 
@@ -79,7 +79,7 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 - **Advisor hygiene:** one batched prompt, default mode, new chat when long, never technical questions.
 - **Transformation-mode exit:** when the ledger has collapsed for the right reason, ask Littlebird to confirm turning it off (D-045) and for next goals (D-041). Do not stop.
 
-## 6. Current state (Loop 3 Stage 3 / ACTIVE_PLAN v4, Loop 2 External Audit @ `6e3c956b`)
+## 6. Current state (Loop 5 Stage 3 / ACTIVE_PLAN v6, Loop 2 External Audit @ `6e3c956b`)
 
 - Tracked repo files: **288**.
 - Suites: Go **10/10** PASS (`go vet` 0), Vitest standalone dashboard **41/41** files (**326/326** tests incl. `OverviewTab.bookmarks.test.tsx`), Python **58/58** OK (`UserByRestId` + `404 != auth expiry`).
