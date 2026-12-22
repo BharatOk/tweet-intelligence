@@ -199,6 +199,6 @@ Each area's durable record, live state, and next actions live in its single unif
 - **F - Operations, backups & RAM.** `work areas\F - operations.md`. Verified `VACUUM INTO` backups, 8 zero-window `D-123` tasks (`ti-bridge.exe` direct AtLogOn + `--exec-hidden`), `\TweetIntelLLMDrain --log`.
 - **G - Protocol & error ledger.** `work areas\G - protocol.md`. `D-126`/`D-127` 4-rule Audit Loop Protocol & 2x >= 9.9/10 gate, `D-119`/`D-120` sync lock, CRLF caps, lean auditor context (`D-135`).
 - **H - YT errors & Localhost UI.** `work areas\H - YouTube error surfacing & Channels UI.md`. `D-130` standalone localhost Dashboard UI on `:3011/`, error filters, status<->diagnostics parity, LinkedIn tab.
-- **I - X Media & Vision Intelligence.** `work areas\I - X Media & Vision Intelligence.md`. **1,312** media (1,195 downloaded, 117 undownloaded, `0` pending watchlist Vision); Vision LLM-only (`D-114`), FTS `729`=`729`, `17/17` bookmark + `32/32` LinkedIn Vision.
+- **I - X Media & Vision Intelligence.** `work areas\I - X Media & Vision Intelligence.md`. **1,312** media (1,196 downloaded, 116 undownloaded, `0` pending watchlist Vision); Vision LLM-only (`D-114`), FTS `730`=`730`, `17/17` bookmark + `32/32` LinkedIn Vision.
 
 - **J - LinkedIn Cloud Intelligence.** `work areas\J - linkedin.md`. `D-129` cloud LinkedIn posts + carousels, `55` posts, `32/32` media Vision, ~220-rune manifest preview (`ACTIVE_PLAN.md`).
