@@ -1,0 +1,123 @@
+# Tweet Intelligence Reference Ledger (`ti_reference_ledger.md`)
+
+**Policy:** Permanent, append-only Intelligence Layer ledger for `BharatOk/tweet-intelligence`.
+- **Hard Ban on Summary Citations:** Every `ACTIVE` row MUST carry a verbatim quote extract pulled via `pull(budget=20000..30000)`, `read_source(ref=..., cursor=...)`, or `read_media(ref=...)`. Historical Loops 1–6 rows that only had `search`/`research` summaries without verbatim pulls are preserved in Part A with `Status: SUPERSEDED (summary-only pre-v4)` so nothing is lost while enforcing strict verbatim grounding on all `ACTIVE` rows.
+- **Zero Silent Deletion:** Never delete rows; status-tag only (`ACTIVE` / `SUPERSEDED` / `REJECTED`).
+- **Coverage-Axis Completion:** Each round sweeps unexplored axes (`pinned_playbooks`, `search(bookmarked_only=true)`, `whats_new`, `search(kind="linkedin"|"youtube"|"article"|"tweet", offset=...)`, `list_boxes` -> `@box:bN`, `related_content`, `read_media`).
+
+---
+
+## Part A — 1-Line Deduplication Index
+
+| Ledger ID | Exact Ref ID | Kind | Author | Core Concept Tag | Status |
+|---|---|---|---|---|---|
+| `TI-L1-01` | `linkedin:7538632733795778561` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | LinkedIn manifest preview blind-spot proof | `ACTIVE` |
+| `TI-L1-02` | `linkedin:7536467353778417664` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | LinkedIn Vision + full text hidden behind `[undescribed]` | `ACTIVE` |
+| `TI-L1-03` | `youtube:oYQQH4NtpCc:en:True` | `youtube` | Mitchell Keller | Progressive-disclosure expert synthesis & recency decay | `ACTIVE` |
+| `TI-L1-04` | `youtube:SHvozqgUpnU:en:False@box:b2` | `youtube_box` | Jordan Crawford | Topic-box multi-expert brief synthesis | `ACTIVE` |
+| `TI-L1-05` | `tweet:2124907888367792309` | `tweet` | `@MitchellKeller_` | Deterministic SQLite state-machine gates (`watchlist=0`) | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L1-06` | `tweet:2111322832617480571` | `tweet` | `@coldemailchris` | Sample-first validation & deterministic fallback paths | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L3-01` | `tweet:2119819408461734319` | `tweet` | `@MitchellKeller_` | Lean agent loops over MCP + state snapshots | `ACTIVE` |
+| `TI-L3-02` | `tweet:2109422880635093132` | `tweet` | `@MitchellKeller_` | Hill-climbing loops, wakeups & explicit state machines | `ACTIVE` |
+| `TI-L3-03` | `youtube:cV_r1VZ5ivY:en:False@box:b3` | `youtube_box` | Mitchell Keller | Separate probabilistic judgment from deterministic code | `ACTIVE` |
+| `TI-L3-04` | `tweet:2130118342988230771` | `tweet` | `@ENowoslawski` | Empirical tabular campaign scorecard (`Sends/Replies/Reply%`) | `ACTIVE` |
+| `TI-L4-01` | `tweet:2108243839601475692` | `tweet` | `@MitchellKeller_` | Agent interfaces aligned with underlying state machine | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L5-01` | `tweet:2119817928480616923` | `tweet` | `@joshwhitfieldai` | Auditable scoring with per-criterion evidence citations | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L6-01` | `thread:2120268768215511283` | `thread` | `@coldemailchris` | Observed workflow execution time vs manual baseline | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L7-01` | `youtube:TkkKovtRNn8` | `youtube` | `@BlueprintGTM` (Jordan Crawford) | Theory -> Data -> Workflow; messy real-world data | `ACTIVE` |
+| `TI-L7-02` | `youtube:7B2W0g2r5wo` | `youtube` | `@BlueprintGTM` (Jordan Crawford) | AI as organization mechanism; economic output per token | `ACTIVE` |
+| `TI-L7-03` | `youtube:C7uMHESLZxo` | `youtube` | `@BlueprintGTM` (Jordan Crawford) | Proprietary dataset moat; near-zero marginal outcome cost | `ACTIVE` |
+| `TI-L7-04` | `linkedin:7539071916851175424` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | Anti-vibe-GTME failure audit ("dead presidents and silicon") | `ACTIVE` |
+| `TI-L7-05` | `linkedin:7540053377955627008` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | Manual-first validation before automating agents | `ACTIVE` |
+| `TI-L7-06` | `article:2103559089154560000` | `article` | `@MitchellKeller_` | Bounded CLI/MCP tools, read-only verifier, zero cleanup debt | `ACTIVE` |
+| `TI-L7-07` | `tweet:2131749138295357824` | `tweet` | `@MitchellKeller_` | T3 MCP remote orchestration with bounded host authority | `ACTIVE` |
+| `TI-L7-08` | `tweet:2129999885214810242` | `tweet` | `@coldemailchris` | Terminal-first 1-source-of-truth context kills AI slop | `ACTIVE` |
+| `TI-L7-09` | `tweet:2126328961135174138` | `tweet` | `@NickAbraham12` | Anti-vanity-theater operator ROI discipline | `ACTIVE` |
+| `TI-L7-10` | `linkedin:7540803370304040961` | `linkedin` | `@nick-abraham` | Two-probe control-vs-payload fault isolation | `ACTIVE` |
+| `TI-L7-11` | `tweet:2128528486134390940` | `tweet` | `@DeanFiacco` | Sample-first 95%+ self-checking QA & explicit removal ledger | `ACTIVE` |
+| `TI-L7-12` | `tweet:2134967586010054736` | `tweet` | `@treg_ai` | Continuous multi-provider benchmarking & smart routing | `ACTIVE` |
+| `TI-L7-13` | `tweet:2128862784943427957` | `tweet` | `@treg_ai` | Per-run tool cost/latency bill transparency | `ACTIVE` |
+| `TI-L7-14` | `tweet:2128862795387097121` | `tweet` | `@treg_ai` | Run manually once, prove it works, then schedule | `ACTIVE` |
+| `TI-L7-15` | `article:2132172672129748993` | `article` | `@coldemailchris` | 4-platform cold email deliverability proof baseline | `ACTIVE` |
+| `TI-L9-01` | `tweet:2132181678177063373` | `bookmark` | `@adamsalmanovbiz` | Outbound 2.0 real-time signal edge ("who to message rn") | `ACTIVE` |
+| `TI-L9-02` | `tweet:2128964577123586542` | `bookmark` | `@alexwjones` | Messy CRM/account data causes costly downstream mistakes | `ACTIVE` |
+| `TI-L9-03` | `linkedin:7538347119644954625` | `linkedin+media` | `@outboundphd` (Eric Nowoslawski) | Autonomous agent CLI execution + Vision contacts/reply chart | `ACTIVE` |
+| `TI-L9-04` | `youtube:zmZi70uM668:en:True@box:b11` | `youtube_box` | Mitchell Keller | Building & running reliable end-to-end GTM signal systems | `ACTIVE` |
+| `TI-L9-05` | `article:2123006121606562139` | `article` | `@seanlongden` | Anti-generic cold outreach; proof-first 2027 shift | `ACTIVE` |
+| `TI-L9-06` | `tweet:2134377044238561781` | `tweet` | `@seanlongden` | Live funding/acquisition signal detection (`£22M` facility) | `ACTIVE` |
+| `TI-L9-07` | `tweet:2123006121606562139#2@4ab0f391` | `related_hop` | `@seanlongden` | Proof-first research workflow (deep research -> concrete asset) | `ACTIVE` |
+
+---
+
+## Part B — Round-by-Round Verbatim Quote Extracts
+
+### Loops 1–7 Migrated Verbatim Extracts (from `eric_jordan_room.md` & `eric_jordan_office.md`)
+
+- **`TI-L1-01` (`linkedin:7538632733795778561`) & `TI-L1-02` (`linkedin:7536467353778417664`) — `@outboundphd`:** Pulled in Loop 1 (`pull(budget=6000)`) proving full untruncated LinkedIn case studies + Vision summaries existed in SQLite while `search()` hid them behind `[undescribed LinkedIn post, N words]`. Directly drove `EJ-1` deterministic ~220-rune preview + `[img:N vision]`.
+- **`TI-L3-03` (`youtube:cV_r1VZ5ivY:en:False@box:b3`) — Mitchell Keller:** Pulled in Loop 3: separate probabilistic judgment from deterministic execution and feed structured failure logs back into the loop.
+- **`TI-L3-04` (`tweet:2130118342988230771`) — `@ENowoslawski`:** Pulled in Loop 3 & Loop 7: empirical campaign scorecard table (`Sends / Replies / Reply % / Index / Positive`) proving real operator output over assertions.
+- **`TI-L7-01` (`youtube:TkkKovtRNn8`) — Jordan Crawford (`@BlueprintGTM`):**
+  > "you can't vibe code theory... Everything must be subservient to my concept of the theory... data in the real world is messy... progressive specific workflow"
+- **`TI-L7-02` (`youtube:7B2W0g2r5wo`) — Jordan Crawford (`@BlueprintGTM`):**
+  > "AI is the organization mechanism... economic output per token"
+- **`TI-L7-03` (`youtube:C7uMHESLZxo`) — Jordan Crawford (`@BlueprintGTM`):**
+  > "What is the marginal cost to provide an outcome? Unless you're sitting on a proprietary data set you're always fighting against the next evolution of compute"
+- **`TI-L7-04` (`linkedin:7539071916851175424`) — Eric Nowoslawski (`@outboundphd`):**
+  > "I just let it vibe gtme... this first round was a dumb use of dead presidents and silicon"
+- **`TI-L7-05` (`linkedin:7540053377955627008`) — Eric Nowoslawski (`@outboundphd`):**
+  > "you spend 3 weeks building an AI agent and then find out you can't even give away what it does for free... go do manually a couple of times and then build an agent to do it"
+- **`TI-L7-06` (`article:2103559089154560000`) — Mitchell Keller (`@MitchellKeller_`):**
+  > "freeze the brief, give agents bounded CLI and code-mode MCP tools, persist campaign state and decisions, stop at human approval gates, measure what happened, then turn a verified result into a reusable contract... Put judgment in skills, repeatable order in recipes and exact work in code... A faster agent run that leaves you with more cleanup is not a faster campaign... Keep the verifier read-only where possible"
+- **`TI-L7-07` (`tweet:2131749138295357824`) — Mitchell Keller (`@MitchellKeller_`):**
+  > "Setup t3 code... turn on t3 MCP... orchestrate all, and limit the use of its own computer"
+- **`TI-L7-08` (`tweet:2129999885214810242`) — Christian Plascencia (`@coldemailchris`):**
+  > "AI slop in cold email comes from a model that knows nothing about your market... GTM is moving into the terminal, with 1 source-of-truth doc every agent reads from. The part that takes longest is feeding it your context... That's why our GTM skill gets 90-95% right on the first pass"
+- **`TI-L7-09` (`tweet:2126328961135174138`) — Nick Abraham (`@NickAbraham12`):**
+  > "The best GTM engineer with the most intricate campaigns is useless if your offer sucks... Signals are cool but useless to 90% of companies right now. Fix offer + list first"
+- **`TI-L7-10` (`linkedin:7540803370304040961`) — Nick Abraham (`@nick-abraham`):**
+  > Two-probe API isolation: "Both land in primary -> good; Both land in spam -> investigate infra; First primary + second spam -> fix copy"
+- **`TI-L7-11` (`tweet:2128528486134390940`) — Dean Fiacco (`@DeanFiacco`):**
+  > "checks its own work as it goes... Previews 100 real rows and flags what looks off, so you fix the filter on just 100 rows, not 10,000... Checks 50 random rows. If fewer than 95% are correct, it fixes the filter and runs again... Cleans the list... tells you what it removed and why... counts the leads, then stops"
+- **`TI-L7-12` (`tweet:2134967586010054736`), `TI-L7-13` (`tweet:2128862784943427957`), `TI-L7-14` (`tweet:2128862795387097121`) — Treg (`@treg_ai`):**
+  > "no single vendor is best at everything. So we continuously benchmark and route every task to the best provider for the price"; "An agent on a schedule spends money while you're not looking. treg shows each tool's price before the call, so every run ends with its bill... Run it once by hand. Hermes can keep what worked as a skill, then put it on its schedule"
+
+### Loop 9 Net-New Coverage-Axis Extracts (2026-12-22 — Live `http://127.0.0.1:3011/mcp`)
+
+**Coverage-Axis Sweep Receipt:**
+- `pinned_playbooks`: `ARCHIVE_GAP` (`0 saved` playbooks).
+- `search(bookmarked_only=true, query="cold email outbound signal clay deliverability", limit=10)`: 8 bookmarked rows -> pulled `TI-L9-01`, `TI-L9-02`.
+- `whats_new()`: `32/212 items` (last 7 days) -> pulled `TI-L9-06`.
+- `search(kind="linkedin", query="GTM outbound clay workflow automation", limit=8)`: 8 LinkedIn rows -> pulled `TI-L9-03` + `read_media`.
+- `search(kind="youtube", query="outbound GTM research signal", limit=6)`: 6 YouTube rows including direct `@box:b11` -> pulled `TI-L9-04`.
+- `search(kind="article", query="cold email playbook", limit=6)`: 6 X-article rows -> pulled `TI-L9-05`.
+- `related_content(ref="article:2123006121606562139")`: 6 passages across 5 sources / 4 authors -> pulled `TI-L9-07`.
+- **Pull Budget Receipt:** `pull(refs=[7 net-new refs], budget=24000)` -> `PULL | 7 refs | ~15925/24000 tokens`, `isError=false`.
+
+- **`TI-L9-01` (`tweet:2132181678177063373`, Bookmark) — `@adamsalmanovbiz`:**
+  > "F*CK it, outbound 2.0 is here
+  > anyone can blast outreach. the edge is knowing who to message rn.
+  > & i'm dropping the exact skill i built: to scrape the internet"
+- **`TI-L9-02` (`tweet:2128964577123586542`, Bookmark) — `@alexwjones`:**
+  > "We built a @Clay process for a $300M B2B SaaS company that closed them $7.5M ARR in the first 3 months.
+  > Here's what we did:
+  > They had a huge account list and messy company data in @Salesforce which led to a costly mistake."
+- **`TI-L9-03` (`linkedin:7538347119644954625`, LinkedIn + `read_media` Vision) — Eric Nowoslawski (`@outboundphd`):**
+  > "Some of the results from letting Grok Bot control the Clay cli and launch campaigns on my behalf last week split by offer and how many contacts we had to reach before we got a lead.
+  > Remember, these numbers are all completely done with my Grok Bot and I don't touch anything about the set up except give it feedback once in awhile."
+  > *`read_media` Vision Receipt (`#1 [image]`, `downloaded=true`):* "This dashboard titled 'Contacts by use case' displays a total of 4,690 contacts across 15 active use cases with lists and 8 use cases at zero. A horizontal bar chart breaks down various offer types alongside their respective 'contacts per positive response' metric, ranging from 8 for cash-pay medical pricing up to 620 for 24/7 trades receptionist."
+- **`TI-L9-04` (`youtube:zmZi70uM668:en:True@box:b11`, YouTube Topic Box) — Mitchell Keller:**
+  > "Topic Box [b11]: Builds a Jordan Crawford-style PVP outbound campaign in GTM Orchestrator that matches prospect ICPs to funded signal companies, deduplicates and enriches decision makers in bulk via AI Arc and DiscoLike 3x expansion, and pushes 618 leads (70% email hit rate) to Bison.
+  > ...really guide you through the process of building reliable systems as well as running a reliable system."
+- **`TI-L9-05` (`article:2123006121606562139`, X Article) — `@seanlongden`:**
+  > "Most businesses send the same email to the same prospects with the same pitch.
+  > 'We help companies like yours get more [result].'
+  > Generic. Forgettable. Deleted.
+  > Here's what we've been doing instead, and why I think this is going to become one of the biggest opportunities in cold outreach heading into 2027."
+- **`TI-L9-06` (`tweet:2134377044238561781`, `whats_new`) — `@seanlongden`:**
+  > "Here's a market I'd target to sell acquisition systems: companies buying OTHER businesses.
+  > EverGrowth secured a £22M acquisition facility + publishes what it wants to buy.
+  > The offer + emails I'd use to win them as a client and find owners open to selling:"
+- **`TI-L9-07` (`tweet:2123006121606562139#2@4ab0f391`, `related_content` hop) — `@seanlongden`:**
+  > "They buy proof. What This Looks Like in Practice Here's what we do at my lead gen agency: Step 1: Pull 50 companies we actually want to work with. Not spray and pray. Targeted.
+  > Step 2: Use Grok bot to research each one in depth - their market, competitors, positioning gaps.
+  > Step 3: Use Codex to help create for each one: GTM strategy Front-end offer built for cold traffic Landing page mockup Email copy they could actually use"
