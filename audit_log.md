@@ -65,7 +65,7 @@
 - **Average:** `9.69/10` (Loop 34 `9.40/10`).
 - **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 36 Ready.
 
-## Mega-Wave 108 closures (`SOURCE_SHA 4c17c153884261417eac7a7712730201c7285fcc` -> `BIN_SHA 1ed0cd0ca84fbcf38d43037071ed820e02de` -> `BIN_SHA 1ed0cd0ca84fbcf38d43037071ed820e02de`)
+## Mega-Wave 108 closures (`SOURCE_SHA 4c17c153884261417eac7a7712730201c7285fcc` -> `BIN_SHA 1ed0cd0ca84fbcf38d430f96446c6758d8a5e03b`)
 
 - All 11 Loop 35 P1-P3 gaps across code, UI, and collectors (`feat(wave108)` commit): `runs.go` and `server.go` run/status hardening, MCP `media.go`/`server.go` byte accounting and `browseManifest` guards, `research.go` narrow metadata-only fallback, Channels/Diagnostics UI, LinkedIn/X cloud/bookmarks collectors, Python tests.
 - **Live:** Go `9/9`, Vitest `40/40` (`318/318`), Python `36/36`; `narrow` `desc [verbatim]:` = `0`; backup `5,608 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.
@@ -264,3 +264,15 @@
 
 - **GitSync Policy (`D-133`, Bharat `2026-12-22 08:04 IST`):** Neon authors & pushes 100% of code and living `.md` edits directly via GitHub MCP `push_files`; T3 Code (`TI Glm`) is strictly a Windows-only pull/build/verify runner (zero T3 file editing).
 - **Actioned into `ACTIVE_PLAN — v8`:** `DL-8.1`–`DL-8.4` (`STEP-7.1`–`STEP-7.5`).
+
+## Loop 7 — Stage 4 Independent Subagent Verification (ACTIVE_PLAN v8 @ 321d993e)
+
+Verdict: **STAGE4_PASS** (independent read-only subagent verified GitHub HEAD `321d993e2027f724124450fd3a20611f6e69405b` + verbatim Windows 11 `TI Glm` `--repeat 2` `64/64` x2 exit `0` proof).
+
+| Plan Step ID | Status: PASS/FAIL | Exact file:line or live runtime proof |
+|---|---|---|
+| `STEP-7.1` | PASS | `ACTIVE_PLAN.md:1` `# ACTIVE_PLAN — v8` (`ord14=0x2014`, `21,955 B` CRLF `<= 25,000 B`, `rows=12`, `missing=[]`); root `eric_jordan_office.md` (`29,743 B`, all 5 mandatory sections `## 0.`–`## 4.`, `15/15` Ref IDs grounded, `ungrounded=[]`); `eric_jordan_room.md:1` upgrade pointer; `docs/real_gtm_session_proof.md` (`5,689 B`); `external_audit.md` Loop 6 verbatim archive; `hygiene_all_md` PASS (`files=65 bad_eol=[] caps=[]`). |
+| `STEP-7.2` | PASS | `scripts/agent_loop_check.py:501-508` adds untimed `compare_experts` cold-wake prime (`[WARMUP]` `2861.6ms` Run 1 / `3136.0ms` Run 2); `:1322-1354` gates windowed `bp7_real_session_telemetry` (`core live_p95=311.7ms` Run 1 / `317.2ms` Run 2 `< 1500ms`, `stdio live_p95=368.4ms` Run 1 / `369.0ms` Run 2 `< 2500ms`); `:1104` `bp7_weekly_minutes_saved=250.0 min/wk` citing `docs/real_gtm_session_proof.md`. |
+| `STEP-7.3` | PASS | `scripts/agent_loop_check.py`: `bp3_lock_contention_test` (`:1453`), `bp3_busy_window_mutation` (`:1426`), `bp2_watchlist_freshness` (`:1385`), `bp6_helium_ban_check` (`:1160`), extended `parity_sqlite` (`:1553`) PASS both runs (`linkedin_media_fts_live=32`, `live_videos=923`, `canonical_box=344/346`, `bookmarks=26`, `unresolved_errors=0`, `audit_log_comments=0`). |
+| `STEP-7.4` | PASS | Windows-only read-only verification (`TI Glm` @ `321d993e`, zero T3 edits): `git status -s` empty, `python -m unittest discover -s tests` `58/58 OK (0.844s)`, `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2` **`exit 0`, Run 1 `64/64`, `[REPEAT] waited 146s for Core idle exit`, Run 2 `64/64`**, `0` FAIL lines, `bp1_core_idle` PASS (`bridge_ws_mib=5.67` / `4.75`, `running_count=0`, `working_set_mib=0`, `unattributed_leak=0`), `bp2_warm_status_5x` PASS (`warm_ms=[129.2, 2.2, 1.9, 2.1, 1.9]` / `[58.0, 2.4, 2.0, 4.5, 2.4]`). |
+| `STEP-7.5` | PASS | Cross-doc parity, zero-hallucination office refs, pure LF GitHub push -> pure CRLF Windows checkout (`bad_eol=[]`), locked SHA ready for sequential Stage 5 3-auditor dispatch. |
