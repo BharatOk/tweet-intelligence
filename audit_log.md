@@ -235,3 +235,21 @@
 | 3 | A/X-BM/D/I/J (`ordinal:67`) | 96 | 92 | Mean 93.7 | proof flaked run 2 (`bp1_core_idle`); needs idle orchestration, live UX benchmark, live config Helium, mechanical SQLite parity |
 
 - **Actioned into `ACTIVE_PLAN — v7`:** `DL-7.1`–`DL-7.5` (mapped to `L5-A1`–`L5-A3`, `EJ-L6-1`, `R-6`).
+
+## Loop 6 — Live 5-Workflow Timed Benchmark (v7 @ 833266c)
+
+`python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2`: **RUN 1 `63/63` exit 0**, `[REPEAT] waited 63s for Core idle exit`, **RUN 2 `63/63` exit 0** (cross-process lock held throughout).
+
+| Workflow | HTTP ms (run 2) | stdio ms (run 2) | est tokens | rubric |
+|---|---:|---:|---:|---:|
+| `deliverability_diagnostic` | 312 | 397 | 4,016 | 100 |
+| `expert_comparison` | 321 | 248 | 2,416 | 100 |
+| `campaign_hook_playbook` | 68 | 55 | 1,559 | 100 |
+| `cross_source_provenance` | 251 | 231 | 2,660 | 100 |
+| `zero_hit_honesty` | 107 | 195 | 1,022 | 100 |
+
+- **Derivation:** `weekly_minutes_saved = 250.0` = `sum(max(0, 25 min manual baseline - MCP seconds/60) x 2 runs/week)` over the 5 workflows; observed session calls `780` (`core` `696` + `stdio` `84`).
+- `bp1_core_idle`: `running_count=0`, `bridge_hwnd=0`, `bridge_ws_mib=5.22`, `verdict=PASS`, `attributed_busy=0`, `unattributed_leak=0`.
+- `bp7_real_session_telemetry`: `core calls=696, tools=12, p95=937.0ms, 2633B`; `stdio calls=84, tools=19, p95=2405.6ms, 3279B`.
+- `bp6_helium_ban_check`: `0` active assignments (311 non-md files + live `AGENTS.md`).
+- `parity_sqlite`: `linkedin_media_fts` `32=32`, PI claims `[923]` = live `923`, `audit_log_comments=0`, canonical box `344/346`.
