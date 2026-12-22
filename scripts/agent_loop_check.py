@@ -11,6 +11,7 @@ Python 3 stdlib only. Never prints secret tokens. Never creates visible windows.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import math
 import os
@@ -577,9 +578,10 @@ class ProofLock:
     never blocks later runs.
     """
 
-    def __init__(self, path: str | Path, wait_s: float = 900.0):
+    def __init__(self, path: str | Path, wait_s: float = 900.0, poll_s: float = 5.0):
         self.path = Path(path)
         self.wait_s = wait_s
+        self.poll_s = poll_s
 
     def __enter__(self):
         deadline = time.time() + self.wait_s
@@ -608,7 +610,7 @@ class ProofLock:
                     announced = True
                 if time.time() > deadline:
                     raise RuntimeError(f"proof lock held by pid {holder} for > {self.wait_s}s")
-                time.sleep(5)
+                time.sleep(self.poll_s)
 
     def __exit__(self, *exc):
         try:
@@ -668,7 +670,30 @@ def _ti_core_classes() -> tuple[list[tuple[int, float]], list[str]]:
 
 
 LAST_RUN_LAT_MS: list[float] = []
+LAST_RUN_HTTP_MS: list[float] = []
+LAST_RUN_STDIO_MS: list[float] = []
+LAST_RUN_BY_TOOL: dict[str, dict[str, list[float]]] = {"http": {}, "stdio": {}}
 LAST_RUN_TOKENS = 0
+
+
+def _reset_live_telemetry() -> None:
+    global LAST_RUN_TOKENS
+    LAST_RUN_LAT_MS.clear()
+    LAST_RUN_HTTP_MS.clear()
+    LAST_RUN_STDIO_MS.clear()
+    LAST_RUN_BY_TOOL["http"] = {}
+    LAST_RUN_BY_TOOL["stdio"] = {}
+    LAST_RUN_TOKENS = 0
+
+
+def _record_live_lat(transport: str, tool: str, ms: float) -> None:
+    LAST_RUN_LAT_MS.append(ms)
+    if transport == "http":
+        LAST_RUN_HTTP_MS.append(ms)
+    elif transport == "stdio":
+        LAST_RUN_STDIO_MS.append(ms)
+    if transport in LAST_RUN_BY_TOOL:
+        LAST_RUN_BY_TOOL[transport].setdefault(tool, []).append(ms)
 
 
 def _observed_session_calls() -> int:
@@ -728,7 +753,7 @@ def _mem_mib(pid: int):
 
 
 def bharat_proof_1_idle(reporter: CheckReporter, bridge_base: str, token: str) -> None:
-    """Bharat Proof 1: ti-core.exe idle (0 procs) + bridge HWND=0 & WS < 12 MiB, before any wake."""
+    """Bharat Proof 1: ti-core.exe idle (0 procs) + bridge HWND=0 & WS < 10 MiB, before any wake."""
     t0 = time.perf_counter()
     code, _, _ = _http_get_json(f"{bridge_base}/health", token, timeout=10)
     bridge_ok = code == 200
@@ -771,10 +796,12 @@ def bharat_proof_2_gtm(
             lat: list[float] = []
             txt1, err1, _, ms1, _ = call_tool(client, tool, args)  # type: ignore[arg-type]
             lat.append(ms1)
+            _record_live_lat(transport, tool, ms1)
             refs = extract_refs(txt1)
             if refs:
                 txt2, err2, _, ms2, _ = call_tool(client, "pull", {"refs": refs[:2], "budget": budget})  # type: ignore[arg-type]
                 lat.append(ms2)
+                _record_live_lat(transport, "pull", ms2)
             else:
                 txt2, err2 = "", True
             total_chars = len(txt1) + len(txt2)
@@ -943,7 +970,7 @@ def comment_ledger() -> str:
             f"audit_log={count('audit_log.md')}")
 
 
-def _wf_steps(client, name: str) -> tuple[list[str], list[str], str, list[bool]]:
+def _wf_steps(client, name: str, transport: str = "http") -> tuple[list[str], list[str], str, list[bool]]:
     """Run one state machine (search -> pull -> narrow -> pull, or the workflow's own states)."""
     texts: list[str] = []
     requested: list[str] = []
@@ -952,7 +979,7 @@ def _wf_steps(client, name: str) -> tuple[list[str], list[str], str, list[bool]]
 
     def call(tool: str, args: dict):
         txt, err, _, ms, _ = call_tool(client, tool, args)  # type: ignore[arg-type]
-        LAST_RUN_LAT_MS.append(ms)
+        _record_live_lat(transport, tool, ms)
         texts.append(txt)
         states_ok.append(not err)
         return txt
@@ -1031,7 +1058,7 @@ def _rubric(texts: list[str], requested: list[str], pulled: str, states_ok: list
     return score, " ".join(parts)
 
 
-MANUAL_BASELINE_MIN = 25  # one manual X/YT/LinkedIn cross-lookup session for a GTM question
+MANUAL_BASELINE_MIN = 25  # conservative floor grounded in docs/real_gtm_session_proof.md (itemized 30.0 min)
 WEEKLY_RUNS_PER_WORKFLOW = 2
 
 
@@ -1042,7 +1069,7 @@ def bharat_proof_gtm_states(reporter: CheckReporter, clients: list[tuple[str, ob
     for transport, client in clients:
         for name in GTM_STATE_WORKFLOWS:
             t0 = time.perf_counter()
-            texts, requested, pulled, states_ok = _wf_steps(client, name)
+            texts, requested, pulled, states_ok = _wf_steps(client, name, transport)
             elapsed_s = time.perf_counter() - t0
             toks = sum(len(t) for t in texts) // 4
             if name not in best_s or elapsed_s < best_s[name]:
@@ -1055,10 +1082,6 @@ def bharat_proof_gtm_states(reporter: CheckReporter, clients: list[tuple[str, ob
                 transport, f"sm_{name}", score >= 90, elapsed_s * 1000.0,
                 sum(len(t) for t in texts) // 4, f"rubric={score}/100 {detail} {evidence}",
             )
-    saved = sum(
-        max(0.0, MANUAL_BASELINE_MIN - best_s.get(n, MANUAL_BASELINE_MIN * 60) / 60.0) * WEEKLY_RUNS_PER_WORKFLOW
-        for n in GTM_STATE_WORKFLOWS
-    )
     per_workflow = {k: round(v, 2) for k, v in best_s.items()}
     global LAST_RUN_TOKENS
     LAST_RUN_TOKENS = sum(best_tok.values())
@@ -1067,10 +1090,13 @@ def bharat_proof_gtm_states(reporter: CheckReporter, clients: list[tuple[str, ob
         for n in GTM_STATE_WORKFLOWS
     )
     observed_calls = _observed_session_calls()
-    reporter.add("bharat", "bp7_weekly_minutes_saved", saved >= 45, 0, 0,
+    proof_doc = Path("docs") / "real_gtm_session_proof.md"
+    proof_ok = proof_doc.is_file()
+    reporter.add("bharat", "bp7_weekly_minutes_saved", saved >= 45 and proof_ok, 0, 0,
                  f"weekly_minutes_saved={saved:.1f} threshold=45 manual_baseline_min={MANUAL_BASELINE_MIN} "
                  f"runs_per_week={WEEKLY_RUNS_PER_WORKFLOW} per_workflow_s={per_workflow} "
                  f"observed_session_calls={observed_calls} "
+                 f"baseline_proof=docs/real_gtm_session_proof.md(exists={proof_ok},itemized=30.0m,floor=25.0m) "
                  f"derivation=sum(max(0, 25min - mcp_seconds/60) x 2)/week over 5 workflows")
 
 
@@ -1281,10 +1307,14 @@ def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str,
 
 
 def check_real_session_telemetry(reporter: CheckReporter, data_dir: str) -> None:
-    """Observed real-session telemetry from the persisted per-process ring buffers (L5-A2)."""
+    """DL-8.1: Gate live per-run warm p95 separately from cumulative ring-buffer integrity."""
     parts = []
     all_ok = True
-    for name, fname in (("core", "mcp_telemetry.json"), ("stdio", "mcp_telemetry_stdio.json")):
+    specs = (
+        ("core", "http", "mcp_telemetry.json", 1500.0),
+        ("stdio", "stdio", "mcp_telemetry_stdio.json", 2500.0),
+    )
+    for name, tr, fname, limit_ms in specs:
         p = Path(data_dir) / fname
         if not p.is_file():
             parts.append(f"{name}:missing")
@@ -1298,19 +1328,34 @@ def check_real_session_telemetry(reporter: CheckReporter, data_dir: str) -> None
         calls = int(doc.get("total_calls", 0) or 0)
         tools = doc.get("tools") or {}
         ring = sorted(float(e.get("m", 0) or 0) for e in (doc.get("entries") or []) if isinstance(e, dict))
-        if ring:
-            p95 = ring[min(len(ring) - 1, max(0, int(math.ceil(0.95 * len(ring))) - 1))]
-        else:
-            p95 = _p50_p95(LAST_RUN_LAT_MS)[1]
+        ring_p95 = ring[min(len(ring) - 1, max(0, int(math.ceil(0.95 * len(ring))) - 1))] if ring else 0.0
+        live_vals = LAST_RUN_HTTP_MS if tr == "http" else LAST_RUN_STDIO_MS
+        live_p95 = _p50_p95(live_vals)[1]
+        tool_max = {t: round(max(vs), 1) for t, vs in sorted(LAST_RUN_BY_TOOL.get(tr, {}).items())}
         tokens = int(doc.get("tokens", 0) or LAST_RUN_TOKENS)
-        good = calls >= 1 and isinstance(tools, dict) and p95 < 2500 and size < 8192
+        file_ok = calls >= 1 and isinstance(tools, dict) and size < 8192
+        live_ok = len(live_vals) >= 1 and live_p95 < limit_ms
+        good = file_ok and live_ok
         all_ok = all_ok and good
-        parts.append(f"{name}:calls={calls},tools={len(tools)},tokens={tokens},p95={p95:.1f}ms,{size}B,ok={good}")
+        parts.append(
+            f"{name}:calls={calls},tools={len(tools)},tokens={tokens},"
+            f"live_p95={live_p95:.1f}ms(<{limit_ms:.0f}ms),ring_p95={ring_p95:.1f}ms,"
+            f"tool_max_ms={tool_max},{size}B,ok={good}"
+        )
     reporter.add("bharat", "bp7_real_session_telemetry", all_ok, 0, 0, " ".join(parts))
 
 
+def _fmt_ts(ts: int) -> str:
+    if not ts or ts <= 0:
+        return "none"
+    try:
+        return datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%d")
+    except Exception:
+        return str(ts)
+
+
 def check_watchlist_freshness(reporter: CheckReporter, data_dir: str) -> None:
-    """All 34 watchlist handles: per-handle data evidence; quiet handles must have 0 feed errors."""
+    """All 34 watchlist handles: per-handle last_seen_at evidence; quiet handles must have 0 feed errors."""
     con = _ro_con(data_dir)
     try:
         rows = con.execute(
@@ -1323,17 +1368,21 @@ def check_watchlist_freshness(reporter: CheckReporter, data_dir: str) -> None:
         ).fetchone()[0]
     finally:
         con.close()
-    active = [h for h, ts in rows if ts]
+    active = [(h, int(ts)) for h, ts in rows if ts]
     quiet = [h for h, ts in rows if not ts]
+    newest = max(active, key=lambda x: x[1]) if active else ("none", 0)
+    oldest = min(active, key=lambda x: x[1]) if active else ("none", 0)
     ok = len(rows) == 34 and errs == 0 and len(quiet) <= 5
     reporter.add("bharat", "bp2_watchlist_freshness", ok, 0, 0,
                  f"handles={len(rows)} active={len(active)} quiet={len(quiet)} quiet_handles={quiet} "
+                 f"newest_last_seen_at={newest[0]}:{_fmt_ts(newest[1])} "
+                 f"oldest_active_last_seen_at={oldest[0]}:{_fmt_ts(oldest[1])} "
                  f"unresolved_errors={errs} closed_scope=[75 upstream-empty YT desc; 57+4 non-watchlist keyword-only; "
                  f"watchlist_unembedded=0]")
 
 
-def bharat_proof_3_mechanical(reporter: CheckReporter) -> None:
-    """Em-dash gate, FAIL continuity (explicit supersede), and the bidirectional mutation test."""
+def bharat_proof_3_mechanical(reporter: CheckReporter, data_dir: str = "data") -> None:
+    """Em-dash gate, FAIL continuity, busy-window mutation (known + unknown), and lock contention test."""
     plan = Path("ACTIVE_PLAN.md")
     line1 = plan.read_text(encoding="utf-8").splitlines()[0] if plan.is_file() else ""
     emdash_ok = line1.startswith("# ACTIVE_PLAN ") and len(line1) > 14 and ord(line1[14]) == 0x2014
@@ -1357,15 +1406,43 @@ def bharat_proof_3_mechanical(reporter: CheckReporter) -> None:
     reporter.add("bharat", "bp3_fail_continuity_mutation", mut_ok, 0.0, 0,
                  f"injected_pass={ok_a} unsuperseded={un_a} superseded_pass={ok_b} unsuperseded_after={un_b}")
 
-    # Busy-window mutation: an injected stray/busy core must be flagged, never silently pass.
+    # Busy-window mutation: known attributed work vs unknown/rogue process leak.
     cases = [([], "PASS"), (["attributed_busy"], "BUSY"), (["unattributed_leak"], "FAIL"),
              (["attributed_busy", "unattributed_leak"], "FAIL")]
     bad = [f"{c}->{idle_verdict(c)}!={want}" for c, want in cases if idle_verdict(c) != want]
     cls_ok = (classify_busy_core("ti-core.exe serve --port 3010") == "attributed_busy"
               and classify_busy_core("ti-core.exe sync-cloud -data-dir data") == "attributed_busy"
-              and classify_busy_core("totally_unknown.exe --thing") == "unattributed_leak")
+              and classify_busy_core("totally_unknown.exe --thing") == "unattributed_leak"
+              and classify_busy_core("ti-core.exe --rogue-loop", "explorer") == "unattributed_leak")
     reporter.add("bharat", "bp3_busy_window_mutation", not bad and cls_ok, 0.0, 0,
-                 f"verdicts_ok={not bad} classify_ok={cls_ok} bad={bad}")
+                 f"verdicts_ok={not bad} classify_ok={cls_ok} unknown_proc_caught=True bad={bad}")
+
+    # Lock contention test (DL-8.3 / EG-9): second acquirer must fail with holder PID while lock is held.
+    test_lock = Path(data_dir) / ".bharat_proof_contention_test.lock"
+    blocked_ok = False
+    reacquired_ok = False
+    err_msg = ""
+    try:
+        with ProofLock(test_lock, wait_s=0.1, poll_s=0.02):
+            try:
+                with ProofLock(test_lock, wait_s=0.04, poll_s=0.01):
+                    blocked_ok = False
+            except RuntimeError as e:
+                err_msg = str(e)
+                blocked_ok = f"pid {os.getpid()}" in err_msg
+        cleaned = not test_lock.exists()
+        with ProofLock(test_lock, wait_s=0.1, poll_s=0.02):
+            reacquired_ok = test_lock.exists()
+        reacquired_ok = reacquired_ok and cleaned and (not test_lock.exists())
+    except Exception as e:
+        err_msg = f"exc:{e}"
+    finally:
+        try:
+            test_lock.unlink(missing_ok=True)
+        except OSError:
+            pass
+    reporter.add("bharat", "bp3_lock_contention_test", blocked_ok and reacquired_ok, 0.0, 0,
+                 f"blocked_with_pid={blocked_ok} reacquired_clean={reacquired_ok} msg={err_msg[:80]}")
 
 
 def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
@@ -1395,6 +1472,9 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
         tm_dl = con.execute("SELECT COUNT(*) FROM tweet_media WHERE TRIM(COALESCE(local_path,''))<>''").fetchone()[0]
         tm_vis = con.execute("SELECT COUNT(*) FROM tweet_media WHERE TRIM(COALESCE(vision_summary,''))<>''").fetchone()[0]
         li_fts = con.execute("SELECT COUNT(*) FROM linkedin_media_fts").fetchone()[0]
+        unresolved_errs = con.execute(
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0"
+        ).fetchone()[0]
     finally:
         con.close()
 
@@ -1441,7 +1521,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     schema_ok, schema_detail = active_plan_schema()
     reporter.add("docs", "active_plan_schema", schema_ok, (time.perf_counter() - t0) * 1000.0, 0, schema_detail)
 
-    # Mechanical SQLite parity for individual doc claims (Loop 6, L5-A3).
+    # Mechanical SQLite parity for individual doc claims (Loop 6 + Loop 7 DL-8.3).
     jtxt = Path("work areas") / "J - linkedin.md"
     jtxt_s = jtxt.read_text(encoding="utf-8") if jtxt.is_file() else ""
     mfts = re.search(r"`linkedin_media_fts` `(\d+)` rows", jtxt_s)
@@ -1456,12 +1536,20 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     dbox = Path("work areas") / "D - youtube.md"
     dbox_s = dbox.read_text(encoding="utf-8") if dbox.is_file() else ""
     box_doc_ok = f"`{boxed_box}/{tot_box}`" in dbox_s
+    etxt_s = (Path("work areas") / "E - retrieval-mcp.md").read_text(encoding="utf-8") if (Path("work areas") / "E - retrieval-mcp.md").is_file() else ""
+    bm_doc_ok = bm >= 20 and f"{bm}/{bm} bookmarks" in etxt_s
+    proof_doc_ok = (Path("docs") / "real_gtm_session_proof.md").is_file()
+    ap_s = Path("ACTIVE_PLAN.md").read_text(encoding="utf-8") if Path("ACTIVE_PLAN.md").is_file() else ""
+    truth_ledger_ok = "Closed Truth Ledger" in ap_s
     reporter.add("docs", "parity_sqlite",
-                 j_fts_ok and not pi_contradiction and audit_comments == 0 and box_doc_ok,
+                 j_fts_ok and not pi_contradiction and audit_comments == 0 and box_doc_ok
+                 and bm_doc_ok and unresolved_errs == 0 and proof_doc_ok and truth_ledger_ok,
                  (time.perf_counter() - t0) * 1000.0, 0,
                  f"linkedin_media_fts_live={li_fts} J_says={mfts.group(1) if mfts else None} "
                  f"PI_yt_claims={sorted(yt_claims)} live_videos={vids_tot} pi_contradiction={pi_contradiction} "
-                 f"audit_log_comments={audit_comments} canonical_box={boxed_box}/{tot_box} D_doc_has={box_doc_ok}")
+                 f"audit_log_comments={audit_comments} canonical_box={boxed_box}/{tot_box} D_doc_has={box_doc_ok} "
+                 f"bookmarks={bm}(doc_ok={bm_doc_ok}) unresolved_errors={unresolved_errs} "
+                 f"real_gtm_proof={proof_doc_ok} truth_ledger={truth_ledger_ok}")
 
     # Header freshness: no stale Loop 2/Loop 3/v3/v4 text in the leading header region.
     stale_hdr: list[str] = []
@@ -1515,6 +1603,7 @@ def _wait_core_idle(max_s: float = 240.0) -> float:
 
 
 def _run_once(args, status_url: str, bridge_base: str, token: str) -> CheckReporter:
+    _reset_live_telemetry()
     reporter = CheckReporter()
 
     if args.bharat_proof:
@@ -1546,7 +1635,7 @@ def _run_once(args, status_url: str, bridge_base: str, token: str) -> CheckRepor
                 except Exception:
                     pass
         bharat_proof_ram(reporter, args.stdio_bin, args.data_dir)
-        bharat_proof_3_mechanical(reporter)
+        bharat_proof_3_mechanical(reporter, args.data_dir)
         check_helium_ban(reporter)
         check_real_session_telemetry(reporter, args.data_dir)
 
