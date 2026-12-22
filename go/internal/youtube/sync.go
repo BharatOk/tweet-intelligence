@@ -525,11 +525,9 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 				defer wg.Done()
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				st, bd, fe := curlx.GetWithProxy(fmt.Sprintf(rssURL, chID), 20, proxyURL)
-				if fe != nil || st >= 400 {
-					time.Sleep(600 * time.Millisecond)
-					st, bd, fe = curlx.GetWithProxy(fmt.Sprintf(rssURL, chID), 20, proxyURL)
-				}
+				st, bd, fe := fetchRSSWithBackoff(func() (int, []byte, error) {
+					return curlx.GetWithProxy(fmt.Sprintf(rssURL, chID), 20, proxyURL)
+				}, time.Sleep)
 				rssResults[i] = rssFetchRes{status: st, body: bd, err: fe}
 			}(idx, ch.id)
 		}
@@ -553,17 +551,19 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		status, body, ferr := rssResults[ci].status, rssResults[ci].body, rssResults[ci].err
 		now := nowISO()
 		if ferr != nil || status >= 400 {
-			msg := fmt.Sprintf("Channel %s feed sync failed: %v (HTTP %d)", ch.id, ferr, status)
+			msg, retryable, action := classifyRSSError(ch.id, status, ferr)
 			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(msg, 500), ch.id)
-			upsertYouTubeError(eng.DB, rid, "RSS_SYNC_FAILED", msg, ch.id, now)
-			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(msg, 300), "item_id": ch.id})
+			upsertYouTubeErrorWithMeta(eng.DB, rid, "RSS_SYNC_FAILED", msg, ch.id, now, retryable, action)
+			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(msg, 300), "item_id": ch.id, "retryable": retryable == 1, "action": action})
 			continue
 		}
 		entries, perr := ParseRSSEntries(body)
 		if perr != nil {
-			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(perr.Error(), 500), ch.id)
-			upsertYouTubeError(eng.DB, rid, "RSS_SYNC_FAILED", perr.Error(), ch.id, now)
-			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(perr.Error(), 300), "item_id": ch.id})
+			pmsg := fmt.Sprintf("Channel %s feed parse failed: %v", ch.id, perr)
+			paction := "Auto-retries on next YouTube sync; inspect feed XML if persistent"
+			_, _ = eng.DB.ExecArgs("UPDATE youtube_channels SET last_checked_at=?, last_error=?, status='partial' WHERE channel_id=?", now, truncate(pmsg, 500), ch.id)
+			upsertYouTubeErrorWithMeta(eng.DB, rid, "RSS_SYNC_FAILED", pmsg, ch.id, now, 1, paction)
+			addErr(map[string]any{"source": "youtube", "code": "RSS_SYNC_FAILED", "message": truncate(pmsg, 300), "item_id": ch.id, "retryable": true, "action": paction})
 			continue
 		}
 		allowShorts := globalIncludeShorts && ch.includeShorts
