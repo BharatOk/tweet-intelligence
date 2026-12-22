@@ -1,3 +1,5 @@
+> **UPGRADED TO FULL OFFICE SIMULATION (`2026-12-22`, Loop 7+):** Per Bharat's mandatory Office Structure directive, the old room summary has been upgraded to the full Executive Suite (Jordan Crawford & Eric Nowoslawski) + 5 Specialist Rooms 24-hour simulation in **`eric_jordan_office.md`**. Historical Loops 1–6 entries are preserved below for reference.
+
 # Eric & Jordan 24-Hour Expert Room — Loop 1
 
 **Timestamp:** 2026-12-22
