@@ -106,3 +106,43 @@ func upsertYouTubeErrorWithMeta(db *sqlite.DB, rid, code, msg, itemID, now strin
 	_, _ = db.ExecArgs("INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, retryable, action, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,'youtube',?,?,?,0,?,?,?,?,1,0)",
 		rid, "youtube", code, truncate(msg, 1000), itemID, retryable, truncate(action, 500), now, now)
 }
+
+// escalateStaleRSSErrors sweeps all open retryable=1 YouTube RSS errors at the
+// start of each sync run so errors for removed, disabled, or untouched channels
+// still escalate past >=5 occurrences or >48h (G-L10-3).
+func escalateStaleRSSErrors(db *sqlite.DB, now string) int {
+	if db == nil || strings.TrimSpace(now) == "" {
+		return 0
+	}
+	type staleRow struct {
+		id        int64
+		occ       int
+		firstSeen string
+		action    string
+	}
+	var rows []staleRow
+	_ = db.Query(
+		"SELECT id, COALESCE(occurrences,1), COALESCE(first_seen_at,''), COALESCE(action,'') FROM errors WHERE source='youtube' AND code='RSS_SYNC_FAILED' AND resolved=0 AND COALESCE(retryable,0)=1",
+		func(st *sqlite.Stmt) error {
+			rows = append(rows, staleRow{
+				id:        st.ColumnInt64(0),
+				occ:       int(st.ColumnInt64(1)),
+				firstSeen: st.ColumnText(2),
+				action:    st.ColumnText(3),
+			})
+			return nil
+		},
+	)
+	escalated := 0
+	for _, row := range rows {
+		finalRetryable, finalAction := applyRSSEscalation(1, row.action, row.occ, row.firstSeen, now)
+		if finalRetryable == 0 {
+			_, _ = db.ExecArgs(
+				"UPDATE errors SET retryable=0, action=?, last_seen_at=?, stale=0 WHERE id=?",
+				truncate(finalAction, 500), now, row.id,
+			)
+			escalated++
+		}
+	}
+	return escalated
+}

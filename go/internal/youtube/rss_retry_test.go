@@ -2,9 +2,12 @@ package youtube
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"tweet-intelligence/internal/sqlite"
 )
 
 func TestClassifyRSSErrorTransient503(t *testing.T) {
@@ -110,5 +113,52 @@ func TestApplyRSSEscalationPreservesTerminal(t *testing.T) {
 	r0, a0 := applyRSSEscalation(0, "Verify channel URL", 1, "2026-12-22T00:00:00Z", "2026-12-22T01:00:00Z")
 	if r0 != 0 || a0 != "Verify channel URL" {
 		t.Fatalf("expected terminal error unchanged, got r=%d a=%q", r0, a0)
+	}
+}
+
+func TestEscalateStaleRSSErrorsStartupSweep(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "rss_sweep.sqlite")
+	db, err := sqlite.Open(dbPath)
+	if err != nil {
+		t.Fatalf("sqlite.Open: %v", err)
+	}
+	defer db.Close()
+	_, err = db.ExecArgs(`CREATE TABLE errors (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		run_id TEXT, source TEXT, facet TEXT, code TEXT, message TEXT, item_id TEXT,
+		resolved INTEGER DEFAULT 0, retryable INTEGER DEFAULT 0, action TEXT,
+		first_seen_at TEXT, last_seen_at TEXT, occurrences INTEGER DEFAULT 1, stale INTEGER DEFAULT 0
+	)`)
+	if err != nil {
+		t.Fatalf("create errors table: %v", err)
+	}
+	// Row 1: untouched channel older than 48h -> must escalate to retryable=0
+	_, _ = db.ExecArgs(`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,retryable,action,first_seen_at,last_seen_at,occurrences,stale)
+		VALUES ('r1','youtube','youtube','RSS_SYNC_FAILED','HTTP 503','UCstale49h',0,1,'Auto-retries','2026-12-20T00:00:00Z','2026-12-20T00:00:00Z',2,0)`)
+	// Row 2: fresh channel (<48h, occ=2) -> must remain retryable=1
+	_, _ = db.ExecArgs(`INSERT INTO errors(run_id,source,facet,code,message,item_id,resolved,retryable,action,first_seen_at,last_seen_at,occurrences,stale)
+		VALUES ('r1','youtube','youtube','RSS_SYNC_FAILED','HTTP 503','UCfresh6h',0,1,'Auto-retries','2026-12-22T00:00:00Z','2026-12-22T00:00:00Z',2,0)`)
+
+	escalated := escalateStaleRSSErrors(db, "2026-12-22T06:00:00Z")
+	if escalated != 1 {
+		t.Fatalf("expected 1 escalated row, got %d", escalated)
+	}
+	var staleRetryable int64
+	var staleAction string
+	_ = db.Query("SELECT retryable, COALESCE(action,'') FROM errors WHERE item_id='UCstale49h'", func(st *sqlite.Stmt) error {
+		staleRetryable = st.ColumnInt64(0)
+		staleAction = st.ColumnText(1)
+		return nil
+	})
+	if staleRetryable != 0 || !strings.HasPrefix(staleAction, "ESCALATED:") {
+		t.Fatalf("expected UCstale49h escalated to retryable=0, got r=%d action=%q", staleRetryable, staleAction)
+	}
+	var freshRetryable int64
+	_ = db.Query("SELECT retryable FROM errors WHERE item_id='UCfresh6h'", func(st *sqlite.Stmt) error {
+		freshRetryable = st.ColumnInt64(0)
+		return nil
+	})
+	if freshRetryable != 1 {
+		t.Fatalf("expected UCfresh6h to remain retryable=1, got %d", freshRetryable)
 	}
 }
