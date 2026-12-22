@@ -487,3 +487,7 @@ Replace SubQ Savant 1.4 max as the primary third-party auditor model with Gemini
 ## 2026-12-19 - D-136 Auditor Routing (verbatim)
 
 > "CRITICAL D-135 + D-136 UPDATE in work areas/G - protocol.md: REMOVE Gemini 4 Helium (antigravity/gemini-helium, xhigh) as primary auditor for Tweet Intelligence. REPLACE primary auditors with 3 Gemini Tasks web threads with Neon as the selected model (creating, steering, and messaging those threads). Keep T3 SubQ Savant 1.4 (max) as the full fallback auditor unchanged."
+
+## 2026-12-22 - D-138 Global Helium Ban (directive as delivered)
+
+> "D-138 (Global Helium Ban, Bharat 2026-12-22, PERMANENT): Helium (Gemini 4 Helium / antigravity/gemini-helium) is NEVER used for execution, NEVER used for reasoning, and NEVER used for auditing — ONLY use Helium if explicitly instructed by Bharat for a specific task."

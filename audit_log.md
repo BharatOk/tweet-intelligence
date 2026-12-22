@@ -174,3 +174,14 @@
 
 - **Loop 2 Stage 4 `FAIL` count:** `0` (`7/7` PASS). Retroactive `FAIL` continuity check: Loop 1 `STEP-3.3.1: FAIL` (YouTube descriptions `23/75` probed via `yt_dlp`) was superseded by Loop 2 `STEP-3.3: PASS` (`75/75` probed via InnerTube, `remaining_unprobed=0`, `0` errors).
 - **Actioned into `ACTIVE_PLAN — v4`:** `DL-4.1`–`DL-4.6`.
+
+## Loop 3 - Stage 4 Independent Subagent Verification (ACTIVE_PLAN v4 @ bcbcdc6a)
+
+| Plan Step ID | Status: PASS/FAIL | Exact file:line or live runtime proof |
+|---|---|---|
+| `STEP-3.1` | PASS | `ACTIVE_PLAN.md:1` verified `# ACTIVE_PLAN — v4` (`ord14=0x2014`, `9,303 B <= 25,000 B`); `external_audit.md` archives Loop 2 (`6e3c956b`: `Locked-1: 95, Locked-2: 92, Area E: 97`); `audit_log.md`, `eric_jordan_room.md` (`EJ-L3-1`), `research_findings.md` (`R-5`) updated. |
+| `STEP-3.2` | PASS | `go/internal/httpapi/server.go`: `GetActiveRunReadOnly()`, `5s` TTL cache + `(total_changes, data_version)` token, `350 ms` wait, fresh `mcp_telemetry` outside cache; `status_cache_test.go` PASS; live warm `/v1/status` `[2.7, 2.0, 2.0, 2.2, 1.9] ms` (`5/5 < 500 ms`). |
+| `STEP-3.3` | PASS | `go/internal/mcp/telemetry.go` stdlib-only (`0` `net/http` / `crypto/*`), `maxTelemetryFileBytes=8192`, atomic `Load`/`Flush`, per-process `mcp_telemetry.json` (`456 B`) & `mcp_telemetry_stdio.json`; `telemetry_test.go` round-trip, cap, and corrupt-JSON tests PASS. |
+| `STEP-3.4` | PASS | `scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` `37/37 PASS (exit 0)` (`bp1_core_idle` `running_count=0 working_set_mib=0 bridge_intact=True`, GTM scorecard `chars 8,654-9,664 <= 30,000`, `bp3_emdash=0x2014`, `bp3_fail_continuity` `unsuperseded=[]`, 5-doc parity `missing=[]`, `hygiene_all_md` `files=63 bad_eol=[]`). Live MCP independently verified (`archive_status`, `errors=0 unresolved`, `search`/`pull`/`compare_experts`, `whats_new(bookmarked_only=true)` `26/26`). |
+| `STEP-3.5` | FAIL | Code residuals PASS (`sync.go` `clientVersion="2.20261221.00.00"`, `simpleText` fallback + `description_test.go`). Unmet criterion: `yt_ge13m_box` at `368/369` (`pending=1`) due to upstream LLM `429` quota exhaustion. Per Blocker Invariant, external quota cannot convert `368/369` to `PASS`. |
+| `STEP-3.6` | PASS | `ea11095` -> `4ee8107` (clean committed binaries `vcs.modified=false`) -> `bcbcdc6`; `go vet 0`, `go test 10/10`, Vitest `41/41 (326/326)`, Python `58/58`, 36-call `ti-mcp.exe` `18.79 / 21.30 MiB < 24 MiB`, `PRAGMA quick_check=ok`, `foreign_key_check=0`, `git status -s` empty. |

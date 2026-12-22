@@ -145,6 +145,7 @@ Every durable user instruction restated once as an imperative (full historical v
 - **D-135 (Lean Auditor Context Protocol, 2026-12-19, PERMANENT):** NEVER feed `context/AUDIT_LOOP_PROTOCOL.md`, `audit_log.md`, `ACTIVE_PLAN.md`, or any unneeded file to auditors (prevents context rot). Feed ONLY `project intelligence.md` + their assigned `work areas/*.md` files.
 - **D-136 (Auditor Routing, 2026-12-19, PERMANENT, Tweet Intelligence ONLY):** remove `Gemini 4 Helium` `xhigh` as auditor. Primary auditors = **3 Gemini Tasks web threads with `Neon` as the selected model** (creating, steering, messaging them); full fallback auditor = **T3 `SubQ Savant 1.4` (`max`)** unchanged; the rest of the protocol is unchanged.
 - **D-137 [empirical-auditor-mandate] (G, global, 2026-12-19, PERMANENT):** Every auditor uses its own dedicated T3 Code thread on **`SubQ Savant 1.4` (`max`)** and must verify empirically - live product behavior, never code-only.
+- **D-138 (Global Helium Ban, 2026-12-22, PERMANENT):** Helium (`Gemini 4 Helium` / `antigravity/gemini-helium`) is NEVER used for execution, reasoning or auditing; only when Bharat explicitly instructs it for a specific task.
 
 
 ### Product Definition & Done Standard (Littlebird-verified, 2026-11-18)
