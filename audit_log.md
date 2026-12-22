@@ -283,4 +283,17 @@ Verdict: **STAGE4_PASS** (independent read-only subagent verified GitHub HEAD `3
 | 2 | B/C/F/G/H (`ordinal:62`) | 97 | 96 | **Mean `96.25`** (`64/64` x2 PASS, `0 P0`) | `0` runtime failures; `project intelligence.md` header still Loop 6/v7; add reproducible command + trace to `docs/real_gtm_session_proof.md` (`L7-A2-1..2`) |
 | 3 | A/X-BM/D/I/J (`ordinal:72`) | 97 | 93 | Mean `95.3` (`63/64` + `64/64`) | Sole Run 1 FAIL: `stdio live_p95=4938.4ms` on unprimed cold `ti-mcp.exe` `search` (`core` PASS at `418.0ms`, Run 2 `64/64`); prime stdio identically to HTTP (`L7-A3-1`) |
 
-- **Actioned into `ACTIVE_PLAN — v9`:** `DL-9.1`–`DL-9.4` (`STEP-8.1`–`STEP-8.4`, `OFFICE-8.1`–`OFFICE-8.4`).
+- **Actioned into `ACTIVE_PLAN — v9`:** `DL-9.1`–`DL-9.4` (`STEP-8.1`–`STEP-8.4`, `OFFICE-8.1`–`OFFICE-8.5`).
+
+## Loop 8 — Stage 4 Independent Subagent Verification (ACTIVE_PLAN v9 @ 3c4e8995)
+
+Verdict: **STAGE4_PASS** (independent read-only subagent verified GitHub HEAD `3c4e8995590b0e8bd8ec069e52e823134285d894` + verbatim Windows 11 `TI Glm` `--repeat 2` `64/64` x2 exit `0` proof).
+
+| Plan Step ID | Status: PASS/FAIL | Exact file:line or live runtime proof |
+|---|---|---|
+| `ACTIVE_PLAN.md` (v9 header/size/EOL) | PASS | `ACTIVE_PLAN.md:1` `# ACTIVE_PLAN — v9` (`ord14=0x2014`), `23,206 B` LF / `23,292 B` CRLF (`<= 25,000 B`), `cr=0`, `bom=False`. |
+| `DL-9.1` / `STEP-8.1` (stdio cold-wake prime) | PASS | `scripts/agent_loop_check.py:1636-1645` runs untimed `search` + `compare_experts` on `sc_proof`; live Win11 `--repeat 2`: `stdio live_p95=484.4ms` Run 1 / `640.7ms` Run 2 (`< 2500ms`), `64/64` x2. |
+| `DL-9.2` / `STEP-8.2` (`/v1/status` TTL prime & warm gate) | PASS | `scripts/agent_loop_check.py:827-852` logs cold call (`:827`), runs unconditional untimed TTL prime (`:828`), gates steady-state warm (`warm_med < 500ms`, `warm[1:] < 500ms`, `warm[0] < 1500ms`); live Win11 `--repeat 2`: `bp2_warm_status_5x` PASS x2 (`[30.6, 3.4, 2.9, 2.9, 6.8]` / `[3.2, 4.8, 5.8, 3.3, 3.2]`). |
+| `DL-9.3` / `STEP-8.3` (`header_freshness` & doc sync) | PASS | `scripts/agent_loop_check.py:1572-1586` enforces Loop 8 / `ACTIVE_PLAN v9` freshness across `work areas/E`, `work areas/J`, `project&session notes.md` (no stale `Loop [2-6]` / `v[3-7]`); live Win11 `--repeat 2`: `header_freshness stale_headers=[]`, `hygiene_all_md files=65 bad_eol=[] caps=[]`, `parity_sqlite` PASS x2. |
+| `DL-9.4` / `STEP-8.4` (`real_gtm_session_proof.md` & `bp7` telemetry) | PASS | `docs/real_gtm_session_proof.md:33-41` includes reproducible PowerShell CLI + 3-step live reasoning-loop trace; `scripts/agent_loop_check.py:1342-1362` logs `live_p50` + `live_p95` with `single_jitter_ok` guard; live Win11 `--repeat 2`: `bp7_real_session_telemetry` PASS x2 (`core live_p95=763.9ms / 328.8ms`, `stdio live_p95=484.4ms / 640.7ms`), `unittest 58/58 OK`, `git status -s` empty. |
+| `eric_jordan_office.md` & `external_audit.md` | PASS | `eric_jordan_office.md` (`33,761 B`, `cr=0`) preserves all 5 mandatory sections (`## 0.`–`## 4.`) + Loop 8 (`v9`) sprint (`:139-154`); `external_audit.md` (`4,130 B`, `cr=0`, `bom=False`) archives Loop 7 (`29f9ae7f`) 3-auditor verbatim summary. |
