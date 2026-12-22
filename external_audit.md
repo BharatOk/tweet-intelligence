@@ -1,26 +1,32 @@
-# External Audit — Loop 10 (Locked Commit SHA: bc7408934119aad367eea0b1977bf17580f95e15)
+# External Audit — Loop 11 — SHA 83b9356ce0071fa12e30698a0ac62449682be869
 
-**Plan Version Audited:** `# ACTIVE_PLAN — v11` (`ord14=0x2014`, `20,789 B` LF / `20,880 B` CRLF `<= 25,000 B`)
-**Protocol Version:** `context/AUDIT_LOOP_PROTOCOL.md` v4.0 (3-Ring Boundary Contract + Auditor Anti-Scope-Creep Lock + Two-Step External Auditor TI Audit)
-**Dispatch Order:** Sequential (`Auditor 1 -> Auditor 2 -> Auditor 3`) on `SubQ Savant 1.4` (`max`), zero shared-host contention.
-**Headline Milestone:** **0 P0, 0 P1** across all 3 External Auditors; **Auditor 1 (`99 / 98 / Area E 99 Repo · 98 Prod`, `0 P0–P3`)** and **Auditor 3 (`98 / 98`, `0 P0–P2`, Mandatory 50x Test = YES on Ring 1/2)** both cleared `> 96`; Auditor 2 (`Locked-1: 98`, `Locked-2: 96`, `Mean: 96.25`) surfaced the exact `0xC000013A` `\TweetIntelLLMDrain` issue (root-caused to `ti-bridge.exe` rebuilt without `-H=windowsgui`) and a Run-2 HTTP `search` latency spike (`2303.3 ms`) under concurrent host contention.
+- **Plan Audited:** `# ACTIVE_PLAN — v12` (em-dash `0x2014`, `23,933 B <= 25,000 B`, CRLF, increment gate PASS)
+- **Dispatch Mode:** Sequential (`Auditor 1` -> `Auditor 2` -> `Auditor 3`, `SubQ Savant 1.4 'Max' Effort`)
+- **Result Summary:** **ALL 3 Auditors PASSED `64/64` x2 (`proof_exit=0`), `0 P0`, `0 P1`, `0 AUD-L11-*`, `30/30` ACTIVE ledger rows verbatim-backed, PE `Subsystem=2` (`IMAGE_SUBSYSTEM_WINDOWS_GUI`) + `MainWindowHandle=0` + `vcs.modified=false` x3 verified live!** Only 2 areas sat at `96` (vs strictly `> 96`): Auditor 2 `EG-5: 96` (one-off Vitest 2/326 flake before passing 326/326 + stale Loop 10 A2 record in `external_audit.md`) and Auditor 3 `EG-9: 96` / Prod `D: 9.6`.
 
-## Verbatim Scoreboard
+## Auditor 1 — Area E Deep (`mcp:c1919447-3f4f-4767-8500-9751ace52bd3`, `ordinal:69`)
+- **Scores:** `Locked-1: 99/100` | `Locked-2: 98/100` | `Area E: 99 Repo (9.9/10) · 98 Prod (9.8/10)` -> **100% `> 96`!**
+- **Live Proof:** `64/64` x2 PASS (`exit 0`, 3rd consecutive green pair); `unresolved_blocking=0`, `retryable_transient_errors=0`; `bp4_mcp_ram_36` `18.83/21.36` & `18.57/21.50 MiB < 24`; `bp7` core `413.0/331.9 ms`, stdio `423.4/384.4 ms`; `bp2` `[3.2,4.3,2.3,2.2,2.2]` / `[4.2,3.8,3.3,3.7,4.2]`; `go vet 0`, `go test 10/10`, `go list -deps` `0/0`; `sha256` triplet & PE `Subsystem=2` verified.
+- **TI Audit:** Step A (`TI-L11-01..04`, `TI-L10-01/03`) 100% verbatim-faithful; Step B `0 AUD-L11-*`; Office standard PASS.
+- **Findings (`0 P0–P2`, 1 P3):**
+  - `A1-L11-P3`: Plan's `"7/7 non-daemon \TweetIntel* tasks LastTaskResult=0"` is a quiescent-state claim; sampled live while `\TweetIntelLLMDrain` was actively executing, it showed `267009` (`0x41301 SCHED_S_TASK_RUNNING`, not a failure) while 6/7 showed `0`. State as `LastTaskResult in (0, 0x41301)` when active / `0` at quiescence.
 
-| Auditor | Scope & Run | Locked-1 | Locked-2 | Primary Deliverable / Mean | `--repeat 2` Proof | Key Empirical Gaps (Ring 1 & Ring 2 Only) |
-|---|---|---:|---:|---:|---|---|
-| **Auditor 1** | Area E Deep (`ordinal:67`) | **99** | **98** | **Area E: 99 Repo · 98 Prod (`9.9/9.8`)** | **`64/64` x2 PASS (`exit 0`)** | **`0 P0, 0 P1, 0 P2, 0 P3`**. `bp4` `18.77/21.84` & `18.20/21.68 MiB`, `bp7` core `315.7/290.9 ms`, stdio `378.9/347.7 ms`, `go vet 0`, `go test 10/10`, `vcs.modified=false` x3, `deps_net_http=0`, `deps_crypto=0`. 50x suggestion: publish release attestation (`sha256` triplet + rebuild command) in `ACTIVE_PLAN.md` §4. |
-| **Auditor 2** | Areas B/C/F/G/H (`ordinal:68`) | **98** | **96** | **Overall Mean: 96.25** (`EG-1:97, EG-2:96, EG-3:97, EG-4:94, EG-5:95, EG-6:96, EG-7:96, EG-8:97, EG-9:96, EG-10:97`) | Run 1 `64/64` PASS (`363.2 ms`); Run 2 `63/64` (`bp7` HTTP `2303.3 ms` spike) | `0 P0, 0 P1, 3 P2`: `\TweetIntelLLMDrain` `LastTaskResult=3221225786` (`0xC000013A` — root-caused to `ti-bridge.exe` compiled without `-H=windowsgui` in Loop 10 `ffd4262a`), Run-2 HTTP `search` latency spike (`2303.3 ms`) under concurrent host contention. |
-| **Auditor 3** | Areas A/X-BM/D/I/J (`ordinal:77`) | **98** | **98** | **EG-1/3: 98, EG-2/4/5/6/7: 97, EG-8/9/10: 96** (Prod: A `9.6`, X-BM `9.6`, D `9.5`, I `9.6`, J `9.6`) | **`64/64` x2 PASS (`exit 0`)** | **`0 P0, 0 P1, 0 P2`**, **50x Test: YES (Ring 1/2)**. 4 P3s: `G-L10-1` (single final `BIN_SHA` label), `G-L10-2` (re-tag summary-only pre-v4 ledger rows `TI-L1-01..04`, `TI-L3-01..04`), `G-L10-3` (startup age-based RSS escalation sweep `escalateStaleRSSErrors`), `G-L10-4` (explicit `live_scanned=['AGENTS.md']` host absence note in Closed Truth Ledger). |
+## Auditor 2 — Areas B/C/F/G/H (`mcp:5e9cc145-1da4-4205-b36b-611042907bb0`, `ordinal:70`)
+- **Scores:** `Locked-1: 98/100` | `Locked-2: 97/100` | **Overall Mean: `97.4/100`** (`EG-1: 98`, `EG-2: 97`, `EG-3: 98`, `EG-4: 97`, **`EG-5: 96`**, `EG-6: 98`, `EG-7: 97`, `EG-8: 98`, `EG-9: 97`, `EG-10: 98`) — `0 P0`, `0 P1`, 2 P2.
+- **Live Proof:** `64/64` x2 PASS (`exit 0`); `unresolved_blocking=0`, `retryable_transient_errors=0`; `bp7` core `364.6/281.6 ms`, stdio `334.0/367.3 ms`; `bp4` `18.61/21.55` & `18.58/21.39 MiB`; `vcs.revision=e1f5cb2c`, `vcs.modified=false` x3, PE `Subsystem=2`, `MainWindowHandle=0`, `7/7` non-daemon tasks `LastTaskResult=0`, 7/7 backups `quick_check=ok`; Go `10/10`, Python `58/58`; Vitest Run 1 flaked `2 failed / 324 passed`, Run 2 `41/41 (326/326) exit 0`.
+- **TI Audit:** Step A (`TI-L11-01..04`) 100% verbatim-faithful; Step B `0 AUD-L11-*`; Office standard PASS.
+- **Findings (`EG-5: 96` only sub-97 area):**
+  - `A2-L11-1`: Vitest flaked `2/326` on first run before passing `326/326` on re-run (names not captured); capture failing test names on any failure and verify clean idle-host `326/326` PASS.
+  - `A2-L11-2`: `external_audit.md` still held Loop 10's old A2 scores (`EG-4:94, EG-5:95`); archiving Loop 11's `97.4` mean (`EG-4:97`) closes the stale-scoreboard perception.
 
-## Two-Step External Auditor TI Audit Receipt
-- **Step A (Ledger Integrity):** All 3 auditors independently verified `ti_reference_ledger.md` via `narrow()` + `pull()`/`read_source()`. Auditors 1, 2, and 3 all confirmed 100% verbatim faithfulness with zero distortion or cherry-picking. Auditor 3 noted pre-v4 summary-only rows (`TI-L1-01..04`, `TI-L3-01..04`) were still tagged `ACTIVE` (`G-L10-2`) — fixed in Loop 11.
-- **Step B (Net-New Blind-Spot Discovery):** All 3 auditors swept net-new axes. **Zero high-confidence blind spots qualified (`0` `AUD-L10-*` refs emitted).**
+## Auditor 3 — Areas A/X-BM/D/I/J (`mcp:08c3f068-7074-4642-8c62-a46249faed4d`, `ordinal:79`)
+- **Scores:** `Locked-1: 98/100` | `Locked-2: 99/100` | `EG-1: 98`, `EG-2: 98`, `EG-3: 99`, `EG-4: 98`, `EG-5: 97`, `EG-6: 97`, `EG-7: 97`, `EG-8: 98`, **`EG-9: 96`**, `EG-10: 97` | Prod: `A 9.7`, `X-BM 9.7`, `D 9.6`, `I 9.7`, `J 9.7`.
+- **Mandatory 50x Test:** **YES on Ring 1/Ring 2 grounds** (*"no Ring-1/2 product gap remains open in this loop's evidence"*).
+- **Live Proof:** `64/64` x2 PASS (`exit 0`, 3rd consecutive green pair); `58/58` Python, `10/10` Go, `41/41 (326/326)` Vitest; `sha256` triplet, `vcs.modified=false` x3, PE `Subsystem=2`, `BIN_SHA 0447b6f8` final, `0` unresolved errors (`12` stamped `auto_resolved_on_http_200_recovery`), `go list -deps` `0/0`.
+- **TI Audit:** Step A (`TI-L11-01..04`) 100% verbatim-faithful; Step B `0 AUD-L11-*`; Office standard PASS.
+- **Findings (`0 P0–P2`, 1 P3):**
+  - `G-L11-1` (P3 · `EG-8`): Live DB has **16** prior transient HTTP 503 rows resolved — specifically **12** stamped `action='auto_resolved_on_http_200_recovery'` and **4** legacy Loop 9 rows resolved via pre-stamp path (`action=NULL`, e.g. `2755`/`2757`). State the exact `16 resolved (12 stamped + 4 legacy)` split cleanly.
 
-## Main-Agent Ring-3 Rejection Valve Classification (Loop 10 -> Loop 11 / v12)
-- **Ring 1 & Ring 2 Executed in Loop 11 (`v12`):**
-  1. **URGENT Zero-Window Fix (`\TweetIntelBridge` & `\TweetIntelLLMDrain` `0xC000013A`):** Root-caused visible Windows Terminal popups and `3221225786` (`0xC000013A`) to `bin/ti-bridge.exe` accidentally compiled without `-H=windowsgui` (PE Subsystem=3 CUI instead of 2 GUI). Rebuilt cleanly via `%TEMP%\ti-clean-bin-l11-gui\` with `-ldflags="-s -w -H=windowsgui"`, enforced PE `Subsystem == 2` check, added `RestartOnFailure` (`2`x`PT5M`) to `\TweetIntelLLMDrain`, and verified **0 visible windows (`HWND=0`, `MainWindowHandle=0`)** + **7/7 non-daemon tasks `LastTaskResult=0`**.
-  2. **`G-L10-3` (P3, Auditor 3):** Added `escalateStaleRSSErrors(db *sqlite.DB, now string) int` startup sweep in `go/internal/youtube/rss_retry.go`, wired into `sync.go`, and verified with SQLite-backed unit test `TestEscalateStaleRSSErrorsStartupSweep` (`go vet 0`, `go test 10/10` PASS). Live YouTube sync also auto-resolved all 16 prior transient HTTP 503 rows with `action='auto_resolved_on_http_200_recovery'` (`0` unresolved RSS errors).
-  3. **`G-L10-1` + Auditor 1 50x Attestation:** Single final clean-tree `BIN_SHA` (`vcs.modified=false` x3, PE `Subsystem=2` on `ti-bridge.exe`, `go list -deps` `0/0`) + verbatim `sha256` triplet & exact `scripts/build-go.ps1` rebuild command published in `ACTIVE_PLAN.md` §4.
-  4. **`G-L10-2` & `G-L10-4` (P3, Auditor 3):** Re-tagged pre-v4 summary-only rows (`TI-L1-01..04`, `TI-L3-01..04`, `TI-L7-15`) as `SUPERSEDED (summary-only pre-v4)` so 100% of `ACTIVE` ledger rows carry verbatim quotes; appended 4 net-new Loop 11 verbatim refs (`TI-L11-01..04`); added explicit `live_scanned=['AGENTS.md']` host absence note to Closed Truth Ledger.
-- **Ring 3 Shunted / Frozen:** Zero edits to frozen `scripts/agent_loop_check.py` (`PG-04`) or `docs/real_gtm_session_proof.md` (`PG-05`).
+## Ring-3 Rejection Valve Classification
+- **Ring 1/2 (Actioned in `ACTIVE_PLAN — v13`):** `G-L11-1` (exact `16 = 12 stamped + 4 legacy` wording), `A1-L11-P3` (quiescent `0` vs active `0x41301` task-state wording), `A2-L11-1/2` (archive Loop 11 `97.4` scoreboard + clean idle-host Vitest `326/326` & lock-contention `EG-9` verification).
+- **Ring 3 (Parked — DO NOT EXECUTE):** Zero edits to frozen `scripts/agent_loop_check.py` (`PG-04`) or `docs/real_gtm_session_proof.md` (`PG-05`); no new synthetic meta-gates.
