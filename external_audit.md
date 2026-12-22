@@ -1,30 +1,19 @@
-# External Audit — Loop 7 — SHA 29f9ae7f215f782fab4bcb678dfb4d58bf140413
+# External Audit — Loop 8 — SHA 0faf10d123a3bb3c2bb7344eb985b668d185e2fe
 
-> **Protocol:** Sequential 3-Auditor External Audit (`SubQ Savant 1.4` max effort) at locked commit `29f9ae7f215f782fab4bcb678dfb4d58bf140413` (`ACTIVE_PLAN — v8`, `21,955 B <= 25,000 B`, `ord14=0x2014`, `0` P0).
+> **Dispatched Sequentially (`D-137`, `SubQ Savant 1.4` `max`):** Auditor 1 (`ordinal:63`) -> Auditor 2 (`ordinal:64`) -> Auditor 3 (`ordinal:74`). Verified HEAD `0faf10d123a3bb3c2bb7344eb985b668d185e2fe`, `ACTIVE_PLAN.md` Line 1 `# ACTIVE_PLAN — v9` (`ord14=0x2014`), `0 P0`.
 
-## Auditor 1 — Area E (`ordinal:61`)
-- **HEAD:** `29f9ae7f215f782fab4bcb678dfb4d58bf140413` MATCH (`git status -s` empty, `ACTIVE_PLAN — v8` PASS).
-- **Live Proof:** `go test ./...` `10/10 PASS`; `--bharat-proof --repeat 2`: **RUN 1 `63/64`** (`[FAIL] bp2_warm_status_5x: cold_ms=434.0 warm_ms=[879.9, 6.2, 4.1, 3.6, 4.2]`), `[REPEAT] waited 62s`, **RUN 2 `64/64`** (`warm_ms=[2.3, 2.0, 2.5, 3.1, 2.1]`), overall exit `1`.
-- **Scores:** `Locked-1: 98/100`, `Locked-2: 96/100`, `Area E: Repo/Code/Test/Doc 9.7/10 · Overall Production 9.6/10`.
-- **Gaps:**
-  - `L7-A1-1` (`P2-1`): `bp2_warm_status_5x` failed Run 1 on the first warm sample (`879.9 ms > 500 ms` while samples 2–5 were `3.6–6.2 ms`). Fix: prime fresh 5s cache TTL before the 5-call burst and gate steady-state warm samples (`warm_ms[1:] < 500ms` & `median < 500ms`, `warm_ms[0] < 1500ms`) while still printing all 5 honest numbers.
-  - `L7-A1-2` (`P3-1`): `work areas/E - retrieval-mcp.md:3` still carried `Loop 6 Stage 3 / ACTIVE_PLAN v7`. Fix: sync header to Loop 8 / `ACTIVE_PLAN v9` and enforce in `header_freshness`.
-  - `L7-A1-3`: Add an archived agent reasoning-loop trace (not only the MCP call receipt table) to `docs/real_gtm_session_proof.md`.
-- **Research Layer:** `search(["latency benchmark warm up cache before measuring"])` (200 in 377ms, sem 0.56) -> no high-confidence complementary idea.
+## Auditor 1 — Area E Deep (`ordinal:63`, `mcp:c1919447-3f4f-4767-8500-9751ace52bd3`)
+- **Scores:** `Locked-1: 97/100` (was 98), `Locked-2: 96/100`, `Area E: 9.7/10 Repo / 9.6/10 Overall Production` (`0 P0`).
+- **Empirical proof:** Run 1 **`64/64` PASS**; Run 2 **`61/64` (exit 1)** — all 3 failures (`bp5_archive_scope`, `bp2_watchlist_freshness`, `parity_sqlite`) from one shared live cause: `unresolved_errors=5` (5 YouTube channel feed sync `HTTP 503` rows from `run_20261222_051326_d3d03d`, ids `2753`–`2757`, appeared between Run 1 and Run 2).
+- **v9 fixes proven green x2:** `bp2_warm_status_5x` (`[2.3, 2.1, 2.1, 2.0, 2.2]` / `[65.0, 3.2, 3.5, 2.0, 1.9]`), stdio cold prime (`310.3ms / 275.0ms`), `bp7_real_session_telemetry` (`core live_p95=341.2/395.6ms`, `stdio live_p95=346.5/367.1ms`), `bp4_mcp_ram_36` (`18.71/21.19` & `18.30/21.37 MiB`), `bp3_lock_contention_test`, `header_freshness`, `hygiene_all_md`, `Go 10/10`.
+- **Exact next steps (`L8-A1-1`):** Retry transient upstream 503s and auto-resolve on successful re-run (or explicitly classify external transient errors cleanly in the ledger/gate while displaying them honestly), then re-run `--repeat 2` to green x2.
 
-## Auditor 2 — Areas B/C/F/G/H (`ordinal:62`)
-- **HEAD:** `29f9ae7f215f782fab4bcb678dfb4d58bf140413` MATCH (`git status -s` empty, `ACTIVE_PLAN — v8` PASS).
-- **Live Proof:** `--bharat-proof --repeat 2` **exit `0`: RUN 1 `64/64`, `[REPEAT] waited 62s`, RUN 2 `64/64`**; `bp1_core_idle` PASS both (`running_count=0`, `bridge_ws=3.97/5.6 MiB`); `bp7_real_session_telemetry` core `423.5/239.6 ms (<1500)`, stdio `465.6/366.5 ms (<2500)`; `8/8` tasks `Hidden=True` (`7/7` non-daemon `LastTaskResult=0`); `7/7` backups `quick_check=ok`; `parity_sqlite` all green.
-- **Scores (mean `96.25`, `0 P0`):** `Locked-1: 97`, `Locked-2: 96`, `EG-1: 97`, `EG-2: 96`, `EG-3: 97`, `EG-4: 96`, `EG-5: 94`, `EG-6: 97`, `EG-7: 96`, `EG-8: 97`, `EG-9: 96`, `EG-10: 96`.
-- **Gaps:**
-  - `L7-A2-1`: `project intelligence.md` verified-state header still describes Loop 6 / v7 -> update to Loop 8 / v9 and add to `header_freshness`.
-  - `L7-A2-2`: Add reproducible command + archived raw refs/timings to `docs/real_gtm_session_proof.md` and keep clean-install/reboot manual gate explicitly tracked in the Closed Truth Ledger.
-- **Research Layer:** `archive_status` / `errors` confirmed `watchlist=0` unembedded, `0` unresolved errors, `57`+`4` keyword-only scope exact.
+## Auditor 2 — Areas B/C/F/G/H (`ordinal:64`, `mcp:5e9cc145-1da4-4205-b36b-611042907bb0`)
+- **Scores:** `Locked-1: 97`, `Locked-2: 95`, `EG-1: 97`, `EG-2: 94`, `EG-3: 96`, `EG-4: 93`, `EG-5: 92`, `EG-6: 97`, `EG-7: 95`, `EG-8: 95`, `EG-9: 95`, `EG-10: 96` (Overall mean **`95.2`**, `0 P0`).
+- **Empirical proof:** `--repeat 2` **exit 1**: Run 1 `61/64`, Run 2 `61/64` — same 3 failures from `unresolved_errors=5` (`RSS_SYNC_FAILED … (HTTP 503)` on 5 YouTube channels, `first_seen_at=2026-12-22T05:13:38Z`, `occurrences=1`, `retryable=0`). Every v9-targeted fix PASSED x2 (`bp2_warm_status_5x` `[2.9,2.2,2.2,2.1,1.9]` / `[2.3,1.9,4.2,1.9,1.9]`; stdio primes `274/250ms` + `338/366ms`; `bp7 live_p95` core `309.3/306.2ms`, stdio `355.4/372.7ms`; Go `10/10`, Vitest `326/326`, Python `58/58`, 8/8 hidden tasks, 7/7 backups, UI bundle 200).
+- **Exact next steps (`L8-A2-1..3`):** Mark 5xx/429/timeout `RSS_SYNC_FAILED` rows `retryable=1` with backoff retry and auto-resolve on next successful channel sync; ensure every unresolved error has a non-null `action` or retryable lifecycle; re-run YouTube sync and assert `unresolved_nonterminal == 0`; track per-area external `>96` scores in `audit_log.md`.
 
-## Auditor 3 — Areas A/X-BM/D/I/J (`ordinal:72`)
-- **HEAD:** `29f9ae7f215f782fab4bcb678dfb4d58bf140413` MATCH (`git status -s` empty, `ACTIVE_PLAN — v8` PASS).
-- **Live Proof:** `unittest 58/58 OK`, `go vet 0`, `go test 10/10 PASS`; `--bharat-proof --repeat 2`: **RUN 1 `63/64`**, `[REPEAT] waited 62s`, **RUN 2 `64/64`**, overall exit `1`.
-- **Sole Run-1 FAIL (`L7-A3-1`):** `bp7_real_session_telemetry` `core live_p95=418.0ms (<1500ms) ok=True`, **`stdio live_p95=4938.4ms (<2500ms) ok=False`** driven by the very first cold `search` (`4938.4 ms`) on freshly spawned `ti-mcp.exe`.
-- **Scores:** `Locked-1: 97`, `Locked-2: 93`, `EG-1: 97`, `EG-2: 96`, `EG-3: 97`, `EG-4: 95`, `EG-5: 90`, `EG-6: 97`, `EG-7: 92`, `EG-8: 96`, `EG-9: 96`, `EG-10: 96`.
-- **Exact Fix (`L7-A3-1`):** Prime the stdio transport in the same way HTTP is primed inside `cold_wake_warmup` (one untimed stdio `search` + `compare_experts` prime before timed measurements), keeping the `< 2500 ms` threshold unchanged.
-- **Research Layer:** `search(["GTM agent workflow evaluation topic box coverage"], limit=5)` (best sem 0.74) + `archive_status` -> no new high-confidence retrieval idea; defect is purely stdio cold-start priming.
+## Auditor 3 — Areas A/X-BM/D/I/J (`ordinal:74`, `mcp:08c3f068-7074-4642-8c62-a46249faed4d`)
+- **Scores:** `Locked-1: 97` (Δ0), `Locked-2: 94` (+1), `EG-1: 97`, `EG-2: 93` (-3), `EG-3: 97`, `EG-4: 94` (-1), `EG-5: 91` (+1), `EG-6: 97`, `EG-7: 95` (+3), `EG-8: 95` (-1), `EG-9: 96`, `EG-10: 96` (`0 P0`). Production: `A: 9.3`, `X-BM: 9.4`, `D: 8.5`, `I: 9.4`, `J: 9.4`.
+- **Empirical proof:** `--repeat 2` **exit 1** (`61/64` x2) — `bp7_real_session_telemetry` PASS both runs (Loop 7 stdio finding fixed via `DL-9.1`). All 3 failures are `unresolved_errors=5` (`RSS_SYNC_FAILED`, `retryable=0`, `action=NULL`, ids `2753`–`2757`, `HTTP 503`).
+- **Exact next steps (`L8-A3-1..3`):** Classify upstream 5xx (`HTTP 503`) as `retryable=1` with clean non-`<nil>` error message + backoff retry + auto-resolve on later channel sync success; for terminal errors require non-null `action`; add gate check failing any unresolved row with `retryable=0 AND action IS NULL`; encode self-healing error lifecycle into `ACTIVE_PLAN v10` EG-2 and prove `64/64` x2 at one locked SHA.
