@@ -6,8 +6,8 @@
 - **GitSync Authoring Rule (`D-133`, Bharat `2026-12-22 08:04 IST`):** Neon is the SOLE author of all code and living `.md` doc edits, pushing directly to `BharatOk/tweet-intelligence` `master` via GitHub MCP `push_files`. T3 Code (`TI Glm`) is strictly a Windows-only pull/build/verify runner (`git fetch origin master && git pull --ff-only origin master`, Windows tests, `--bharat-proof --repeat 2`) — ZERO code or `.md` doc authoring on T3.
 
 ## Current state (`D-119` / `D-133`)
-- **Source SHA:** `b59ec66564aa0f89ff8cc3eca6b488ef5ccdcf9f` (`SOURCE_SHA_LOOP4`)
-- **Bin SHA:** `49add5f3e7b37aa4563b333ce7b8fd92d2a30f38` (`BIN_SHA_LOOP4`, rebuilt from `b59ec66`, binaries unchanged since Loop 4)
+- **Source SHA (last Go binary build):** `b59ec66564aa0f89ff8cc3eca6b488ef5ccdcf9f`
+- **Bin SHA:** `49add5f3e7b37aa4563b333ce7b8fd92d2a30f38` (rebuilt from `b59ec66`, binaries unchanged)
 - **Historical baseline (2026-12-20, pre-Loop-2 @ `2eb247c`):** 0 P0 / 0 P1, Area E `9.9/9.9` x3, Repo `9.61`, Prod `9.48` (archived in `audit_log.md`).
   - Loop 45 scores: **0 P0 / 0 P1**, Area E **`9.9 / 9.9` (3rd consecutive round)**, Repo mean **`9.61 / 10`**, Prod mean **`9.48 / 10`**.
   - Area A (`29/34` in SQLite, `24/34` in latest rolling `feed.json`): **no case/normalization bug** (`watchlist` all lowercase, `skipped_non_watchlist=0`); 5 quiet handles with `0` DB tweets & `0` feed errors: `capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`. `cdp-share status` & `:9333/json/version` agree (`running: true`, `pid: 1052`, `rssMB: 7`, HTTP `200`).
