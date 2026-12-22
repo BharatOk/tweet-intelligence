@@ -16,11 +16,20 @@ const (
 	memStatsCacheTTL        = time.Second
 	maxTelemetryFileBytes   = 8192
 	maxTelemetryToolNameLen = 64
+	maxTelemetryTools       = 32
 )
 
 type telemetryEntry struct {
 	tool string
 	ms   float64
+}
+
+// ToolStats is the compact per-tool aggregate exposed as mcp_telemetry.by_tool.
+type ToolStats struct {
+	Calls  int64   `json:"calls"`
+	Errors int64   `json:"errors"`
+	MaxMS  float64 `json:"max_ms"`
+	LastMS float64 `json:"last_ms"`
 }
 
 type persistedTelemetryEntry struct {
@@ -32,6 +41,7 @@ type persistedTelemetry struct {
 	TotalCalls int64                     `json:"total_calls"`
 	LastCallMS float64                   `json:"last_call_ms"`
 	Entries    []persistedTelemetryEntry `json:"entries"`
+	Tools      map[string]ToolStats      `json:"tools,omitempty"`
 }
 
 // MCPTelemetry is a zero-dependency 64-slot ring buffer capturing MCP tool call
@@ -43,6 +53,7 @@ type MCPTelemetry struct {
 	count        int
 	totalCalls   int64
 	lastCallMS   float64
+	byTool       map[string]*ToolStats
 	lastMemAt    time.Time
 	cachedHeapMB float64
 	cachedSysMB  float64
@@ -50,14 +61,15 @@ type MCPTelemetry struct {
 
 // TelemetrySnapshot is the JSON-serializable view exposed via /v1/status.
 type TelemetrySnapshot struct {
-	TotalCalls   int64    `json:"total_calls"`
-	P50MS        float64  `json:"p50_ms"`
-	P95MS        float64  `json:"p95_ms"`
-	MaxMS        float64  `json:"max_ms"`
-	LastCallMS   float64  `json:"last_call_ms"`
-	HeapAllocMiB float64  `json:"heap_alloc_mib"`
-	SysMiB       float64  `json:"sys_mib"`
-	RecentTools  []string `json:"recent_tools"`
+	TotalCalls   int64                `json:"total_calls"`
+	P50MS        float64              `json:"p50_ms"`
+	P95MS        float64              `json:"p95_ms"`
+	MaxMS        float64              `json:"max_ms"`
+	LastCallMS   float64              `json:"last_call_ms"`
+	HeapAllocMiB float64              `json:"heap_alloc_mib"`
+	SysMiB       float64              `json:"sys_mib"`
+	RecentTools  []string             `json:"recent_tools"`
+	ByTool       map[string]ToolStats `json:"by_tool"`
 }
 
 func round2(v float64) float64 {
@@ -73,6 +85,12 @@ func clipToolName(name string) string {
 
 // Record stores a completed MCP tool call in the ring buffer.
 func (t *MCPTelemetry) Record(tool string, d time.Duration) {
+	t.RecordTool(tool, d, false)
+}
+
+// RecordTool stores a completed MCP tool call plus its outcome in the ring
+// buffer and the capped per-tool aggregate.
+func (t *MCPTelemetry) RecordTool(tool string, d time.Duration, isErr bool) {
 	if t == nil {
 		return
 	}
@@ -80,14 +98,34 @@ func (t *MCPTelemetry) Record(tool string, d time.Duration) {
 	if ms < 0 {
 		ms = 0
 	}
+	name := clipToolName(tool)
 	t.mu.Lock()
-	t.buf[t.head] = telemetryEntry{tool: clipToolName(tool), ms: round2(ms)}
+	t.buf[t.head] = telemetryEntry{tool: name, ms: round2(ms)}
 	t.head = (t.head + 1) % telemetryRingSize
 	if t.count < telemetryRingSize {
 		t.count++
 	}
 	t.totalCalls++
 	t.lastCallMS = round2(ms)
+	if t.byTool == nil {
+		t.byTool = make(map[string]*ToolStats, maxTelemetryTools)
+	}
+	st, ok := t.byTool[name]
+	if !ok && len(t.byTool) < maxTelemetryTools {
+		st = &ToolStats{}
+		t.byTool[name] = st
+		ok = true
+	}
+	if ok {
+		st.Calls++
+		if isErr {
+			st.Errors++
+		}
+		if round2(ms) > st.MaxMS {
+			st.MaxMS = round2(ms)
+		}
+		st.LastMS = round2(ms)
+	}
 	t.mu.Unlock()
 }
 
@@ -132,6 +170,14 @@ func (t *MCPTelemetry) Load(path string) {
 		last = 0
 	}
 	t.lastCallMS = round2(last)
+	t.byTool = make(map[string]*ToolStats, len(p.Tools))
+	for name, st := range p.Tools {
+		if len(t.byTool) >= maxTelemetryTools {
+			break
+		}
+		cp := st
+		t.byTool[clipToolName(name)] = &cp
+	}
 	t.mu.Unlock()
 }
 
@@ -153,6 +199,12 @@ func (t *MCPTelemetry) Flush(path string) error {
 		LastCallMS: round2(t.lastCallMS),
 		Entries:    entries,
 	}
+	if len(t.byTool) > 0 {
+		p.Tools = make(map[string]ToolStats, len(t.byTool))
+		for name, st := range t.byTool {
+			p.Tools[name] = *st
+		}
+	}
 	t.mu.Unlock()
 
 	raw, err := json.Marshal(p)
@@ -161,6 +213,20 @@ func (t *MCPTelemetry) Flush(path string) error {
 	}
 	for len(raw) > maxTelemetryFileBytes && len(p.Entries) > 0 {
 		p.Entries = p.Entries[1:]
+		raw, err = json.Marshal(p)
+		if err != nil {
+			return err
+		}
+	}
+	// Still oversized: drop the least-used tool aggregates by call count.
+	for len(raw) > maxTelemetryFileBytes && len(p.Tools) > 0 {
+		worst, worstCalls := "", int64(-1)
+		for name, st := range p.Tools {
+			if worstCalls < 0 || st.Calls < worstCalls || (st.Calls == worstCalls && name > worst) {
+				worst, worstCalls = name, st.Calls
+			}
+		}
+		delete(p.Tools, worst)
 		raw, err = json.Marshal(p)
 		if err != nil {
 			return err
@@ -210,6 +276,7 @@ func percentileSorted(sorted []float64, p float64) float64 {
 func (t *MCPTelemetry) Snapshot() TelemetrySnapshot {
 	snap := TelemetrySnapshot{
 		RecentTools: []string{},
+		ByTool:      map[string]ToolStats{},
 	}
 	if t == nil {
 		return snap
@@ -218,6 +285,9 @@ func (t *MCPTelemetry) Snapshot() TelemetrySnapshot {
 	t.mu.Lock()
 	snap.TotalCalls = t.totalCalls
 	snap.LastCallMS = round2(t.lastCallMS)
+	for name, st := range t.byTool {
+		snap.ByTool[name] = *st
+	}
 
 	n := t.count
 	if n > 0 {

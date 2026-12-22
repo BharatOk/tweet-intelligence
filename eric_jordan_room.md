@@ -44,3 +44,9 @@
 |---|---|---|---|
 | `search` / `pull` | `@MitchellKeller_` outbound workflow & multi-turn citation discipline | `tweet:2119819408461734319`, `tweet:2109422880635093132`, `youtube:cV_r1VZ5ivY:en:False@box:b3` | Ground `deliverability_diagnostic` and `expert_comparison` multi-session evals in `--bharat-proof` with strict `total_chars <= 30000` & `citation_count >= 1` scorecard (`DL-4.4`). |
 | `search` / `pull` | `@ENowoslawski` signal-based campaign hooks | `tweet:2130118342988230771` | Anchor `campaign_hook_playbook` (`hook_bank`/`playbook_synthesis` -> `pull`) inside `--bharat-proof` alongside token-efficiency metrics (`bytes_per_citation`, `latency_p50_ms`, `latency_p95_ms`). |
+
+## EJ-L4-1 — @MitchellKeller_ state-machine aligned agent interface
+
+- **Ref:** `tweet:2108243839601475692` (@MitchellKeller_)
+- **Why it matters:** agent-facing products should expose an explicit state machine, so a caller knows which state it is in and what transition is legal next.
+- **Decision / upgrade:** the Loop 4 GTM eval judges explicit state transitions (`search -> pull -> narrow -> pull -> rubric_score`) per workflow instead of only the final text blob.

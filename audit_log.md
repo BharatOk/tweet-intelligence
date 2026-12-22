@@ -185,3 +185,13 @@
 | `STEP-3.4` | PASS | `scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` `37/37 PASS (exit 0)` (`bp1_core_idle` `running_count=0 working_set_mib=0 bridge_intact=True`, GTM scorecard `chars 8,654-9,664 <= 30,000`, `bp3_emdash=0x2014`, `bp3_fail_continuity` `unsuperseded=[]`, 5-doc parity `missing=[]`, `hygiene_all_md` `files=63 bad_eol=[]`). Live MCP independently verified (`archive_status`, `errors=0 unresolved`, `search`/`pull`/`compare_experts`, `whats_new(bookmarked_only=true)` `26/26`). |
 | `STEP-3.5` | FAIL | Code residuals PASS (`sync.go` `clientVersion="2.20261221.00.00"`, `simpleText` fallback + `description_test.go`). Unmet criterion: `yt_ge13m_box` at `368/369` (`pending=1`) due to upstream LLM `429` quota exhaustion. Per Blocker Invariant, external quota cannot convert `368/369` to `PASS`. |
 | `STEP-3.6` | PASS | `ea11095` -> `4ee8107` (clean committed binaries `vcs.modified=false`) -> `bcbcdc6`; `go vet 0`, `go test 10/10`, Vitest `41/41 (326/326)`, Python `58/58`, 36-call `ti-mcp.exe` `18.79 / 21.30 MiB < 24 MiB`, `PRAGMA quick_check=ok`, `foreign_key_check=0`, `git status -s` empty. |
+
+## Loop 3 — External Auditor Scores (v4 @ f9491c90)
+
+| Auditor | Scope | Locked-1 | Locked-2 | Area E / EG mean | P3 findings |
+|---|---|---:|---:|---:|---|
+| 1 | Area E | 97 | 95 | Area E 99 | stale notes SHAs; open `STEP-3.5: FAIL` |
+| 2 | B/C/F/G/H | 93 | 84 | Mean 91.0 (EG-1 95, EG-2 94, EG-3 95, EG-4 89, EG-5 87) | schema drops; `bp3_fail_continuity` blind spot; `yt_ge13m_box`; comment ledger |
+| 3 | A/X-BM/D/I/J | 92 | 90 | EG-1 96, EG-2 94, EG-3 96, EG-4 88, EG-5 90 | `344/345` vs `100%`; missing Locked & Deliverable Areas; fold RAM into proof |
+
+- **Actioned into `ACTIVE_PLAN — v5`:** `DL-5.1`–`DL-5.6`; `STEP-3.5: FAIL` is superseded by `DL-5.3` / `STEP-4.3`.

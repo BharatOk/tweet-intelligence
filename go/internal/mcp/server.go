@@ -527,7 +527,7 @@ func (s *Server) HandleJSONRPC(raw []byte) ([]byte, bool) {
 		}
 		start := time.Now()
 		content, isErr := s.callToolContent(call.Name, call.Arguments)
-		s.telemetry.Record(call.Name, time.Since(start))
+		s.telemetry.RecordTool(call.Name, time.Since(start), isErr)
 		s.reclaimAfterCall(call.Name)
 		return reply(map[string]any{
 			"content": content,
