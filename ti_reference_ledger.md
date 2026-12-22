@@ -84,7 +84,10 @@
 - **`TI-L7-09` (`tweet:2126328961135174138`) — Nick Abraham (`@NickAbraham12`):**
   > "The best GTM engineer with the most intricate campaigns is useless if your offer sucks... Signals are cool but useless to 90% of companies right now. Fix offer + list first"
 - **`TI-L7-10` (`linkedin:7540803370304040961`) — Nick Abraham (`@nick-abraham`):**
-  > Two-probe API isolation: "Both land in primary -> good; Both land in spam -> investigate infra; First primary + second spam -> fix copy"
+  > "Three things can happen:
+  > - Both land in primary -> You're good to go.
+  > - Both land in spam -> investigate your infrastructure.
+  > - The first lands in primary and the second lands in spam -> make changes to copy."
 - **`TI-L7-11` (`tweet:2128528486134390940`) — Dean Fiacco (`@DeanFiacco`):**
   > "checks its own work as it goes... Previews 100 real rows and flags what looks off, so you fix the filter on just 100 rows, not 10,000... Checks 50 random rows. If fewer than 95% are correct, it fixes the filter and runs again... Cleans the list... tells you what it removed and why... counts the leads, then stops"
 - **`TI-L7-12` (`tweet:2134967586010054736`), `TI-L7-13` (`tweet:2128862784943427957`), `TI-L7-14` (`tweet:2128862795387097121`) — Treg (`@treg_ai`):**
