@@ -772,10 +772,11 @@ def _wf_steps(client, name: str) -> tuple[list[str], list[str], str, list[bool]]
     else:  # zero_hit_honesty
         t1 = call("search", {"queries": ["zzqqxx_nonexistent_token_9999"], "limit": 5})
         low = t1.lower()
-        honest = (len(extract_refs(t1)) == 0) and (
-            "weak coverage" in low or "0 " in low or "no " in low or "zero" in low or "match" in low
+        honest_zero = (len(extract_refs(t1)) == 0) and (
+            "0 " in low or "no " in low or "zero" in low or "match" in low
         )
-        states_ok.append(honest)
+        honest_weak = ("weak coverage" in low) and ("below 0.55" in low) and ("not match quality" in low)
+        states_ok.append(honest_zero or honest_weak)
         pulled = t1
 
     return texts, requested, pulled, states_ok
@@ -793,7 +794,7 @@ def _rubric(texts: list[str], requested: list[str], pulled: str, states_ok: list
     real_refs = [r for r in requested if ":" in r]
     cites = sum(1 for r in real_refs if r in pulled)
     if not real_refs:
-        if len(REF_RE.findall(pulled)) == 0:
+        if len(REF_RE.findall(pulled)) == 0 or "weak coverage" in pulled.lower():
             score += 25
             parts.append("no_fabricated_refs")
     elif cites == len(real_refs):
