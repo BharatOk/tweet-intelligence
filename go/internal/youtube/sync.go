@@ -1249,7 +1249,7 @@ func fetchPublishDateWEB(vid, key string, proxyURL ...string) (string, error) {
 		pURL = proxyURL[0]
 	}
 	payload, _ := json.Marshal(map[string]any{
-		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en"}},
+		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20261221.00.00", "hl": "en"}},
 		"videoId": vid,
 	})
 	code, resp, err := curlx.DoWithProxy("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,
@@ -1357,6 +1357,11 @@ func parseDescriptionJSON(body []byte) string {
 		if s, ok := mf.Microformat.Renderer.Description.(string); ok {
 			return strings.TrimSpace(s)
 		}
+		if obj, ok := mf.Microformat.Renderer.Description.(map[string]any); ok {
+			if st, ok := obj["simpleText"].(string); ok {
+				return strings.TrimSpace(st)
+			}
+		}
 	}
 	return ""
 }
@@ -1369,7 +1374,7 @@ func fetchDescriptionWEB(vid, key string, proxyURL ...string) (string, error) {
 		pURL = proxyURL[0]
 	}
 	payload, _ := json.Marshal(map[string]any{
-		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en"}},
+		"context": map[string]any{"client": map[string]any{"clientName": "WEB", "clientVersion": "2.20261221.00.00", "hl": "en"}},
 		"videoId": vid,
 	})
 	code, resp, err := curlx.DoWithProxy("POST", "https://www.youtube.com/youtubei/v1/player?key="+key,

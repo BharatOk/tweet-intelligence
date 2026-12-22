@@ -39,6 +39,22 @@ func (s *Server) TelemetrySnapshot() TelemetrySnapshot {
 	return s.telemetry.Snapshot()
 }
 
+// LoadTelemetry restores persisted MCP telemetry from path (missing/corrupt safe).
+func (s *Server) LoadTelemetry(path string) {
+	if s == nil {
+		return
+	}
+	s.telemetry.Load(path)
+}
+
+// FlushTelemetry atomically persists MCP telemetry (< 8 KiB) to path.
+func (s *Server) FlushTelemetry(path string) error {
+	if s == nil {
+		return nil
+	}
+	return s.telemetry.Flush(path)
+}
+
 // SetTightMemory enables per-call embedder release + GC/FreeOSMemory after heavy
 // tool calls in stdio mode (when ti-core serve is not running) so back-to-back
 // stdio sessions stay strictly under 24 MiB Peak WS & Private.

@@ -255,6 +255,23 @@ func (s *DB) Close() {
 func (s *DB) Lock()   { s.mu.Lock() }
 func (s *DB) Unlock() { s.mu.Unlock() }
 
+// ChangeToken returns a cheap (total_changes, data_version) fingerprint that
+// changes whenever this connection writes (total_changes) or any other
+// connection commits (PRAGMA data_version). Callers use it to detect that a
+// cached read is older than the last write.
+func (s *DB) ChangeToken() (int64, int64) {
+	var tc, dv int64
+	_ = s.Query("SELECT total_changes()", func(st *Stmt) error {
+		tc = st.ColumnInt64(0)
+		return nil
+	})
+	_ = s.Query("PRAGMA data_version", func(st *Stmt) error {
+		dv = st.ColumnInt64(0)
+		return nil
+	})
+	return tc, dv
+}
+
 func (s *DB) Exec(sqlText string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

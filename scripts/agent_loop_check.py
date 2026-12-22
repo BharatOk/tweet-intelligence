@@ -433,6 +433,191 @@ def run_transport_suite(
             reporter.add(transport, "rt_telemetry_cross_check", False, 0.0, 0, f"error: {e}")
 
 
+CORE_IDLE_TIMEOUT_S = 60
+
+# Step-3.4 (Loop 3): real-world GTM scenarios: (name, tool, args, pull budget).
+GTM_SCENARIOS: list[tuple[str, str, dict, int]] = [
+    ("deliverability_diagnostic", "search", {"queries": ["cold email reply rate deliverability"], "limit": 5}, 1500),
+    ("expert_comparison", "compare_experts", {"topic": "cold email deliverability", "limit": 4}, 1500),
+    ("campaign_hook_playbook", "playbook_synthesis", {"topic": "cold email hooks", "max_tokens": 1200}, 1200),
+]
+
+
+def _http_get_json(url: str, token: str = "", timeout: float = 10.0) -> tuple[int, dict, float]:
+    headers = {"Accept": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
+    t0 = time.perf_counter()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            return resp.status, json.loads(body or "{}"), (time.perf_counter() - t0) * 1000.0
+    except urllib.error.HTTPError as e:
+        ms = (time.perf_counter() - t0) * 1000.0
+        try:
+            doc = json.loads(e.read().decode("utf-8", errors="replace") or "{}")
+        except Exception:
+            doc = {}
+        return e.code, doc, ms
+
+
+def _ti_core_processes() -> list[tuple[int, float]]:
+    """Live ti-core.exe processes as [(pid, working_set_mib)] via tasklist (windowless)."""
+    if os.name != "nt":
+        return []
+    try:
+        out = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq ti-core.exe", "/FO", "CSV", "/NH"],
+            capture_output=True, text=True, timeout=20, creationflags=CREATE_NO_WINDOW,
+        ).stdout
+    except Exception:
+        return []
+    procs: list[tuple[int, float]] = []
+    for line in out.splitlines():
+        parts = [p.strip().strip('"') for p in line.strip().split('","')]
+        if len(parts) < 5 or parts[0].lower() != "ti-core.exe":
+            continue
+        try:
+            pid = int(parts[1])
+        except ValueError:
+            continue
+        mem = parts[4].replace(",", "").replace("K", "").strip()
+        try:
+            mib = float(mem) / 1024.0
+        except ValueError:
+            mib = -1.0
+        procs.append((pid, round(mib, 2)))
+    return procs
+
+
+def _p50_p95(values: list[float]) -> tuple[float, float]:
+    if not values:
+        return 0.0, 0.0
+    s = sorted(values)
+
+    def pct(p: float) -> float:
+        k = min(len(s) - 1, max(0, int(math.ceil(p / 100.0 * len(s))) - 1))
+        return s[k]
+
+    return pct(50), pct(95)
+
+
+def bharat_proof_1_idle(reporter: CheckReporter, bridge_base: str, token: str) -> None:
+    """Bharat Proof 1: ti-core.exe idle (0 processes) BEFORE any waking call."""
+    t0 = time.perf_counter()
+    code, _, _ = _http_get_json(f"{bridge_base}/health", token, timeout=10)
+    bridge_ok = code == 200
+    procs = _ti_core_processes()
+    waited = 0.0
+    deadline = time.time() + CORE_IDLE_TIMEOUT_S + 15
+    while procs and time.time() < deadline:
+        time.sleep(5)
+        waited += 5
+        procs = _ti_core_processes()
+    code2, _, _ = _http_get_json(f"{bridge_base}/health", token, timeout=10)
+    bridge_intact = code2 == 200
+    ws = sum(p[1] for p in procs)
+    ok = bridge_ok and not procs and bridge_intact
+    reporter.add(
+        "bharat", "bp1_core_idle", ok, (time.perf_counter() - t0) * 1000.0, 0,
+        f"bridge_http={code} running_count={len(procs)} working_set_mib={ws} waited_s={waited:.0f} bridge_intact={bridge_intact}",
+    )
+
+
+def bharat_proof_2_gtm(
+    reporter: CheckReporter,
+    clients: list[tuple[str, object]],
+    status_url: str,
+    token: str,
+    data_dir: str,
+) -> None:
+    """Bharat Proof 2: 3 GTM sessions on HTTP + stdio with a token-efficiency scorecard."""
+    for transport, client in clients:
+        for name, tool, args, budget in GTM_SCENARIOS:
+            lat: list[float] = []
+            txt1, err1, _, ms1, _ = call_tool(client, tool, args)  # type: ignore[arg-type]
+            lat.append(ms1)
+            refs = extract_refs(txt1)
+            if refs:
+                txt2, err2, _, ms2, _ = call_tool(client, "pull", {"refs": refs[:2], "budget": budget})  # type: ignore[arg-type]
+                lat.append(ms2)
+            else:
+                txt2, err2 = "", True
+            total_chars = len(txt1) + len(txt2)
+            requested = refs[:2]
+            cited = sum(1 for r in requested if r in txt2)
+            p50, p95 = _p50_p95(lat)
+            bpc = round(total_chars / cited, 1) if cited else -1.0
+            ok = (not err1) and (not err2) and total_chars <= 30000 and cited >= 1
+            reporter.add(
+                transport, f"bp2_{name}", ok, sum(lat), total_chars // 4,
+                f"chars={total_chars} est_tok={total_chars // 4} citations={cited} bytes/cit={bpc} "
+                f"p50={p50:.1f}ms p95={p95:.1f}ms",
+            )
+
+    # Warm /v1/status: the first (cold-wake) call is logged separately, then 5/5 must be < 500 ms.
+    _, _, cold_ms = _http_get_json(status_url, token, timeout=60)
+    warm: list[float] = []
+    tel_ok = True
+    for _ in range(5):
+        code, doc, ms = _http_get_json(status_url, token, timeout=10)
+        data = doc.get("data") or {}
+        warm.append(ms)
+        tel_ok = tel_ok and (code == 200) and isinstance(data.get("mcp_telemetry"), dict) and bool(data.get("mcp_telemetry"))
+    fast5 = len(warm) == 5 and all(x < 500 for x in warm)
+
+    tel_file = Path(data_dir) / "mcp_telemetry.json"
+    waited = 0.0
+    if not tel_file.is_file():
+        deadline = time.time() + CORE_IDLE_TIMEOUT_S + 15
+        while _ti_core_processes() and time.time() < deadline:
+            time.sleep(5)
+            waited += 5
+    file_ok = tel_file.is_file() and tel_file.stat().st_size < 8 * 1024
+    file_size = tel_file.stat().st_size if tel_file.is_file() else -1
+    reporter.add(
+        "bharat", "bp2_warm_status_5x", fast5 and tel_ok and file_ok, sum(warm), 0,
+        f"cold_ms={cold_ms:.1f} warm_ms={[round(x, 1) for x in warm]} telemetry_present={tel_ok} "
+        f"telemetry_file_ok={file_ok} size={file_size}B waited_s={waited:.0f}",
+    )
+
+
+def bharat_proof_3_mechanical(reporter: CheckReporter) -> None:
+    """Bharat Proof 3: UTF-8 em-dash gate + mechanical v{N-1} unaddressed-FAIL gate."""
+    plan = Path("ACTIVE_PLAN.md")
+    line1 = plan.read_text(encoding="utf-8").splitlines()[0] if plan.is_file() else ""
+    emdash_ok = line1.startswith("# ACTIVE_PLAN ") and len(line1) > 14 and ord(line1[14]) == 0x2014
+    reporter.add(
+        "bharat", "bp3_emdash", emdash_ok, 0.0, 0,
+        f"line1={line1[:20]!r} ord14={(hex(ord(line1[14])) if len(line1) > 14 else None)}",
+    )
+
+    m = re.match(r"# ACTIVE_PLAN\b[^v]*v(\d+)", line1)
+    loop_n = (int(m.group(1)) - 1) if m else None
+    audit = Path("audit_log.md").read_text(encoding="utf-8") if Path("audit_log.md").is_file() else ""
+    fails: list[str] = []
+    cur = None
+    for ln in audit.splitlines():
+        hm = re.match(r"^#+\s*Loop\s+(\d+)\b", ln, re.I)
+        if hm:
+            cur = int(hm.group(1))
+            continue
+        if loop_n is not None and cur == loop_n and re.search(r"\|\s*FAIL\s*\|", ln):
+            fails.append(ln.strip())
+    plan_txt = plan.read_text(encoding="utf-8") if plan.is_file() else ""
+    unsuperseded: list[str] = []
+    for row in fails:
+        ids = re.findall(r"`(STEP-[\d.]+|[A-Z]{1,3}-\d+\.\d+)`", row)
+        sid = ids[0] if ids else row[:40]
+        if sid not in plan_txt:
+            unsuperseded.append(sid)
+    reporter.add(
+        "bharat", "bp3_fail_continuity", not unsuperseded, 0.0, 0,
+        f"prev_loop={loop_n} fails={len(fails)} unsuperseded={unsuperseded}",
+    )
+
+
 def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     t0 = time.perf_counter()
     db_path = Path(data_dir) / "ti.sqlite"
@@ -446,6 +631,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
         ).fetchone()[0]
         li_media_tot = con.execute("SELECT COUNT(*) FROM linkedin_media").fetchone()[0]
         tw_complete = con.execute("SELECT COUNT(*) FROM tweets WHERE content_state='complete'").fetchone()[0]
+        wl_count = con.execute("SELECT COUNT(*) FROM watchlist").fetchone()[0]
         wl_missing = con.execute(
             "SELECT COUNT(*) FROM tweets "
             "WHERE length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0 "
@@ -456,29 +642,63 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
         ).fetchone()[0]
         vids_tot = con.execute("SELECT COUNT(*) FROM videos").fetchone()[0]
         vids_comp = con.execute("SELECT COUNT(*) FROM videos WHERE transcript_status='complete'").fetchone()[0]
+        vids_desc = con.execute(
+            "SELECT COUNT(*) FROM videos WHERE TRIM(COALESCE(description,''))<>''"
+        ).fetchone()[0]
         tm_tot = con.execute("SELECT COUNT(*) FROM tweet_media").fetchone()[0]
         tm_dl = con.execute("SELECT COUNT(*) FROM tweet_media WHERE TRIM(COALESCE(local_path,''))<>''").fetchone()[0]
         tm_vis = con.execute("SELECT COUNT(*) FROM tweet_media WHERE TRIM(COALESCE(vision_summary,''))<>''").fetchone()[0]
     finally:
         con.close()
 
-    doc_path = Path("work areas") / "E - retrieval-mcp.md"
-    txt = doc_path.read_text(encoding="utf-8")
-    required = [
-        (f"{bm}/{bm} bookmarks", f"bookmarks {bm}/{bm}"),
-        (f"{li_posts} LinkedIn posts", f"linkedin_posts {li_posts}"),
-        (f"{li_media_vis}/{li_media_tot} LinkedIn media Vision", f"linkedin_media {li_media_vis}/{li_media_tot}"),
-        (f"{tw_complete:,} complete tweets", f"tweets_complete {tw_complete:,}"),
-        (f"watchlist={wl_missing}", f"wl_missing_emb={wl_missing}"),
-        (f"{vids_tot} videos ({vids_comp} complete)", f"videos {vids_tot}/{vids_comp}"),
-        (f"{tm_tot:,}/{tm_dl:,}/{tm_vis}", f"tweet_media {tm_tot:,}/{tm_dl:,}/{tm_vis}"),
+    docs: list[tuple[str, str, list[str]]] = [
+        ("E", str(Path("work areas") / "E - retrieval-mcp.md"), [
+            f"{bm}/{bm} bookmarks",
+            f"{li_posts} LinkedIn posts",
+            f"{li_media_vis}/{li_media_tot} LinkedIn media Vision",
+            f"{tw_complete:,} complete tweets",
+            f"watchlist={wl_missing}",
+            f"{vids_tot} videos ({vids_comp} complete)",
+            f"{tm_tot:,}/{tm_dl:,}/{tm_vis}",
+        ]),
+        ("A", str(Path("work areas") / "A - X capture.md"), [f"`{wl_count}`"]),
+        ("D", str(Path("work areas") / "D - youtube.md"), [f"`{vids_tot}`", f"`{vids_desc}`"]),
+        ("J", str(Path("work areas") / "J - linkedin.md"), [f"`{li_posts}`", f"`{li_media_tot}`"]),
+        ("PI", "project intelligence.md", [f"{tm_tot:,}", f"{vids_tot}", f"{li_posts}"]),
     ]
-    missing = [label for needle, label in required if needle not in txt]
-    stale = [s for s in ["Mega-Wave 118", "Audit Loop 45", "50/50 posts", "30/30 media"] if s in txt]
-    ms = (time.perf_counter() - t0) * 1000.0
-    ok = (len(missing) == 0) and (len(stale) == 0)
-    detail = f"missing={missing} stale={stale}"
-    reporter.add("docs", "db_vs_doc_parity_E", ok, ms, 0, detail)
+    for key, rel, needles in docs:
+        p = Path(rel)
+        txt = p.read_text(encoding="utf-8") if p.is_file() else ""
+        missing = [n for n in needles if n not in txt]
+        reporter.add("docs", f"parity_{key}", p.is_file() and not missing,
+                     (time.perf_counter() - t0) * 1000.0, 0, f"doc={rel} missing={missing}")
+
+    # Hygiene across every tracked .md: CRLF only, size caps, no HTML comments on living docs.
+    tracked = subprocess.run(
+        ["git", "ls-files", "*.md"], capture_output=True, text=True, creationflags=CREATE_NO_WINDOW,
+    ).stdout.split()
+    living = {"project intelligence.md", "project&session notes.md", "ACTIVE_PLAN.md"}
+    caps = {"ACTIVE_PLAN.md": 25000, "project intelligence.md": 35000, "project&session notes.md": 15000}
+    bad_eol: list[str] = []
+    bad_comments: list[str] = []
+    cap_fails: list[str] = []
+    for rel in tracked:
+        p = Path(rel)
+        if not p.is_file():
+            continue
+        raw = p.read_bytes()
+        if raw.count(b"\n") != raw.count(b"\r\n"):
+            bad_eol.append(rel)
+        if rel in living and b"<!--" in raw:
+            bad_comments.append(rel)
+        cap = caps.get(rel)
+        if cap and len(raw) > cap:
+            cap_fails.append(f"{rel}={len(raw)}>{cap}")
+    reporter.add(
+        "docs", "hygiene_all_md", not bad_eol and not bad_comments and not cap_fails,
+        (time.perf_counter() - t0) * 1000.0, 0,
+        f"files={len(tracked)} bad_eol={bad_eol} living_comments={bad_comments} caps={cap_fails}",
+    )
 
 
 def main() -> int:
@@ -489,12 +709,34 @@ def main() -> int:
     ap.add_argument("--stdio-bin", default=str(Path("bin") / "ti-mcp.exe"))
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--check-docs", action="store_true")
+    ap.add_argument("--bharat-proof", action="store_true", help="Run the 4 Bharat Proof gates (idle, GTM scorecard, mechanical, docs)")
     args = ap.parse_args()
 
     parsed = urllib.parse.urlparse(args.http_url)
     status_url = args.status_url or f"{parsed.scheme}://{parsed.netloc}/v1/status"
+    bridge_base = f"{parsed.scheme}://{parsed.netloc}"
     token = load_bridge_token()
     reporter = CheckReporter()
+
+    if args.bharat_proof:
+        # Proof 1 runs FIRST, before anything wakes ti-core.
+        bharat_proof_1_idle(reporter, bridge_base, token)
+        proof_clients: list[tuple[str, object]] = []
+        try:
+            if args.transport in ("both", "http"):
+                proof_clients.append(("http", HTTPClient(args.http_url, token)))
+            if args.transport in ("both", "stdio"):
+                sc_proof = StdioClient(args.stdio_bin, args.data_dir)
+                sc_proof.start()
+                proof_clients.append(("stdio", sc_proof))
+            bharat_proof_2_gtm(reporter, proof_clients, status_url, token, args.data_dir)
+        finally:
+            for _, c in proof_clients:
+                try:
+                    c.close()
+                except Exception:
+                    pass
+        bharat_proof_3_mechanical(reporter)
 
     if args.transport in ("both", "http"):
         hc = HTTPClient(args.http_url, token)

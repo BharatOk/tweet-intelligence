@@ -165,3 +165,12 @@
 | `STEP-3.4` | PASS | `reconcile.go:77` untouched; `TestIsStrictlyTruncatedStub` PASS. Independently live-verified MCP `archive_status`: `tweets: complete=3300, partial=32 \| without embeddings: 57 (watchlist=0, other=57)`, `articles: complete=91, preview=2`, `transcripts: complete=844 (0 missing emb)`, `linkedin: experts=2, posts=53, media=31 (vision=31)`, `94349 IVF16 + 2640 extra_vecs`. |
 | `STEP-3.5` | PASS | All 10 `work areas/*.md`, `project intelligence.md` (`32,860 B <= 35,000 B`), `project&session notes.md` (`5,385 B <= 15,000 B`) synced; `HYGIENE_OK=True` across all `20` `.md` files (`BAD_EOL=[]`, `BAD_COMMENTS=[]`, `STALE=[]`). |
 | `STEP-3.6` | PASS | `go vet` `0`, `go test -count=1 ./...` `10/10` PASS, `go list -deps` `0` `net/http` / `0` `crypto/*`, `npx vitest run` `41/41 (326/326)` PASS, `python -m unittest` `58/58` OK, PE `.data < 1 MiB`, `\TweetIntelBridge` restarted (`PID 9544, HWND=0, WS 7.64–8.00 MiB`), 36-call `ti-mcp.exe` `38/38` RPC OK (`peak_ws_mib=19.67, peak_priv_mib=23.00 < 24 MiB`), `PRAGMA quick_check=ok`, `foreign_key_check=0`, all 3 `bin/ti-{core,mcp,bridge}.exe` committed cleanly (`vcs.modified=false`). |
+
+## Loop 2 — External Auditor Scores & Findings (v3 @ 6e3c956b)
+
+| Loop | Plan | SHA | Scores | Open Findings |
+|---|---|---|---|---|
+| Loop 2 | `v3` | `6e3c956b` | `Locked-1: 95, Locked-2: 92, Area E: 97` | `0 P0/P1/P2`; `2 P3`: header em-dash nit, `/v1/status` `15,114 ms` (`15.1s`) latency |
+
+- **Loop 2 Stage 4 `FAIL` count:** `0` (`7/7` PASS). Retroactive `FAIL` continuity check: Loop 1 `STEP-3.3.1: FAIL` (YouTube descriptions `23/75` probed via `yt_dlp`) was superseded by Loop 2 `STEP-3.3: PASS` (`75/75` probed via InnerTube, `remaining_unprobed=0`, `0` errors).
+- **Actioned into `ACTIVE_PLAN — v4`:** `DL-4.1`–`DL-4.6`.

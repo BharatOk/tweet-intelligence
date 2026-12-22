@@ -90,15 +90,26 @@ const (
 )
 
 type Server struct {
-	eng         *search.Engine
-	mcpSrv      *mcp.Server
-	startedAt   time.Time
-	idleTimeout time.Duration
-	activeReqs  atomic.Int64
-	lastActive  atomic.Int64
-	diskPaused  atomic.Bool
-	ready       chan struct{}
-	readyOnce   sync.Once
+	eng               *search.Engine
+	mcpSrv            *mcp.Server
+	telemetryPath     string
+	startedAt         time.Time
+	idleTimeout       time.Duration
+	activeReqs        atomic.Int64
+	lastActive        atomic.Int64
+	diskPaused        atomic.Bool
+	ready             chan struct{}
+	readyOnce         sync.Once
+	lastReapAt        atomic.Int64
+	reapRunning       atomic.Bool
+	statusCacheMu     sync.Mutex
+	statusCacheData   map[string]any
+	statusCacheAt     time.Time
+	statusCacheToken  [2]int64
+	statusRefreshing  bool
+	statusWaitCh      chan struct{}
+	statusWaitTimeout time.Duration
+	statusBuilderFn   func() map[string]any
 }
 
 func (s *Server) evalDiskSpace(freeB int64) (status string, paused bool, msg any) {
@@ -156,12 +167,17 @@ func (s *Server) SetEngine(eng *search.Engine) {
 			s.touch()
 			httpLogf("%s MCP_ACTIVITY delta=%d active=%d", time.Now().UTC().Format(time.RFC3339Nano), delta, s.activeReqs.Load())
 		})
+		s.telemetryPath = filepath.Join(eng.DataDir, "mcp_telemetry.json")
+		s.mcpSrv.LoadTelemetry(s.telemetryPath)
 		// Wave 76 Area B P2-1: Idempotent paused_at column migration for accurate paused-run aging (D-021).
 		if eng.DB != nil {
 			_, _ = eng.DB.ExecArgs(`ALTER TABLE runs ADD COLUMN paused_at TEXT`)
 		}
+		// Loop 3: run covering-index creation once on startup (keeps /v1/status purely read-only).
+		s.ensureStatusIndexes()
 		// Wave 73: Reap stale >5m x/scheduled runs with saved=0 on startup so /v1/status stays clean.
 		s.reapStaleScheduledXRuns()
+		s.lastReapAt.Store(time.Now().UnixNano())
 		close(s.ready)
 	})
 }
@@ -297,11 +313,40 @@ func (s *Server) reapStaleScheduledXRuns() int {
 	return reaped
 }
 
-// GetActiveRun reaps stale >5m x/scheduled runs and returns the primary active_run and active_runs slice.
-func (s *Server) GetActiveRun() (any, []any) {
-	s.reapStaleScheduledXRuns()
+// FlushTelemetry persists the HTTP/SSE MCP telemetry ring buffer atomically.
+func (s *Server) FlushTelemetry() {
+	if s.mcpSrv != nil && s.telemetryPath != "" {
+		_ = s.mcpSrv.FlushTelemetry(s.telemetryPath)
+	}
+}
+
+// maybeReapStaleScheduledXRuns schedules reaping lazily (>= 60s interval) off the /v1/status hot path.
+func (s *Server) maybeReapStaleScheduledXRuns() {
+	if s.eng == nil || s.eng.DB == nil {
+		return
+	}
+	now := time.Now().UnixNano()
+	prev := s.lastReapAt.Load()
+	if prev > 0 && time.Duration(now-prev) < 60*time.Second {
+		return
+	}
+	if !s.reapRunning.CompareAndSwap(false, true) {
+		return
+	}
+	s.lastReapAt.Store(now)
+	go func() {
+		defer s.reapRunning.Store(false)
+		s.reapStaleScheduledXRuns()
+	}()
+}
+
+// GetActiveRunReadOnly queries active running/paused runs with zero UPDATE/INSERT side-effects.
+func (s *Server) GetActiveRunReadOnly() (any, []any) {
 	var activeRun any
 	var activeRuns []any
+	if s.eng == nil || s.eng.DB == nil {
+		return nil, []any{}
+	}
 	_ = s.eng.DB.Query("SELECT run_id, source, status, started_at, COALESCE(counts,'{}') FROM runs WHERE status IN ('running','paused') ORDER BY started_at DESC LIMIT 5",
 		func(st *sqlite.Stmt) error {
 			var cnt map[string]any
@@ -326,6 +371,12 @@ func (s *Server) GetActiveRun() (any, []any) {
 		activeRuns = []any{}
 	}
 	return activeRun, activeRuns
+}
+
+// GetActiveRun reaps stale >5m x/scheduled runs and returns the primary active_run and active_runs slice.
+func (s *Server) GetActiveRun() (any, []any) {
+	s.reapStaleScheduledXRuns()
+	return s.GetActiveRunReadOnly()
 }
 
 func (s *Server) touch() {
@@ -635,6 +686,7 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 					if s.EngineReady() && s.activeReqs.Load() == 0 {
 						idleFor := time.Since(time.Unix(0, s.lastActive.Load()))
 						if idleFor >= s.idleTimeout {
+							s.FlushTelemetry()
 							if s.eng != nil && s.eng.DB != nil {
 								_ = s.eng.DB.CheckpointPassive()
 							}
@@ -649,6 +701,7 @@ func (s *Server) ListenAndServe(ctx context.Context, addr string) error {
 	}
 
 	defer close(done)
+	defer s.FlushTelemetry()
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
@@ -725,7 +778,104 @@ func (s *Server) handleHealth(w *Response, r *Request) {
 	})
 }
 
+const (
+	statusCacheTTL     = 5 * time.Second
+	statusWaitFallback = 350 * time.Millisecond
+)
+
+func cloneStatusMap(src map[string]any) map[string]any {
+	dst := make(map[string]any, len(src)+3)
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
+}
+
 func (s *Server) handleStatus(w *Response, r *Request) {
+	reqStart := time.Now()
+	s.maybeReapStaleScheduledXRuns()
+
+	waitTimeout := s.statusWaitTimeout
+	if waitTimeout <= 0 {
+		waitTimeout = statusWaitFallback
+	}
+
+	// Change token: never serve cached status older than the last write
+	// (same connection via total_changes, other connections via data_version).
+	token := [2]int64{}
+	if s.eng != nil && s.eng.DB != nil {
+		tc, dv := s.eng.DB.ChangeToken()
+		token = [2]int64{tc, dv}
+	}
+
+	s.statusCacheMu.Lock()
+	if s.statusCacheData != nil && time.Since(s.statusCacheAt) < statusCacheTTL && s.statusCacheToken == token {
+		out := cloneStatusMap(s.statusCacheData)
+		s.statusCacheMu.Unlock()
+		out["status_stale"] = false
+		out["server_ms"] = float64(time.Since(reqStart).Microseconds()) / 1000.0
+		writeSuccess(w, out)
+		return
+	}
+	if !s.statusRefreshing {
+		s.statusRefreshing = true
+		ch := make(chan struct{})
+		s.statusWaitCh = ch
+		builder := s.statusBuilderFn
+		if builder == nil {
+			builder = s.buildStatusPayload
+		}
+		go func(tok [2]int64) {
+			data := builder()
+			s.statusCacheMu.Lock()
+			if data != nil {
+				s.statusCacheData = data
+				s.statusCacheAt = time.Now()
+				s.statusCacheToken = tok
+			}
+			s.statusRefreshing = false
+			close(ch)
+			s.statusCacheMu.Unlock()
+		}(token)
+	}
+	waitCh := s.statusWaitCh
+	s.statusCacheMu.Unlock()
+
+	timer := time.NewTimer(waitTimeout)
+	defer timer.Stop()
+	timedOut := false
+	select {
+	case <-waitCh:
+	case <-timer.C:
+		timedOut = true
+	}
+
+	s.statusCacheMu.Lock()
+	cached := s.statusCacheData
+	cachedTok := s.statusCacheToken
+	s.statusCacheMu.Unlock()
+
+	serverMS := float64(time.Since(reqStart).Microseconds()) / 1000.0
+	if cached != nil {
+		out := cloneStatusMap(cached)
+		out["status_stale"] = timedOut || cachedTok != token
+		out["server_ms"] = serverMS
+		writeSuccess(w, out)
+		return
+	}
+	writeSuccess(w, map[string]any{
+		"service":        "tweet-intelligence-core-go",
+		"version":        "2.0.0-go",
+		"timestamp":      time.Now().UTC().Format(time.RFC3339),
+		"core_available": true,
+		"status_stale":   true,
+		"degraded":       true,
+		"server_ms":      serverMS,
+		"mcp_telemetry":  s.mcpTelemetrySnapshot(),
+	})
+}
+
+func (s *Server) buildStatusPayload() map[string]any {
 	var twCount, ytCount, errTotal, errUnres, errStale, actionable int64
 	_ = s.eng.DB.Query("SELECT COUNT(*) FROM tweets", func(st *sqlite.Stmt) error {
 		twCount = st.ColumnInt64(0)
@@ -737,15 +887,13 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	})
 	// Actionable = unresolved AND not stale. (The old unresolved-minus-stale
 	// subtraction also subtracted resolved stale rows, pinning this at 0.)
-	// Ensure lightweight covering indexes exist so /v1/status never full-scans multi-MB text blobs.
-	s.ensureStatusIndexes()
 	_ = s.eng.DB.Query("SELECT COUNT(*), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(stale,0)=1 THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 THEN 1 ELSE 0 END),0) FROM errors",
 		func(st *sqlite.Stmt) error {
 			errTotal, errUnres, errStale, actionable = st.ColumnInt64(0), st.ColumnInt64(1), st.ColumnInt64(2), st.ColumnInt64(3)
 			return nil
 		})
 
-	activeRun, activeRuns := s.GetActiveRun()
+	activeRun, activeRuns := s.GetActiveRunReadOnly()
 
 	expectedHandle := "@OverTimeBharat"
 	if b, err := os.ReadFile(s.eng.SettingsPath); err == nil {
@@ -851,7 +999,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 			bookmarksAuthExpired = st.ColumnInt64(0) > 0
 			return nil
 		})
-	writeSuccess(w, map[string]any{
+	return map[string]any{
 		"cloud_collector_status":       cloudCollectorStatus,
 		"cloud_zero_discovery_handles": cloudZeroDiscovery,
 		"bookmarks_count":              bookmarksCount,
@@ -973,7 +1121,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		},
 		"index_chunks":  chunks,
 		"mcp_telemetry": s.mcpTelemetrySnapshot(),
-	})
+	}
 }
 
 func (s *Server) mcpTelemetrySnapshot() mcp.TelemetrySnapshot {

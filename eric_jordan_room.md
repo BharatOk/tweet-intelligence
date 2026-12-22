@@ -35,3 +35,12 @@
 |---|---|---|
 | `@andrehaykaljr` (Cold Email Benchmark) | `1.85%` median reply rate vs top-10% `~20 sends/reply` (~5% reply rate) — contrasts starkly with baseline `0.6%` cold-email campaign diagnosing. | Anchor the multi-turn GTM scenario in `scripts/agent_loop_check.py` (`Phase 2.3`, `DL-3.4`) to diagnosing `0.6%` cold email reply rate against `@andrehaykaljr`'s `1.85%` median / top-10% `~20 sends/reply` benchmark. |
 | `@MitchellKeller_` (Closed-Loop Agent Workflow) | Agents must execute closed-loop `search` -> `pull` -> `narrow` (or follow-up `search`) -> `pull` with verifiable citations and bounded token usage rather than single-shot dumps. | Hard pass criterion on BOTH `:3011/mcp` AND stdio `bin/ti-mcp.exe`: exact citation-exists verification + explicit per-answer `estimated_tokens <= budget` ceiling (`DL-3.4`, `STEP-3.2`). |
+
+## Loop 3 Addendum — `EJ-L3-1` (Verified Multi-Session Signal & Cold-Email Playbook Refs)
+
+### Sources Checked (Loop 3)
+
+| Tool | Target / Query | Refs Verified | Decision / Upgrade |
+|---|---|---|---|
+| `search` / `pull` | `@MitchellKeller_` outbound workflow & multi-turn citation discipline | `tweet:2119819408461734319`, `tweet:2109422880635093132`, `youtube:cV_r1VZ5ivY:en:False@box:b3` | Ground `deliverability_diagnostic` and `expert_comparison` multi-session evals in `--bharat-proof` with strict `total_chars <= 30000` & `citation_count >= 1` scorecard (`DL-4.4`). |
+| `search` / `pull` | `@ENowoslawski` signal-based campaign hooks | `tweet:2130118342988230771` | Anchor `campaign_hook_playbook` (`hook_bank`/`playbook_synthesis` -> `pull`) inside `--bharat-proof` alongside token-efficiency metrics (`bytes_per_citation`, `latency_p50_ms`, `latency_p95_ms`). |

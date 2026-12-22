@@ -69,7 +69,8 @@ func main() {
 	ctx, cancel := context.WithCancel(sigCtx)
 	defer cancel()
 
-	eng, err := search.OpenEngine(resolveDataDir(*dataDir))
+	ddir := resolveDataDir(*dataDir)
+	eng, err := search.OpenEngine(ddir)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "open engine failed: %v\n", err)
 		os.Exit(1)
@@ -78,6 +79,9 @@ func main() {
 
 	srv := mcp.NewServer(eng, nil)
 	srv.SetTightMemory(true)
+	telPath := filepath.Join(ddir, "mcp_telemetry_stdio.json")
+	srv.LoadTelemetry(telPath)
+	defer func() { _ = srv.FlushTelemetry(telPath) }()
 	parentPID := os.Getppid()
 
 	// Idle trimmer (Wave 11 P1-3 / Wave 61) + orphan/idle process hygiene (Wave 49):

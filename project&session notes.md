@@ -37,4 +37,4 @@
 - Cold-start/reboot and packaging e2e gates remain `NOTRUN`.
 
 ## Next steps
-- Loop 2 Stage 3 (`ACTIVE_PLAN — v3`) implemented: `mcp_telemetry` ring buffer, `scripts/agent_loop_check.py` dual-transport E2E + red-team + `--check-docs`, InnerTube 75/75 YT desc sweep (`remaining_unprobed=0`, all empty on YT), doc parity synced, clean binaries rebuilt & committed. Ready for Loop 2 Stage 4 verifier & External Auditor.
+- Loop 3 Stage 3 (`ACTIVE_PLAN - v4`) implemented: bounded `/v1/status` (5s TTL + change-token invalidation + 350ms wait, read-only active-run path), per-process `mcp_telemetry` persistence, `--bharat-proof` + 5-doc parity/hygiene gate in `scripts/agent_loop_check.py`, YT InnerTube `simpleText` fallback + live `clientVersion`, Topic-Box restore after an accidental wipe (`368/368`, queue `done=368 pending=1`). Ready for Loop 3 Stage 4 verifier & External Auditor.
