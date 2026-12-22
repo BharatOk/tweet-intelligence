@@ -486,6 +486,8 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 
 	rid := runID()
 	startedISO := started.UTC().Format(time.RFC3339)
+	// Startup age/occurrence escalation sweep so untouched/disabled channels still escalate past 48h (G-L10-3).
+	stats["rss_errors_escalated"] = escalateStaleRSSErrors(eng.DB, startedISO)
 	_, _ = eng.DB.ExecArgs(
 		"INSERT OR IGNORE INTO runs(run_id, source, trigger, relevant_date, status, started_at) VALUES (?,?,?,?,?,?)",
 		rid, "youtube", trigger, started.Format("2006-01-02"), "running", startedISO)
