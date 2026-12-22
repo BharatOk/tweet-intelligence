@@ -501,6 +501,8 @@ def cold_wake_warmup(http_url: str, token: str) -> None:
                 try:
                     _, _, _, s_ms, _ = call_tool(hc, "search", {"queries": ["cold email"], "limit": 1})
                     print(f"[WARMUP] cold wake index prime ok ms={s_ms:.1f}", flush=True)
+                    _, _, _, ce_ms, _ = call_tool(hc, "compare_experts", {"topic": "cold email deliverability", "limit": 4})
+                    print(f"[WARMUP] cold wake compare_experts prime ok ms={ce_ms:.1f}", flush=True)
                 except Exception as se:
                     print(f"[WARMUP] index prime note: {str(se)[:80]}", flush=True)
                 return
