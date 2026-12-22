@@ -3,39 +3,35 @@
 ## Standing instructions
 - Preserve detail over compression; keep this file and `project intelligence.md` current; never print raw secrets; evidence-only reports; no visible shell windows; never kill/restart Brave.
 - Repo: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (`BharatOk/tweet-intelligence`, `master`).
+- **GitSync Authoring Rule (`D-133`, Bharat `2026-12-22 08:04 IST`):** Neon is the SOLE author of all code and living `.md` doc edits, pushing directly to `BharatOk/tweet-intelligence` `master` via GitHub MCP `push_files`. T3 Code (`TI Glm`) is strictly a Windows-only pull/build/verify runner (`git fetch origin master && git pull --ff-only origin master`, Windows tests, `--bharat-proof --repeat 2`) — ZERO code or `.md` doc authoring on T3.
 
 ## Current state (`D-119` / `D-133`)
 - **Source SHA:** `b59ec66564aa0f89ff8cc3eca6b488ef5ccdcf9f` (`SOURCE_SHA_LOOP4`)
-- **Bin SHA:** `49add5f3e7b37aa4563b333ce7b8fd92d2a30f38` (`BIN_SHA_LOOP4`, rebuilt from `b59ec66`)
+- **Bin SHA:** `49add5f3e7b37aa4563b333ce7b8fd92d2a30f38` (`BIN_SHA_LOOP4`, rebuilt from `b59ec66`, binaries unchanged since Loop 4)
 - **Historical baseline (2026-12-20, pre-Loop-2 @ `2eb247c`):** 0 P0 / 0 P1, Area E `9.9/9.9` x3, Repo `9.61`, Prod `9.48` (archived in `audit_log.md`).
   - Loop 45 scores: **0 P0 / 0 P1**, Area E **`9.9 / 9.9` (3rd consecutive round)**, Repo mean **`9.61 / 10`**, Prod mean **`9.48 / 10`**.
   - Area A (`29/34` in SQLite, `24/34` in latest rolling `feed.json`): **no case/normalization bug** (`watchlist` all lowercase, `skipped_non_watchlist=0`); 5 quiet handles with `0` DB tweets & `0` feed errors: `capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`. `cdp-share status` & `:9333/json/version` agree (`running: true`, `pid: 1052`, `rssMB: 7`, HTTP `200`).
-  - Area D: **`344/346`** (canonical SQL) — `1` unboxed `>=13m` transcript (`Ghu6Od2nCuA`) pending LLM `429` quota; never claim `100%` until canonical SQL shows `0` unboxed `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description` (no YT spam performed).
+  - Area D: **`344/346`** (canonical SQL) — `2` unboxed `>=13m` transcripts (`3ELTgwA1VX0`, `Ghu6Od2nCuA`) pending LLM `429` quota; never claim `100%` until canonical SQL shows `0` unboxed `>=13m` complete videos (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`); `75` upstream-empty YouTube descriptions confirmed genuinely empty upstream.
   - Area I (`114` undownloaded): `58` `skipped_policy_class` (`46` `story`, `12` `ad`) + `56` empty-error **100% `non_watchlist`** (`0` eligible watchlist/bookmarked/404 retry loops).
-  - Synced all 10 `work areas/*.md` headers (+ `G §6`) to Wave 118 / Loop 45 -> Audit Loop 46 Ready.
 - **Mega-Wave 117b (2026-12-20, MANDATORY X Bell Sync & Cookie Self-Heal LIVE-PROVEN):**
   - Cookie self-heal & X Bell Sync (`D-121`/`D-130`) are **mandatory, not optional**.
   - Brave Allow-prompt storm root cause fixed permanently via `cdp-share` relay (`127.0.0.1:9333`, `CdpShareSupervisor` running, `noFocus: true`); `scripts/x_cookie_self_heal.py` locked to `BU_CDP_URL`/`:9333` (never direct `DevToolsActivePort`/`6726`).
-  - Run `50578229868` had failed Bell Sync (`account_verification_failed`, `HTTP 404/404`) because `x.com/home` HTML stopped embedding `rest_id`/`user_id` and `x-cloud-collector.yml` omitted `X_TWID`.
-  - Synced fresh `X_AUTH_TOKEN` (`len=40`), `X_CT0` (`len=160`), `X_TWID` (`len=23`) via `127.0.0.1:9333` + stdin `gh secret set` (zero prompts, zero secret printing), set `ENABLE_X_BELL_SYNC=true`, added `X_TWID` to `x-cloud-collector.yml`.
   - Live workflow run **`50579907012`** passed (`43s`, `ok: true`, `sync_status: "ok"`, `total_following: 471`, `pages_fetched: 3`, `handles_count: 34`, `added: 0`, `removed: 0`, `0` warnings).
-  - `bin\ti-core.exe sync-cloud -data-dir data`: exit `0`, `51.1s`, `fetched=887`, `skipped_existing=862`, `updated=3`, `bookmarks_updated=24`, `linkedin_posts_saved=51`, `media_upserted=369`, `skipped_non_watchlist=0`, `collector_errors=[]`. Python **52/52 OK**.
-- **Mega-Wave 116:** Area B live gates PASS (887-record ingest; 316/316 HTTP 200 during active writes, 0 `SQLITE_BUSY`, `quick_check=ok`; 27 mid-fetch route switches, 0 exceptions/console errors); Go `10/10`, Vitest `41/41` (`323/323`).
-- **Loop 5 (`ACTIVE_PLAN - v6`, 2026-12-22):** `ACTIVE_PLAN.md` v6 (`14,322 B`, full schema); canonical `yt_ge13m_box` `344/346` (`3ELTgwA1VX0`, `Ghu6Od2nCuA` pending LLM `429` quota); `transcripts without embeddings: 0` after local `backfill-vectors`; `keyword_only_tweets=57` unified with the exact `ArchiveStatus()` SQL; `\TweetIntelDailyBackup` fixed (`LastTaskResult=0`, restart-on-failure `2`x`5m`, fresh `ti_backup_20261222_014035.sqlite` `quick_check=ok`); `bp6_helium_ban_check` `0` active Helium assignments; `--bharat-proof --check-docs` `59/59` on two consecutive runs.
-- **Auditors (`D-137`):** each auditor gets its own dedicated T3 Code thread on `SubQ Savant 1.4` (`max`), empirical verification only.
+- **Loop 5 (`ACTIVE_PLAN — v6`, 2026-12-22):** `ACTIVE_PLAN.md` v6 (`14,322 B`); canonical `yt_ge13m_box` `344/346`; `transcripts without embeddings: 0`; `keyword_only_tweets=57` unified with `ArchiveStatus()`; `\TweetIntelDailyBackup` fixed (`LastTaskResult=0`, restart-on-failure `2`x`5m`, fresh `quick_check=ok` backup); `bp6_helium_ban_check` `0` active Helium assignments.
+- **Loop 6 (`ACTIVE_PLAN — v7`, SHA `075295d5250f6261b468804f916e4028df12e570`):** Stage 4 `ALL_PASS`; Sequential 3-Auditor Stage 5 completed with zero host idle collision (`bp1_core_idle` PASS 6/6 runs!):
+  - Auditor 1 (Area E, `ordinal:59`): **`63/63` x2 PASS** — Locked-1 `98`, Locked-2 `97`, Area E **`99/100`** (`0` P0–P3 gaps).
+  - Auditor 2 (B/C/F/G/H, `ordinal:61`): **`63/63` x2 PASS** — Mean `95.2/100` (`0` P0), `HWND=0`, 8/8 hidden tasks, 7/7 non-daemon `LastTaskResult=0`, 7/7 backups ok.
+  - Auditor 3 (A/X-BM/D/I/J, `ordinal:70`): `62/63` x2 — single deterministic FAIL `bp7_real_session_telemetry` caused by cumulative ring buffer `data/mcp_telemetry.json` retaining historical cold-wake outlier (`p95=11,458.2 ms > 2500 ms`) while live per-run warm calls were `68–397 ms`.
+- **Auditors (`D-137`):** each auditor gets its own dedicated T3 Code thread on `SubQ Savant 1.4` (`max`), dispatched **sequentially** (Auditor 1 -> Auditor 2 -> Auditor 3), empirical verification only.
 
-## Verified (Mega-Wave 112b/113)
-- Cloud feed (forced fetch of `cloud-x-feed`): `generated_at 2026-12-19T21:08:02Z`, `provider=apify:hyperbach~x-tweet-scraper`, `collector_status=ok`, `handles_polled=34`, `records_total=893`; stale tracking ref had shown `808`/`degraded_partial`.
-- `bin\ti-core.exe sync-cloud -data-dir data`: exit `0`, `76.8 s`, `fetched=893`, `collector_status=ok`, `bookmarks_updated=24`, `linkedin_posts_saved=50`, `articles_skipped=19`.
-- `/v1/status` (`:3011`): `sources.x.status=idle`, `x_state=idle`, `x_total=3285` then `3369` after the next cloud sync, `last_run=2026-12-19T21:34:49Z`; DB watchlist `34` (cloud polled `34`, 1:1).
-- Port `41937` from the brief is **not listening**; the live Core was queried through the bridge on `:3011`.
-- Brave CDP `6726`: TCP reachable, but `GET /json/list` returns an HTTP error (no page targets), so `Network.getAllCookies` could not be exercised; `cookies_found=False` via the `/json/version` fallback.
-- Vitest: `npm test` `41/41` (`323/323`) and plain `npx vitest run` `41/41` (`323/323`); Go `9/9`; Python `49/49`.
+## Verified (Mega-Wave 112b/113 + Loop 6)
+- Go `10/10` (`go vet 0`, `0 net/http`/`crypto/*`), Vitest `41/41 (326/326)`, Python `58/58`, `PRAGMA quick_check=ok`, `foreign_key_check=0`.
+- Live Archive (2026-12-22 08:38 IST): `tweets: complete=3299, partial=33 | without embeddings: 57 (watchlist=0, other=57)`; `articles: complete=91, preview=2 | without embeddings: 4 (watchlist=0)`; `transcripts: complete=845 | without embeddings: 0`; `linkedin: experts=2, posts=55, media=32 (vision=32), linkedin_media_fts=32`; `bookmarks=26 (17/17 Vision)`; `canonical yt_ge13m_box: 344/346`; `94349 IVF16 + 2766 extra_vecs`; `unresolved_errors=0`.
 
 ## Open loops
 - `UserByRestId` resolution + `404` `queryId` self-heal shipped in Loop 1 (`scripts/x_notifications_watchlist.py`, Python `58/58` OK).
 - `C:\Users\mohit\.codex\AGENTS.md` is absent and `browser-use\SKILL.md` copies in `.claude`/`.codex`/`.agents` still need syncing with the `cdp-share` section (global user-level files outside repo scope).
-- Cold-start/reboot and packaging e2e gates remain `NOTRUN`.
+- Cold-start/reboot and packaging e2e gates remain `NOTRUN` (requires physical host reboot).
 
 ## Next steps
-- Loop 6 Stage 3 (`ACTIVE_PLAN - v7`) in progress: Loop 5 audit archived (3 auditors: Area E `97/93/94`; B/C/F/G/H mean `94.6`; A/X-BM/D/I/J mean `93.7`), proof concurrency lock + `--repeat`, busy-window attribution and mutation, live Helium-config gate, observed-session telemetry, mechanical SQLite doc parity. `SOURCE_SHA` `b59ec665...` / `BIN_SHA` `49add5f3...` (binaries unchanged - no Go source edits since Loop 4).
+- **Loop 7 (`ACTIVE_PLAN — v8`, 2026-12-22) Stage 3 active:** 100% authored & pushed via GitHub MCP `push_files` (`D-133`): windowed live per-run warm p95 in `bp7_real_session_telemetry` (`http < 1500 ms`, `stdio < 2500 ms`) separated from cumulative ring-buffer integrity (`DL-8.1`), archived real 4-platform GTM agent session proof `docs/real_gtm_session_proof.md` (`< 3s` vs `30.0 min` itemized / `25.0 min` floor, `DL-8.2`), `bp3_lock_contention_test` + unknown-process `bp3_busy_window_mutation` + `last_seen_at` watchlist freshness + extended `parity_sqlite` (`DL-8.3`), followed by Windows-only `git pull --ff-only origin master` + `--bharat-proof --repeat 2` + Stage 4 + Sequential Stage 5 3-Auditor run.
