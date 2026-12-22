@@ -83,3 +83,32 @@ func TestFetchRSSWithBackoffDoesNotRetryTerminal404(t *testing.T) {
 		t.Fatalf("expected 1 attempt and 0 sleeps on 404, got attempts=%d sleeps=%v", attempts, sleeps)
 	}
 }
+
+func TestApplyRSSEscalationByOccurrences(t *testing.T) {
+	r4, a4 := applyRSSEscalation(1, "Auto-retries", 4, "2026-12-22T00:00:00Z", "2026-12-22T06:00:00Z")
+	if r4 != 1 || a4 != "Auto-retries" {
+		t.Fatalf("expected 4th occurrence to stay retryable=1, got r=%d a=%q", r4, a4)
+	}
+	r5, a5 := applyRSSEscalation(1, "Auto-retries", 5, "2026-12-22T00:00:00Z", "2026-12-22T06:00:00Z")
+	if r5 != 0 || !strings.HasPrefix(a5, "ESCALATED:") {
+		t.Fatalf("expected 5th occurrence to escalate to retryable=0, got r=%d a=%q", r5, a5)
+	}
+}
+
+func TestApplyRSSEscalationByAge(t *testing.T) {
+	r12h, _ := applyRSSEscalation(1, "Auto-retries", 2, "2026-12-20T00:00:00Z", "2026-12-20T12:00:00Z")
+	if r12h != 1 {
+		t.Fatalf("expected 12h age to stay retryable=1, got %d", r12h)
+	}
+	r49h, a49h := applyRSSEscalation(1, "Auto-retries", 2, "2026-12-20T00:00:00Z", "2026-12-22T01:00:00Z")
+	if r49h != 0 || !strings.HasPrefix(a49h, "ESCALATED:") {
+		t.Fatalf("expected 49h age to escalate to retryable=0, got r=%d a=%q", r49h, a49h)
+	}
+}
+
+func TestApplyRSSEscalationPreservesTerminal(t *testing.T) {
+	r0, a0 := applyRSSEscalation(0, "Verify channel URL", 1, "2026-12-22T00:00:00Z", "2026-12-22T01:00:00Z")
+	if r0 != 0 || a0 != "Verify channel URL" {
+		t.Fatalf("expected terminal error unchanged, got r=%d a=%q", r0, a0)
+	}
+}

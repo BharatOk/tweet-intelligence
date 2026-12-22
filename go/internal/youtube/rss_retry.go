@@ -14,6 +14,13 @@ var rssRetryBackoffs = []time.Duration{
 	4000 * time.Millisecond,
 }
 
+const (
+	rssEscalationMaxOccurrences = 5
+	rssEscalationMaxAge         = 48 * time.Hour
+	rssEscalatedAction          = "ESCALATED: persistent YouTube RSS failure (>=5 occurrences or >48h); inspect channel feed/URL"
+	rssAutoResolvedAction       = "auto_resolved_on_http_200_recovery"
+)
+
 func isTransientRSSError(status int, ferr error) bool {
 	return ferr != nil || status == 0 || status == 429 || status >= 500
 }
@@ -51,6 +58,26 @@ func classifyRSSError(chID string, status int, ferr error) (string, int, string)
 	return msg, 0, "Verify channel URL/availability; remove or disable if deleted"
 }
 
+// applyRSSEscalation prevents retryable=1 from becoming an unbounded parking lot:
+// once a channel hits >=5 unresolved occurrences or >48h without recovery, it
+// escalates to retryable=0 with an explicit operator action.
+func applyRSSEscalation(retryable int, action string, nextOccurrences int, firstSeenAt, now string) (int, string) {
+	if retryable == 0 {
+		return 0, action
+	}
+	if nextOccurrences >= rssEscalationMaxOccurrences {
+		return 0, rssEscalatedAction
+	}
+	if firstSeenAt != "" && now != "" {
+		tFirst, err1 := time.Parse(time.RFC3339, firstSeenAt)
+		tNow, err2 := time.Parse(time.RFC3339, now)
+		if err1 == nil && err2 == nil && tNow.Sub(tFirst) > rssEscalationMaxAge {
+			return 0, rssEscalatedAction
+		}
+	}
+	return retryable, action
+}
+
 func upsertYouTubeErrorWithMeta(db *sqlite.DB, rid, code, msg, itemID, now string, retryable int, action string) {
 	if strings.TrimSpace(action) == "" {
 		if retryable != 0 {
@@ -60,11 +87,20 @@ func upsertYouTubeErrorWithMeta(db *sqlite.DB, rid, code, msg, itemID, now strin
 		}
 	}
 	var existingID int64
-	_ = db.Query("SELECT id FROM errors WHERE source='youtube' AND code=? AND item_id=? AND resolved=0 ORDER BY id DESC LIMIT 1",
-		func(st *sqlite.Stmt) error { existingID = st.ColumnInt64(0); return nil }, code, itemID)
+	var existingOcc int64
+	var firstSeen string
+	_ = db.Query("SELECT id, COALESCE(occurrences,1), COALESCE(first_seen_at,'') FROM errors WHERE source='youtube' AND code=? AND item_id=? AND resolved=0 ORDER BY id DESC LIMIT 1",
+		func(st *sqlite.Stmt) error {
+			existingID = st.ColumnInt64(0)
+			existingOcc = st.ColumnInt64(1)
+			firstSeen = st.ColumnText(2)
+			return nil
+		}, code, itemID)
 	if existingID > 0 {
-		_, _ = db.ExecArgs("UPDATE errors SET run_id=?, message=?, retryable=?, action=?, last_seen_at=?, occurrences=COALESCE(occurrences,1)+1, stale=0 WHERE id=?",
-			rid, truncate(msg, 1000), retryable, truncate(action, 500), now, existingID)
+		nextOcc := int(existingOcc) + 1
+		finalRetryable, finalAction := applyRSSEscalation(retryable, action, nextOcc, firstSeen, now)
+		_, _ = db.ExecArgs("UPDATE errors SET run_id=?, message=?, retryable=?, action=?, last_seen_at=?, occurrences=?, stale=0 WHERE id=?",
+			rid, truncate(msg, 1000), finalRetryable, truncate(finalAction, 500), now, nextOcc, existingID)
 		return
 	}
 	_, _ = db.ExecArgs("INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, retryable, action, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,'youtube',?,?,?,0,?,?,?,?,1,0)",
