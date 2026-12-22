@@ -1283,6 +1283,7 @@ def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str,
         wl_missing = con.execute(
             "SELECT COUNT(*) FROM tweets "
             "WHERE length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0 "
+            "AND COALESCE(content_state,'complete')='complete' "
             "AND COALESCE(ai_class,'keep') NOT IN ('ad','story') "
             "AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) "
             "AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1) "
@@ -1487,6 +1488,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
         wl_missing = con.execute(
             "SELECT COUNT(*) FROM tweets "
             "WHERE length(COALESCE(NULLIF(clean_text,''), raw_text, ''))>0 "
+            "AND COALESCE(content_state,'complete')='complete' "
             "AND COALESCE(ai_class,'keep') NOT IN ('ad','story') "
             "AND lower(ltrim(COALESCE(author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist) "
             "AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1) "
