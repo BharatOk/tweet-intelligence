@@ -1,6 +1,6 @@
-# 24-Hour GTM War-Room Office Simulation — Two-Layer Evolutionary Blueprint (Round 11 / v12)
+# 24-Hour GTM War-Room Office Simulation — Two-Layer Evolutionary Blueprint (Round 12 / v13)
 
-**Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v12`)
+**Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v13`)
 **Protocol Version:** `context/AUDIT_LOOP_PROTOCOL.md` v4.0 (Two-Layer Upgrade-in-Place + 3-Ring Boundary Contract + Append-Only `ti_reference_ledger.md`)
 **Timestamp:** 2026-12-22
 **Reference Ledger:** Every `[TI-L{N}-{seq}]` citation below maps 1-to-1 to a verbatim `pull`/`read_source`/`read_media` extract in **`ti_reference_ledger.md`**. Zero summary-only citations, zero hallucinated quotes.
@@ -13,25 +13,24 @@
 
 ### `WAR-01` — Proprietary 4-Platform GTM Knowledge Engine & Zero-Blind-Manifest Recall (`EG-1`, `EG-2`) — `KEEP & EXPAND`
 - **Deliverable Component:** Retrieval / MCP + X/Bookmarks + YouTube + LinkedIn/Vision (`go/internal/search/`, `go/internal/mcp/`).
-- **Grounded Refs:** `[TI-L7-01]`, `[TI-L7-03]`, `[TI-L7-08]`, `[TI-L9-01]`, `[TI-L9-03]`, `[TI-L9-04]`, `[TI-L10-03]`, `[TI-L11-01]`, `[TI-L11-03]`.
+- **Grounded Refs:** `[TI-L7-01]`, `[TI-L7-03]`, `[TI-L7-08]`, `[TI-L1-01]`, `[TI-L1-02]`, `[TI-L9-01]`, `[TI-L9-03]`, `[TI-L9-04]`.
 - **Active Decision:** Maintain complete, fresh, zero-gap multi-source indexing (`3,299` complete X tweets, `34/34` watchlist handles with `watchlist_unembedded=0` on complete rows, `26/26` X Bookmarks + `17/17` Vision, `55/55` LinkedIn posts + `32/32` Vision & `linkedin_media_fts`, `923` YouTube videos / `845` complete transcripts / `344/346` canonical Topic Boxes) with deterministic ~220-rune previews + `[img:N vision]` tags so terminal agents hit 90–95% accuracy on pass 1 without wasting tokens.
 - **Round 9 Expansion (`[TI-L9-03]`, `[TI-L9-04]`):** Verified live multi-modal pull across bookmarks, LinkedIn + `read_media` Vision charts (`linkedin:7538347119644954625` returning 4,690 contacts / 15 use cases / 8-vs-620 contacts per positive response chart), YouTube Topic Box (`@box:b11`), X Articles, and `related_content` hops (`15,925/24,000` tokens, `isError=false`). Aligned `wl_missing` SQL predicate (`COALESCE(content_state,'complete')='complete'`) with `backfill-vectors` so `partial` tweet `2126706557950034213` (`@cbwritescopy`) is not falsely flagged as an unembedded complete tweet.
 - **Round 10 Expansion (`[TI-L10-03]`, `[TI-L10-04]`):** Reconciled exact live unembedded tweet breakdown (`58 = 57 non-watchlist + 1 partial watchlist`, `watchlist_complete=0`) and `2,765 extra_vecs` across living docs (`G-L9-3`/`P3-4`), aligning data-pipeline + warehouse + agent layer (`[TI-L10-03]`).
-- **Round 11 Expansion (`[TI-L11-01..04]`):** Re-tagged pre-v4 summary-only rows (`TI-L1-01..04`, `TI-L3-01..04`, `TI-L7-15`) to `SUPERSEDED (summary-only pre-v4)` (`G-L10-2`) so `30/30` `ACTIVE` rows in `ti_reference_ledger.md` carry verbatim extracts; added 4 net-new verbatim Loop 11 refs (`TI-L11-01..04`).
 
 ### `WAR-02` — Deterministic Proof Harness Scope Discipline (`scripts/agent_loop_check.py`) (`EG-5`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 9)*
 - **Deliverable Component:** Verification & Reliability (`scripts/agent_loop_check.py`, `78.8 KB / 64 gates`).
 - **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-09]`, `[TI-L7-11]`, `[TI-L9-02]`.
 - **Active Decision (Adjusted Round 9):** Retain the existing 64-gate `--bharat-proof --check-docs --repeat 2` suite as a **FROZEN Ring-2 baseline** — hard-gate `unresolved_blocking == 0` while honestly reporting `retryable_transient_errors={N}`, and STOP adding synthetic meta-gates or doc-header regex chase loops. Any future change to `agent_loop_check.py` requires an empirically proven Ring 1 production defect.
 
-### `WAR-03` — Zero-Footprint Idle Windows 11 Discipline (`EG-3`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 11)*
-- **Deliverable Component:** Core/Bridge/MCP Runtime & Windows Scheduled Tasks (`go/cmd/ti-bridge/`, `go/cmd/ti-core/`, `go/cmd/ti-mcp/`, `scripts/build-go.ps1`).
-- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-07]`, `[TI-L7-13]`, `[TI-L11-04]`.
-- **Active Decision (Adjusted Round 11):** Enforce BOTH build-time PE `Subsystem == 2` (`IMAGE_SUBSYSTEM_WINDOWS_GUI`, `-ldflags="-s -w -H=windowsgui"`, hard-asserted in `scripts/build-go.ps1`) AND runtime `MainWindowHandle=0` / `HWND=0` on `ti-bridge.exe` (`< 10 MiB`, `D-110`), `ti-core.exe` `0.0 MiB` idle (`60s` auto-exit verified first before wake), `ti-mcp.exe < 24 MiB` across 36 calls (`D-125`), all 8 `\TweetIntel*` tasks hidden with **7/7 non-daemon tasks `LastTaskResult=0`** (`\TweetIntelLLMDrain` hardened with `RestartCount=2 / PT5M`), and sequential Stage 5 3-auditor execution.
+### `WAR-03` — Zero-Footprint Idle Windows 11 Discipline (`EG-3`) — `KEEP`
+- **Deliverable Component:** Core/Bridge/MCP Runtime & Windows Scheduled Tasks (`go/cmd/ti-bridge/`, `go/cmd/ti-core/`, `go/cmd/ti-mcp/`).
+- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-07]`, `[TI-L7-13]`.
+- **Active Decision:** Enforce `ti-core.exe` `0.0 MiB` idle (`60s` auto-exit verified first before wake), `ti-bridge.exe < 10 MiB` (`D-110`) with `HWND=0`, `ti-mcp.exe < 24 MiB` across 36 calls (`D-125`), all 8 `\TweetIntel*` tasks hidden (`LastResult=0`), and sequential Stage 5 3-auditor execution (zero shared-host contention).
 
 ### `WAR-04` — Real 4-Platform GTM Session Proof Baseline (`docs/real_gtm_session_proof.md`) (`EG-7`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 9)*
 - **Deliverable Component:** Operator ROI Proof (`docs/real_gtm_session_proof.md`).
-- **Grounded Refs:** `[TI-L7-04]`, `[TI-L7-05]`, `[TI-L9-05]`, `[TI-L9-07]`.
+- **Grounded Refs:** `[TI-L3-04]`, `[TI-L7-04]`, `[TI-L7-05]`, `[TI-L9-05]`, `[TI-L9-07]`.
 - **Active Decision (Adjusted Round 9):** The archived 4-platform session (`< 3.0s` live MCP vs `30.0 min` itemized manual baseline / `25.0 min` floor -> `250.0 min/week` saved) plus CLI verification command and 3-step live agent reasoning trace is **COMPLETE AND FROZEN** as baseline. Further decorative narrative expansions are Ring 3 and parked in `later_suggestions/README.md`.
 
 ### `WAR-05` — Dual-Window Latency & Token Telemetry (`EG-1`, `EG-3`, `EG-7`) — `KEEP`
@@ -39,17 +38,16 @@
 - **Grounded Refs:** `[TI-L7-10]`, `[TI-L7-13]`, `[TI-L7-14]`.
 - **Active Decision:** Keep live per-run warm p95 (`http < 1500 ms`, `stdio < 2500 ms`) gated separately from cumulative historical ring-buffer integrity (`< 8192 B`), with transparent untimed cold-wake priming (`search` + `compare_experts`) on both HTTP and stdio and fresh 5s `/v1/status` TTL priming.
 
-### `WAR-06` — Single-Writer Direct GitHub-MCP Authoring (`D-133`) & Clean-Tree Binary Provenance (`EG-6`, `EG-8`) — `ADJUST` *(Sacred-Cow Re-Attacked in Rounds 10–11)*
-- **Deliverable Component:** Repo & Build Governance (`workflows/vm_git_sync`, `D-133`, `D-138`, `bin/ti-{core,mcp,bridge}.exe`, `scripts/build-go.ps1`).
-- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-07]`, `[TI-L10-02]`, `[TI-L11-01]`, `[TI-L11-03]`.
-- **Active Decision (Adjusted Round 11):** Neon authors & pushes 100% of code and `.md` edits directly via GitHub MCP `push_files` (pure LF `\n`, dedicated calls for `> 30–35 KB` files, never parallel pushes to `master`). For Go binary rebuilds, `TI Glm` MUST stage all 3 binaries in `%TEMP%\ti-clean-bin-*\` while `git status -s` is empty, pass `-ldflags="-s -w -H=windowsgui"` on `ti-bridge.exe` with automated PE `Subsystem == 2` assertion in `scripts/build-go.ps1`, verify `vcs.modified=false` x3 and `go list -deps` (`0/0`), commit a SINGLE final `BIN_SHA` (`0447b6f8` from `e1f5cb2c`), and publish the verbatim `sha256` triplet + rebuild command in `ACTIVE_PLAN.md §4` (`G-L10-1`). Zero Helium routing across repo and live config (`D-138`, host scope `live_scanned=['AGENTS.md']`, `G-L10-4`).
+### `WAR-06` — Single-Writer Direct GitHub-MCP Authoring (`D-133`) & Clean-Tree Binary Provenance (`EG-6`, `EG-8`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 10)*
+- **Deliverable Component:** Repo & Build Governance (`workflows/vm_git_sync`, `D-133`, `D-138`, `bin/ti-{core,mcp,bridge}.exe`).
+- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-07]`, `[TI-L10-02]`.
+- **Active Decision (Adjusted Round 10):** Neon authors & pushes 100% of code and `.md` edits directly via GitHub MCP `push_files` (pure LF `\n`, dedicated calls for `> 30–35 KB` files, never parallel pushes to `master`). For Go binary rebuilds, `TI Glm` MUST build all 3 binaries into `%TEMP%\ti-clean-bin-*\` FIRST while `git status -s` is empty, then copy into `bin/` and commit as `BIN_SHA` — guaranteeing `vcs.modified=false` across ALL THREE binaries (`ffd4262a` from `92201f77`, `G-L9-1` closed) and verifying zero `net/http`/`crypto/*` via `go list -deps` (`P3-3`). Zero Helium routing across repo and live config (`D-138`).
 
 ### `WAR-07` — YouTube RSS Exponential Backoff & Fault-Isolated Error Classification (`EG-2`, `EG-4`) — `KEEP & EXPAND` *(NEW in Round 9)*
 - **Deliverable Component:** YouTube Sync & Self-Healing (`go/internal/youtube/rss_retry.go`, `go/internal/youtube/sync.go`, `go/internal/youtube/rss_retry_test.go`).
-- **Grounded Refs:** `[TI-L7-01]`, `[TI-L7-10]`, `[TI-L9-02]`, `[TI-L9-04]`, `[TI-L10-01]`, `[TI-L11-02]`.
+- **Grounded Refs:** `[TI-L7-01]`, `[TI-L7-10]`, `[TI-L9-02]`, `[TI-L9-04]`.
 - **Active Decision:** Replace fragile 1x `600ms` YouTube RSS retry with bounded exponential backoff (`800ms`, `2000ms`, `4000ms`) in `fetchRSSWithBackoff` for transient errors (`fe != nil || st == 0 || st == 429 || st >= 500`), zero retries on terminal 4xx, and classify every failure cleanly in `classifyRSSError` (zero `<nil>`, `retryable=1` + auto-retry action for transient vs `retryable=0` + operator verification action for terminal 4xx) persisted via `upsertYouTubeErrorWithMeta` on both `INSERT` and `UPDATE`.
 - **Round 10 Expansion (`[TI-L10-01]`, `[TI-L10-05]`, `G-L9-2`, `G-L9-4`, `G-L9-5`):** Added deterministic `applyRSSEscalation` (`>= 5` unresolved occurrences or `> 48h` escalates `retryable` `1 -> 0` with explicit escalation `action`) + 3 stdlib unit tests (`1a73fc86`), removed dead unused `upsertYouTubeError` (`G-L9-2`), and stamped `action='auto_resolved_on_http_200_recovery'` + `last_seen_at=now` on HTTP 200 auto-resolution (`92201f77`).
-- **Round 11 Expansion (`[TI-L11-02]`, `G-L10-3`):** Added `escalateStaleRSSErrors(db, now)` startup sweep in `rss_retry.go` wired at startup of `SyncYouTubeWithTrigger` (`sync.go`) + SQLite-backed `TestEscalateStaleRSSErrorsStartupSweep` (`f6c11d0d`, `9c570e8d`, `e1f5cb2c`; `go test 10/10` PASS; live sync auto-resolved all 16 prior transient HTTP 503 rows -> `0` unresolved RSS errors).
 
 ### `WAR-08` — 3-Ring Deliverable Boundary Contract & Ring-3 Rejection Valve (`Locked-1`, `Locked-2`) — `KEEP & EXPAND` *(NEW in Round 9)*
 - **Deliverable Component:** Scope Governance (`ACTIVE_PLAN.md §0`, `context/AUDIT_LOOP_PROTOCOL.md`, `later_suggestions/README.md`).
@@ -244,6 +242,27 @@
 2. **`ADJUST`:** `WAR-03` & `WAR-06` (mandatory `-H=windowsgui` + automated PE `Subsystem == 2` assertion in `scripts/build-go.ps1` + §4 `sha256` attestation + `RestartOnFailure` on `\TweetIntelLLMDrain`).
 3. **`CHANGE` (and why):** Re-tag pre-v4 summary-only rows (`TI-L1-01..04`, `TI-L3-01..04`, `TI-L7-15`) to `SUPERSEDED (summary-only pre-v4)` (`G-L10-2`) and state `live_scanned=['AGENTS.md']` host absence explicitly (`G-L10-4`).
 4. **`REMOVE / PURGE`:** Ad-hoc manual `go build -ldflags="-s -w"` for `ti-bridge.exe` without `-H=windowsgui` — permanently forbidden and mechanically blocked by `scripts/build-go.ps1`.
+
+---
+
+### Round 12 — 1-Hour Whole-Office Conference Critique (`ACTIVE_PLAN — v13` / `# Tweet Intelligence — v13`)
+- **Context Ingested:** Loop 11 3-Auditor Verbatim Scorecard at `83b9356ce0071fa12e30698a0ac62449682be869` (`0 P0`, `0 P1`, `0 AUD-L11-*`, ALL 3 passed `64/64` x2 `exit 0`; A1 `99/98/Area E 99·98`, A2 `98/97/Mean 97.4` with `EG-4: 97` & `EG-5: 96`, A3 `98/99` + **Mandatory 50x Test: YES on Ring 1/2** with `EG-9: 96` & `D: 9.6`). Zero Ring 1/2 code defects remain; `BIN_SHA 0447b6f8` is final and untouched (`vcs.modified=false` x3, PE `Subsystem=2`).
+- **Room 1 — Executive Suite (Jordan & Eric, `[TI-L11-01]`, `[TI-L11-04]`):** *"Zero Ring-1 code regressions remain. Do NOT touch `go/` or `bin/` (`BIN_SHA 0447b6f8` stays immutable). Fix the exact two P3 wording inaccuracies (`G-L11-1`: 16 resolved = 12 stamped + 4 legacy `action=NULL`; `A1-L11-P3`: state-aware `LastTaskResult=0` at quiescence or `0x41301` when active), archive Loop 11's `97.4` A2 scoreboard so `EG-5` isn't anchored to Loop 10's stale `94/95`, and verify deterministic idle-host `npx vitest run` (`326/326`) + `--repeat 2` (`64/64` x2)."*
+  - **Decision Card:** Ref `[TI-L11-01]` | Component: Living Docs & Release Attestation | Threshold: `0` Go/bin edits, `16 = 12 + 4` exact split, state-aware `(0, 0x41301)` wording `[SOURCE-BACKED]` | Spec: Push `v13` docs via GitHub MCP `push_files`.
+- **Room 2 — Outbound Ops & Reliability (`[TI-L11-02]`):** *"Keep `scripts/agent_loop_check.py` (`PG-04`) and `docs/real_gtm_session_proof.md` (`PG-05`) 100% frozen. Capture exact Vitest output on idle host so any flake is impossible to hide."*
+  - **Decision Card:** Ref `[TI-L11-02]` | Component: Idle-Host Suite Verification | Threshold: `41/41 (326/326) exit 0` + `64/64` x2 `exit 0` `[SOURCE-BACKED]` | Spec: Execute sequentially on `TI Glm`.
+- **Room 3 — Architecture & Boundary Control (`[TI-L11-03]`):** *"Confirm `bp3_lock_contention_test blocked_with_pid=True` and zero concurrent proof overlap during Stage 5 sequential dispatch (`EG-9`)."*
+  - **Decision Card:** Ref `[TI-L11-03]` | Component: Sequential Serialization (`EG-9`) | Threshold: `blocked_with_pid=True`, `0` parallel auditor overlap `[SOURCE-BACKED]` | Spec: Enforce strictly sequential Auditor 1 -> 2 -> 3 dispatch.
+
+### Mandatory Sacred-Cow Re-Attack (Round 12 — 2 Previously `KEEP` `WAR-ID`s)
+1. **Sacred Cow 1 — `WAR-01` (Verbatim Grounding & Exact Count Discipline):** Previously `KEEP & EXPAND` in Round 11. **Re-Attack Verdict (`ADJUST`):** Even after achieving `30/30` verbatim-backed `ACTIVE` ledger rows, loose prose ("all 16 prior rows stamped") introduced `G-L11-1` because 4 legacy Loop 9 rows carried `action=NULL`. Adjusted `WAR-01`: every numerical claim about DB rows must state exact SQL sub-counts (`16 resolved = 12 stamped + 4 legacy`).
+2. **Sacred Cow 2 — `WAR-05` (Idle-Host Sequential Verification & Deterministic Suites):** Previously `KEEP`. **Re-Attack Verdict (`ADJUST`):** Running `npx vitest run` under concurrent background activity caused a one-off `2/326` flake on Auditor 2 before passing `326/326`. Adjusted `WAR-05`: run Vitest and `--repeat 2` on a verified idle host and always log failing test names immediately if any test ever fails.
+
+### Round 12 Final 4-Way Disposition
+1. **`KEEP & EXPAND`:** `WAR-03` (state-aware `(0, 0x41301)` task health + PE `Subsystem=2`), `WAR-06` (immutable `BIN_SHA 0447b6f8`), `WAR-08` (3-Ring Fence).
+2. **`ADJUST`:** `WAR-01` (exact SQL sub-counts `16 = 12 stamped + 4 legacy`) & `WAR-05` (idle-host deterministic Vitest + failure-name logging).
+3. **`CHANGE` (and why):** Archive Loop 11's verbatim 3-auditor scorecard (`A1 99/98`, `A2 98/97/Mean 97.4`, `A3 98/99/50x YES`) into `external_audit.md` and `audit_log.md` to clear Loop 10's stale A2 `94/95` anchor.
+4. **`REMOVE / PURGE`:** Imprecise `"all 16 stamped"` and continuous-state `"7/7 == 0"` claims (`G-L11-1`, `A1-L11-P3`).
 
 ---
 
