@@ -264,7 +264,6 @@
 
 - **GitSync Policy (`D-133`, Bharat `2026-12-22 08:04 IST`):** Neon authors & pushes 100% of code and living `.md` edits directly via GitHub MCP `push_files`; T3 Code (`TI Glm`) is strictly a Windows-only pull/build/verify runner (zero T3 file editing).
 - **Actioned into `ACTIVE_PLAN — v8`:** `DL-8.1`–`DL-8.4` (`STEP-7.1`–`STEP-7.5`).
-
 ## Loop 7 — Stage 4 Independent Subagent Verification (ACTIVE_PLAN v8 @ 321d993e)
 
 Verdict: **STAGE4_PASS** (independent read-only subagent verified GitHub HEAD `321d993e2027f724124450fd3a20611f6e69405b` + verbatim Windows 11 `TI Glm` `--repeat 2` `64/64` x2 exit `0` proof).
@@ -276,3 +275,12 @@ Verdict: **STAGE4_PASS** (independent read-only subagent verified GitHub HEAD `3
 | `STEP-7.3` | PASS | `scripts/agent_loop_check.py`: `bp3_lock_contention_test` (`:1453`), `bp3_busy_window_mutation` (`:1426`), `bp2_watchlist_freshness` (`:1385`), `bp6_helium_ban_check` (`:1160`), extended `parity_sqlite` (`:1553`) PASS both runs (`linkedin_media_fts_live=32`, `live_videos=923`, `canonical_box=344/346`, `bookmarks=26`, `unresolved_errors=0`, `audit_log_comments=0`). |
 | `STEP-7.4` | PASS | Windows-only read-only verification (`TI Glm` @ `321d993e`, zero T3 edits): `git status -s` empty, `python -m unittest discover -s tests` `58/58 OK (0.844s)`, `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2` **`exit 0`, Run 1 `64/64`, `[REPEAT] waited 146s for Core idle exit`, Run 2 `64/64`**, `0` FAIL lines, `bp1_core_idle` PASS (`bridge_ws_mib=5.67` / `4.75`, `running_count=0`, `working_set_mib=0`, `unattributed_leak=0`), `bp2_warm_status_5x` PASS (`warm_ms=[129.2, 2.2, 1.9, 2.1, 1.9]` / `[58.0, 2.4, 2.0, 4.5, 2.4]`). |
 | `STEP-7.5` | PASS | Cross-doc parity, zero-hallucination office refs, pure LF GitHub push -> pure CRLF Windows checkout (`bad_eol=[]`), locked SHA ready for sequential Stage 5 3-auditor dispatch. |
+## Loop 7 — External Auditor Scores (v8 @ 29f9ae7f, Sequential Dispatch)
+
+| Auditor | Scope | Locked-1 | Locked-2 | Area E / EG mean | Key findings |
+|---|---|---:|---:|---:|---|
+| 1 | Area E (`ordinal:61`) | 98 | 96 | Area E `9.7` Repo / `9.6` Prod (`63/64` + `64/64`) | `P2-1`: `bp2_warm_status_5x` Run 1 1st warm sample `879.9ms` (samples 2-5 `3.6-6.2ms`); `P3-1`: `work areas/E` header stale (`L7-A1-1..3`) |
+| 2 | B/C/F/G/H (`ordinal:62`) | 97 | 96 | **Mean `96.25`** (`64/64` x2 PASS, `0 P0`) | `0` runtime failures; `project intelligence.md` header still Loop 6/v7; add reproducible command + trace to `docs/real_gtm_session_proof.md` (`L7-A2-1..2`) |
+| 3 | A/X-BM/D/I/J (`ordinal:72`) | 97 | 93 | Mean `95.3` (`63/64` + `64/64`) | Sole Run 1 FAIL: `stdio live_p95=4938.4ms` on unprimed cold `ti-mcp.exe` `search` (`core` PASS at `418.0ms`, Run 2 `64/64`); prime stdio identically to HTTP (`L7-A3-1`) |
+
+- **Actioned into `ACTIVE_PLAN — v9`:** `DL-9.1`–`DL-9.4` (`STEP-8.1`–`STEP-8.4`, `OFFICE-8.1`–`OFFICE-8.4`).
