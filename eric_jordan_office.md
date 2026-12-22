@@ -1,6 +1,6 @@
-# 24-Hour GTM War-Room Office Simulation — Two-Layer Evolutionary Blueprint (Round 13 / v14)
+# 24-Hour GTM War-Room Office Simulation — Two-Layer Evolutionary Blueprint (Round 14 / v15)
 
-**Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v14`)
+**Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v15`)
 **Protocol Version:** `context/AUDIT_LOOP_PROTOCOL.md` v4.0 (Two-Layer Upgrade-in-Place + 3-Ring Boundary Contract + Append-Only `ti_reference_ledger.md`)
 **Timestamp:** 2026-12-22
 **Reference Ledger:** Every `[TI-L{N}-{seq}]` citation below maps 1-to-1 to a verbatim `pull`/`read_source`/`read_media` extract in **`ti_reference_ledger.md`**. Zero summary-only citations, zero hallucinated quotes.
@@ -23,6 +23,7 @@
 - **Deliverable Component:** Verification & Reliability (`scripts/agent_loop_check.py`, `78.8 KB / 64 gates`).
 - **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-09]`, `[TI-L7-11]`, `[TI-L9-02]`.
 - **Active Decision (Adjusted Round 9):** Retain the existing 64-gate `--bharat-proof --check-docs --repeat 2` suite as a **FROZEN Ring-2 baseline** — hard-gate `unresolved_blocking == 0` while honestly reporting `retryable_transient_errors={N}`, and STOP adding synthetic meta-gates or doc-header regex chase loops. Any future change to `agent_loop_check.py` requires an empirically proven Ring 1 production defect.
+- **Round 13–14 Expansion (`G-L12-1`, `A1-L13-P2-1`, `G-L13-1`, `A2-L13-STEP-15.4.1`):** Converted live-growing archive counters inside existing gates (0 new gates — stays 64) to label-tethered monotonic floor parity (`0 <= live - doc <= 50`, zero over-claiming, zero unlabeled regexes) while keeping exact equality for static invariants, and logged `lock_holder_pid` in `bp1_core_idle`.
 
 ### `WAR-03` — Zero-Footprint Idle Windows 11 Discipline (`EG-3`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 11)*
 - **Deliverable Component:** Core/Bridge/MCP Runtime & Windows Scheduled Tasks (`go/cmd/ti-bridge/`, `go/cmd/ti-core/`, `go/cmd/ti-mcp/`, `scripts/build-go.ps1`).
@@ -355,6 +356,60 @@
 2. **`ADJUST`:** `WAR-02` (64-gate cap preserved; surgical Ring-2 monotonic floor parity fix for live-growing counters in `scripts/agent_loop_check.py`).
 3. **`CHANGE` (and why):** Replace exact-equality checks on growing counts with monotonic floor parity (`0 <= live - doc <= 200`) so live 24/7 ingestion never causes false-red parity failures mid-audit (`G-L12-1`); restore full Round 11+12 Layer 1 lines and 5-room competing-KPI conference standard (`A2-L12-1`, `G-L12-3`).
 4. **`REMOVE / PURGE`:** Paraphrased `TI-L7-10` quote (`A2-L12-2`), superseded `TI-L1-01/02` & `TI-L3-04` cites in Layer 1 (`A1-L12-P3-2`), and inaccurate `"4 legacy action=NULL"` wording (`A1-L12-P3-1`).
+
+---
+
+## Layer 2 — Round 14: 1-Hour Whole-Office Conference Critique & Upgrade (`# ACTIVE_PLAN — v15` / `# Tweet Intelligence — v15`)
+
+> **Static Conference Prompt Executed:** *"What would Eric and Jordan criticize about both the current `ACTIVE_PLAN.md` and the current deliverable(s) after seeing both and discussing with each other after a deep 1-hour conference in their whole office? State every top criticism for BOTH documents separately with cited `[TI-Ref]`s. Then lay out in detail: (1) `KEEP & EXPAND`, (2) `ADJUST`, (3) `CHANGE` (and why), and (4) `REMOVE / PURGE`."*
+
+### Dynamic Specialist Roster (5 Rooms with Competing KPIs — Round 14)
+
+| Room | Specialist | Primary Component(s) | Competing KPI / Optimization Target |
+|---|---|---|---|
+| **Executive Suite** | **Jordan Crawford** (`@BlueprintGTM`) & **Eric Nowoslawski** (`@outboundphd`) | All Ring 1/2 + `ACTIVE_PLAN.md` v15 | Cross unanimous `> 96` across all 3 auditors (`EG-9` & `D` from `96 -> >= 97`) with zero Ring-3 bloat (`[TI-L7-02]`, `[TI-L7-04]`) |
+| **Room 1** | **Mitchell Keller** (`@MitchellKeller_`) | Label-Tethered Parity & Immutable `BIN_SHA 0447b6f8` | Zero falsifiability regressions in existing gates, zero unnecessary binary rebuilds (`[TI-L7-06]`, `[TI-L11-04]`) |
+| **Room 2** | **Christian Plascencia** (`@coldemailchris`) | Living Docs Parity & Verbatim Ledger (`30/30`) | Exact monotonic-parity semantics documented & `0` drift beyond `<= 50` lag (`[TI-L7-08]`, `[TI-L11-03]`) |
+| **Room 3** | **Nick Abraham** (`@NickAbraham12`) | 3-Ring Anti-Scope-Creep Lock | Enforce `0` new gates (`64` cap) and zero decorative doc churn (`[TI-L7-09]`, `[TI-L7-10]`) |
+| **Room 4** | **Dean Fiacco** (`@DeanFiacco`) | YouTube / LinkedIn / SQLite Data Purity | Keep `852/852` embedded transcripts, `0` unresolved errors, and tight `<= 50` lag bound (`[TI-L7-11]`, `[TI-L11-02]`) |
+| **Room 5** | **Treg** (`@treg_ai`) | Windows Footprint & Concurrent-Proof Lock Attribution | Keep `0.0 MiB` idle, `HWND=0`/`Subsystem=2`, and explicit `lock_holder_pid` attribution (`[TI-L7-13]`, `[TI-L11-01]`) |
+
+### Block 1 — Executive Suite 1-Hour Conference Teardown (Separate Critiques of `ACTIVE_PLAN.md` vs. Deliverable)
+
+**Jordan Crawford (`[TI-L7-02]`, `[TI-L11-01]`):** "Look at the Loop 13 scoreboard: **ALL THREE External Auditors independently passed `64/64` x2 (`exit 0`), `0 P0`, `0 P1`, and `0 AUD-L13-*`!** Auditor 1 scored `99 / 97 / Area E 99·98` (ALL `> 96`), Auditor 2 scored `98 / 97 / Mean 97.7` (ALL `> 96` unanimous!), and Auditor 3 jumped `Locked-2 95 -> 98`, `EG-8 92 -> 97`, `EG-5 94 -> 97` — leaving ONLY two exact `96`s (`EG-9=96` and `Area D=9.6`) plus Auditor 1's sharp `P2-1` on unlabeled floor regexes and Auditor 3's `G-L13-1` on the `200` lag bound."
+
+**Eric Nowoslawski (`[TI-L7-04]`, `[TI-L11-03]`):** "Auditor 1 caught a real precision bug in our Loop 13 parity fix — `_floor_ok(t, r'\b(\d{2,4})\b', li_posts)` matched 19 unrelated numbers in `J`, and `PI`'s video regex matched `845` (transcripts) instead of `923` (videos)! That's why independent external audits exist. Tightening every floor regex to its exact label and cutting `max_lag` from `200` to `50` takes 15 lines inside existing gates (0 new gates) and makes our parity gate genuinely falsifiable AND growth-safe."
+
+#### Top Criticisms of `ACTIVE_PLAN.md` (at `v14` / `b9c6e295`)
+1. **Unstated Monotonic-Parity Semantics (`A1-L13-P2-1`, `[TI-L7-08]`):** `v14` equated `EG-8` "zero-drift" with monotonic floor parity without stating the exact semantic contract (`0 <= live - doc <= 50` on label-tethered growing counters, exact equality on all static invariants). Clarified explicitly in `v15` `§0` & `§1`.
+2. **Loose `200` Lag Bound (`G-L13-1`, `[TI-L7-11]`):** At ~9 videos/loop, `<= 200` would tolerate ~20 loops of silent doc staleness. Tightened to `<= 50` in `v15` (`DL-15.1`).
+
+#### Top Criticisms of the Deliverable (`BharatOk/tweet-intelligence` at `b9c6e295`)
+1. **Unlabeled Floor Regexes in `scripts/agent_loop_check.py` (`A1-L13-P2-1` P2, `[TI-L7-06]`):** `D`, `J`, and `PI` floor checks lacked semantic labels, allowing unrelated numbers to satisfy the predicate. Fixed in `STEP-14.1` by anchoring every regex (`videos`, `videos.description`, `posts`, `media`, `YT videos`, `LinkedIn posts`) and tightening `max_lag` `200 -> 50` (0 new gates).
+2. **Idle Lock-Holder Attribution (`A2-L13-STEP-15.4.1`, `EG-9=96`, `[TI-L7-13]`):** Added `lock_holder_pid={os.getpid()}` to `bp1_core_idle` detail string alongside `bp3_lock_contention_test` (`blocked_with_pid=True`) so concurrent-proof serialization is self-evident in logs.
+
+### Block 2 — Specialist Room Execution & Round 14 Decision Cards
+
+- **Room 1 — Mitchell Keller (`[TI-L7-06]`, `[TI-L11-04]`):** *"Anchoring every floor regex to its semantic label closes `A1-L13-P2-1` without touching a single Go file or breaking immutable `BIN_SHA 0447b6f8`."*
+  - **Decision Card:** Ref `[TI-L7-06]`, `[TI-L11-04]` | Component: `scripts/agent_loop_check.py` parity predicates | Failure Mode: Unlabeled regex passes even if real count line is deleted | Threshold: 100% label-tethered regexes + `0` new gates `[SOURCE-BACKED]` | Spec: `STEP-14.1`.
+- **Room 2 — Christian Plascencia (`[TI-L7-08]`, `[TI-L11-03]`):** *"`30/30` ACTIVE ledger rows passed Step A verbatim across all 3 auditors; documenting exact monotonic-parity semantics (`0 <= live - doc <= 50`) in `ACTIVE_PLAN.md` v15 closes the semantic gap."*
+  - **Decision Card:** Ref `[TI-L7-08]`, `[TI-L11-03]` | Component: `ACTIVE_PLAN.md` v15 & `external_audit.md` | Failure Mode: Ambiguous parity contract between exact and monotonic checks | Threshold: Explicit `<= 50` growing vs exact static invariants `[SOURCE-BACKED]` | Spec: `STEP-14.2`.
+- **Room 3 — Nick Abraham (`[TI-L7-09]`, `[TI-L7-10]`):** *"Zero Ring-3 deductions across all 3 auditors in Loop 13. Keep `64` gates hard-capped and `docs/real_gtm_session_proof.md` untouched."*
+  - **Decision Card:** Ref `[TI-L7-09]`, `[TI-L7-10]` | Component: 3-Ring Fence | Failure Mode: Adding new gates for P2/P3 fixes | Threshold: `0` added `reporter.add` calls `[SOURCE-BACKED]` | Spec: `STEP-14.1`.
+- **Room 4 — Dean Fiacco (`[TI-L7-11]`, `[TI-L11-02]`):** *"Tightening `max_lag` from `200` to `50` closes Auditor 3's `G-L13-1` while absorbing 24/7 live YouTube/LinkedIn ingestion (`932` videos, `852/852` embedded, `56` posts)."*
+  - **Decision Card:** Ref `[TI-L7-11]`, `[TI-L11-02]` | Component: Live Archive Parity Bounds | Failure Mode: 20-loop silent staleness under `max_lag=200` | Threshold: `0 <= live - doc <= 50` `[SOURCE-BACKED]` | Spec: `STEP-14.1`.
+- **Room 5 — Treg (`[TI-L7-13]`, `[TI-L11-01]`):** *"Adding `lock_holder_pid` to `bp1_core_idle` detail gives instant lock-holder attribution when concurrent proofs serialize, pushing `EG-9` cleanly above `96`."*
+  - **Decision Card:** Ref `[TI-L7-13]`, `[TI-L11-01]` | Component: `bp1_core_idle` & Stage 4/5 Proof | Failure Mode: Unattributed idle wait under concurrent proof | Threshold: `lock_holder_pid` logged + `64/64` x2 PASS `[SOURCE-BACKED]` | Spec: `STEP-14.1`, `STEP-14.3`.
+
+### Mandatory Sacred-Cow Re-Attack (Round 14 — 2 Previously `KEEP` `WAR-ID`s)
+1. **Sacred Cow 1 — `WAR-02` (Loop 13 Monotonic Floor Parity Implementation):** Previously adjusted in Round 13 to `max_lag=200` with unlabeled regexes in `D`, `J`, `PI`. **Re-Attack Verdict (`ADJUST`):** Auditor 1 proved unlabeled regexes weakened falsifiability (`P2-1`), and Auditor 3 proved `200` was looser than needed (`G-L13-1`). Tightened to label-tethered regexes + `max_lag=50` (0 new gates).
+2. **Sacred Cow 2 — `WAR-05` (Dual-Window Latency & Telemetry Discipline):** Previously `KEEP`. **Re-Attack Verdict (`KEEP` — Defended):** All 3 Loop 13 auditors passed `http_live_p95` (`256–357 ms < 1500 ms`) and `stdio_live_p95` (`336–389 ms < 2500 ms`) cleanly across all 6 runs. Keep exact windows untouched.
+
+### Round 14 Final 4-Way Disposition
+1. **`KEEP & EXPAND`:** `WAR-01` (`852/852` embedded, `30/30` verbatim ledger), `WAR-02` (label-tethered `<= 50` monotonic floor parity + `lock_holder_pid` attribution, 0 new gates), `WAR-08` (3-Ring Fence proven zero Ring-3 deductions).
+2. **`ADJUST`:** `WAR-02` (tighten `max_lag` `200 -> 50` and label-tether every floor regex).
+3. **`CHANGE` (and why):** Replace unlabeled `D`/`J`/`PI` floor regexes with semantic-label regexes (`A1-L13-P2-1`) so deleting a doc counter line is guaranteed to fail the gate.
+4. **`REMOVE / PURGE`:** Loose `200` lag bound and unlabeled numeric floor regexes in `scripts/agent_loop_check.py`.
 
 ---
 
