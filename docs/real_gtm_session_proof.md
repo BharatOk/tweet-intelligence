@@ -27,3 +27,15 @@
 | Locate & scrub 3 relevant 20-minute YouTube videos for infrastructure timestamps | 10.0 | YouTube Topic Boxes (`included`) |
 | Cross-check LinkedIn posts (`@nick-abraham`, `@outboundphd`) & synthesize side-by-side | 5.0 | `compare_experts` + `search(linkedin)` (`< 0.6 s`) |
 | **Total per GTM Research Question** | **30.0 min** (conservative floor: **25.0 min**) | **`< 3.0 s` (> 500x faster)** |
+## Reproducible Verification Command & Agent Reasoning-Loop Trace (`L7-A1-3` / `L7-A2-2`)
+
+Reproduce the live 4-platform GTM telemetry & minutes-saved check directly from repo root:
+```powershell
+$env:PYTHONIOENCODING="utf-8"; python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2
+```
+
+| Step | Agent Thought (Reasoning Loop) | Live MCP Tool Call & Timing | Grounded Ref Cited | Operator Decision Produced |
+|---|---|---|---|---|
+| 1 | Diagnose root cause of `0.6%` cold-email reply rate before touching copy or inbox volume | `search(queries=["cold email deliverability spam placement inbox warmup"], limit=5)` (`~120 ms`) | `tweet:2129999885214810242`, `tweet:2126328961135174138` | Isolate DNS/inbox placement first; do not scale broken copy (`50%` deliverability / `50%` copy-offer split). |
+| 2 | Contrast opposing expert playbooks across platforms to avoid single-author bias | `compare_experts(topic="cold email deliverability", limit=4)` (`~250 ms`) | `linkedin:7539071916851175424`, `youtube:TkkKovtRNn8` | Pair Jordan Crawford's signal-first PVP data filter with Eric Nowoslawski's enrichment-backed offer pivot. |
+| 3 | Pull verbatim evidence to verify no paraphrase drift before writing campaign hooks | `pull(refs=["tweet:2129999885214810242", "linkedin:7539071916851175424"])` (`~15 ms`) | Exact verbatim text + author handles | Lock 2 concrete campaign hooks & deliverability gate criteria in `< 1s` total wall time vs. `30.0 min` itemized (`25.0 min` floor) manual baseline. |

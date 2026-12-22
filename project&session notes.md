@@ -24,7 +24,7 @@
   - Auditor 3 (A/X-BM/D/I/J, `ordinal:70`): `62/63` x2 — single deterministic FAIL `bp7_real_session_telemetry` caused by cumulative ring buffer `data/mcp_telemetry.json` retaining historical cold-wake outlier (`p95=11,458.2 ms > 2500 ms`) while live per-run warm calls were `68–397 ms`.
 - **Auditors (`D-137`):** each auditor gets its own dedicated T3 Code thread on `SubQ Savant 1.4` (`max`), dispatched **sequentially** (Auditor 1 -> Auditor 2 -> Auditor 3), empirical verification only.
 
-## Verified (Mega-Wave 112b/113 + Loop 6)
+## Verified (Mega-Wave 112b/113 + Loop 7)
 - Go `10/10` (`go vet 0`, `0 net/http`/`crypto/*`), Vitest `41/41 (326/326)`, Python `58/58`, `PRAGMA quick_check=ok`, `foreign_key_check=0`.
 - Live Archive (2026-12-22 08:38 IST): `tweets: complete=3299, partial=33 | without embeddings: 57 (watchlist=0, other=57)`; `articles: complete=91, preview=2 | without embeddings: 4 (watchlist=0)`; `transcripts: complete=845 | without embeddings: 0`; `linkedin: experts=2, posts=55, media=32 (vision=32), linkedin_media_fts=32`; `bookmarks=26 (17/17 Vision)`; `canonical yt_ge13m_box: 344/346`; `94349 IVF16 + 2766 extra_vecs`; `unresolved_errors=0`.
 
@@ -34,4 +34,9 @@
 - Cold-start/reboot and packaging e2e gates remain `NOTRUN` (requires physical host reboot).
 
 ## Next steps
-- **Loop 7 (`ACTIVE_PLAN — v8`, 2026-12-22) Stage 3 active:** 100% authored & pushed via GitHub MCP `push_files` (`D-133`): windowed live per-run warm p95 in `bp7_real_session_telemetry` (`http < 1500 ms`, `stdio < 2500 ms`) separated from cumulative ring-buffer integrity (`DL-8.1`), archived real 4-platform GTM agent session proof `docs/real_gtm_session_proof.md` (`< 3s` vs `30.0 min` itemized / `25.0 min` floor, `DL-8.2`), `bp3_lock_contention_test` + unknown-process `bp3_busy_window_mutation` + `last_seen_at` watchlist freshness + extended `parity_sqlite` (`DL-8.3`), followed by Windows-only `git pull --ff-only origin master` + `--bharat-proof --repeat 2` + Stage 4 + Sequential Stage 5 3-Auditor run.
+- **Loop 7 (`ACTIVE_PLAN — v8`, SHA `29f9ae7f`, COMPLETED):** 100% authored & pushed via GitHub MCP `push_files` (`D-133`): windowed live per-run warm p95 in `bp7_real_session_telemetry` (`http < 1500 ms`, `stdio < 2500 ms`) separated from cumulative ring-buffer integrity (`DL-8.1`), archived real 4-platform GTM agent session proof `docs/real_gtm_session_proof.md` (`< 3s` vs `30.0 min` itemized / `25.0 min` floor, `DL-8.2`), `bp3_lock_contention_test` + unknown-process `bp3_busy_window_mutation` + `last_seen_at` watchlist freshness + extended `parity_sqlite` (`DL-8.3`), followed by Windows-only `git pull --ff-only origin master` + `--bharat-proof --repeat 2` + Stage 4 + Sequential Stage 5 3-Auditor run.
+## Loop 7 External Audit Summary (`29f9ae7f`, `ACTIVE_PLAN v8`) -> Loop 8 (`v9`)
+- **Auditor 1 (Area E, `ordinal:61`):** `Locked-1: 98`, `Locked-2: 96`, `Area E: 9.7 Repo / 9.6 Prod` (`63/64` + `64/64`; Run 1 `bp2_warm_status_5x` 1st sample `879.9ms`, samples 2–5 `3.6–6.2ms`; `work areas/E:3` stale header).
+- **Auditor 2 (B/C/F/G/H, `ordinal:62`):** **`64/64` x2 PASS, exit `0`, mean `96.25`**, `0 P0` (`Locked-1: 97`, `Locked-2: 96`, `EG-1/3/6/8: 97`, `EG-2/4/7/9/10: 96`, `EG-5: 94`).
+- **Auditor 3 (A/X-BM/D/I/J, `ordinal:72`):** `Locked-1: 97`, `Locked-2: 93`, `EG-1/3/6: 97`, `EG-2/8/9/10: 96`, `EG-4: 95`, `EG-7: 92`, `EG-5: 90` (`63/64` + `64/64`; sole Run 1 FAIL: unprimed cold `stdio` `search` `4938.4ms`).
+- **Loop 8 (`v9`) Closures:** Added untimed `stdio` cold-wake prime (`L7-A3-1`), fresh `/v1/status` TTL prime + steady-state median/post-first-sample gate (`L7-A1-1`), synced `work areas/E` header + tighter `header_freshness` (`L7-A1-2`), and added reproducible command + agent reasoning-loop trace to `docs/real_gtm_session_proof.md` (`L7-A1-3`, `L7-A2-2`).

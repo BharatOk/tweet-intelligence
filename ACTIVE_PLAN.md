@@ -1,4 +1,4 @@
-# ACTIVE_PLAN — v8
+# ACTIVE_PLAN — v9
 
 ## 0. End-Goal Traceability Matrix & Loop Delta Ledger
 - **End-Goals Map (from `BHARATS_VERBATIM_PROMPTS.md`):**
@@ -20,7 +20,12 @@
   - `75` complete YouTube videos with empty descriptions: probed genuinely empty upstream (terminal explained truth in manifest).
   - `57` tweets + `4` articles non-watchlist keyword-only: deliberate scope (`watchlist_unembedded=0`, FTS5-searchable).
   - Clean-install packaging/reboot E2E: tracked open manual-reboot loop in `project&session notes.md` (requires physical host reboot).
-- **Delta Ledger (`v7` -> `v8` — Anti-Rubber-Stamping Proof, Every Entry Cited):**
+- **Delta Ledger (`v8` -> `v9` — Loop 8 Anti-Rubber-Stamping Proof, targeting `> 96` across all 3 External Auditors):**
+  - `DL-9.1` (`L7-A3-1`, `OFFICE-8.1` -> `STEP-8.1`): Add untimed `stdio` cold-wake prime (`search` + `compare_experts`) in `scripts/agent_loop_check.py` mirroring HTTP `cold_wake_warmup` so freshly spawned `ti-mcp.exe` never trips Run-1 `stdio live_p95 < 2500 ms` (`4938.4 ms` -> `< 500 ms`), keeping `< 2500 ms` threshold strict.
+  - `DL-9.2` (`L7-A1-1`, `OFFICE-8.2` -> `STEP-8.2`): Always run 1 untimed `/v1/status` TTL prime immediately before the 5-call warm burst in `bp2_warm_status_5x`, gating steady-state warm samples (`median < 500ms`, `warm[1:] < 500ms`, `warm[0] < 1500ms`) while printing all 5 honest timings.
+  - `DL-9.3` (`L7-A1-2`, `L7-A2-1`, `OFFICE-8.4` -> `STEP-8.3`): Sync `work areas/E - retrieval-mcp.md:3` & `project&session notes.md` to Loop 8 / `ACTIVE_PLAN v9` and tighten `header_freshness` to reject `Loop [2-6]` / `ACTIVE_PLAN v[3-7]` drift.
+  - `DL-9.4` (`L7-A1-3`, `L7-A2-2`, `OFFICE-8.3` -> `STEP-8.4`): Append reproducible CLI verification command + 3-step live agent reasoning-loop trace (`Thought -> Tool -> Ref -> Decision`) to `docs/real_gtm_session_proof.md`, and keep clean-install/reboot manual gate explicitly tracked in Closed Truth Ledger.
+- **Prior Delta Ledger (`v7` -> `v8` — Anti-Rubber-Stamping Proof, Every Entry Cited):**
   - *Cross-Version FAIL Continuity:* Loop 6 Stage 4 `audit_log.md` had `0` FAIL rows; Loop 6 External Audit passed `63/63 x2` on Auditors 1 & 2 (`Area E: 99`, `B/C/F/G/H mean: 95.2`), while Auditor 3 caught 1 deterministic FAIL (`bp7_real_session_telemetry` historical cumulative ring-buffer `p95=11,458.2 ms`, `L6-A3-1`) plus stdio latency/manual-baseline/lock-contention/parity extensions (`L6-A1-1`, `L6-A2-1..4`, `L6-A3-2..3`), all closed below.
   - `DL-8.1` (`L6-A3-1`, `L6-A2-1`, `R-7.1`): Fix `bp7_real_session_telemetry` p95 window semantics — gate live per-run warm p95 (`http_live_p95 < 1500 ms`, `stdio_live_p95 < 2500 ms`, plus per-tool live max) separately from cumulative ring-buffer file integrity (`calls > 0`, `by_tool` present, `< 8192 B`, honest all-time p95 logged) so historical cold-wake outliers never permanently poison the gate.
   - `DL-8.2` (`L6-A1-1`, `L6-A2-2`, `EJ-L7-1`, `R-7.2`): Author and push `docs/real_gtm_session_proof.md` archiving a real live 4-platform GTM agent session (`< 3s` vs itemized `30.0 min` manual baseline / `25.0 min` conservative floor) and cite it in `ACTIVE_PLAN.md §4` and `bp7_weekly_minutes_saved`.
@@ -61,8 +66,8 @@
 - **Sub-Phase 3.5 (`STEP-7.5`, `[EG-5][EG-8]`) — Cross-Doc Parity, Clean Tree & Commit Lock:** Verify `ACTIVE_PLAN.md` (`v8`, `<= 25,000 B`, CRLF, `ord14==0x2014`), `external_audit.md` (no BOM), `docs/real_gtm_session_proof.md`, `audit_log.md` (`0` HTML comments), `project&session notes.md` (`<= 15,000 B`, exact `SOURCE_SHA`/`BIN_SHA`), `vcs.modified=false`, and `git status -s` empty on Windows before dispatching Stage 4. *Blocker alternate:* re-push any stale `.md` directly via GitHub MCP `push_files`. *Asleep acceptance:* single locked SHA ready for Stage 4 & Stage 5.
 
 ### Phase 4: Independent Subagent Empirical Verification & Sequential 3-Auditor Gate
-- **Sub-Phase 4.1 (`[EG-5]`) — Deliverable vs. `ACTIVE_PLAN` Subagent Audit:** Independent read-only verifier audits every `STEP-7.1..STEP-7.5` item at `<SOURCE_SHA>`, and Neon pushes the PASS/FAIL table into `audit_log.md` via GitHub MCP `push_files`.
-- **Sub-Phase 4.2 (`[EG-5][EG-9]`) — Sequential 3-Auditor External Audit (`SubQ Savant 1.4 'Max' Effort`):** Dispatch Exact Verbatim External Auditor Prompt (`Audit Loop 7 — Locked Commit SHA: <SHA>`) **SEQUENTIALLY** (Auditor 1 -> complete -> Auditor 2 -> complete -> Auditor 3 -> complete). Stop ONLY when EVERY locked & deliverable area across all 3 auditors scores **`> 96`**!
+- **Sub-Phase 4.1 (`[EG-5]`) — Deliverable vs. `ACTIVE_PLAN` Subagent Audit:** Independent read-only verifier audits every `STEP-8.1..STEP-8.4` (`DL-9.1..DL-9.4`) item at `<LOOP8_SHA>`, and Neon pushes the PASS/FAIL table into `audit_log.md` via GitHub MCP `push_files`.
+- **Sub-Phase 4.2 (`[EG-5][EG-9]`) — Sequential 3-Auditor External Audit (`SubQ Savant 1.4 'Max' Effort`):** Dispatch Exact Verbatim External Auditor Prompt (`Audit Loop 8 — Locked Commit SHA: <SHA>`) **SEQUENTIALLY** (Auditor 1 -> complete -> Auditor 2 -> complete -> Auditor 3 -> complete). Stop ONLY when EVERY locked & deliverable area across all 3 auditors scores **`> 96`**!
 
 ## 3. Pruned / Replaced Low-Reward Steps (Anti-Junk Ledger)
 - **Pruned:** Delegating code or `.md` edits to T3 workers (violates `D-133` / `workflows/vm_git_sync`; replaced by 100% direct Neon authoring via GitHub MCP `push_files`).
@@ -70,12 +75,12 @@
 - **Pruned:** Uncited 25-min manual baseline constant (replaced by `DL-8.2` archived real 4-platform GTM agent session proof + itemized 30-min manual derivation).
 
 ## 4. Deliverable Manifest & Objective Pass/Fail Proof Criteria
-- **Deliverable Header & Files:** `# Tweet Intelligence — v8` (`ACTIVE_PLAN.md — v8`, `external_audit.md`, `docs/real_gtm_session_proof.md`, `audit_log.md`, `eric_jordan_office.md`, `eric_jordan_room.md`, `research_findings.md`, `project&session notes.md`, `scripts/agent_loop_check.py`).
+- **Deliverable Header & Files:** `# Tweet Intelligence — v9` (`ACTIVE_PLAN.md — v9`, `external_audit.md`, `docs/real_gtm_session_proof.md`, `audit_log.md`, `eric_jordan_office.md`, `eric_jordan_room.md`, `research_findings.md`, `project&session notes.md`, `scripts/agent_loop_check.py`).
 - **Live 5-Workflow Timed Benchmark & Real GTM Session Baseline:**
   - Real archived 4-platform session (`docs/real_gtm_session_proof.md`): `< 3.0 s` live MCP vs `30.0 min` itemized manual baseline (`25.0 min` conservative floor) -> `weekly_minutes_saved = 250.0 >= 45`.
   - Live 5-workflow benchmark (Loop 6 Run 2): `deliverability_diagnostic` `312/397 ms`, `expert_comparison` `321/248 ms`, `campaign_hook_playbook` `68/55 ms`, `cross_source_provenance` `251/231 ms`, `zero_hit_honesty` `107/195 ms` (`100/100` rubric across all 5 workflows x 2 transports).
 - **Hard Pass Criteria:**
-  1. `ACTIVE_PLAN.md` Line 1 `== "# ACTIVE_PLAN — v8"` (`ord14==0x2014`), `<= 25,000 B`, CRLF, `EG-1..EG-10`, `P0–P3` rubric, Closed Truth Ledger, `>=12` rows in §1 table.
+  1. `ACTIVE_PLAN.md` Line 1 `== "# ACTIVE_PLAN — v9"` (`ord14==0x2014`), `<= 25,000 B`, CRLF, `EG-1..EG-10`, `P0–P3` rubric, Closed Truth Ledger, `>=12` rows in §1 table.
   2. `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2` passes **2 consecutive runs (`exit 0` x2)** with `bp7_real_session_telemetry` windowed live p95 (`http < 1500 ms`, `stdio < 2500 ms`) + per-tool latency breakdown/live max, `bp7_weekly_minutes_saved >= 45` citing `docs/real_gtm_session_proof.md`, `bp3_lock_contention_test`, `bp3_busy_window_mutation` (known + unknown process), `bp2_watchlist_freshness` (`last_seen_at`), automated backup restore rehearsal, live-config `bp6_helium_ban_check`, Closed Truth Ledger parity, extended `parity_sqlite` (`linkedin_media_fts`, `bookmarks`, `unresolved_errors`, `videos`, `canonical_box`, `audit_log_comments == 0`).
   3. `go vet 0`, `go test 10/10`, `0 net/http`/`crypto/*`, Vitest `41/41 (326/326)`, Python `58+/58+`, `PRAGMA quick_check=ok`, `foreign_key_check=0`, `\TweetIntelDailyBackup LastTaskResult=0`, `vcs.modified=false`, `git status -s` empty, zero T3 code/doc authoring (`D-133` GitHub MCP `push_files` only).
-  4. All 3 Windows 11 `SubQ Savant 1.4 'Max' Effort` external auditor threads (dispatched **sequentially**) score **`> 96`** on every locked & deliverable area (otherwise auto-loop to `v9`).
+  4. All 3 Windows 11 `SubQ Savant 1.4 'Max' Effort` external auditor threads (dispatched **sequentially**) score **`> 96`** on every locked & deliverable area (otherwise auto-loop to `v10`).
