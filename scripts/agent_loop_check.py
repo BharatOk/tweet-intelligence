@@ -556,7 +556,10 @@ def bharat_proof_1_idle(reporter: CheckReporter, bridge_base: str, token: str) -
     hwnd, bridge_ws = _bridge_footprint()
     procs = _ti_core_processes()
     waited = 0.0
-    deadline = time.time() + CORE_IDLE_TIMEOUT_S + 15
+    # Scheduled CLI tasks (sync-cloud etc.) can keep Core busy in short bursts;
+    # wait up to 240s for a genuine all-idle moment. The assertion stays exact:
+    # running_count must be 0.
+    deadline = time.time() + 240
     while procs and time.time() < deadline:
         time.sleep(5)
         waited += 5
@@ -1043,7 +1046,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
         ]),
         ("A", str(Path("work areas") / "A - X capture.md"), [f"`{wl_count}`"]),
         ("D", str(Path("work areas") / "D - youtube.md"), [f"`{vids_tot}`", f"`{vids_desc}`"]),
-        ("J", str(Path("work areas") / "J - linkedin.md"), [f"`{li_posts}`", f"`{li_media_tot}`"]),
+        ("J", str(Path("work areas") / "J - linkedin.md"), [f"`{li_posts}`", f"{li_media_vis}/{li_media_tot}"]),
         ("PI", "project intelligence.md", [f"{tm_tot:,}", f"{vids_tot}", f"{li_posts}"]),
     ]
     for key, rel, needles in docs:
