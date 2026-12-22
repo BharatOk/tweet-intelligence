@@ -786,7 +786,7 @@ def bharat_proof_1_idle(reporter: CheckReporter, bridge_base: str, token: str) -
         "bharat", "bp1_core_idle", ok, (time.perf_counter() - t0) * 1000.0, 0,
         f"bridge_http={code} running_count={len(procs)} working_set_mib={ws} waited_s={waited:.0f} "
         f"bridge_intact={bridge_intact} bridge_hwnd={hwnd} bridge_ws_mib={bridge_ws} verdict={verdict} "
-        f"attributed_busy={len(attributed)} unattributed_leak={len(leaks)}",
+        f"attributed_busy={len(attributed)} unattributed_leak={len(leaks)} lock_holder_pid={os.getpid()}",
     )
 
 
@@ -1270,7 +1270,7 @@ def check_canonical_box(reporter: CheckReporter, data_dir: str) -> None:
     d = Path("work areas") / "D - youtube.md"
     txt = d.read_text(encoding="utf-8") if d.is_file() else ""
     box_pairs = [(int(b), int(t)) for b, t in re.findall(r"`(\d+)/(\d+)`", txt)]
-    doc_floor_ok = any(344 <= b <= boxed and t <= tot and (tot - t) <= 200 for b, t in box_pairs)
+    doc_floor_ok = any(344 <= b <= boxed and t <= tot and (tot - t) <= 50 for b, t in box_pairs)
     false_100 = boxed < tot and re.search(r"\b100%\b", txt) is not None
     ok = boxed >= 344 and doc_floor_ok and not false_100
     reporter.add("bharat", "bp5_canonical_yt_box", ok, 0, 0,
@@ -1513,15 +1513,15 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     finally:
         con.close()
 
-    def _floor_ok(txt: str, pat: str, live_val: int, max_lag: int = 200) -> bool:
+    def _floor_ok(txt: str, pat: str, live_val: int, max_lag: int = 50) -> bool:
         vals = [int(m.replace(",", "")) for m in re.findall(pat, txt)]
         return any(0 <= (live_val - v) <= max_lag for v in vals)
 
-    def _pair_floor_ok(txt: str, pat: str, live_a: int, live_b: int, max_lag: int = 200) -> bool:
+    def _pair_floor_ok(txt: str, pat: str, live_a: int, live_b: int, max_lag: int = 50) -> bool:
         pairs = [(int(a.replace(",", "")), int(b.replace(",", ""))) for a, b in re.findall(pat, txt)]
         return any(0 <= (live_a - a) <= max_lag and 0 <= (live_b - b) <= max_lag for a, b in pairs)
 
-    def _triple_floor_ok(txt: str, pat: str, la: int, lb: int, lc: int, max_lag: int = 200) -> bool:
+    def _triple_floor_ok(txt: str, pat: str, la: int, lb: int, lc: int, max_lag: int = 50) -> bool:
         triples = [(int(a.replace(",", "")), int(b.replace(",", "")), int(c.replace(",", "")))
                    for a, b, c in re.findall(pat, txt)]
         return any(0 <= (la - a) <= max_lag and 0 <= (lb - b) <= max_lag and 0 <= (lc - c) <= max_lag
@@ -1541,17 +1541,17 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
             (f"`{wl_count}`", lambda t: f"`{wl_count}`" in t),
         ]),
         ("D", str(Path("work areas") / "D - youtube.md"), [
-            (f"videos<={vids_tot}", lambda t: _floor_ok(t, r"`(\d{3,4})`", vids_tot)),
-            (f"vids_desc<={vids_desc}", lambda t: _floor_ok(t, r"`(\d{3,4})`", vids_desc)),
+            (f"videos<={vids_tot}", lambda t: _floor_ok(t, r"`(\d{3,4})`\s+videos\b", vids_tot)),
+            (f"vids_desc<={vids_desc}", lambda t: _floor_ok(t, r"`(\d{3,4})`\s+with\s+`videos\.description`", vids_desc)),
         ]),
         ("J", str(Path("work areas") / "J - linkedin.md"), [
-            (f"li_posts<={li_posts}", lambda t: _floor_ok(t, r"`(\d{2,4})`", li_posts)),
+            (f"li_posts<={li_posts}", lambda t: _floor_ok(t, r"`(\d{2,4})`\s+posts\b", li_posts)),
             (f"{li_media_vis}/{li_media_tot}", lambda t: f"{li_media_vis}/{li_media_tot}" in t),
         ]),
         ("PI", "project intelligence.md", [
-            (f"tm_tot<={tm_tot:,}", lambda t: _floor_ok(t, r"([\d,]{5,6})", tm_tot)),
-            (f"vids_tot<={vids_tot}", lambda t: _floor_ok(t, r"\b(\d{3,4})\b", vids_tot)),
-            (f"li_posts<={li_posts}", lambda t: _floor_ok(t, r"\b(\d{2,4})\b", li_posts)),
+            (f"tm_tot<={tm_tot:,}", lambda t: _floor_ok(t, r"\*\*([\d,]{4,6})\*\*\s+media\b", tm_tot)),
+            (f"vids_tot<={vids_tot}", lambda t: _floor_ok(t, r"(?:\*\*|`)(\d{3,4})(?:\*\*|`)\s+(?:YT\s+)?videos\b", vids_tot)),
+            (f"li_posts<={li_posts}", lambda t: _floor_ok(t, r"`(\d{2,4})`\s+(?:LinkedIn\s+)?posts\b", li_posts)),
         ]),
     ]
     for key, rel, predicates in doc_checks:
@@ -1590,14 +1590,14 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     pitxt_s = Path("project intelligence.md").read_text(encoding="utf-8") if Path("project intelligence.md").is_file() else ""
     yt_claims = {int(x) for x in re.findall(r"\*\*(\d{3})\*\* videos", pitxt_s)}
     yt_claims |= {int(x) for x in re.findall(r"`(\d{3})` YT videos", pitxt_s)}
-    pi_contradiction = len(yt_claims) > 1 or (bool(yt_claims) and (max(yt_claims) > vids_tot or (vids_tot - min(yt_claims)) > 200))
+    pi_contradiction = len(yt_claims) > 1 or (bool(yt_claims) and (max(yt_claims) > vids_tot or (vids_tot - min(yt_claims)) > 50))
     altxt = Path("audit_log.md").read_text(encoding="utf-8") if Path("audit_log.md").is_file() else ""
     audit_comments = altxt.count("<!--")
     tot_box, boxed_box = canonical_yt_box_counts(data_dir)
     dbox = Path("work areas") / "D - youtube.md"
     dbox_s = dbox.read_text(encoding="utf-8") if dbox.is_file() else ""
     dbox_pairs = [(int(b), int(t)) for b, t in re.findall(r"`(\d+)/(\d+)`", dbox_s)]
-    box_doc_ok = boxed_box >= 344 and any(344 <= b <= boxed_box and t <= tot_box and (tot_box - t) <= 200 for b, t in dbox_pairs)
+    box_doc_ok = boxed_box >= 344 and any(344 <= b <= boxed_box and t <= tot_box and (tot_box - t) <= 50 for b, t in dbox_pairs)
     etxt_s = (Path("work areas") / "E - retrieval-mcp.md").read_text(encoding="utf-8") if (Path("work areas") / "E - retrieval-mcp.md").is_file() else ""
     bm_doc_ok = bm >= 20 and f"{bm}/{bm} bookmarks" in etxt_s
     proof_doc_ok = (Path("docs") / "real_gtm_session_proof.md").is_file()
