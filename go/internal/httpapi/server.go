@@ -813,6 +813,8 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 		out := cloneStatusMap(s.statusCacheData)
 		s.statusCacheMu.Unlock()
 		out["status_stale"] = false
+		// Telemetry is volatile and cheap: always fresh, never from the cache.
+		out["mcp_telemetry"] = s.mcpTelemetrySnapshot()
 		out["server_ms"] = float64(time.Since(reqStart).Microseconds()) / 1000.0
 		writeSuccess(w, out)
 		return
@@ -859,6 +861,7 @@ func (s *Server) handleStatus(w *Response, r *Request) {
 	if cached != nil {
 		out := cloneStatusMap(cached)
 		out["status_stale"] = timedOut || cachedTok != token
+		out["mcp_telemetry"] = s.mcpTelemetrySnapshot()
 		out["server_ms"] = serverMS
 		writeSuccess(w, out)
 		return

@@ -58,6 +58,11 @@ func TestHandleStatusBoundedUnderContentionAndCached(t *testing.T) {
 	if !env2.OK || env2.Data["marker"] != "fresh" || env2.Data["status_stale"] != false {
 		t.Fatalf("unexpected warm cached envelope: %+v", env2)
 	}
+	// Telemetry is volatile: it must be injected fresh on every response, never
+	// served from the cached snapshot (which never contained it).
+	if _, ok := env2.Data["mcp_telemetry"]; !ok {
+		t.Fatalf("warm cached response missing fresh mcp_telemetry: %+v", env2.Data)
+	}
 
 	// 3. Stale cache during slow refresh returns cached snapshot < 500ms with status_stale=true.
 	srv.statusCacheMu.Lock()
