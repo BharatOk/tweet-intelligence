@@ -11,16 +11,16 @@
 
 | Ledger ID | Exact Ref ID | Kind | Author | Core Concept Tag | Status |
 |---|---|---|---|---|---|
-| `TI-L1-01` | `linkedin:7538632733795778561` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | LinkedIn manifest preview blind-spot proof | `ACTIVE` |
-| `TI-L1-02` | `linkedin:7536467353778417664` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | LinkedIn Vision + full text hidden behind `[undescribed]` | `ACTIVE` |
-| `TI-L1-03` | `youtube:oYQQH4NtpCc:en:True` | `youtube` | Mitchell Keller | Progressive-disclosure expert synthesis & recency decay | `ACTIVE` |
-| `TI-L1-04` | `youtube:SHvozqgUpnU:en:False@box:b2` | `youtube_box` | Jordan Crawford | Topic-box multi-expert brief synthesis | `ACTIVE` |
+| `TI-L1-01` | `linkedin:7538632733795778561` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | LinkedIn manifest preview blind-spot proof | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L1-02` | `linkedin:7536467353778417664` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | LinkedIn Vision + full text hidden behind `[undescribed]` | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L1-03` | `youtube:oYQQH4NtpCc:en:True` | `youtube` | Mitchell Keller | Progressive-disclosure expert synthesis & recency decay | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L1-04` | `youtube:SHvozqgUpnU:en:False@box:b2` | `youtube_box` | Jordan Crawford | Topic-box multi-expert brief synthesis | `SUPERSEDED (summary-only pre-v4)` |
 | `TI-L1-05` | `tweet:2124907888367792309` | `tweet` | `@MitchellKeller_` | Deterministic SQLite state-machine gates (`watchlist=0`) | `SUPERSEDED (summary-only pre-v4)` |
 | `TI-L1-06` | `tweet:2111322832617480571` | `tweet` | `@coldemailchris` | Sample-first validation & deterministic fallback paths | `SUPERSEDED (summary-only pre-v4)` |
-| `TI-L3-01` | `tweet:2119819408461734319` | `tweet` | `@MitchellKeller_` | Lean agent loops over MCP + state snapshots | `ACTIVE` |
-| `TI-L3-02` | `tweet:2109422880635093132` | `tweet` | `@MitchellKeller_` | Hill-climbing loops, wakeups & explicit state machines | `ACTIVE` |
-| `TI-L3-03` | `youtube:cV_r1VZ5ivY:en:False@box:b3` | `youtube_box` | Mitchell Keller | Separate probabilistic judgment from deterministic code | `ACTIVE` |
-| `TI-L3-04` | `tweet:2130118342988230771` | `tweet` | `@ENowoslawski` | Empirical tabular campaign scorecard (`Sends/Replies/Reply%`) | `ACTIVE` |
+| `TI-L3-01` | `tweet:2119819408461734319` | `tweet` | `@MitchellKeller_` | Lean agent loops over MCP + state snapshots | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L3-02` | `tweet:2109422880635093132` | `tweet` | `@MitchellKeller_` | Hill-climbing loops, wakeups & explicit state machines | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L3-03` | `youtube:cV_r1VZ5ivY:en:False@box:b3` | `youtube_box` | Mitchell Keller | Separate probabilistic judgment from deterministic code | `SUPERSEDED (summary-only pre-v4)` |
+| `TI-L3-04` | `tweet:2130118342988230771` | `tweet` | `@ENowoslawski` | Empirical tabular campaign scorecard (`Sends/Replies/Reply%`) | `SUPERSEDED (summary-only pre-v4)` |
 | `TI-L4-01` | `tweet:2108243839601475692` | `tweet` | `@MitchellKeller_` | Agent interfaces aligned with underlying state machine | `SUPERSEDED (summary-only pre-v4)` |
 | `TI-L5-01` | `tweet:2119817928480616923` | `tweet` | `@joshwhitfieldai` | Auditable scoring with per-criterion evidence citations | `SUPERSEDED (summary-only pre-v4)` |
 | `TI-L6-01` | `thread:2120268768215511283` | `thread` | `@coldemailchris` | Observed workflow execution time vs manual baseline | `SUPERSEDED (summary-only pre-v4)` |
@@ -38,7 +38,7 @@
 | `TI-L7-12` | `tweet:2134967586010054736` | `tweet` | `@treg_ai` | Continuous multi-provider benchmarking & smart routing | `ACTIVE` |
 | `TI-L7-13` | `tweet:2128862784943427957` | `tweet` | `@treg_ai` | Per-run tool cost/latency bill transparency | `ACTIVE` |
 | `TI-L7-14` | `tweet:2128862795387097121` | `tweet` | `@treg_ai` | Run manually once, prove it works, then schedule | `ACTIVE` |
-| `TI-L7-15` | `article:2132172672129748993` | `article` | `@coldemailchris` | 4-platform cold email deliverability proof baseline | `ACTIVE` |
+| `TI-L7-15` | `article:2132172672129748993` | `article` | `@coldemailchris` | 4-platform cold email deliverability proof baseline | `SUPERSEDED (summary-only pre-v4)` |
 | `TI-L9-01` | `tweet:2132181678177063373` | `bookmark` | `@adamsalmanovbiz` | Outbound 2.0 real-time signal edge ("who to message rn") | `ACTIVE` |
 | `TI-L9-02` | `tweet:2128964577123586542` | `bookmark` | `@alexwjones` | Messy CRM/account data causes costly downstream mistakes | `ACTIVE` |
 | `TI-L9-03` | `linkedin:7538347119644954625` | `linkedin+media` | `@outboundphd` (Eric Nowoslawski) | Autonomous agent CLI execution + Vision contacts/reply chart | `ACTIVE` |
@@ -51,6 +51,10 @@
 | `TI-L10-03` | `youtube:gy9hUWJvYMQ:en:True@box:b13` | `youtube_box` | Cody Schneider | Data pipeline + warehouse + agent lockstep triad | `ACTIVE` |
 | `TI-L10-04` | `linkedin:7536806967445499904` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | Self-improving Claygent for off-database local business owners | `ACTIVE` |
 | `TI-L10-05` | `tweet:2129730372061765841` | `related_hop` | `@andrehaykaljr` | Domain isolation & send-order protection | `ACTIVE` |
+| `TI-L11-01` | `youtube:HW882ky-744:en:True@box:b10` | `youtube_box` | Reply | Inbox placement & domain health monitoring (GlockApps/Mailreach) | `ACTIVE` |
+| `TI-L11-02` | `youtube:HW882ky-744:en:True@box:b16` | `youtube_box` | Reply | Structured email warmup & inbox filtering before outbound | `ACTIVE` |
+| `TI-L11-03` | `youtube:gVtnCF3mmPE:en:True#4@62700` | `youtube` | Reply | 4-part pre-send deliverability checklist (domain, accounts, sequences, prospects) | `ACTIVE` |
+| `TI-L11-04` | `tweet:2124920956376498319` | `tweet` | `@Shaursbtw` | Automated inbox rotation, warmup & sending-limit orchestration | `ACTIVE` |
 
 ---
 
@@ -150,3 +154,20 @@
   > here's every rule we use to send thousands of cold emails a day without burning domains
   > What's inside:
   > - the order that protects your domains"
+
+---
+
+## Loop 11 Net-New Coverage-Axis Refs (Live `http://127.0.0.1:3011/mcp`, 2026-12-22 — `pull(budget=12000)` `~4230/12000 tokens`)
+
+- **`TI-L11-01` (`youtube:HW882ky-744:en:True@box:b10`, `youtube_box`) — `Reply`:**
+  > "Specialized inbox placement platforms like GlockApps and Mailreach test outbound messaging across various email service providers to diagnose whether campaigns reach the primary inbox or get filtered into spam."
+  > "that you can use to uh track your email health so there are a lot of tools and services that you can use to track your domain Health your campaigns and uh monitor your deliverability"
+- **`TI-L11-02` (`youtube:HW882ky-744:en:True@box:b16`, `youtube_box`) — `Reply`:**
+  > "New email accounts require structured warming through manual peer exchanges or automated networks like MailToaster with inbox filtering to establish sending history and protect domain reputation prior to outbound campaigns."
+  > "there's really two times when warmup is going to be really important the first one being if you're using a brand new email address or new domain"
+- **`TI-L11-03` (`youtube:gVtnCF3mmPE:en:True#4@62700`, `youtube`) — `Reply`:**
+  > "[0:00-3:26] Hi. In this video, we'll go through the main things to check before you start sending. We have a deliverability checklist for this. It has four parts: your domain, your email accounts, your sequences, and your prospects."
+  > "Next is warmup. If your domain is new or you haven't sent from it for a while, warm it up for at least two to three weeks before you start your sequences."
+- **`TI-L11-04` (`tweet:2124920956376498319`, `tweet`) — `@Shaursbtw`:**
+  > "Managing 1,000+ cold email inboxes is a nightmare. And the funny part? Sending emails isn't even the hard part. It's everything that comes with it."
+  > "Imagine having a system that automatically rotates your inboxes, manages warmup cycles, and adjusts sending limits without your team having to touch every single inbox."
