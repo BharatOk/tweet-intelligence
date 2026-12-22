@@ -81,7 +81,7 @@ Dead/retired files, the legacy Python/DuckDB backend, Chrome-extension remnants 
 
 ## 6. Current state (Loop 3 Stage 3 / ACTIVE_PLAN v4, Loop 1 External Audit @ `88604c63`)
 
-- Tracked repo files: **286**.
+- Tracked repo files: **288**.
 - Suites: Go **10/10** PASS (`go vet` 0), Vitest standalone dashboard **41/41** files (**326/326** tests incl. `OverviewTab.bookmarks.test.tsx`), Python **58/58** OK (`UserByRestId` + `404 != auth expiry`).
 - Loop 1 External Audit (`SubQ Savant 1.4 'Max' Effort`, `ordinal:53`): `Locked-1: 88`, `Locked-2: 85`, `Area E: 92` (Bird's-eye: `A: 68`, `X-BM: 92`, `B: 88`, `C: 93`, `D: 88`, `F: 95`, `G: 82`, `H: 95`, `I: 93`, `J: 94`). Target: `>96` stop, `D-127` `>= 99/100` x2.
 - Bridge `HWND=0`, WS `< 10 MiB` steady-state (`6.4–7.6 MiB` measured), `/health` `200` in `96 ms`, wake `672 ms`; 8/8 `\TweetIntel*` tasks `Hidden=True`; `backup` `10,133 ms`, `integrity_check=ok`, **19 tables verified**; `ti-mcp` peak WS/Private `< 24 MiB` (`D-125`).
