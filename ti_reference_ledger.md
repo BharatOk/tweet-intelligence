@@ -46,6 +46,11 @@
 | `TI-L9-05` | `article:2123006121606562139` | `article` | `@seanlongden` | Anti-generic cold outreach; proof-first 2027 shift | `ACTIVE` |
 | `TI-L9-06` | `tweet:2134377044238561781` | `tweet` | `@seanlongden` | Live funding/acquisition signal detection (`£22M` facility) | `ACTIVE` |
 | `TI-L9-07` | `tweet:2123006121606562139#2@4ab0f391` | `related_hop` | `@seanlongden` | Proof-first research workflow (deep research -> concrete asset) | `ACTIVE` |
+| `TI-L10-01` | `tweet:2102464856423284995` | `tweet` | `@coldemailchris` | Deliverability infra & permanent SMTP 5xx rejection | `ACTIVE` |
+| `TI-L10-02` | `tweet:2129980475724767499` | `tweet` | `@DeanFiacco` | Pre-send domain/infra setup hygiene prevents blacklisting | `ACTIVE` |
+| `TI-L10-03` | `youtube:gy9hUWJvYMQ:en:True@box:b13` | `youtube_box` | Cody Schneider | Data pipeline + warehouse + agent lockstep triad | `ACTIVE` |
+| `TI-L10-04` | `linkedin:7536806967445499904` | `linkedin` | `@outboundphd` (Eric Nowoslawski) | Self-improving Claygent for off-database local business owners | `ACTIVE` |
+| `TI-L10-05` | `tweet:2129730372061765841` | `related_hop` | `@andrehaykaljr` | Domain isolation & send-order protection | `ACTIVE` |
 
 ---
 
@@ -121,3 +126,27 @@
   > "They buy proof. What This Looks Like in Practice Here's what we do at my lead gen agency: Step 1: Pull 50 companies we actually want to work with. Not spray and pray. Targeted.
   > Step 2: Use Grok bot to research each one in depth - their market, competitors, positioning gaps.
   > Step 3: Use Codex to help create for each one: GTM strategy Front-end offer built for cold traffic Landing page mockup Email copy they could actually use"
+
+---
+
+## Loop 10 Net-New Coverage-Axis Refs (Live `http://127.0.0.1:3011/mcp`, 2026-12-22)
+
+- **`TI-L10-01` (`tweet:2102464856423284995`, `search(kind="tweet", offset=5)`) — `@coldemailchris`:**
+  > "How We Mastered Cold Email Deliverability... (FULL COURSE) 10,000,000+ cold emails sent across 100+ B2B brands, producing 30,000+ leads and $70M+ in pipeline. None of it works if the message lands in spam. Deliverability is the layer everything else sits on.
+  > Google moved from spam foldering non compliant bulk mail to rejecting it at the SMTP level in November 2025. Permanent 5xx errors, which means the message never lands anywhere."
+- **`TI-L10-02` (`tweet:2129980475724767499`, `search(kind="tweet", offset=5)`) — `@DeanFiacco`:**
+  > "You can get blacklisted before you send a single email
+  > How you buy and set up your domains is what we see them watching the closest.
+  > This is what's working for us right now..."
+- **`TI-L10-03` (`youtube:gy9hUWJvYMQ:en:True@box:b13`, `search(kind="youtube", offset=5)` + `list_boxes`) — `Cody Schneider`:**
+  > "Topic Box [b13]: Graph provides a 14-day trial offering data pipelines, a ClickHouse warehouse, Hermes agent infrastructure, and forward-deployed engineers to build bespoke marketing automations.
+  > first off you need to have some type of data pipeline data warehouse and then also have uh some type of agent that's interacting with that information. Without all of those three together the agents are going to make really terrible decisions."
+- **`TI-L10-04` (`linkedin:7536806967445499904`, `search(kind="linkedin", offset=5)`) — `Eric Nowoslawski (@outboundphd)`:**
+  > "I used Sonnet 5.5 to self improve a Claygent to be the best it could be on finding local business owners. Here's what I did and how I can give it to you.
+  > Most of the businesses in America don't show up in any B2B database.
+  > Plumbers. Roofers. Florists. Salons. Auto shops. The owner isn't on professional social media, so the usual data providers come back empty."
+- **`TI-L10-05` (`tweet:2129730372061765841`, `related_content` hop from `tweet:2102464856423284995`) — `@andrehaykaljr`:**
+  > "put all your volume on one domain and google or outlook sends you straight to spam
+  > here's every rule we use to send thousands of cold emails a day without burning domains
+  > What's inside:
+  > - the order that protects your domains"
