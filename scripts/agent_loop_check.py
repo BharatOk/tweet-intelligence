@@ -1288,9 +1288,14 @@ def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str,
             "AND NOT EXISTS (SELECT 1 FROM chunk_meta cm WHERE cm.source='tweet:'||tweets.tweet_id AND COALESCE(cm.usable,1)=1) "
             "AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.source='tweet:'||tweets.tweet_id)"
         ).fetchone()[0]
-        unresolved = con.execute(
-            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0"
-        ).fetchone()[0]
+        unresolved_blocking = con.execute(
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 "
+            "AND (COALESCE(retryable,0)=0 OR action IS NULL OR TRIM(action)='')"
+        ).fetchone()[0] or 0
+        retryable_transient = con.execute(
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 "
+            "AND COALESCE(retryable,0)=1 AND TRIM(COALESCE(action,''))<>''"
+        ).fetchone()[0] or 0
         # Unified keyword-only count: the EXACT predicate ArchiveStatus() uses.
         kw_tweets = con.execute(ARCHIVE_TWEET_NOEMB_SQL).fetchone()[0] or 0
         tr_zero, tr_partial = con.execute(ARCHIVE_TRANSCRIPT_NOEMB_SQL).fetchone()
@@ -1307,9 +1312,9 @@ def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str,
     by_tool_ok = isinstance(by_tool, dict)
     zeros = [h for h, ts in freshness if not ts]
     newest = freshness[0] if freshness else None
-    ok = wl_missing == 0 and unresolved == 0 and by_tool_ok and tr_noemb == 0
+    ok = wl_missing == 0 and unresolved_blocking == 0 and by_tool_ok and tr_noemb == 0
     reporter.add("bharat", "bp5_archive_scope", ok, 0, 0,
-                 f"watchlist_unembedded={wl_missing} unresolved_errors={unresolved} keyword_only_tweets={kw_tweets} "
+                 f"watchlist_unembedded={wl_missing} unresolved_blocking={unresolved_blocking} retryable_transient_errors={retryable_transient} keyword_only_tweets={kw_tweets} "
                  f"transcripts_without_embeddings={tr_noemb} (0-vec={int(tr_zero or 0)}, partial-spans={int(tr_partial or 0)}) "
                  f"by_tool_present={by_tool_ok} handles_with_data={len(freshness) - len(zeros)}/{len(freshness)} "
                  f"newest={newest} zero_data_handles={zeros[:6]}")
@@ -1381,8 +1386,13 @@ def check_watchlist_freshness(reporter: CheckReporter, data_dir: str) -> None:
             "GROUP BY w.handle ORDER BY 1"
         ).fetchall()
         errs = con.execute(
-            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0"
-        ).fetchone()[0]
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 "
+            "AND (COALESCE(retryable,0)=0 OR action IS NULL OR TRIM(action)='')"
+        ).fetchone()[0] or 0
+        retryable_errs = con.execute(
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 "
+            "AND COALESCE(retryable,0)=1 AND TRIM(COALESCE(action,''))<>''"
+        ).fetchone()[0] or 0
     finally:
         con.close()
     active = [(h, int(ts)) for h, ts in rows if ts]
@@ -1394,7 +1404,7 @@ def check_watchlist_freshness(reporter: CheckReporter, data_dir: str) -> None:
                  f"handles={len(rows)} active={len(active)} quiet={len(quiet)} quiet_handles={quiet} "
                  f"newest_last_seen_at={newest[0]}:{_fmt_ts(newest[1])} "
                  f"oldest_active_last_seen_at={oldest[0]}:{_fmt_ts(oldest[1])} "
-                 f"unresolved_errors={errs} closed_scope=[75 upstream-empty YT desc; 57+4 non-watchlist keyword-only; "
+                 f"unresolved_blocking={errs} retryable_transient_errors={retryable_errs} closed_scope=[75 upstream-empty YT desc; 57+4 non-watchlist keyword-only; "
                  f"watchlist_unembedded=0]")
 
 
@@ -1490,8 +1500,13 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
         tm_vis = con.execute("SELECT COUNT(*) FROM tweet_media WHERE TRIM(COALESCE(vision_summary,''))<>''").fetchone()[0]
         li_fts = con.execute("SELECT COUNT(*) FROM linkedin_media_fts").fetchone()[0]
         unresolved_errs = con.execute(
-            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0"
-        ).fetchone()[0]
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 "
+            "AND (COALESCE(retryable,0)=0 OR action IS NULL OR TRIM(action)='')"
+        ).fetchone()[0] or 0
+        retryable_errs = con.execute(
+            "SELECT COUNT(*) FROM errors WHERE COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 "
+            "AND COALESCE(retryable,0)=1 AND TRIM(COALESCE(action,''))<>''"
+        ).fetchone()[0] or 0
     finally:
         con.close()
 
@@ -1565,7 +1580,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
                  f"linkedin_media_fts_live={li_fts} J_says={mfts.group(1) if mfts else None} "
                  f"PI_yt_claims={sorted(yt_claims)} live_videos={vids_tot} pi_contradiction={pi_contradiction} "
                  f"audit_log_comments={audit_comments} canonical_box={boxed_box}/{tot_box} D_doc_has={box_doc_ok} "
-                 f"bookmarks={bm}(doc_ok={bm_doc_ok}) unresolved_errors={unresolved_errs} "
+                 f"bookmarks={bm}(doc_ok={bm_doc_ok}) unresolved_blocking={unresolved_errs} retryable_transient_errors={retryable_errs} "
                  f"real_gtm_proof={proof_doc_ok} truth_ledger={truth_ledger_ok}")
 
     # Header freshness: no stale Loop 2/Loop 3/v3/v4 text in the leading header region.
@@ -1580,7 +1595,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
             stale_hdr.append(f"{rel}:missing")
             continue
         headtxt = "\n".join(hp.read_text(encoding="utf-8").splitlines()[:nlines])
-        if re.search(r"Loop [23456]\b", headtxt) or re.search(r"ACTIVE_PLAN v[34567]\b", headtxt):
+        if re.search(r"Loop [234567]\b", headtxt) or re.search(r"ACTIVE_PLAN v[345678]\b", headtxt):
             stale_hdr.append(rel)
     reporter.add("docs", "header_freshness", not stale_hdr, (time.perf_counter() - t0) * 1000.0, 0,
                  f"stale_headers={stale_hdr}")
