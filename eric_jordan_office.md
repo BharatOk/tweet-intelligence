@@ -1,167 +1,160 @@
-# 24-Hour GTM War-Room Office Simulation — Loop 9 (v10)
+# 24-Hour GTM War-Room Office Simulation — Two-Layer Evolutionary Blueprint (Round 9 / v10)
 
 **Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v10`)
+**Protocol Version:** `context/AUDIT_LOOP_PROTOCOL.md` v4.0 (Two-Layer Upgrade-in-Place + 3-Ring Boundary Contract + Append-Only `ti_reference_ledger.md`)
 **Timestamp:** 2026-12-22
-**Target End-Goals (`BHARATS_VERBATIM_PROMPTS.md`):** `EG-1` (Zero-hallucination 4-platform GTM intelligence across X, YouTube, X Articles, LinkedIn & Bookmarks), `EG-2` (Zero silent data/embedding gaps & live freshness), `EG-3` (Zero-footprint idle laptop discipline: `ti-core.exe` 0.0 MiB idle / `< 50 MiB` active, `ti-bridge.exe < 10 MiB`, `ti-mcp.exe < 24 MiB`, zero visible windows), `EG-4` (Deterministic auth-expiry & error visibility without mutating live cookies), `EG-5` (Repeatable, self-verifying, zero-flakiness `--bharat-proof --repeat 2` mechanical proof), `EG-6` (Zero Helium model assignments & strict `SubQ Savant 1.4` / GitHub-MCP-sole-author governance), `EG-7` (Provable real-world GTM operator ROI: `< 1500 ms` warm HTTP p95, `< 2500 ms` stdio p95, real multi-platform session time-saved proof), `EG-8` (Single-source-of-truth living docs with 100% SQLite/runtime parity).
-**Confidence Filter:** Strict high-confidence only. Every persona voice, critique, coordination exchange, and execution recommendation below is grounded in verbatim pulled refs (`[ref_id]`) from Section 0. Zero ungrounded quotes, zero low/medium-confidence filler.
+**Reference Ledger:** Every `[TI-L{N}-{seq}]` citation below maps 1-to-1 to a verbatim `pull`/`read_source`/`read_media` extract in **`ti_reference_ledger.md`**. Zero summary-only citations, zero hallucinated quotes.
 
 ---
 
-## 0. Mandatory Pre-Write Intelligence Layer Receipt (Anti-Hallucination Gate)
+## Layer 1 — Living Office Blueprint (Active Decisions, Scenarios & Next Steps)
 
-*(Populated via live Tweet Intelligence MCP calls against `BharatOk/tweet-intelligence` BEFORE writing Sections 1–4.)*
+*(Immutable `WAR-ID`s. `KEEP & EXPAND` appends new round lines without rewriting or thinning prior substance. Removed items move to Layer 1B Purged Graveyard.)*
 
-| Office Role & Person | MCP Tools Run | Exact Queries / Scope | Exact Ref IDs Pulled Verbatim | Verbatim Principles / Words Extracted | High-Confidence Relevance to EG-# (Yes/No + Why) |
-|---|---|---|---|---|---|
-| **Executive Suite — Jordan Crawford** (`@BlueprintGTM`) | `list_experts`, `expert_dossier(author="BlueprintGTM")`, `pull(refs=[...])` | All-time YouTube archive (55 videos, 156 topic boxes); pulled 3 latest agentic-business videos | `youtube:TkkKovtRNn8`, `youtube:7B2W0g2r5wo`, `youtube:C7uMHESLZxo` | "you can't vibe code theory... Everything must be subservient to my concept of the theory... data in the real world is messy... progressive specific workflow" (`youtube:TkkKovtRNn8`); "AI is the organization mechanism... economic output per token" (`youtube:7B2W0g2r5wo`); "What is the marginal cost to provide an outcome? Unless you're sitting on a proprietary data set you're always fighting against the next evolution of compute" (`youtube:C7uMHESLZxo`). | **Yes (`EG-1`, `EG-7`, `EG-8`)** — Directly defines why Tweet Intelligence is Bharat's proprietary GTM data moat and why every tool must maximize economic output per token at near-zero marginal cost of decisions. |
-| **Executive Suite — Eric Nowoslawski** (`@ENowoslawski` / `outboundphd`) | `list_experts`, `expert_dossier(author="ENowoslawski")`, `pull(refs=[...])` | All-time X (93), YouTube (63), LinkedIn (28); pulled agent failure audit + validation + scorecard posts | `linkedin:7539071916851175424`, `linkedin:7540053377955627008`, `tweet:2130118342988230771` | "I just let it vibe gtme... this first round was a dumb use of dead presidents and silicon" (`linkedin:7539071916851175424`); "you spend 3 weeks building an AI agent and then find out you can't even give away what it does for free... go do manually a couple of times and then build an agent to do it" (`linkedin:7540053377955627008`); empirical campaign scorecard table (`Sends / Replies / Reply % / Index / Positive`) (`tweet:2130118342988230771`). | **Yes (`EG-1`, `EG-5`, `EG-7`)** — Forces real operator session proof (`docs/real_gtm_session_proof.md`) over synthetic benchmarks and kills ungrounded "vibe" agent outputs. |
-| **Room 1 — Mitchell Keller** (`@MitchellKeller_`) | `expert_dossier(author="MitchellKeller_")`, `pull(refs=[...])` | All-time X (227), Articles (8), YouTube (70); pulled agent-native outbound manual + T3 MCP orchestration post | `article:2103559089154560000`, `tweet:2131749138295357824` | "freeze the brief, give agents bounded CLI and code-mode MCP tools, persist campaign state and decisions, stop at human approval gates, measure what happened, then turn a verified result into a reusable contract... Put judgment in skills, repeatable order in recipes and exact work in code... A faster agent run that leaves you with more cleanup is not a faster campaign... Keep the verifier read-only where possible" (`article:2103559089154560000`); "Setup t3 code... turn on t3 MCP... orchestrate all, and limit the use of its own computer" (`tweet:2131749138295357824`). | **Yes (`EG-3`, `EG-5`, `EG-6`, `EG-8`)** — Directly validates our read-only Windows runner + independent verifier + state-machine `--bharat-proof` architecture and single-owner state separation. |
-| **Room 2 — Christian Plascencia** (`@coldemailchris`) | `expert_dossier(author="coldemailchris")`, `pull(refs=[...])` | All-time X (273), Articles (30), YouTube (60); pulled terminal-first AI outbound blueprint | `tweet:2129999885214810242` | "AI slop in cold email comes from a model that knows nothing about your market... GTM is moving into the terminal, with 1 source-of-truth doc every agent reads from. The part that takes longest is feeding it your context... That's why our GTM skill gets 90-95% right on the first pass" (`tweet:2129999885214810242`). | **Yes (`EG-1`, `EG-7`, `EG-8`)** — Proves why Bharat's curated 4-platform archive + 1-source-of-truth living docs eliminate AI slop and hit 90–95% first-pass accuracy. |
-| **Room 3 — Nick Abraham** (`@NickAbraham12` / `nick-abraham`) | `expert_dossier(author="NickAbraham12")`, `pull(refs=[...])` | All-time X (138), YouTube (49), LinkedIn (27); pulled contrarian GTM reality check + API pre-flight A/B test | `tweet:2126328961135174138`, `linkedin:7540803370304040961` | "The best GTM engineer with the most intricate campaigns is useless if your offer sucks... Signals are cool but useless to 90% of companies right now. Fix offer + list first" (`tweet:2126328961135174138`); two-probe API isolation ("Both land in primary -> good; Both land in spam -> investigate infra; First primary + second spam -> fix copy") (`linkedin:7540803370304040961`). | **Yes (`EG-4`, `EG-5`, `EG-7`)** — Forces clean infra-vs-payload fault isolation (like separating cold-index wake from warm tool p95) and kills over-engineered vanity theater. |
-| **Room 4 — Dean Fiacco** (`@DeanFiacco`) | `expert_dossier(author="DeanFiacco")`, `pull(refs=[...])` | All-time X (34), YouTube (56); pulled Claude Code 40M+ lead list QA skill | `tweet:2128528486134390940` | "checks its own work as it goes... Previews 100 real rows and flags what looks off, so you fix the filter on just 100 rows, not 10,000... Checks 50 random rows. If fewer than 95% are correct, it fixes the filter and runs again... Cleans the list... tells you what it removed and why... counts the leads, then stops" (`tweet:2128528486134390940`). | **Yes (`EG-2`, `EG-5`, `EG-8`)** — Establishes the sample-first, self-checking 95%+ accuracy gate and explicit exclusion ledger (exact model for `parity_sqlite` & `bp2_watchlist_freshness`). |
-| **Room 5 — Treg** (`@treg_ai`) | `expert_dossier(author="treg_ai")`, `pull(refs=[...])` | All-time X (32, 14 vision); pulled Treg Smart Router + scheduled-agent metering threads | `tweet:2134967586010054736`, `tweet:2128862784943427957`, `tweet:2128862795387097121` | "no single vendor is best at everything. So we continuously benchmark and route every task to the best provider for the price" (`tweet:2134967586010054736`); "An agent on a schedule spends money while you're not looking. treg shows each tool's price before the call, so every run ends with its bill... Run it once by hand. Hermes can keep what worked as a skill, then put it on its schedule" (`tweet:2128862784943427957`, `tweet:2128862795387097121`). | **Yes (`EG-3`, `EG-5`, `EG-7`)** — Directly informs per-run token/latency metering (`mcp_telemetry*.json`), manual-first proof before scheduling, and multi-source routing across X/YouTube/LinkedIn/Articles. |
+### `WAR-01` — Proprietary 4-Platform GTM Knowledge Engine & Zero-Blind-Manifest Recall (`EG-1`, `EG-2`) — `KEEP & EXPAND`
+- **Deliverable Component:** Retrieval / MCP + X/Bookmarks + YouTube + LinkedIn/Vision (`go/internal/search/`, `go/internal/mcp/`).
+- **Grounded Refs:** `[TI-L7-01]`, `[TI-L7-03]`, `[TI-L7-08]`, `[TI-L1-01]`, `[TI-L1-02]`, `[TI-L9-01]`, `[TI-L9-03]`, `[TI-L9-04]`.
+- **Active Decision:** Maintain complete, fresh, zero-gap multi-source indexing (`3,299` complete X tweets, `34/34` watchlist handles with `watchlist_unembedded=0` on complete rows, `26/26` X Bookmarks + `17/17` Vision, `55/55` LinkedIn posts + `32/32` Vision & `linkedin_media_fts`, `923` YouTube videos / `845` complete transcripts / `344/346` canonical Topic Boxes) with deterministic ~220-rune previews + `[img:N vision]` tags so terminal agents hit 90–95% accuracy on pass 1 without wasting tokens.
+- **Round 9 Expansion (`[TI-L9-03]`, `[TI-L9-04]`):** Verified live multi-modal pull across bookmarks, LinkedIn + `read_media` Vision charts (`linkedin:7538347119644954625` returning 4,690 contacts / 15 use cases / 8-vs-620 contacts-per-reply chart), YouTube Topic Box (`@box:b11`), X Articles, and `related_content` hops (`15,925/24,000` tokens, `isError=false`). Aligned `wl_missing` SQL predicate (`COALESCE(content_state,'complete')='complete'`) with `backfill-vectors` so `partial` tweet `2126706557950034213` (`@cbwritescopy`) is not falsely flagged as an unembedded complete tweet.
 
----
+### `WAR-02` — Deterministic Proof Harness Scope Discipline (`scripts/agent_loop_check.py`) (`EG-5`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 9)*
+- **Deliverable Component:** Verification & Reliability (`scripts/agent_loop_check.py`, `78.8 KB / 64 gates`).
+- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-09]`, `[TI-L7-11]`, `[TI-L9-02]`.
+- **Active Decision (Adjusted Round 9):** Retain the existing 64-gate `--bharat-proof --check-docs --repeat 2` suite as a **FROZEN Ring-2 baseline** — hard-gate `unresolved_blocking == 0` while honestly reporting `retryable_transient_errors={N}`, and STOP adding synthetic meta-gates or doc-header regex chase loops. Any future change to `agent_loop_check.py` requires an empirically proven Ring 1 production defect.
 
-## 1. Office Floor Plan & Specialist Staffing (Tweet Intelligence Engineering & GTM HQ)
+### `WAR-03` — Zero-Footprint Idle Windows 11 Discipline (`EG-3`) — `KEEP`
+- **Deliverable Component:** Core/Bridge/MCP Runtime & Windows Scheduled Tasks (`go/cmd/ti-bridge/`, `go/cmd/ti-core/`, `go/cmd/ti-mcp/`).
+- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-07]`, `[TI-L7-13]`.
+- **Active Decision:** Enforce `ti-core.exe` `0.0 MiB` idle (`60s` auto-exit verified first before wake), `ti-bridge.exe < 10 MiB` (`D-110`) with `HWND=0`, `ti-mcp.exe < 24 MiB` across 36 calls (`D-125`), all 8 `\TweetIntel*` tasks hidden (`LastResult=0`), and sequential Stage 5 3-auditor execution (zero shared-host contention).
 
-- **Executive Suite (Shared Corner Room — Primary Thinkers, Planners & Top-Level Executors):**
-  - **Jordan Crawford** (Chief GTM Theory & Proprietary Data Architect — `youtube:TkkKovtRNn8`, `youtube:7B2W0g2r5wo`, `youtube:C7uMHESLZxo`) and **Eric Nowoslawski** (Chief GTM Systems & Empirical Execution Architect — `linkedin:7539071916851175424`, `linkedin:7540053377955627008`, `tweet:2130118342988230771`) sit across the same whiteboard. Neither lets the other slip into theory without proof or plumbing without operator ROI. They own Bharat's `EG-1..EG-8`, issue non-overlapping briefs to Rooms 1–5, review every room's work, kill anything surface-level, and sign off on `ACTIVE_PLAN.md`.
-- **Specialist Rooms (5 Domain-Matched Experts Pulled Live from Bharat's Intelligence Layer):**
-  - **Room 1 — Mitchell Keller (`Agent-Native State Machines, MCP Contracts & Read-Only Verification`):** Selected for his end-to-end blueprint on bounded CLI + code-mode MCP tools, single-owner state separation (Memory vs. Tasks vs. SQLite vs. Files), read-only verifiers, and T3 MCP orchestration (`article:2103559089154560000`, `tweet:2131749138295357824`).
-  - **Room 2 — Christian Plascencia (`Terminal-First Context Engine & Single-Source-of-Truth Parity`):** Selected for his 20M-email proof that AI slop disappears only when terminal agents read from one clean, high-context source of truth (`tweet:2129999885214810242`).
-  - **Room 3 — Nick Abraham (`Brutal Operator-ROI Skeptic & Two-Probe Diagnostic Isolation`):** Selected to relentlessly challenge over-engineered theater (`tweet:2126328961135174138`) and enforce clean control-vs-payload fault isolation (`linkedin:7540803370304040961`).
-  - **Room 4 — Dean Fiacco (`Sample-First QA Gates, Self-Checking Thresholds & Exclusion Transparency`):** Selected for his 95%-accuracy self-checking QA loop and explicit "tell you what was removed and why" ledger (`tweet:2128528486134390940`).
-  - **Room 5 — Treg (`Multi-Source Smart Routing & Per-Run Resource/Token Metering`):** Selected for his 12M-call/day multi-provider routing philosophy (`tweet:2134967586010054736`) and transparent per-run cost/bill metering before scheduling (`tweet:2128862784943427957`, `tweet:2128862795387097121`).
+### `WAR-04` — Real 4-Platform GTM Session Proof Baseline (`docs/real_gtm_session_proof.md`) (`EG-7`) — `ADJUST` *(Sacred-Cow Re-Attacked in Round 9)*
+- **Deliverable Component:** Operator ROI Proof (`docs/real_gtm_session_proof.md`).
+- **Grounded Refs:** `[TI-L3-04]`, `[TI-L7-04]`, `[TI-L7-05]`, `[TI-L9-05]`, `[TI-L9-07]`.
+- **Active Decision (Adjusted Round 9):** The archived 4-platform session (`< 3.0s` live MCP vs `30.0 min` itemized manual baseline / `25.0 min` floor -> `250.0 min/week` saved) plus CLI verification command and 3-step live agent reasoning trace is **COMPLETE AND FROZEN** as baseline. Further decorative narrative expansions are Ring 3 and parked in `later_suggestions/README.md`.
 
----
+### `WAR-05` — Dual-Window Latency & Token Telemetry (`EG-1`, `EG-3`, `EG-7`) — `KEEP`
+- **Deliverable Component:** Retrieval / MCP Latency (`data/mcp_telemetry*.json`, `bp7_real_session_telemetry`).
+- **Grounded Refs:** `[TI-L7-10]`, `[TI-L7-13]`, `[TI-L7-14]`.
+- **Active Decision:** Keep live per-run warm p95 (`http < 1500 ms`, `stdio < 2500 ms`) gated separately from cumulative historical ring-buffer integrity (`< 8192 B`), with transparent untimed cold-wake priming (`search` + `compare_experts`) on both HTTP and stdio and fresh 5s `/v1/status` TTL priming.
 
-## 2. 24-Hour Real-Life Office Simulation (Multi-Room Coordination & Execution)
+### `WAR-06` — Single-Writer Direct GitHub-MCP Authoring (`D-133`) & Clean Windows Sync (`EG-6`, `EG-8`) — `KEEP`
+- **Deliverable Component:** Repo & Build Governance (`workflows/vm_git_sync`, `D-133`, `D-138`).
+- **Grounded Refs:** `[TI-L7-06]`, `[TI-L7-07]`.
+- **Active Decision:** Neon authors & pushes 100% of code and `.md` edits directly via GitHub MCP `push_files` (pure LF `\n`, dedicated calls for `> 30–35 KB` files, never parallel pushes to `master`). `TI Glm` is strictly a read-only Windows pull/build/verify runner (except committing rebuilt `bin/ti-{core,mcp,bridge}.exe` as `BIN_SHA`). Zero Helium routing across repo and live config (`D-138`).
 
-### Block 1 (Hours 0–4) — Executive Suite Kickoff, Brutal Teardown & Room Briefings
+### `WAR-07` — YouTube RSS Exponential Backoff & Fault-Isolated Error Classification (`EG-2`, `EG-4`) — `KEEP & EXPAND` *(NEW in Round 9)*
+- **Deliverable Component:** YouTube Sync & Self-Healing (`go/internal/youtube/rss_retry.go`, `go/internal/youtube/sync.go`, `go/internal/youtube/rss_retry_test.go`).
+- **Grounded Refs:** `[TI-L7-01]`, `[TI-L7-10]`, `[TI-L9-02]`, `[TI-L9-04]`.
+- **Active Decision:** Replace fragile 1x `600ms` YouTube RSS retry with bounded exponential backoff (`800ms`, `2000ms`, `4000ms`) in `fetchRSSWithBackoff` for transient errors (`fe != nil || st == 0 || st == 429 || st >= 500`), zero retries on terminal 4xx, and classify every failure cleanly in `classifyRSSError` (zero `<nil>`, `retryable=1` + auto-retry action for transient vs `retryable=0` + operator verification action for terminal 4xx) persisted via `upsertYouTubeError` on both `INSERT` and `UPDATE`. Verified live via `POST http://127.0.0.1:3011/v1/youtube/sync` (`HTTP 200`, `61.5s`, auto-resolved `ids 2755, 2757`, stamped active upstream 503s with `retryable=1` + `action`, `unresolved_blocking=0`).
 
-**Executive Suite (08:00–12:00):**
-Jordan pins `BHARATS_VERBATIM_PROMPTS.md` and the Loop 6 3-auditor scorecards (`Auditor 1: 99`, `Auditor 2: 95.2`, `Auditor 3: 62/63` fail on `bp7_real_session_telemetry`) onto the glass wall.
-
-- **Jordan Crawford:** "Look at why Bharat built this whole engine in the first place. Remember the triangle (`youtube:TkkKovtRNn8`): **Theory -> Data -> Workflow**, and the moat is sitting on a **proprietary data set** that drives the **marginal cost of a GTM decision to zero** (`youtube:C7uMHESLZxo`). Right now, Bharat's archive has 3,299 tweets, 91 X articles, 845 YouTube transcripts, 55 LinkedIn posts, 32 LinkedIn vision analyses, and 26 bookmarks — all searchable locally in milliseconds with 0.0 MiB idle RAM. That IS his proprietary dataset. Where Loop 6 embarrassed us wasn't the core engine — it was that our proof harness poisoned itself with an 11.4-second historical ring-buffer outlier, and our `eric_jordan_room.md` turned into a lazy 3-line summary table instead of actually simulating how we'd weaponize this for Bharat."
-- **Eric Nowoslawski:** "Agreed, and let's not kid ourselves about the other half (`linkedin:7540053377955627008`). You can build the cleanest Go binary on earth, and if you can't prove on a real GTM session that it saves Bharat real hours without producing 'a dumb use of dead presidents and silicon' (`linkedin:7539071916851175424`), an auditor is right to dock us to 95. Look at `bp7_weekly_minutes_saved`: in Loop 6 we hardcoded a 25-minute manual baseline without a cited real session receipt. If I'm reviewing an agent's work, I want the actual tabular scoreboard (`tweet:2130118342988230771`) — exact queries, exact refs pulled across all 4 platforms, exact seconds elapsed vs. itemized manual minutes."
-- **Jordan:** "Let's split the floor right now. Five rooms, zero overlap, every room comes back at 18:00 with concrete build specs grounded in their own playbook:"
-  1. **Brief to Room 1 (Mitchell Keller):** Audit our state-machine boundaries, read-only verifier separation, lock-contention tests, and T3 Windows runner separation (`EG-3`, `EG-5`, `EG-6`).
-  2. **Brief to Room 2 (Christian Plascencia):** Lock down the single-source-of-truth doc parity (`parity_sqlite`) and real 4-platform GTM session proof so any terminal agent gets 90–95% right on pass 1 (`EG-1`, `EG-7`, `EG-8`).
-  3. **Brief to Room 3 (Nick Abraham):** Tear apart our latency and UX proof gates using two-probe control-vs-payload isolation (`linkedin:7540803370304040961`) — why did `compare_experts` spike to 5.1s on HTTP Run 1 while running in 355 ms on stdio? Fix the root cause without weakening the `< 1500 ms` threshold (`EG-5`, `EG-7`).
-  4. **Brief to Room 4 (Dean Fiacco):** Audit data-quality gates (`bp2_watchlist_freshness`, `bp5_archive_scope`, `parity_sqlite`) so every quiet handle, unembedded non-watchlist item, and exclusion is explicitly accounted for with zero hidden drops (`EG-2`, `EG-8`).
-  5. **Brief to Room 5 (Treg):** Design the per-run token, latency, and RAM receipt across both HTTP and stdio (`mcp_telemetry.json` & `mcp_telemetry_stdio.json`) so every scheduled or interactive agent run ends with an exact, un-poisonable bill (`EG-3`, `EG-7`).
-
-### Block 2 (Hours 4–10) — Parallel Execution Inside Rooms 1–5
-
-- **Room 1 — Mitchell Keller (State Machine, Lock Contention & Read-Only Verifier Architecture):**
-  Mitchell maps the entire Loop 7 verification flow onto his Agent-Native Outbound contract (`article:2103559089154560000`):
-  - **Single-Owner State Separation:** GitHub `master` (authored solely by Neon via `push_files`) owns code & living docs; Windows `TI Glm` is strictly a **read-only pull/build/verify runner** (`tweet:2131749138295357824` — orchestrate the remote machine without letting it mutate state); `audit_log.md` owns the append-only verification ledger; `data/.bharat_proof.lock` owns mutual exclusion on the shared Windows host.
-  - **Hardening `bp3_lock_contention_test` & `bp3_busy_window_mutation`:** "A lock that isn't tested under real contention is just a comment (`article:2103559089154560000`)." Mitchell specifies spawning a real child process holding `data/.bharat_proof.lock`, asserting that a second contender is blocked with the exact holder PID (`blocked_with_pid=True`), then releasing and asserting clean re-acquisition (`reacquired_clean=True`). For `bp3_busy_window_mutation`, inject an unknown synthetic process (`rogue.exe`) alongside known attributed processes and prove the classifier catches it (`unknown_proc_caught=True`) so no silent RAM leak can ever masquerade as an attributed busy window.
-  - **Quality/Speed/Reliability Triad:** "Remember: a faster agent run that leaves you with more cleanup is not a faster campaign (`article:2103559089154560000`)." Every external write (GitHub `push_files`) MUST be followed by a read-back check (`git rev-parse HEAD` + `git status -s` empty + `crlf=True` / `bad_eol=[]`).
-
-- **Room 2 — Christian Plascencia (1 Source-of-Truth Context & Real 4-Platform GTM Proof):**
-  Christian pulls the live archive stats and drafts the blueprint for `docs/real_gtm_session_proof.md` (`tweet:2129999885214810242`):
-  - **Why AI Slop Happens:** "AI slop comes from a model that knows nothing about your market. When an agent sits in the terminal with 1 clean source-of-truth context layer, it hits 90–95% right on the first pass (`tweet:2129999885214810242`)."
-  - **Concrete Proof Artifact (`docs/real_gtm_session_proof.md`):** Execute and archive a real, verbatim 4-platform GTM research session (X posts + Vision screenshots + X Articles + YouTube Topic Boxes + LinkedIn posts) answering a live cold-email deliverability + signal-based outbound brief: `playbook_synthesis` + `compare_experts` + `pull` + `search(kind="linkedin")`. Itemize every manual sub-task (opening X/YouTube/LinkedIn, hunting 6+ creators, reading transcripts, checking screenshots, cross-comparing rules = `30.0 min` itemized, `25.0 min` conservative floor) against actual live MCP execution (`< 3s` total).
-  - **Doc-to-SQLite Parity (`parity_sqlite`):** Extend `parity_sqlite` to mechanically verify `bookmarks=26`, `unresolved_errors=0`, `docs/real_gtm_session_proof.md` existence, and Truth Ledger parity across `ACTIVE_PLAN.md` and `work areas/*.md` so terminal agents never read stale numbers.
-
-- **Room 3 — Nick Abraham (Two-Probe Fault Isolation on `compare_experts` Latency Spike):**
-  Nick stares at the `TI Glm` Run 1 / Run 2 failure output (`core live_p95=5121.5 ms` Run 1, `1976.2 ms` Run 2 vs. `stdio live_p95=361.1 ms` / `343.8 ms`) and immediately applies his two-probe diagnostic (`linkedin:7540803370304040961`):
-  - **Control vs. Payload Isolation:** "Look at the numbers. On `stdio`, the EXACT same `compare_experts` call ran in `355.7 ms`. On `http`, `hook_bank` was `51.1 ms`, `narrow` was `46.9 ms`, `pull` was `56.6 ms`, `search` was `403.4 ms`, and `ring_p95` across 1,005 calls was `514.2 ms`. Why did ONLY `compare_experts` spike to 2–5s on HTTP?"
-  - **Root Cause Pinpointed:** HTTP runs **first** immediately after `ti-core.exe` cold-starts from 0.0 MiB idle. `cold_wake_warmup` only ran `initialize` + a tiny 1-row `search("cold email")`, which never touched the multi-author cross-table join pages (`tweets` + `media_items` + `articles` + `youtube_videos` + `topic_boxes` + `linkedin_posts`) that `compare_experts` scans! So HTTP `compare_experts` paid the OS cold page-fault tax (`2–5s`), and then `stdio` (running second on warm OS cache) flew at `355 ms`!
-  - **Nick's Mandate:** "DO NOT loosen the `< 1500 ms` threshold (`tweet:2126328961135174138` — no vanity workarounds). Add ONE untimed `compare_experts` warm-up call inside `cold_wake_warmup` right after `search` so the OS page cache is genuinely warm before timed warm-latency measurement begins. If `compare_experts` STILL exceeds `1500 ms` after warm-up, then we have a real SQLite index bug to fix in Go; if it drops to ~350 ms like stdio, we proved it was 100% cold page-cache!"
-
-- **Room 4 — Dean Fiacco (95%+ Self-Checking QA & Explicit Exclusion Ledger):**
-  Dean reviews `bp2_watchlist_freshness` and `bp5_archive_scope` through his Beanstalk QA lens (`tweet:2128528486134390940`):
-  - **Zero Silent Exclusions:** "My skill tells you every single row it removed and why (`tweet:2128528486134390940`)." In Tweet Intelligence, 5 of 34 watchlist handles are quiet (`capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`), 75 YouTube videos have upstream-empty descriptions, and 57 non-watchlist tweets + 4 articles are keyword-only.
-  - **Mechanical Accounting:** `bp2_watchlist_freshness` must print `handles=34 active=29 quiet=5`, exact `newest_last_seen_at` (`treg_ai:2026-12-21`), `oldest_active_last_seen_at` (`yassin_baum:2026-10-08`), `unresolved_errors=0`, AND the exact closed-scope exclusion ledger (`watchlist_unembedded=0`). Any quiet handle with a non-zero feed error fails the gate immediately.
-
-- **Room 5 — Treg (Windowed Live p95 + Un-Poisonable Telemetry Bill):**
-  Treg audits `data/mcp_telemetry.json` and `data/mcp_telemetry_stdio.json` (`tweet:2128862784943427957`, `tweet:2134967586010054736`):
-  - **Why Historical Ring Buffers Poison Live Gates:** In Loop 6, a single historical cold-start outlier (`11,458.2 ms`) sat inside the cumulative ring buffer and permanently failed `bp7_real_session_telemetry` even when every live call was `< 400 ms`.
-  - **Dual-Window Telemetry Spec:** Keep the cumulative ring buffer (`ring_p95`, `calls`, `tools`, `tokens`, `< 8192 B` file-size cap) for full historical auditability, AND gate the current session's `live_p95` (`< 1500 ms` HTTP, `< 2500 ms` stdio) with per-tool `tool_max_ms` breakdown printed verbatim — so every run ends with an exact, inspectable latency + token receipt (`tweet:2128862784943427957`).
-
-### Block 3 (Hours 10–16) — Cross-Room Collisions, Pushback & Executive Whiteboard Synthesis
-
-All 5 rooms reconvene in the Executive Suite. Friction hits immediately:
-- **Collision 1 (Nick Abraham vs. Treg on Warm-Up Honesty):**
-  - *Nick:* "Wait — if we add `compare_experts` to `cold_wake_warmup`, will an external auditor accuse us of 'hiding' cold latency?"
-  - *Treg:* "Not if we print `[WARMUP] cold wake compare_experts prime ok ms=...` verbatim to stdout AND keep `bp2_warm_status_5x` printing `cold_ms=...` separately! We're not hiding cold wake — we're measuring cold wake in `cold_ms` and warm p95 in `live_p95`, just like your two-probe test (`linkedin:7540803370304040961`)."
-  - *Eric Nowoslawski (arbitrating):* "Treg wins. Print the exact prime latency openly, keep the `< 1500 ms` warm gate untouched, and never game a metric."
-- **Collision 2 (Mitchell Keller vs. Christian Plascencia on EOL & Repo Hygiene):**
-  - *Mitchell:* "GitHub MCP `push_files` tripped `bad_eol` in Loop 7's first run because `ACTIVE_PLAN.md` and `external_audit.md` had mixed `\r\n` + `\n`. Single-writer discipline (`article:2103559089154560000`) means Neon MUST normalize every pushed file to pure LF (`\n`) before calling `push_files` so Git for Windows checks out 100% pure CRLF (`bad_eol=[]`, `crlf=True`)."
-  - *Jordan Crawford (arbitrating):* "Locked as a hard pre-push invariant. Zero mixed EOLs, zero T3 doc edits, zero excuses."
-- **Killed Ideas (Executive Suite Ruthless Cut):**
-  - *Killed:* Adding a synthetic "AI quality judge LLM call" inside `--bharat-proof` (rejected by Eric & Nick — slows deterministic proof, adds non-deterministic flake, and violates zero-token-waste discipline when deterministic rubric + verbatim `docs/real_gtm_session_proof.md` already proves real quality).
-
-### Block 4 (Hours 16–22) — 50x Stress-Test & Real-World Reality Check
-
-The full office tests the Loop 7 (`v8`) deliverable against Bharat's "Holy f*ck! My expectations are exceeded 50x" bar:
-1. **Cold-to-Warm Determinism (`EG-3`, `EG-5`, `EG-7`):** Does `--bharat-proof --check-docs --repeat 2` pass **64/64 on Run 1 AND 64/64 on Run 2** (`exit 0`) after waiting for `ti-core.exe` to exit cleanly to `0.0 MiB` between runs? With `compare_experts` primed in `cold_wake_warmup`, both Run 1 and Run 2 hit `< 450 ms` warm p95 (well under `< 1500 ms`).
-2. **Real GTM Operator Proof (`EG-1`, `EG-7`):** Does `docs/real_gtm_session_proof.md` show an actual 4-platform synthesis with exact ref IDs, itemized manual baseline (`30.0 min` observed / `25.0 min` floor), and `250.0 min/week` saved? Yes, mechanically verified by `bp7_weekly_minutes_saved` and `parity_sqlite`.
-3. **Zero-Hallucination Office Protocol (`Locked-1`, `Locked-2`):** Does `eric_jordan_office.md` enforce live pre-write Intelligence Layer receipts and simulate all 7 voices (Jordan + Eric + 5 specialists) in their own verbatim words? Yes — every quote and tactical decision cites a verified `[ref_id]` from Section 0.
-
-### Block 5 (Hours 22–24) — Executive Sign-Off & Actionable Handoff
-
-Jordan & Eric sign off on the exact Loop 7 completion delta:
-1. Push `eric_jordan_office.md` (full Office simulation) + `eric_jordan_room.md` (clean upgrade pointer) + updated `ACTIVE_PLAN.md` (`# ACTIVE_PLAN — v8`, pure LF) + `scripts/agent_loop_check.py` (`compare_experts` warm-up prime in `cold_wake_warmup`, pure LF) directly via GitHub MCP `push_files`.
-2. Run Windows read-only `--bharat-proof --check-docs --repeat 2` on `TI Glm` and verify **`64/64 PASS` x2 (`exit 0`)**.
-3. Run Stage 4 Independent Subagent Verifier, append the Stage 4 table to `audit_log.md`, push `<LOOP7_LOCKED_SHA>`, pull cleanly on `TI Glm`, and dispatch all 3 External Auditors sequentially.
+### `WAR-08` — 3-Ring Deliverable Boundary Contract & Ring-3 Rejection Valve (`Locked-1`, `Locked-2`) — `KEEP & EXPAND` *(NEW in Round 9)*
+- **Deliverable Component:** Scope Governance (`ACTIVE_PLAN.md §0`, `context/AUDIT_LOOP_PROTOCOL.md`, `later_suggestions/README.md`).
+- **Grounded Refs:** `[TI-L7-04]`, `[TI-L7-09]`, `[TI-L9-07]`.
+- **Active Decision:** Hard-fence Ring 3 (synthetic meta-gates, doc-header regex lint loops, decorative standalone doc expansions, unrequested adjacent apps/SaaS/LLM-as-a-judge) in `later_suggestions/README.md` and `ACTIVE_PLAN.md §0` Parking Lot so 100% of compute stays inside Ring 1 & Ring 2.
 
 ---
 
-## 3. Office Consensus: Exact 50x Deliverable Blueprint
+## Layer 1B — Purged Graveyard (Permanent — Never Resurrect)
 
-For `BharatOk/tweet-intelligence` (`# Tweet Intelligence — v8`) to make Bharat say *"Holy f*ck! My expectations are exceeded 50x"*, the deliverable MUST simultaneously satisfy all 6 pillars with live empirical receipts:
-1. **Proprietary 4-Platform GTM Knowledge Engine (`EG-1`, `EG-2`):** Complete, fresh, zero-gap watchlist coverage (`34` handles, `watchlist_unembedded=0`, `unresolved_errors=0`, `26/26` bookmarks, `32/32` LinkedIn media FTS + Vision, `923` YouTube videos, `344/346` canonical Topic Boxes) with informative manifest previews across every platform.
-2. **Zero-Footprint Idle Windows Discipline (`EG-3`):** `ti-core.exe` exits cleanly to `0.0 MiB` after 60s idle, `ti-bridge.exe` stays `< 10 MiB` with `0` visible windows (`bridge_hwnd=0`), `ti-mcp.exe < 24 MiB`, and busy-window attribution catches any rogue unattributed process (`unknown_proc_caught=True`).
-3. **Deterministic, Un-Poisonable Proof Suite (`EG-4`, `EG-5`):** `64/64 PASS` x2 (`exit 0`) on `--transport both --check-docs --bharat-proof --repeat 2`, cross-process lock contention verified with real holder PID (`blocked_with_pid=True`), dual-window telemetry (`live_p95 < 1500 ms` HTTP / `< 2500 ms` stdio alongside cumulative `ring_p95`), and zero live-cookie mutation.
-4. **Proven Real-World GTM Time-Saved ROI (`EG-7`):** Verbatim archived 4-platform GTM research session (`docs/real_gtm_session_proof.md`) with itemized `30.0 min` manual baseline (`25.0 min` conservative floor) vs. `< 3s` live MCP synthesis, mechanically cross-checked by `bp7_weekly_minutes_saved` (`250.0 min/week > 45`).
-5. **Strict Governance & Single-Writer Hygiene (`EG-6`, `EG-8`):** Zero active Helium assignments (`bp6_helium_ban_check=0`), 100% GitHub MCP `push_files` authoring with pure CRLF Windows checkout (`bad_eol=[]`, `crlf=True`), `0` HTML comments in `audit_log.md`, and 100% SQLite-to-doc parity (`parity_sqlite PASS`).
-6. **Full Grounded Executive & Specialist Office Simulation (`Locked-2`):** `eric_jordan_office.md` populated strictly after live Intelligence Layer retrieval, simulating Jordan Crawford + Eric Nowoslawski + 5 domain specialists in their own verbatim words.
+- `PG-01` (Loop 7): **LLM-as-a-judge inside `--bharat-proof`** — Purged (`[TI-L7-04]`, `[TI-L7-09]`): non-deterministic flake, latency & token waste.
+- `PG-02` (Loop 7): **Loosening `core live_p95` threshold above `1500 ms`** — Purged (`[TI-L7-10]`): never weaken steady-state gates; prime cold OS page-cache cleanly instead.
+- `PG-03` (Loop 7): **Delegating code or `.md` edits to T3 workers** — Purged (`D-133`, `[TI-L7-06]`): violates single-writer direct GitHub MCP `push_files` discipline.
+- `PG-04` (Round 9): **Expanding `scripts/agent_loop_check.py` with synthetic meta-gates or doc-header regex chase loops** — Purged into Ring 3 (`later_suggestions/README.md`, `[TI-L7-09]`, `[TI-L7-04]`): 3 consecutive loops (Loops 6–8) burned compute on meta-machinery (`78.8 KB / 64 gates`) instead of Ring 1 engine value.
+- `PG-05` (Round 9): **Further decorative expansions of `docs/real_gtm_session_proof.md`** — Purged into Ring 3 (`later_suggestions/README.md`, `[TI-L7-05]`): baseline proof + CLI command + 3-step trace is complete and frozen.
 
 ---
 
-## 4. Handoff Ledger -> `ACTIVE_PLAN.md` & `research_findings.md`
+## Layer 2 — Round 9: 1-Hour Whole-Office Conference Critique & Upgrade (`# ACTIVE_PLAN — v10` / `# Tweet Intelligence — v10`)
 
-| Office ID | Owner (Executive / Room #) | Target EG-# | High-Confidence Plan Step / Research Job | Verbatim Ref IDs | Objective Proof of Completion |
-|---|---|---|---|---|---|
-| `EJ-L7-1` | Executive Suite (Jordan & Eric) + Room 2 (Christian) | `EG-1`, `EG-7` | Archive a real end-to-end 4-platform GTM session (`docs/real_gtm_session_proof.md`) with itemized `30.0 min` manual baseline (`25.0 min` floor) and wire `bp7_weekly_minutes_saved` + `parity_sqlite` to verify it mechanically. | `youtube:C7uMHESLZxo`, `linkedin:7540053377955627008`, `tweet:2130118342988230771`, `tweet:2129999885214810242` | `bp7_weekly_minutes_saved PASS` (`baseline_proof=docs/real_gtm_session_proof.md(exists=True,itemized=30.0m,floor=25.0m)`) & `parity_sqlite real_gtm_proof=True`. |
-| `EJ-L7-2` | Room 3 (Nick) + Room 5 (Treg) | `EG-3`, `EG-5`, `EG-7` | Gate current-run `live_p95` (`< 1500 ms` HTTP / `< 2500 ms` stdio) separately from cumulative `ring_p95` in `bp7_real_session_telemetry`, AND prime `compare_experts` inside `cold_wake_warmup` so HTTP's first multi-table query does not pay an unattributed cold OS page-cache spike while keeping `< 1500 ms` intact. | `linkedin:7540803370304040961`, `tweet:2126328961135174138`, `tweet:2128862784943427957` | `--repeat 2` `bp7_real_session_telemetry PASS` on both Run 1 and Run 2 (`core live_p95 < 1500ms`, `stdio live_p95 < 2500ms`). |
-| `EJ-L7-3` | Room 1 (Mitchell) | `EG-3`, `EG-5`, `EG-6` | Enforce single-writer GitHub MCP `push_files` (pure LF -> pure CRLF on Windows), read-only `TI Glm` verification, real PID lock-contention test (`bp3_lock_contention_test`), and unknown-process mutation test (`bp3_busy_window_mutation`). | `article:2103559089154560000`, `tweet:2131749138295357824` | `bp3_lock_contention_test blocked_with_pid=True`, `bp3_busy_window_mutation unknown_proc_caught=True`, `hygiene_all_md bad_eol=[]`. |
-| `EJ-L7-4` | Room 4 (Dean) | `EG-2`, `EG-8` | Mechanically account for all 34 watchlist handles (`last_seen_at`, quiet handles with `0` feed errors) and closed-scope exclusions (`watchlist_unembedded=0`, `unresolved_errors=0`) in `bp2_watchlist_freshness` and `parity_sqlite`. | `tweet:2128528486134390940` | `bp2_watchlist_freshness PASS` (`handles=34 active=29 quiet=5 unresolved_errors=0`) & `parity_sqlite PASS`. |
-| `EJ-L7-5` | Executive Suite (Jordan & Eric) | `Locked-1`, `Locked-2` | Permanently upgrade `eric_jordan_room.md` to the mandatory, project-agnostic `eric_jordan_office.md` structure (enforced in `workflows/tasks_protocol`) with Section 0 pre-write receipt gate + 24-hour multi-room simulation. | `youtube:TkkKovtRNn8`, `youtube:7B2W0g2r5wo`, `linkedin:7539071916851175424` | `eric_jordan_office.md` committed on `master` + `workflows/tasks_protocol` updated. |
+> **Static Conference Prompt Executed:** *"What would Eric and Jordan criticize about both the current `ACTIVE_PLAN.md` and the current deliverable(s) after seeing both and discussing with each other after a deep 1-hour conference in their whole office? State every top criticism for BOTH documents separately with cited `[TI-Ref]`s. Then lay out in detail: (1) `KEEP & EXPAND`, (2) `ADJUST`, (3) `CHANGE` (and why), and (4) `REMOVE / PURGE`."*
 
-- **Explicitly Rejected / Filtered Out (Confidence Gate):**
-  - *LLM-as-a-judge inside `--bharat-proof`*: Rejected (medium confidence, adds non-deterministic flake & latency; deterministic rubric + archived real GTM session proof is strictly superior).
-  - *Loosening `core live_p95` threshold above `1500 ms`*: Rejected (Nick Abraham & Eric Nowoslawski veto — fix cold page-cache priming in `cold_wake_warmup` instead of weakening gates).
-### Loop 8 (`v9`) Executive & Specialist Room Delta Sprint (Closing Loop 7's 3 Exact Auditor Findings)
-- **Executive Command Room (Jordan `@BlueprintGTM` [`youtube:TkkKovtRNn8`] & Eric `@ENowoslawski` [`linkedin:7539071916851175424`]):**
-  - *Jordan:* "Loop 7 proved the core engine is rock solid — Auditor 2 scored 64/64 twice with a 96.25 mean and 0 P0. The ONLY reason Auditors 1 and 3 stopped at 63/64 on Run 1 was two unprimed cold-start boundaries: `stdio` `ti-mcp.exe` had zero cold-wake prime (`4,938.4 ms` on its very first `search` -> `L7-A3-1`), and `bp2_warm_status_5x` hit the 5-second `/v1/status` TTL edge right on sample 1 (`879.9 ms` while samples 2–5 ran in `3.6–6.2 ms` -> `L7-A1-1`). Fix both cold-start boundaries cleanly without loosening a single steady-state latency ceiling."
-  - *Eric:* "And kill the two trivial doc-drift deductions (`L7-A1-2` `work areas/E - retrieval-mcp.md:3` still reading Loop 6/v7; `L7-A2-1` `project intelligence.md` verified-state header) in the same GitHub MCP `push_files` wave, plus add the reproducible command and live agent reasoning-loop trace (`Thought -> Tool Call -> Ref -> Decision`) to `docs/real_gtm_session_proof.md` (`L7-A1-3` / `L7-A2-2`)."
-- **Room 1 — Mitchell Keller (`@MitchellKeller_` [`article:2103559089154560000`]) & Room 5 — Treg (`@treg_ai` [`tweet:2134967586010054736`]):**
-  - Mirror HTTP `cold_wake_warmup` inside the `stdio` proof client (`search` + `compare_experts` untimed prime before timed benchmark calls), keeping `stdio live_p95 < 2500 ms` strict and unchanged (`OFFICE-8.1`).
-  - Always run 1 untimed `/v1/status` prime right before the 5-call warm burst in `bp2_warm_status_5x` so the 5s TTL starts fresh, and gate steady-state warm latency (`median < 500 ms` and `warm[1:] < 500 ms`, `warm[0] < 1500 ms`) while printing all 5 honest samples (`OFFICE-8.2`).
-- **Room 2 — Christian Plascencia (`@coldemailchris` [`tweet:2129999885214810242`]), Room 3 — Nick Abraham (`@NickAbraham12` [`tweet:2126328961135174138`]), Room 4 — Dean Fiacco (`@DeanFiacco` [`tweet:2128528486134390940`]):**
-  - Upgrade `docs/real_gtm_session_proof.md` with the exact reproducible verification command and 3-step live agent reasoning-loop trace (`OFFICE-8.3`), and tighten `header_freshness` to reject any `Loop 2–6` / `ACTIVE_PLAN v3–v7` drift across `work areas/E`, `work areas/J`, and `project&session notes.md` (`OFFICE-8.4`).
+### Dynamic Specialist Roster (5 Rooms with Competing KPIs)
 
-| Office-ID | Originating Room | Exact Ref-ID | Target EG-# | Concrete Loop 8 (`v9`) Plan Delta | Objective Pass/Fail Proof |
-|---|---|---|---|---|---|
-| `OFFICE-8.1` | Room 5 (`@treg_ai`) + Exec Suite | `tweet:2134967586010054736` | `EG-1`, `EG-3`, `EG-7` | Add untimed `stdio` cold-wake prime (`search` + `compare_experts`) mirroring HTTP `cold_wake_warmup`; keep `< 2500 ms` ceiling strict (`L7-A3-1`). | `[WARMUP] stdio index prime ok` + `stdio live_p95 < 2500 ms` x2 consecutive runs. |
-| `OFFICE-8.2` | Room 1 (`@MitchellKeller_`) + Exec Suite | `article:2103559089154560000` | `EG-3`, `EG-5` | Always prime fresh 5s `/v1/status` cache TTL right before 5-call warm burst; gate `median < 500ms`, `warm[1:] < 500ms`, `warm[0] < 1500ms` (`L7-A1-1`). | `bp2_warm_status_5x` PASS x2 consecutive runs across all 3 auditors. |
-| `OFFICE-8.3` | Rooms 2–4 (`@coldemailchris`, `@NickAbraham12`, `@DeanFiacco`) | `tweet:2129999885214810242`, `linkedin:7539071916851175424` | `EG-1`, `EG-7` | Append reproducible verification command + 3-step agent reasoning-loop trace to `docs/real_gtm_session_proof.md` (`L7-A1-3`, `L7-A2-2`). | `docs/real_gtm_session_proof.md` contains command + trace; `parity_sqlite` `real_gtm_proof=True`. |
-| `OFFICE-8.4` | Executive Command Room | `youtube:TkkKovtRNn8` | `EG-8` | Sync `work areas/E - retrieval-mcp.md:3` & `project&session notes.md` to Loop 8 / `ACTIVE_PLAN v9` and tighten `header_freshness` regex to reject `Loop [2-6]` / `v[3-7]` (`L7-A1-2`, `L7-A2-1`). | `header_freshness` PASS (`stale_headers=[]`) + `hygiene_all_md` PASS (`bad_eol=[]`, `caps=[]`). |
+| Room | Specialist | Primary Component(s) | Competing KPI / Optimization Target |
+|---|---|---|---|
+| **Executive Suite** | **Jordan Crawford** (`@BlueprintGTM`) & **Eric Nowoslawski** (`@outboundphd`) | All Ring 1 & Ring 2 + `ACTIVE_PLAN.md` | Maximize economic output per token & real operator ROI (`[TI-L7-02]`, `[TI-L7-04]`, `[TI-L9-03]`) while killing Ring-3 theater |
+| **Room 1** | **Mitchell Keller** (`@MitchellKeller_`) | Core/YouTube Sync State Machine & Single-Writer Sync | Maximize deterministic reliability & zero cleanup debt (`[TI-L7-06]`, `[TI-L9-04]`) |
+| **Room 2** | **Christian Plascencia** (`@coldemailchris`) | Retrieval/MCP Recall & Living Context Parity | Maximize first-pass 90–95% terminal context accuracy (`[TI-L7-08]`, `[TI-L9-05]`, `[TI-L9-07]`) |
+| **Room 3** | **Nick Abraham** (`@NickAbraham12`) | Fault Isolation & Anti-Theater ROI Filter | Kill every synthetic meta-gate & isolate infra vs payload cleanly (`[TI-L7-09]`, `[TI-L7-10]`) |
+| **Room 4** | **Dean Fiacco** (`@DeanFiacco`) | Capture Completeness & SQLite Data Purity | Maximize 95%+ verified data purity & explicit exclusion accounting (`[TI-L7-11]`, `[TI-L9-02]`) |
+| **Room 5** | **Treg** (`@treg_ai`) | Windows Footprint, Latency & Token Metering | Minimize idle RAM (`0.0 MiB`), latency (`< 1500 ms`), and unbudgeted compute (`[TI-L7-12]`, `[TI-L7-13]`) |
+
+### Block 1 — Executive Suite 1-Hour Conference Teardown (Separate Critiques of `ACTIVE_PLAN.md` vs. Deliverable)
+
+**Jordan Crawford (`[TI-L7-01]`, `[TI-L7-03]`):** "Hold everything. I just read `ACTIVE_PLAN.md` at `e54d7b2a` and `eric_jordan_office.md` at `1827f4b2` side by side. We have two embarrassing self-inflicted wounds right before Stage 4, AND a deeper structural disease that's been quietly burning loops."
+
+**Eric Nowoslawski (`[TI-L7-04]`, `[TI-L9-03]`):** "Name them cleanly — plan first, deliverable second, zero hand-waving:"
+
+#### Top Criticisms of `ACTIVE_PLAN.md` (at `e54d7b2a`)
+1. **Stale Regression in Phases 1–3 & §3 (`[TI-L7-06]` — cleanup debt):** Commit `e54d7b2a` updated `§0` to Loop 9 (`DL-10.1..DL-10.4`) and `Phase 4` to `STEP-9.1..STEP-9.4`, but accidentally reverted `Sub-Phase 1.1–1.2`, `Sub-Phase 2.1`, `Sub-Phase 3.1–3.5` (back to `STEP-7.1..STEP-7.5` and `# ACTIVE_PLAN — v8`!), and `§3 Pruned` back to Loop 7 wording. Any Stage 4 verifier or External Auditor would instantly flag the internal contradiction (`Locked-2` auto-dock).
+2. **Missing 3-Ring Boundary Contract (`[TI-L7-09]`, `[TI-L7-04]` — "dumb use of dead presidents and silicon"):** Without an explicit Ring 1/2/3 fence in `§0`, Loops 6, 7, and 8 spent 3 consecutive loops bloating `scripts/agent_loop_check.py` to `78.8 KB / 64 gates` (larger than every cloud collector!) and chasing doc-header regexes (`Loop [2-7]` / `v[3-8]`).
+3. **Zero Net-New TI Refs in Loops 8–9 (`[TI-L7-01]`, `[TI-L9-01]`):** `eric_jordan_office.md` recycled the same 6–7 Loop 7 refs for two straight loops without sweeping bookmarks, `whats_new`, LinkedIn Vision (`read_media`), YouTube `@box:bN`, or `related_content`.
+
+#### Top Criticisms of the Deliverable (`BharatOk/tweet-intelligence` at `5e531478`)
+1. **Real Ring-1 Win Delivered (`[TI-L9-04]` — building reliable systems):** Loop 9's YouTube RSS exponential backoff (`go/internal/youtube/rss_retry.go`, `sync.go`, `rss_retry_test.go`) and clean `classifyRSSError` (`retryable=1` + `action`, zero `<nil>`) is genuine Ring 1/2 engineering that actually healed live transient `HTTP 503` failures (`ids 2755, 2757` auto-resolved via live `POST :3011/v1/youtube/sync`, `unresolved_blocking=0`).
+2. **Partial-Tweet Predicate Mismatch Caught & Fixed (`[TI-L9-02]` — messy data causes costly mistakes):** Row `2126706557950034213` (`@cbwritescopy`, `content_state='partial'`) was skipped by `backfill-vectors` by design (`remaining_tweets=0`), yet `agent_loop_check.py`'s `wl_missing` query lacked `AND COALESCE(content_state,'complete')='complete'`, causing a false `61/64` failure until `5e531478`.
+3. **Two Stale Work-Area Headers & `v8` Regression in `eric_jordan_office.md` (`[TI-L7-08]` — 1 source-of-truth doc):** `work areas/E - retrieval-mcp.md:3` and `work areas/J - linkedin.md:3` still carried `Loop 8 / ACTIVE_PLAN v9` (now fixed at `97b0eb4d`), and `eric_jordan_office.md:116` reverted to `# Tweet Intelligence — v8` (fixed here to `v10`).
+
+### Block 2 — Specialist Room Execution, Tradeoff Collisions & 5-Slot Room Decision Cards
+
+- **Room 1 — Mitchell Keller (Competing KPI: Deterministic Reliability & Zero Cleanup Debt):**
+  *"Look at `youtube:zmZi70uM668:en:True@box:b11` (`[TI-L9-04]`): building a system is half the job; running a reliable system unattended is the real test. Loop 9's `fetchRSSWithBackoff` + `upsertYouTubeError` (`800ms -> 2000ms -> 4000ms`, zero retry on 4xx) is the exact right Ring 1 fix. Where we slipped was pushing `e54d7b2a` without checking that `Sub-Phase 3.1–3.5` matched `STEP-9.1..9.4`. Fix `ACTIVE_PLAN.md` completely right now before Stage 4."*
+  - **Room 1 Decision Card:**
+    - **Ref:** `[TI-L7-06]`, `[TI-L9-04]`
+    - **Deliverable Component:** YouTube RSS Sync (`go/internal/youtube/`) & `ACTIVE_PLAN.md` Phase 3 Sync
+    - **Failure Mode / Inversion:** Unbounded retries hang the sync worker (`EG-3` RAM/time breach); stale `STEP-7.*` in `ACTIVE_PLAN.md` fails Stage 4 traceability.
+    - **Decision Rule / Threshold:** 3-step exponential backoff (`800ms`, `2000ms`, `4000ms`) on transient `5xx/429/net` only, `0` retries on `4xx` `[SOURCE-BACKED]`; `100%` of `Phase 3` steps match `DL-10.*` `[SOURCE-BACKED]`.
+    - **Exact Plan / Artifact Spec:** Verified in `edf85173` (`BIN_SHA` `87d5cf9b`); repair `ACTIVE_PLAN.md` `Sub-Phase 1.1–3.5` to `STEP-9.1..STEP-9.5`.
+
+- **Room 2 — Christian Plascencia (Competing KPI: First-Pass 90–95% Terminal Context Accuracy):**
+  *"Sean Longden's article (`[TI-L9-05]`) and related hop (`[TI-L9-07]`) nail why Bharat's archive matters: buyers buy proof, and agents produce proof only when they pull clean, multi-modal context from one source of truth (`[TI-L7-08]`). Migrating all Loops 1–7 refs + 7 net-new Loop 9 refs into `ti_reference_ledger.md` stops reference fragmentation across two files."*
+  - **Room 2 Decision Card:**
+    - **Ref:** `[TI-L7-08]`, `[TI-L9-05]`, `[TI-L9-07]`
+    - **Deliverable Component:** Context Layer (`ti_reference_ledger.md`, `work areas/E`, `work areas/J`)
+    - **Failure Mode / Inversion:** Split/stale refs and headers cause agents to cite outdated state or hallucinate summaries.
+    - **Decision Rule / Threshold:** Zero summary-only `ACTIVE` ledger rows; `100%` verbatim `pull`/`read_source`/`read_media` quote receipts `[SOURCE-BACKED]`.
+    - **Exact Plan / Artifact Spec:** Push `ti_reference_ledger.md` + historical pointer `eric_jordan_room.md` + updated `work areas/E` & `J` (`97b0eb4d`).
+
+- **Room 3 — Nick Abraham (Competing KPI: Brutal Operator ROI & Anti-Theater Isolation) — Collision with Room 4:**
+  *"I'm calling out the elephant in the room (`[TI-L7-09]`): `scripts/agent_loop_check.py` is now `78.8 KB` and `64` gates — bigger than EVERY SINGLE COLLECTOR IN THIS REPO! Three loops of polishing synthetic lock-contention and doc-header regexes is pure vanity theater. Freeze `agent_loop_check.py` right now and put a hard Ring-3 fence in `ACTIVE_PLAN.md §0` and `context/AUDIT_LOOP_PROTOCOL.md`."*
+  - *Dean Fiacco (Room 4 pushback):* "Wait — we still need `unresolved_blocking == 0` and `watchlist_unembedded == 0` on complete rows (`[TI-L7-11]`, `[TI-L9-02]`), or messy partial rows like `@cbwritescopy` will silently corrupt our accuracy count."
+  - *Eric Nowoslawski (arbitrating):* "Both are right. Keep the 64-gate suite as-is after `5e531478`'s `COALESCE(content_state,'complete')='complete'` fix — that fixes a real SQLite parity bug (`WAR-01`/`WAR-02`). Freeze ALL new synthetic meta-gates from this point forward (`PG-04`)."
+  - **Room 3 Decision Card:**
+    - **Ref:** `[TI-L7-09]`, `[TI-L7-10]`
+    - **Deliverable Component:** 3-Ring Scope Fence & Fault Isolation (`ACTIVE_PLAN.md §0`, `later_suggestions/README.md`)
+    - **Failure Mode / Inversion:** Auditors or main agent spiral into endless Ring-3 meta-machinery instead of closing real Ring 1/2 defects.
+    - **Decision Rule / Threshold:** Zero new `agent_loop_check.py` meta-gates unless a live Ring 1 failure is reproduced `[SOURCE-BACKED]`; `later_suggestions/` captures all Ring-3 ideas `[HEURISTIC — NEEDS EMPIRICAL TEST]`.
+    - **Exact Plan / Artifact Spec:** Lock 3-Ring Boundary Contract in `ACTIVE_PLAN.md §0` & `context/AUDIT_LOOP_PROTOCOL.md` v4.0 + create `later_suggestions/README.md`.
+
+- **Room 4 — Dean Fiacco (Competing KPI: 95%+ Verified Data Purity & Explicit Exclusion Accounting):**
+  *"Alex Jones's bookmark (`[TI-L9-02]`) proves how messy account data causes costly mistakes. In SQLite, `2126706557950034213` (`@cbwritescopy`) is `content_state='partial'` with `usable=0`, so `backfill-vectors` intentionally skips it. Aligning `wl_missing` in `5e531478` makes our exclusion accounting 100% truthful (`watchlist_unembedded=0` on complete rows, `1` partial tracked honestly)."*
+  - **Room 4 Decision Card:**
+    - **Ref:** `[TI-L7-11]`, `[TI-L9-02]`
+    - **Deliverable Component:** SQLite Vector/Watchlist Purity (`bp5_archive_scope`, `parity_E`)
+    - **Failure Mode / Inversion:** Counting `partial` rows as missing vectors creates false-positive failures against `backfill-vectors` (`remaining_tweets=0`).
+    - **Decision Rule / Threshold:** `wl_missing` filters `COALESCE(content_state,'complete')='complete'` matching `backfill-vectors` `[SOURCE-BACKED]`.
+    - **Exact Plan / Artifact Spec:** Pushed at `5e531478`; verify `64/64` x2 PASS on `TI Glm`.
+
+- **Room 5 — Treg (Competing KPI: Zero-Footprint Idle RAM & Sub-Second Latency/Token Budget):**
+  *"Eric's live LinkedIn chart (`[TI-L9-03]`, pulled via `read_media`) shows autonomous agents only scale when every run is metered against real output (`8` vs `620` contacts/reply). On Windows 11, our rebuilt `BIN_SHA` `87d5cf9b` kept `0 net/http`, `0 crypto/*`, `vcs.modified=false`, and `61.5s` live YouTube sync — now verify `64/64` x2 on `TI Glm` so `ti-core.exe` returns to `0.0 MiB` idle, `ti-bridge.exe < 10 MiB`, and `ti-mcp.exe < 24 MiB`."*
+  - **Room 5 Decision Card:**
+    - **Ref:** `[TI-L7-13]`, `[TI-L9-03]`
+    - **Deliverable Component:** Windows 11 Runtime Footprint & Dual-Transport Telemetry
+    - **Failure Mode / Inversion:** Rebuilt binaries or live sync leave background memory/handle leaks or regress warm p95.
+    - **Decision Rule / Threshold:** `ti-core` `0.0 MiB` idle, `ti-bridge < 10 MiB` (`HWND=0`), `ti-mcp < 24 MiB`, `http_live_p95 < 1500 ms`, `stdio_live_p95 < 2500 ms` `[SOURCE-BACKED]`.
+    - **Exact Plan / Artifact Spec:** Run `--transport both --check-docs --bharat-proof --repeat 2` on `TI Glm` after pushing Loop 9 doc upgrades -> `64/64` x2 PASS (`exit 0`).
+
+### Mandatory Sacred-Cow Re-Attack (Round 9 — 2 Previously `KEEP` `WAR-ID`s)
+1. **Sacred Cow 1 — `WAR-02` (`scripts/agent_loop_check.py` 64-gate proof harness):** Previously `KEEP & EXPAND` across Loops 6–8. **Re-Attack Verdict (`ADJUST`):** At `78.8 KB`, it outgrew every collector (`x_bookmarks_collector.py` `52.7 KB`, `x_cloud_collector.py` `51.7 KB`, `linkedin_cloud_collector.py` `25.5 KB`). Freeze as Ring-2 baseline; zero new synthetic meta-gates (`PG-04`).
+2. **Sacred Cow 2 — `WAR-04` (`docs/real_gtm_session_proof.md`):** Previously `KEEP & EXPAND` in Loops 7–8. **Re-Attack Verdict (`ADJUST`):** Already proves `< 3.0s` 4-platform synthesis vs `30.0 min` manual baseline + CLI command + 3-step reasoning trace. Freeze baseline; any further narrative expansion is Ring 3 (`PG-05`).
+
+### Round 9 Final 4-Way Disposition
+1. **`KEEP & EXPAND`:** `WAR-01` (4-platform multi-modal recall + partial-tweet alignment), `WAR-07` (YouTube RSS exponential backoff & clean `classifyRSSError` persistence), `WAR-08` (3-Ring Boundary Contract + Ring-3 Rejection Valve + Two-Step Auditor TI Audit).
+2. **`ADJUST`:** `WAR-02` (freeze `agent_loop_check.py` at 64-gate baseline after `5e531478`), `WAR-04` (freeze `docs/real_gtm_session_proof.md` at working baseline).
+3. **`CHANGE` (and why):** Upgrade `context/AUDIT_LOOP_PROTOCOL.md` from v3.1 to v4.0, migrate all refs into append-only `ti_reference_ledger.md`, and repair `ACTIVE_PLAN.md` (`STEP-7.*` -> `STEP-9.*`) & `eric_jordan_office.md` (`v8` -> `v10`) — because Loops 8–9 drifted into stale headers, recycled refs, and Ring-3 meta-bloat.
+4. **`REMOVE / PURGE`:** `PG-04` (synthetic meta-gates & doc-header regex chases in `agent_loop_check.py`) and `PG-05` (decorative expansions of `docs/real_gtm_session_proof.md`) -> permanently parked in `later_suggestions/README.md`.
+
 ---
 
-## Loop 9 (`v10`) Executive War-Room Sprint — YouTube RSS Exponential Backoff & Zero-Unactioned-Error Hardening
-
-- **Trigger (`external_audit.md` Loop 8 @ `0faf10d1`):** All 3 Auditors confirmed 100% of Loop 8 (`v9`) fixes passed (`0 P0`, Auditor 1 Run 1 `64/64` PASS), but scheduled YouTube run `run_20261222_051326_d3d03d` hit transient `HTTP 503` on 5 channels (`ids 2753–2757`) and wrote `retryable=0`, `action=NULL`, and `"<nil> (HTTP 503)"` — tripping `bp5_archive_scope`, `bp2_watchlist_freshness`, and `parity_sqlite` across all 3 auditors.
-- **Executive Command Room (Jordan Crawford `[youtube:TkkKovtRNn8]` & Eric Nowoslawski `[linkedin:7539071916851175424]`):**
-  - *Jordan:* "Real-world APIs blip 503s all day long. One 600ms retry is brittle, and stamping `retryable=0` with `action=NULL` turns a 2-second upstream blip into a permanent false-alarm pager."
-  - *Eric:* "Agreed — fix it at the Go source (`sync.go`), prove it with deterministic unit tests (`rss_retry_test.go`), lock `unresolved_blocking == 0` while honestly reporting `retryable_transient_errors` in `agent_loop_check.py`, and let a live YouTube sync auto-resolve recovered channels naturally instead of touching SQLite by hand."
-- **Specialist Room Execution (`OFFICE-9.1..9.4`):**
-  - `OFFICE-9.1` (Room 1 — Mitchell Keller `[article:2103559089154560000]`): Bounded exponential backoff (`800ms`, `2000ms`, `4000ms`) in `fetchRSSWithBackoff` for transient `fe != nil || st == 0 || st == 429 || st >= 500`, zero wasted retries on terminal 4xx.
-  - `OFFICE-9.2` (Room 3 — Nick Abraham `[linkedin:7540803370304040961]`): Clean fault isolation in `classifyRSSError` — zero `<nil>` formatting, explicit `retryable=1` + auto-retry action for transient vs `retryable=0` + operator verification action for terminal 4xx, persisted in `upsertYouTubeErrorWithMeta`.
-  - `OFFICE-9.3` (Room 4 — Dean Fiacco `[tweet:2128528486134390940]`): Mechanical hard gate `unresolved_blocking == 0` (`COALESCE(resolved,0)=0 AND COALESCE(stale,0)=0 AND (COALESCE(retryable,0)=0 OR action IS NULL OR TRIM(action)='')`) while honestly reporting `retryable_transient_errors={N}` in `bp5_archive_scope`, `bp2_watchlist_freshness`, and `parity_sqlite`, plus `header_freshness` tightened to reject `Loop [2-7]` / `ACTIVE_PLAN v[3-8]`.
-  - `OFFICE-9.4` (Room 5 — Treg `[tweet:2128862784943427957]`): Rebuild Go binaries (`vcs.modified=false`, `0 net/http`, `0 crypto/*`), restart `\TweetIntelBridge`, run live `POST :3011/v1/youtube/sync` to naturally auto-resolve recovered channels and classify active upstream `HTTP 503` channels as `retryable=1` with operator `action`, and pass `--bharat-proof --repeat 2` (`64/64` x2).
+## Rolling Archive Note
+- Loops 1–6 historical room entries migrated to `ti_reference_ledger.md`; Loop 7–8 office decisions preserved inside Layer 1 (`WAR-01..WAR-06`) & Layer 1B (`PG-01..PG-03`). Round 10+ will archive older Layer 2 transcripts to `archive/war_room_rounds/round_{K}.md`.
