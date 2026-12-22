@@ -176,7 +176,7 @@ Local-first GTM intelligence system: captures notifications-ON (`device_follow`)
 
 **Verified State (2026-12-21 - Loop 3 Stage 3 / ACTIVE_PLAN v4 · Loop 2 Audit @ `6e3c956b`):**
 - **Loop 1 External Audit (`SubQ Savant 1.4 'Max' Effort`):** `Locked-1: 88`, `Locked-2: 85`, `Area E: 92`; Bird's-eye `A:68 X-BM:92 B:88 C:93 D:88 F:95 G:82 H:95 I:93 J:94`. Gate: `>96` stop, `D-127` `>= 99/100` x2.
-- **Loop 2 live DB:** `26/26` bookmarks, `53` LinkedIn posts (`31/31` Vision), `3,300` complete tweets (`watchlist=0` unembedded, `2,640` `extra_vecs`), `921` YT videos (`844` complete, `344/345` `>=13m` boxed, `75/75` missing desc confirmed empty via InnerTube). Go `10/10`, Vitest `41/41` (`326/326`), Python `58/58` OK. `mcp_telemetry` + `scripts/agent_loop_check.py` live.
+- **Loop 2 live DB:** `26/26` bookmarks, `53` LinkedIn posts (`31/31` Vision), `3,300` complete tweets (`watchlist=0` unembedded, `2,640` `extra_vecs`), `923` YT videos (`844` complete, `344/345` `>=13m` boxed, `75/75` missing desc confirmed empty via InnerTube). Go `10/10`, Vitest `41/41` (`326/326`), Python `58/58` OK. `mcp_telemetry` + `scripts/agent_loop_check.py` live.
 - **X cookies:** offline SQLite blocked by `v20`; self-heal uses `cdp-share` (`127.0.0.1:9333`, zero prompts). `UserByRestId` resolves `account_screen_name` from `X_TWID` (`404 != auth expiry`).
 
 ### Shared Language & Concepts

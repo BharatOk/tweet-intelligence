@@ -195,3 +195,13 @@
 | 3 | A/X-BM/D/I/J | 92 | 90 | EG-1 96, EG-2 94, EG-3 96, EG-4 88, EG-5 90 | `344/345` vs `100%`; missing Locked & Deliverable Areas; fold RAM into proof |
 
 - **Actioned into `ACTIVE_PLAN — v5`:** `DL-5.1`–`DL-5.6`; `STEP-3.5: FAIL` is superseded by `DL-5.3` / `STEP-4.3`.
+
+## Loop 4 — Stage 4 Independent Subagent Verification (ACTIVE_PLAN v5 @ 0e2cac7d)
+
+| Plan Step ID | Status: PASS/FAIL | Exact file:line or live runtime proof |
+|---|---|---|
+| `STEP-4.1` | PASS | `ACTIVE_PLAN.md:1` `# ACTIVE_PLAN — v5` (`ord14=0x2014`, `15,253 B <= 25,000 B`, CRLF), `Locked & Deliverable Areas` (`:17`), `supersedes STEP-3.5: FAIL` (`:21`), `14` rows in §1 Assumptions table (`:28-43`), all `11` sub-phases (`Sub-Phase 1.1`–`4.2`); `external_audit.md` archives Loop 3 3-auditor scorecards; `audit_log.md` & `eric_jordan_room.md` (`EJ-L4-1`) updated. |
+| `STEP-4.2` | PASS | `go/internal/mcp/telemetry.go` stdlib-only (`0` `net/http`/`crypto/*`), `maxTelemetryFileBytes=8192`, `maxTelemetryTools=32`, `ByTool map[string]ToolStats` (`json:"by_tool"`), wired in `server.go:34,530`; unit tests in `go/internal/mcp/telemetry_bytool_test.go` (`Accuracy`, `RoundTrip`, `CappedAndUnder8KiB`) PASS. |
+| `STEP-4.3` | PASS | Canonical `yt_ge13m_box` SQL honestly recorded as `344/345` (`Ghu6Od2nCuA` pending LLM `429` quota, no false `100%` claim) across `ACTIVE_PLAN.md`, `project intelligence.md`, `work areas/D - youtube.md`, and `project&session notes.md`; blind wipe endpoint never called. |
+| `STEP-4.4` | PASS | `scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` `56/56 PASS (exit 0)`: `bp1_core_idle` (`running_count=0 bridge_hwnd=0 bridge_ws_mib=5.8`), 5-workflow state-machine rubric (`100/100`), `rt_prompt_injection_6x` (`6/6`), `bp4_mcp_ram_36` (`18.66/21.05 MiB < 24`), `bp4_backup_rehearsal` (`quick_check=ok data_loss=[]`), `bp5_canonical_yt_box` (`344/345 doc_has=True`), `bp3_fail_continuity` + `bp3_fail_continuity_mutation`, 6-doc parity incl. `project&session notes.md` SHAs + HTML-comment ledger. Live MCP independently verified (`watchlist=0` unembedded, `0` unresolved errors, cited retrieval). |
+| `STEP-4.5` | PASS | `b59ec66` -> `49add5f` (clean committed binaries `vcs.modified=false`) -> `0e2cac7`; `go vet 0`, `go test 10/10`, Vitest `41/41 (326/326)`, Python `58/58`, `PRAGMA quick_check=ok`, `foreign_key_check=0`, `\TweetIntelBridge` restarted (`HWND=0`, WS `6.27 MiB`), `git status -s` empty. |
