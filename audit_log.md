@@ -247,7 +247,6 @@
 | `campaign_hook_playbook` | 68 | 55 | 1,559 | 100 |
 | `cross_source_provenance` | 251 | 231 | 2,660 | 100 |
 | `zero_hit_honesty` | 107 | 195 | 1,022 | 100 |
-
 - **Derivation:** `weekly_minutes_saved = 250.0` = `sum(max(0, 25 min manual baseline - MCP seconds/60) x 2 runs/week)` over the 5 workflows; observed session calls `780` (`core` `696` + `stdio` `84`).
 - `bp1_core_idle`: `running_count=0`, `bridge_hwnd=0`, `bridge_ws_mib=5.22`, `verdict=PASS`, `attributed_busy=0`, `unattributed_leak=0`.
 - `bp7_real_session_telemetry`: `core calls=696, tools=12, p95=937.0ms, 2633B`; `stdio calls=84, tools=19, p95=2405.6ms, 3279B`.
@@ -431,3 +430,26 @@ Verdict: **STAGE4_PASS** (verified GitHub HEAD `e96484828b5e30eb1c21e78c22ade0ed
 | 3 | A/X-BM/D/I/J (`ordinal:85`) | 98 | 99 | **Mean `97.7` — UNANIMOUS `> 96`** (`EG-3:99, EG-2/4/5:98, EG-1/6/7/8/9/10:97`; legacy 1–10 Prod `A/X-BM/I/J:9.7, D:9.6`; `64/64` x2, Vitest `326/326`, Go `10/10`, Python `58/58`, `0 P0/P1/P2`) | Confirmed `G-L13-1` (`<= 50` lag) and `EG-9` (`lock_holder_pid=2904`) closed; live DB `0` unresolved errors, `852/852` transcripts embedded (`0` unembedded), `56` LinkedIn posts (`32/32` Vision). Step A verbatim; Step B `0 AUD-L14-*`. 2 minor P3s (`G-L14-1` byte count fixed in this archival commit; `G-L14-2` dangling `WAR-09`). |
 
 - **Victory Verdict:** **SOLE STOP CONDITION MET** at Locked SHA `7470713d5b649d111d2519d25389bb95a563f331` — unanimous strict `> 96 / 100` (`>= 97`) across all 3 sequential External Auditors on every `Locked-1`, `Locked-2`, `EG-1..EG-10`, and deep `Area E` area, with `0 P0`, `0 P1`, `0` Ring 1/2 code defects, `0 AUD-L14-*` blind spots, immutable attested binaries (`BIN_SHA 0447b6f8`, PE `Subsystem=2`, `MainWindowHandle=0`), and 6 consecutive `64/64` x2 green proof runs.
+
+---
+
+## Loop 15 — Stage 4 Independent Empirical Verification (`ACTIVE_PLAN — v16`, Pre-Audit SHA `f368e1ad648b3eb18300fc58c1cde1e63d004b88`, 2026-12-23)
+
+- **Protocol Version:** Verbatim `BharatOk/infrasuite-dec2026-audit/main/AUDIT_LOOP_PROTOCOL.md` replaced at `5677a5b0d7a83e84c45ffb0db3f17fd5674af63d` (`Primary Auditor: sub_q_savant@maxeffort`, Stop Condition `>98.9`, Scoring `0.0–100.0`).
+- **Stage 2 `+patch` Gate:** `COVERAGE_OK` (independent read-only subagent, 8/8 checks).
+- **Stage 4 Read-Only Verifier Subagent Verdict:** `STAGE4_VERIFIER_PASS`
+- **Windows 11 Live Proof (`TI Glm` `ordinal:625/627` at `f368e1ad648b3eb18300fc58c1cde1e63d004b88`):**
+  - `HEAD == f368e1ad648b3eb18300fc58c1cde1e63d004b88`, `git status -s` empty, `git diff 0447b6f8..HEAD -- bin/` empty, `C_free_GiB = 40.606 GiB` (`>> 5 GiB`, clearing `A2-L14-P2`).
+  - `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2`: **`proof_exit=0`**, **`[RUN 1/2] SUMMARY: 64/64 checks passed`**, **`[RUN 2/2] SUMMARY: 64/64 checks passed`** (`waited 128s for Core idle exit`).
+  - Key metrics (both runs): `stale_headers=[]`, `bad_eol=[]`, `caps=[]` (`files=67`), `unresolved_blocking=0`, `retryable_transient_errors=0`, `watchlist_unembedded=0`, `transcripts_without_embeddings=0`, `bp3_lock_contention_test: blocked_with_pid=True reacquired_clean=True`, `bp5_canonical_yt_box: canonical_total=353 boxed=344 doc_floor_ok=True false_100pct_claim=False`, `bp7_weekly_minutes_saved=250.0` (threshold `45`), `parity_sqlite` `OK` (`linkedin_media_fts_live=32`, `bookmarks=26`, `live_videos=936`, `canonical_box=344/353`, `real_gtm_proof=True`, `truth_ledger=True`).
+  - `bp7_real_session_telemetry`: Run 1 `core:calls=4328, live_p95=295.5ms (<1500ms), stdio:calls=109, live_p95=366.7ms (<2500ms), ok=True`; Run 2 `core:calls=4363, live_p95=311.5ms (<1500ms), stdio:calls=109, live_p95=459.6ms (<2500ms), ok=True`.
+  - Test Suites: `npx vitest run` `41/41` (`326/326`) `exit 0`; `go vet ./...` (in `go/`) `exit 0`; `go test -count=1 ./...` (in `go/`) `10/10` packages `exit 0`; `python -m unittest discover -s tests` `58/58` `OK` (`1.097s`) `exit 0`.
+  - Binary & Zero-Window Attestation: `bin/ti-bridge.exe` `PE Subsystem=2 (IMAGE_SUBSYSTEM_WINDOWS_GUI)`, `live ti-bridge: pid=17688 MainWindowHandle=0 WS_MiB=2.52`; `go version -m` `vcs.revision=e1f5cb2c7b3fa625363e59dcff7dc0df568aaab8` & `vcs.modified=false` on ALL 3 binaries (`ti-core.exe`, `ti-mcp.exe`, `ti-bridge.exe`).
+
+| Plan Step ID | Status | Proof |
+| :--- | :--- | :--- |
+| `STEP-15.1` | **PASS** | `scripts/agent_loop_check.py` (`b163ec0b`): `py_compile` exit `0`, `0` new gates (stays 64 gates), symmetric `(boxed - b) <= 50` and `(tot - t) <= 50` in BOTH `bp5_canonical_yt_box` (`L1273`) and `parity_sqlite` (`L1600`); proven live in `--repeat 2` (`64/64` x2 `exit 0`). |
+| `STEP-15.2` | **PASS** | `eric_jordan_room.md` (`64424778`, `23,621 B`): canonical Two-Layer Living Evolutionary Ledger with ALL `WAR-01..WAR-08`, `PG-01..PG-05`, `## Round 14`, and full 5-room `## Round 15` (`OFF-15.1..OFF-15.3`). `ti_reference_ledger.md` (`f368e1ad`, `22,754 B`): `32/32` verbatim-backed `ACTIVE` rows (`TI-L15-01` `tweet:2135310123694190920`, `TI-L15-02` `youtube:yKImVaiPXzQ:en:True#4@84880`), zero silent deletions. `ACTIVE_PLAN.md` (`e056f581`, `# ACTIVE_PLAN — v16`, `ord14==0x2014`, `24,601 B` CRLF `<= 25K`, `Sub-Phase 3.5`, `13` rows in §1, zero dangling `WAR-ID`s). `project&session notes.md` (`64424778`, `7,971 B` CRLF `<= 15K`). |
+| `STEP-15.3` | **PASS** | Live Windows 11 `TI Glm` `ordinal:625/627` at `f368e1ad`: `C_free=40.606 GiB`, `--repeat 2` `64/64` x2 `exit 0`, Vitest `41/41 (326/326)`, Go `vet 0` / `test 10/10`, Python unittest `58/58`, `git status -s` empty. |
+| `STEP-15.4` | **PASS** | `git diff 0447b6f8..HEAD -- bin/` empty; `bin/ti-bridge.exe` `PE Subsystem=2` & `MainWindowHandle=0` (`WS_MiB=2.52`); `vcs.revision=e1f5cb2c` & `vcs.modified=false` x3; `context/AUDIT_LOOP_PROTOCOL.md` (`5677a5b0`) verified `sub_q_savant@maxeffort`, `>98.9`, `0.0–100.0` with `0` leftover `999.998`/`1000.000`. |
+| `STEP-15.5` | **PASS** | `stale_headers=[]`, `bad_eol=[]`, `caps=[]` (`files=67`), `0` raw HTML comment markers across all markdown files, `0` Ring-3 scope drift, `PG-04` (`64`-gate cap) & `PG-05` (`docs/real_gtm_session_proof.md` frozen) preserved. |
