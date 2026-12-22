@@ -10,7 +10,7 @@
 - **Historical baseline (2026-12-20, pre-Loop-2 @ `2eb247c`):** 0 P0 / 0 P1, Area E `9.9/9.9` x3, Repo `9.61`, Prod `9.48` (archived in `audit_log.md`).
   - Loop 45 scores: **0 P0 / 0 P1**, Area E **`9.9 / 9.9` (3rd consecutive round)**, Repo mean **`9.61 / 10`**, Prod mean **`9.48 / 10`**.
   - Area A (`29/34` in SQLite, `24/34` in latest rolling `feed.json`): **no case/normalization bug** (`watchlist` all lowercase, `skipped_non_watchlist=0`); 5 quiet handles with `0` DB tweets & `0` feed errors: `capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`. `cdp-share status` & `:9333/json/version` agree (`running: true`, `pid: 1052`, `rssMB: 7`, HTTP `200`).
-  - Area D: **`344/345`** (canonical SQL) — `1` unboxed `>=13m` transcript (`Ghu6Od2nCuA`) pending LLM `429` quota; never claim `100%` until canonical SQL shows `0` unboxed `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description` (no YT spam performed).
+  - Area D: **`344/346`** (canonical SQL) — `1` unboxed `>=13m` transcript (`Ghu6Od2nCuA`) pending LLM `429` quota; never claim `100%` until canonical SQL shows `0` unboxed `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description` (no YT spam performed).
   - Area I (`114` undownloaded): `58` `skipped_policy_class` (`46` `story`, `12` `ad`) + `56` empty-error **100% `non_watchlist`** (`0` eligible watchlist/bookmarked/404 retry loops).
   - Synced all 10 `work areas/*.md` headers (+ `G §6`) to Wave 118 / Loop 45 -> Audit Loop 46 Ready.
 - **Mega-Wave 117b (2026-12-20, MANDATORY X Bell Sync & Cookie Self-Heal LIVE-PROVEN):**
@@ -21,6 +21,7 @@
   - Live workflow run **`50579907012`** passed (`43s`, `ok: true`, `sync_status: "ok"`, `total_following: 471`, `pages_fetched: 3`, `handles_count: 34`, `added: 0`, `removed: 0`, `0` warnings).
   - `bin\ti-core.exe sync-cloud -data-dir data`: exit `0`, `51.1s`, `fetched=887`, `skipped_existing=862`, `updated=3`, `bookmarks_updated=24`, `linkedin_posts_saved=51`, `media_upserted=369`, `skipped_non_watchlist=0`, `collector_errors=[]`. Python **52/52 OK**.
 - **Mega-Wave 116:** Area B live gates PASS (887-record ingest; 316/316 HTTP 200 during active writes, 0 `SQLITE_BUSY`, `quick_check=ok`; 27 mid-fetch route switches, 0 exceptions/console errors); Go `10/10`, Vitest `41/41` (`323/323`).
+- **Loop 5 (`ACTIVE_PLAN - v6`, 2026-12-22):** `ACTIVE_PLAN.md` v6 (`14,322 B`, full schema); canonical `yt_ge13m_box` `344/346` (`3ELTgwA1VX0`, `Ghu6Od2nCuA` pending LLM `429` quota); `transcripts without embeddings: 0` after local `backfill-vectors`; `keyword_only_tweets=57` unified with the exact `ArchiveStatus()` SQL; `\TweetIntelDailyBackup` fixed (`LastTaskResult=0`, restart-on-failure `2`x`5m`, fresh `ti_backup_20261222_014035.sqlite` `quick_check=ok`); `bp6_helium_ban_check` `0` active Helium assignments; `--bharat-proof --check-docs` `59/59` on two consecutive runs.
 - **Auditors (`D-137`):** each auditor gets its own dedicated T3 Code thread on `SubQ Savant 1.4` (`max`), empirical verification only.
 
 ## Verified (Mega-Wave 112b/113)

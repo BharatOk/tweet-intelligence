@@ -1,7 +1,7 @@
 # Work Area D - youtube
 
 > **Live Status (2026-12-21 - Loop 5 Stage 3 / ACTIVE_PLAN v6 · Loop 4 Audit @ `9f3c571`):**
-> - **Loop 2 live DB:** `923` videos (`845` complete, `72` unavailable, `4` captions_disabled, `2` no_matching_language; `843` with `videos.description`). **InnerTube description sweep (2026-12-21):** checked all `75/75` completed videos missing description (`remaining_unprobed=0`, `backfilled=0`, `confirmed_empty_on_youtube=75`, `0` HTTP errors, `0` new transcript errors; spot-checked watch HTML across 5 channels confirms empty `shortDescription`). **`344/345`** `>=13m` complete videos have `box_valid=1`; `sync-youtube` & `backfill-published` run `BelowNormal`.
+> - **Loop 2 live DB:** `923` videos (`845` complete, `72` unavailable, `4` captions_disabled, `2` no_matching_language; `843` with `videos.description`). **InnerTube description sweep (2026-12-21):** checked all `75/75` completed videos missing description (`remaining_unprobed=0`, `backfilled=0`, `confirmed_empty_on_youtube=75`, `0` HTTP errors, `0` new transcript errors; spot-checked watch HTML across 5 channels confirms empty `shortDescription`). **`344/346` (`Ghu6Od2nCuA`, `3ELTgwA1VX0` pending LLM quota)** `>=13m` complete videos have `box_valid=1`; `sync-youtube` & `backfill-published` run `BelowNormal`.
 
 ## 1. Standing directives & user standards (area-scoped)
 
@@ -69,7 +69,7 @@
 
 ## 6. Open loops / tasks / jobs
 
-- **Description coverage for videos:** Live DB has **`344/345`** `>=13m` complete videos with `box_valid=1` (`<13m` intentionally unboxed by gate 13). `videos.description` is populated on **841** of **921** videos (**844** complete transcripts); all **75** remaining completed videos were probed via InnerTube (`remaining_unprobed=0`, `0` errors) and confirmed genuinely empty on YouTube.
+- **Description coverage for videos:** Live DB has **`344/346` (`Ghu6Od2nCuA`, `3ELTgwA1VX0` pending LLM quota)** `>=13m` complete videos with `box_valid=1` (`<13m` intentionally unboxed by gate 13). `videos.description` is populated on **841** of **921** videos (**844** complete transcripts); all **75** remaining completed videos were probed via InnerTube (`remaining_unprobed=0`, `0` errors) and confirmed genuinely empty on YouTube.
 - **Policy/track variants and honest-unavailability paths.** Next: exercise premieres, no-caption, wrong-language and source-block cases without needing him present.
 - **Real-transcript chunking quality and 2-hour ingest timing.** Thresholds are synthetic-only.
 - **YouTube IP-blocking strategy — RESOLVED / IMPLEMENTED in Mega-Wave 79 (2026-12-18).** Directed by Bharat; proxy (`curlx` `DoWithProxy`/`GetWithProxy`, `ResolveYouTubeProxy`) + `yt-dlp` fallback (`ytDlpMu` `D-125` cap=1, `fetchTranscriptViaYtDlp`, `shouldFallbackToYtDlp`, `sync.go`, `wave79_test.go` 3 tests) implemented for IP-block/429/PO-token errors (`D-086` unchanged for genuinely uncaptioned videos).
