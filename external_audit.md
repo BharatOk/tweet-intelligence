@@ -1,19 +1,27 @@
-# External Audit — Loop 8 — SHA 0faf10d123a3bb3c2bb7344eb985b668d185e2fe
+# External Audit — Loop 9 (Locked Commit SHA: c07998b6e36b20e15bc511b84b8698efa2c86d66)
 
-> **Dispatched Sequentially (`D-137`, `SubQ Savant 1.4` `max`):** Auditor 1 (`ordinal:63`) -> Auditor 2 (`ordinal:64`) -> Auditor 3 (`ordinal:74`). Verified HEAD `0faf10d123a3bb3c2bb7344eb985b668d185e2fe`, `ACTIVE_PLAN.md` Line 1 `# ACTIVE_PLAN — v9` (`ord14=0x2014`), `0 P0`.
+**Plan Version Audited:** `# ACTIVE_PLAN — v10` (`ord14=0x2014`, `21,685 B` CRLF `<= 25,000 B`)
+**Protocol Version:** `context/AUDIT_LOOP_PROTOCOL.md` v4.0 (3-Ring Boundary Contract + Auditor Anti-Scope-Creep Lock + Two-Step External Auditor TI Audit)
+**Dispatch Order:** Sequential (`Auditor 1 -> Auditor 2 -> Auditor 3`) on `SubQ Savant 1.4` (`max`), zero shared-host contention.
+**Headline Milestone:** **0 P0, 0 P1** across all 3 External Auditors; **first two-consecutive-green `--bharat-proof --repeat 2` (`64/64` x2, `exit 0`) independently verified by all 3 auditors** at the locked SHA.
 
-## Auditor 1 — Area E Deep (`ordinal:63`, `mcp:c1919447-3f4f-4767-8500-9751ace52bd3`)
-- **Scores:** `Locked-1: 97/100` (was 98), `Locked-2: 96/100`, `Area E: 9.7/10 Repo / 9.6/10 Overall Production` (`0 P0`).
-- **Empirical proof:** Run 1 **`64/64` PASS**; Run 2 **`61/64` (exit 1)** — all 3 failures (`bp5_archive_scope`, `bp2_watchlist_freshness`, `parity_sqlite`) from one shared live cause: `unresolved_errors=5` (5 YouTube channel feed sync `HTTP 503` rows from `run_20261222_051326_d3d03d`, ids `2753`–`2757`, appeared between Run 1 and Run 2).
-- **v9 fixes proven green x2:** `bp2_warm_status_5x` (`[2.3, 2.1, 2.1, 2.0, 2.2]` / `[65.0, 3.2, 3.5, 2.0, 1.9]`), stdio cold prime (`310.3ms / 275.0ms`), `bp7_real_session_telemetry` (`core live_p95=341.2/395.6ms`, `stdio live_p95=346.5/367.1ms`), `bp4_mcp_ram_36` (`18.71/21.19` & `18.30/21.37 MiB`), `bp3_lock_contention_test`, `header_freshness`, `hygiene_all_md`, `Go 10/10`.
-- **Exact next steps (`L8-A1-1`):** Retry transient upstream 503s and auto-resolve on successful re-run (or explicitly classify external transient errors cleanly in the ledger/gate while displaying them honestly), then re-run `--repeat 2` to green x2.
+## Verbatim Scoreboard
 
-## Auditor 2 — Areas B/C/F/G/H (`ordinal:64`, `mcp:5e9cc145-1da4-4205-b36b-611042907bb0`)
-- **Scores:** `Locked-1: 97`, `Locked-2: 95`, `EG-1: 97`, `EG-2: 94`, `EG-3: 96`, `EG-4: 93`, `EG-5: 92`, `EG-6: 97`, `EG-7: 95`, `EG-8: 95`, `EG-9: 95`, `EG-10: 96` (Overall mean **`95.2`**, `0 P0`).
-- **Empirical proof:** `--repeat 2` **exit 1**: Run 1 `61/64`, Run 2 `61/64` — same 3 failures from `unresolved_errors=5` (`RSS_SYNC_FAILED … (HTTP 503)` on 5 YouTube channels, `first_seen_at=2026-12-22T05:13:38Z`, `occurrences=1`, `retryable=0`). Every v9-targeted fix PASSED x2 (`bp2_warm_status_5x` `[2.9,2.2,2.2,2.1,1.9]` / `[2.3,1.9,4.2,1.9,1.9]`; stdio primes `274/250ms` + `338/366ms`; `bp7 live_p95` core `309.3/306.2ms`, stdio `355.4/372.7ms`; Go `10/10`, Vitest `326/326`, Python `58/58`, 8/8 hidden tasks, 7/7 backups, UI bundle 200).
-- **Exact next steps (`L8-A2-1..3`):** Mark 5xx/429/timeout `RSS_SYNC_FAILED` rows `retryable=1` with backoff retry and auto-resolve on next successful channel sync; ensure every unresolved error has a non-null `action` or retryable lifecycle; re-run YouTube sync and assert `unresolved_nonterminal == 0`; track per-area external `>96` scores in `audit_log.md`.
+| Auditor | Scope & Run | Locked-1 | Locked-2 | Primary Deliverable / Mean | `--repeat 2` Proof | Key Empirical Gaps (Ring 1 & Ring 2 Only) |
+|---|---|---:|---:|---:|---|---|
+| **Auditor 1** | Area E Deep (`ordinal:65`) | **98** | **97** | **Area E: 97 (9.7/10)** (bird's-eye: A 68, X-BM 92, B 88, C 92, D 87, F 95, G 91, H 95, I 93, J 94) | **`64/64` x2 PASS (`exit 0`)** | `P2-1`: `ti-mcp.exe` & `ti-bridge.exe` built with `vcs.modified=true` (only `ti-core.exe` `false`); `P3-1/2`: office citation precision ("contacts per positive response" vs "contacts/reply", TI-L9-04 paraphrase); `P3-3`: `go tool nm` vacuous on stripped exes (use `go list -deps`); `P3-4`: `keyword_only_tweets=58` live vs `57` in plan. |
+| **Auditor 2** | Areas B/C/F/G/H (`ordinal:66`) | **98** | **96** | **Overall Mean: 96.3** (`EG-1:97, EG-2:95, EG-3:97, EG-4:96, EG-5:94, EG-6:97, EG-7:96, EG-8:97, EG-9:96, EG-10:97`) | **`64/64` x2 PASS (`exit 0`)** | `P2`: `ti-bridge.exe` & `ti-mcp.exe` `vcs.modified=true`; `EG-2/4`: 11 unresolved transient `retryable=1` rows + surface retryable vs blocking; `EG-1/8`: state `58 = 57 non-watchlist + 1 partial watchlist` explicitly. |
+| **Auditor 3** | Areas A/X-BM/D/I/J (`ordinal:75`) | **97** | **97** | **EG Mean: 96.4** (`EG-1:98, EG-2:96, EG-3:97, EG-4:96, EG-5:95, EG-6:97, EG-7:97, EG-8:95, EG-9:96, EG-10:96`; Prod: A 9.5, X-BM 9.6, D 9.4, I 9.6, J 9.6) | **`64/64` x2 PASS (`exit 0`)** | `G-L9-1` (`P2`): `vcs.modified=true` on `ti-mcp.exe`/`ti-bridge.exe`; `G-L9-2` (`P3`): dead unused `upsertYouTubeError` in `sync.go:431`; `G-L9-3` (`P3`): notes drift (`57`/`2766` vs live `58`/`2765`); `G-L9-4` (`P3`): add retry-escalation bound (`>=5` occurrences or `>48h`) so `retryable=1` cannot become an infinite parking lot; `G-L9-5` (`P3`): stamp `action` + `last_seen_at` when auto-resolving RSS errors. |
 
-## Auditor 3 — Areas A/X-BM/D/I/J (`ordinal:74`, `mcp:08c3f068-7074-4642-8c62-a46249faed4d`)
-- **Scores:** `Locked-1: 97` (Δ0), `Locked-2: 94` (+1), `EG-1: 97`, `EG-2: 93` (-3), `EG-3: 97`, `EG-4: 94` (-1), `EG-5: 91` (+1), `EG-6: 97`, `EG-7: 95` (+3), `EG-8: 95` (-1), `EG-9: 96`, `EG-10: 96` (`0 P0`). Production: `A: 9.3`, `X-BM: 9.4`, `D: 8.5`, `I: 9.4`, `J: 9.4`.
-- **Empirical proof:** `--repeat 2` **exit 1** (`61/64` x2) — `bp7_real_session_telemetry` PASS both runs (Loop 7 stdio finding fixed via `DL-9.1`). All 3 failures are `unresolved_errors=5` (`RSS_SYNC_FAILED`, `retryable=0`, `action=NULL`, ids `2753`–`2757`, `HTTP 503`).
-- **Exact next steps (`L8-A3-1..3`):** Classify upstream 5xx (`HTTP 503`) as `retryable=1` with clean non-`<nil>` error message + backoff retry + auto-resolve on later channel sync success; for terminal errors require non-null `action`; add gate check failing any unresolved row with `retryable=0 AND action IS NULL`; encode self-healing error lifecycle into `ACTIVE_PLAN v10` EG-2 and prove `64/64` x2 at one locked SHA.
+## Two-Step External Auditor TI Audit Receipt
+- **Step A (Ledger Integrity):** All 3 auditors independently ran `narrow()` + `pull()`/`read_source()`/`read_media()` across top 6–8 `ACTIVE` refs in `ti_reference_ledger.md`. Auditors 2 & 3 confirmed 100% verbatim faithfulness with zero distortion/cherry-picking; Auditor 1 flagged two precision fixes in `eric_jordan_office.md` (`TI-L9-03` "contacts per positive response" and `TI-L9-04` exact quote) — fixed in Loop 10.
+- **Step B (Net-New Blind-Spot Discovery):** All 3 auditors swept net-new axes (`search(offset/kind)`, `list_boxes`, `related_content`, `read_media`, `whats_new`). **Zero high-confidence blind spots qualified (`0` `AUD-L9-*` refs emitted).**
+
+## Main-Agent Ring-3 Rejection Valve Classification (Loop 9 -> Loop 10 / v11)
+- **Ring 1 & Ring 2 Executed in Loop 10 (`v11`):**
+  1. `G-L9-1` (P2, all 3 auditors): Clean-tree Go rebuild of ALL 3 binaries to `$env:TEMP` first so `go version -m` reports `vcs.modified=false` on `ti-core.exe`, `ti-mcp.exe`, AND `ti-bridge.exe` + exact SHA256 triplet + `go list -deps` (`0 net/http`, `0 crypto/*`).
+  2. `G-L9-2` (P3, Auditor 3): Remove dead unused `upsertYouTubeError` from `go/internal/youtube/sync.go`.
+  3. `G-L9-4` (P3, Auditor 3): Add deterministic Ring-1 retry-escalation bound in `go/internal/youtube/rss_retry.go` (`>= 5` occurrences or `> 48h` -> `retryable=0`, `"ESCALATED: ..."` action) + 3 deterministic stdlib unit tests in `rss_retry_test.go`.
+  4. `G-L9-5` (P3, Auditor 3): Stamp `action='auto_resolved_on_http_200_recovery'` and `last_seen_at=now` when auto-resolving `RSS_SYNC_FAILED` in `go/internal/youtube/sync.go`.
+  5. `G-L9-3` & Office Precision (P3, all 3 auditors): Reconcile `58 = 57 non-watchlist + 1 partial watchlist (@cbwritescopy)` and live `2,765 extra_vecs` across `ACTIVE_PLAN.md` & `project&session notes.md`; fix `TI-L9-03` & `TI-L9-04` verbatim precision in `eric_jordan_office.md`.
+- **Ring 3 Shunted / Frozen:** Zero new synthetic meta-gates added to `scripts/agent_loop_check.py` (`PG-04`); `docs/real_gtm_session_proof.md` remains frozen (`PG-05`).
