@@ -1,9 +1,9 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-21 - Loop 5 Stage 3 / ACTIVE_PLAN v6 · Loop 4 Audit @ `9f3c571`):**
+> **Live Status (2026-12-21 - Loop 6 Stage 3 / ACTIVE_PLAN v7 · Loop 5 Audit @ `7079771`):**
 > - **Schema:** `linkedin_posts.content_state` is tracked and read back; tables include `linkedin_media_fts`.
 > - **Wave 109:** `_merge_record` recomputes `content_state`.
-> - **Mega-Wave 112 closures:** `55` posts, `32/32` media Vision-indexed, `linkedin_media_fts` `31` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
+> - **Mega-Wave 112 closures:** `55` posts, `32/32` media Vision-indexed, `linkedin_media_fts` `32` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
 > - **Known open loops:** none in code/DB; live (`55` posts, `32/32` media Vision-indexed; deterministic ~220-rune manifest preview live, `0` `[undescribed LinkedIn post`).
 
 ### Product Intent

@@ -174,7 +174,7 @@ MCP retrieval and tool quality > X capture > unattended runs > Core > YouTube > 
 
 Local-first GTM intelligence system: captures notifications-ON (`device_follow`) X accounts (+ Vision LLM-only images), YouTube transcripts, Cloud X Bookmarks (`D-128`), and Cloud LinkedIn Experts (`D-129`) into SQLite WAL + FTS5 + IVF16 + `extra_vecs` + `tweet_media_fts`, served via `D-122` Streamable HTTP MCP (`:3011/mcp`), stdio `ti-mcp.exe`, and `ti-core.exe`.
 
-**Verified State (2026-12-21 - Loop 5 Stage 3 / ACTIVE_PLAN v6 · Loop 4 Audit @ `9f3c571`):**
+**Verified State (2026-12-21 - Loop 6 Stage 3 / ACTIVE_PLAN v7 · Loop 5 Audit @ `7079771`):**
 - **Loop 1 External Audit (`SubQ Savant 1.4 'Max' Effort`):** `Locked-1: 88`, `Locked-2: 85`, `Area E: 92`; Bird's-eye `A:68 X-BM:92 B:88 C:93 D:88 F:95 G:82 H:95 I:93 J:94`. Gate: `>96` stop, `D-127` `>= 99/100` x2.
 - **Loop 2 live DB:** `26/26` bookmarks, `53` LinkedIn posts (`31/31` Vision), `3,300` complete tweets (`watchlist=0` unembedded, `2,640` `extra_vecs`), `923` YT videos (`844` complete, `344/346` `>=13m` boxed, `75/75` missing desc confirmed empty via InnerTube). Go `10/10`, Vitest `41/41` (`326/326`), Python `58/58` OK. `mcp_telemetry` + `scripts/agent_loop_check.py` live.
 - **X cookies:** offline SQLite blocked by `v20`; self-heal uses `cdp-share` (`127.0.0.1:9333`, zero prompts). `UserByRestId` resolves `account_screen_name` from `X_TWID` (`404 != auth expiry`).
@@ -194,7 +194,7 @@ Each area's durable record, live state, and next actions live in its single unif
 - **A - X capture & watchlist.** `work areas\A - X capture.md`. Cloud `device_follow` capture (`cloud-x-feed`), `D-128` bookmarks, `D-130` cloud X bell-experts sync.
 - **B - Run lifecycle & scheduling.** `work areas\B - run lifecycle.md`. Unattended truthful runs, immutable terminal rows (`409`), linked cursor retries, `D-130` local-X retirement.
 - **C - Core, storage & startup.** `work areas\C - core.md`. Go `ti-core.exe` (`0.0 MiB` idle, `< 50 MiB` active), `-H=windowsgui` `ti-bridge.exe` (`< 10 MiB` steady-state, `6.4–7.6 MiB` measured), `exec_job_windows.go`, `reconcile-db` Pass A–V. `ti-core serve` binds `:3010` before `OpenEngine`, opening the engine in the background so `/health` and the listener answer immediately on cold wake.
-- **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. **921** videos (**841** described) / **844** transcripts; `344/346` `>=13m` boxed; InnerTube checked all `75` empty-desc rows (`0` errors).
+- **D - YouTube acquisition & transcripts.** `work areas\D - youtube.md`. **923** videos (**843** described) / **845** transcripts; `344/346` `>=13m` boxed; InnerTube checked all `75` empty-desc rows (`0` errors).
 - **E - Retrieval, MCP & LLM (the product).** `work areas\E - retrieval-mcp.md`. `D-122` Streamable HTTP `POST /mcp` primary + `ti-mcp.exe` stdio (`< 24 MiB`), 23 tools, `extra_vecs` YT+X+bookmarks+LinkedIn.
 - **F - Operations, backups & RAM.** `work areas\F - operations.md`. Verified `VACUUM INTO` backups, 8 zero-window `D-123` tasks (`ti-bridge.exe` direct AtLogOn + `--exec-hidden`), `\TweetIntelLLMDrain --log`.
 - **G - Protocol & error ledger.** `work areas\G - protocol.md`. `D-126`/`D-127` 4-rule Audit Loop Protocol & 2x >= 9.9/10 gate, `D-119`/`D-120` sync lock, CRLF caps, lean auditor context (`D-135`).

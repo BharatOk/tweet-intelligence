@@ -96,7 +96,7 @@
 ## Mega-Wave 112 closures (`SOURCE_SHA 351c87a160d305bfa550549cd145fc66e29d72b3` -> `BIN_SHA 275a4473a22a5269a90c0f8befecba8f6da993c0`)
 
 - Audit Loop 39 code & test gaps across Areas B, C, E, F, H, X-BM, J (`Mega-Wave 112` commit): settings atomic rename rollback, run/error scoping, media base64 accounting, bookmarked manifest clamps, LinkedIn collector, bookmark collector, Python tests.
-- Living docs: `<!--` HTML comment markers scrubbed to `0`; all 14 docs synced to Wave 110 telemetry (Vitest `320/320`, Python `47/47`, Go `9/9`, backup `10,133 ms`/`19` tables, `ti-mcp` 3x36 `< 24 MiB`).
+- Living docs: HTML comment markers scrubbed to `0`; all 14 docs synced to Wave 110 telemetry (Vitest `320/320`, Python `47/47`, Go `9/9`, backup `10,133 ms`/`19` tables, `ti-mcp` 3x36 `< 24 MiB`).
 
 ## Audit Loop 39 (HEAD `9c554c1bfff967f0f853dc5c6654146dd121b1d7`, 3 parallel Neon auditors)
 
@@ -225,3 +225,13 @@
 | `STEP-5.3` | PASS | `\TweetIntelDailyBackup` fixed with restart-on-failure (`2` retries / `5` min) + start-when-available, re-run live `LastTaskResult=0`, fresh `ti_backup_20261222_014035.sqlite` (`220,114,944 B`, `quick_check=ok`, `verified_at 2026-12-22T01:40:35Z`); all 7 non-daemon tasks `LastTaskResult=0`, Bridge daemon running. |
 | `STEP-5.4` | PASS | `scripts/agent_loop_check.py`: `HTTPClient.rpc` `timeout=60` (`:81`), `cold_wake_warmup` (`:466-482`), strict `bridge_ws < 10.0` (`:595`), live-growth-safe `bp5_canonical_yt_box` `boxed >= 344` (`:1032-1046`), `tr_noemb == 0` (`:1049-1086`), auditable `_rubric` + `bp7_weekly_minutes_saved >= 45` (`:842-900`), `bp6_helium_ban_check` (`0` active across 311 files, `:915-931`), `header_freshness` (`:1186-1201`). |
 | `STEP-5.5` | PASS | `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` **`59/59 PASS (exit 0)` x2 consecutive runs**; `go vet 0`, `go test 10/10`, `0 net/http`/`crypto/*`, Vitest `41/41 (326/326)`, Python `58/58`, `git status -s` empty, pushed `f4552f32de58921684b7f19b2e72d62fd8cb0d08`. |
+
+## Loop 5 — External Auditor Scores (v6 @ 7079771)
+
+| Auditor | Scope | Locked-1 | Locked-2 | Area E / EG mean | Key findings |
+|---|---|---:|---:|---:|---|
+| 1 | Area E (`ordinal:57`) | 97 | 93 | Area E 94 | P2-1 proof 2/2 red (60s timeout; `bp1_core_idle` `waited_s=230`); J:6 `31` vs `32` |
+| 2 | B/C/F/G/H (`ordinal:60`) | 96 | 93 | Mean 94.6 | PI `923` vs `921`; stale notes Next steps; `audit_log:99` raw HTML-comment literal; synthetic minutes-saved |
+| 3 | A/X-BM/D/I/J (`ordinal:67`) | 96 | 92 | Mean 93.7 | proof flaked run 2 (`bp1_core_idle`); needs idle orchestration, live UX benchmark, live config Helium, mechanical SQLite parity |
+
+- **Actioned into `ACTIVE_PLAN — v7`:** `DL-7.1`–`DL-7.5` (mapped to `L5-A1`–`L5-A3`, `EJ-L6-1`, `R-6`).

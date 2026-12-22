@@ -56,3 +56,13 @@
 - **Ref:** `tweet:2119817928480616923` (@joshwhitfieldai)
 - **Why it matters:** a quality score is only credible when each criterion points at the evidence behind it.
 - **Decision / upgrade:** the GTM rubric judge now emits per-criterion evidence (ref IDs, token counts, chars, latency ms) alongside every score.
+
+## EJ-L6-1 — @joshwhitfieldai / expert-room synthesis: prove the workflow, not the vibe
+
+- **Decision / upgrade:** a GTM system is judged by a timed, state-machine workflow with a rubric, and every metric it publishes must be derived from live sessions (no synthetic minutes-saved).
+
+| Sources Checked | Ref | Why |
+|---|---|---|
+| X thread | `thread:2120268768215511283` | GTM engineer roadmap and tooling stack (@coldemailchris) |
+| LinkedIn | `linkedin:7538709565908066306` | Agent-driven cold email agency workflow (@outboundphd) |
+| Archive | `archive_status` | Live coverage counts: `transcripts without embeddings: 0`, `57+4` keyword-only, LinkedIn `55/32` |

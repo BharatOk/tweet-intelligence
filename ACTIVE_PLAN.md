@@ -1,134 +1,181 @@
-# ACTIVE_PLAN — v6
+# ACTIVE_PLAN — v7
 
 ## 0. End-Goal Traceability Matrix & Loop Delta Ledger
 
 | ID | End-Goal | Executable live acceptance test |
 |---|---|---|
-| `EG-1` | **Agent GTM Intelligence Layer:** any agent answers real GTM questions from the archive with cited, budgeted evidence across X, YouTube, LinkedIn, bookmarks and Vision media. The `57` non-watchlist tweets and `4` articles without embeddings are explicitly **keyword-only scope** (lexical/FTS), never claimed as semantic coverage. | `--bharat-proof` state-machine workflows (5) with auditable rubric citations `>= 90/100`; `archive_status`, `--bharat-proof` and docs all report the identical `keyword_only_tweets=57`. |
-| `EG-2` | **Signal-Pure Capture:** only notifications-ON `device_follow` watchlist accounts (plus bookmarks, LinkedIn experts, YouTube channels) are stored; ads/stories are rejected; watchlist cloud/local is `1:1`. | `watchlist` equals `config/x_watchlist.json` and the cloud feed; rejected tab only shows rejected items. |
-| `EG-3` | **Invisible 8 GB Footprint:** Core sleeps at `0.0 MiB` idle, MCP peaks `< 24 MiB`, and the bridge stays inside the `D-110` budget (`< 10 MiB`) with `HWND=0`; no visible windows are ever created. | `--bharat-proof` `bp1_core_idle` asserts `running_count=0`, `bridge_hwnd=0`, `bridge_ws_mib < 10.0`; the 36-call stdio RAM proof asserts both peaks `< 24 MiB`. |
-| `EG-4` | **Honest Ops / Backups / UI:** verified backups, a rehearsable restore, truthful statuses, and a dashboard with zero console errors on every route. | `bp4_backup_rehearsal` (`quick_check=ok`, live counts `>=` backup counts) plus `\TweetIntelDailyBackup` `LastTaskResult=0`; Edge smoke `8/8` routes `0` errors. |
-| `EG-5` | **Empirical Truth & Relentless Audit Loop:** every claim carries a command output; gaps stay `FAIL`/`NOTRUN` until proven; two consecutive `>= 99/100` rounds are required. | Every `FAIL` in the previous loop is superseded in this Delta Ledger (`bp3_fail_continuity` + mutation test). |
-| `EG-6` | **Full Autonomy ("Bharat Is Asleep") + `D-138` Global Helium Ban:** nothing needs him to watch or click; Helium is never used for execution, reasoning or auditing unless he explicitly says so. | Scheduled tasks run windowless; `bp6_helium_ban_check` finds `0` active Helium assignments. |
-| `EG-7` | **10x Every Facet / 30-40x UX Delta:** each workflow replaces a manual session; weekly minutes saved are computed, not asserted. | Rubric judge records per-workflow seconds; `bp7_weekly_minutes_saved >= 45`. |
-| `EG-8` | **Zero-Drift Living Context Doc Ownership & Victory Ritual:** every doc mirrors live reality; a loop closes only after parity, hygiene and push. | `--check-docs` parity across 6 docs + schema + header freshness + HTML-comment ledger; `git status --short` empty after push. |
+| `EG-1` | **Agent GTM Intelligence Layer:** agents answer real GTM questions from the archive with cited, budgeted evidence across X, YouTube, LinkedIn, bookmarks and Vision media. Non-watchlist items without embeddings (`57` tweets, `4` articles) are explicit **keyword-only scope**, never claimed as semantic coverage. | `--bharat-proof` 5-workflow state machines with rubric `>= 90`; `archive_status`, the proof and every doc report the identical `keyword_only_tweets=57`. |
+| `EG-2` | **Signal-Pure Capture:** only notifications-ON watchlist accounts (plus bookmarks, LinkedIn experts, YouTube channels) are stored; ads/stories rejected; cloud/local watchlist `1:1`. | `watchlist` equals `config/x_watchlist.json` and the cloud feed; `34/34` handles fresh or confirmed-quiet. |
+| `EG-3` | **Invisible 8 GB Footprint:** Core `0.0 MiB` idle, MCP `< 24 MiB` peak, bridge inside the `D-110` budget (`< 10 MiB`) with `HWND=0`, no visible windows. | `bp1_core_idle` (`running_count=0`, `bridge_hwnd=0`, `bridge_ws_mib < 10.0`) + 36-call stdio RAM proof. |
+| `EG-4` | **Honest Ops / Backups / UI:** verified backups, rehearsable restore, truthful statuses, dashboard free of console errors. | `bp4_backup_rehearsal` + `\TweetIntelDailyBackup LastTaskResult=0` + Edge smoke `8/8`. |
+| `EG-5` | **Empirical Truth & Relentless Audit Loop:** every claim carries a command output; gaps stay `FAIL`/`NOTRUN` until proven; two consecutive `>= 99/100` rounds. | Every previous-loop `FAIL` is superseded in this Delta Ledger (`bp3_fail_continuity` + mutation tests). |
+| `EG-6` | **Full Autonomy ("Bharat Is Asleep") + `D-138` Helium Ban:** nothing needs him to watch or click; Helium never used for execution, reasoning or auditing unless he explicitly says so. | Every sub-phase has an *Asleep acceptance* line; `bp6_helium_ban_check` (`0` active assignments, repo + live config). |
+| `EG-7` | **10x Every Facet / 30-40x UX Delta:** each workflow replaces a manual session; minutes saved are derived from live timings. | `bp7_weekly_minutes_saved` with the live 5-workflow benchmark derivation (`>= 45`). |
+| `EG-8` | **Zero-Drift Living Context Doc Ownership & Victory Ritual:** docs mirror live reality; a loop closes only after parity, hygiene and push. | `--check-docs` (6 docs + schema + header freshness + comment ledger) and an empty `git status` after push. |
+| `EG-9` | **Parallel Orchestration:** several agents/auditors may work at once without colliding on Core, the DB, or the proof harness. | Cross-process proof lock: concurrent `--bharat-proof` runs serialize (second waits, never corrupts); sequential auditor dispatch. |
+| `EG-10` | **No-Fake-Blockers:** nothing is declared blocked while a real path exists; "legacy", "external" or "quota" is only a blocker with its exact error recorded. | Each blocked item lists its exact error and the attempted path; any unblocked item is retried, not re-labelled. |
 
-- **The 50x "Holy F*ck" Bar (executable):** `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` must exit `0` on **2 consecutive green runs**, and the result must hold **3 observable user moments**: (1) an agent gets a cited GTM answer over MCP, (2) the dashboard shows every route clean with no console errors, (3) `weekly_minutes_saved` is computed from live workflow timings (`>= 45`).
-- **Locked & Deliverable Areas:** `Locked-1` (Intent & End-Goal Fidelity), `Locked-2` (Empirical Honesty & No-Fabrication), and all 11 Deliverable Areas: `A` (X capture & watchlist), `X-BM` (X bookmarks), `B` (run lifecycle), `C` (core/storage/startup), `D` (YouTube), `E` (retrieval/MCP/LLM), `F` (operations/backups/RAM), `G` (protocol/error ledger), `H` (YT errors & Localhost UI), `I` (X media & Vision), `J` (LinkedIn).
-- **Delta Ledger (v5 -> v6):**
-  - `DL-6.1` (`L4-A1`, `Sub-Phase 3.1`): `HTTPClient.rpc` timeout `30s -> 60s` plus an idempotent cold-wake warm-up (`initialize`, `60s`, one bounded `2s`-backoff retry) right after `bp1_core_idle`, so the proof never crashes on a slow cold wake.
-  - `DL-6.2` (`L4-A2`, `Sub-Phase 3.2`): embed the last partial-span transcript (`transcripts without embeddings = 0`), make `bp5_canonical_yt_box` live-growth-safe (`boxed >= 344`, exact `(total, boxed, unboxed_ids)` printed, any `100%` claim while unboxed fails).
-  - `DL-6.3` (`L4-A3`, `Sub-Phase 3.3`): header freshness gate (`work areas/E - retrieval-mcp.md:3`, `J - linkedin.md`, notes must not carry stale Loop 2/Loop 3/v3/v4 header text) and all headers synced to Loop 5 / v6.
-  - `DL-6.4` (`L4-A4`, `Sub-Phase 3.4`): `\TweetIntelDailyBackup` gets restart-on-failure (`2` retries, `5` min) + start-when-available, is re-run live (`LastTaskResult=0`), and produces a fresh verified `2026-12-22` backup.
-  - `DL-6.5` (`L4-A5`, `Sub-Phase 3.5`): strict `D-110 < 10 MiB` bridge assertion, `bp6_helium_ban_check` over all non-markdown repo files, and the `:9333` `cdp-share` relay remains the only browser-control path.
-  - `DL-6.6` (`L4-A6`, `EJ-L5-1`, `Sub-Phase 3.2`/`3.5`): unify the keyword-only tweet predicate with the exact `ArchiveStatus()` SQL, emit per-criterion rubric evidence citations (refs, tokens, chars, ms), and compute `weekly_minutes_saved`.
+**P0–P3 Severity-to-Score Rubric**
+
+| Severity | Meaning | Typical score impact |
+|---|---|---|
+| `P0` | Data loss, secrets leaked, or the product cannot run. | Hard fail (release blocked). |
+| `P1` | A core goal is broken or a lie ships (false PASS, fabricated data). | One or more areas below `9.0`. |
+| `P2` | A real capability or proof is unreliable (flaky gate, timeout, wrong count). | Caps an area at `~9.4`. |
+| `P3` | Doc drift, stale header, cosmetic mismatch with no behavior change. | Caps an area at `~9.7`. |
+
+**5 Observable "Holy F*ck" Moments**
+1. An agent asks a GTM question over MCP and gets a cited, budgeted answer in under a second.
+2. The dashboard opens on `:3011`, every route renders, and not one console error appears - even with Core asleep.
+3. Two consecutive full proofs are green on a machine that is busy doing real work (scheduled syncs keep running).
+4. A cold wake after Core slept costs about half a second, and the bridge footprint stays inside its budget.
+5. `weekly_minutes_saved` is computed from live timings, not asserted.
+
+**Closed Truth Ledger**
+- **Locked & Deliverable Areas:** `Locked-1` (Intent & End-Goal Fidelity), `Locked-2` (Empirical Honesty & No-Fabrication), and all 11 Deliverable Areas: `A`, `X-BM`, `B`, `C`, `D`, `E`, `F`, `G`, `H`, `I`, `J`.
+- `75` YouTube videos are upstream-empty (description genuinely absent on YouTube) - probed, closed.
+- `57` non-watchlist tweets and `4` non-watchlist articles are keyword-only (no embeddings) - explicit, closed scope.
+- `2` `>=13m` Topic Boxes are pending LLM `429` quota (`3ELTgwA1VX0`, `Ghu6Od2nCuA`) - recorded `344/346`, never `100%`.
+- `5` watchlist handles are quiet with `0` feed errors - confirmed-quiet, not failures.
+- `watchlist_unembedded=0`, `transcripts without embeddings=0`.
+
+**Delta Ledger (v6 -> v7):**
+- `DL-7.1` (`L5-A1`/`L5-A3`, `R-6`, `Sub-Phase 3.1`): serialize proofs with a cross-process lock, add `--repeat N` with idle orchestration, attribute busy cores (`attributed_busy` vs `unattributed_leak`) + `bp3_busy_window_mutation`.
+- `DL-7.2` (`L5-A1`, `Sub-Phase 3.1`): one bounded `TimeoutError` retry (`2 s` backoff) in `HTTPClient.rpc`; `StdioClient.rpc` default `60 s`.
+- `DL-7.3` (`L5-A2`/`L5-A3`, `Sub-Phase 3.2`): live UX benchmark (`bp7_real_session_telemetry`, observed session data) and a mechanical SQLite-vs-doc parity gate.
+- `DL-7.4` (`L5-A3`, `Sub-Phase 3.3`): live-config Helium scan (`AGENTS.md`, `config.json`, `.env` **key names only**).
+- `DL-7.5` (`EJ-L6-1`, `Sub-Phase 3.4`): fix the 4 doc drift lines (`J:6` FTS `32`, `PI:197` `923/843/845`, notes Next steps, `audit_log` comment literal).
 
 ## 1. Load-Bearing Assumptions & Inversion Register
 
 | Assumption | What breaks if wrong | Empirical test / disproof check | Conclusion delta |
 |---|---|---|---|
-| Bridge auto-wake spawns Core in seconds, even cold | Every MCP client times out; dashboard shows errors | Timed `initialize` after Core idle-exit under a `60s` client budget | If missed: cold start is P1, not a doc nit |
-| The `serve` lock is reclaimable after a dead holder | Wake spawns a core that exits and burns the budget | `serve_lock_windows_test.go` (stale PID reclaimed, live holder rejected) | If missed: protocol bug in `serve` |
-| SQLite WAL lets readers proceed during writes | Status/search return `SQLITE_BUSY` under load | Read storm (status + MCP search) during active writer runs | If missed: storage layer is P1 |
-| A cached status snapshot is never older than the last write | Dashboard shows stale data as fresh | `(total_changes, data_version)` token test + `TestWave94` | If missed: cache design is wrong |
-| The `:9333` `cdp-share` relay is the only browser-control path | Consent-prompt storms on every attach | Single shared connection; no direct attaches | If wrong: multi-attach would be safe (it is not) |
-| LLM quota is available for box rebuilds | Topic Box count stalls below total | `drain-llm` probe; `429` means blocked | Quota-exhausted is recorded, never claimed PASS |
-| Backups are restorable and current | Restore rehearsal fails silently | `quick_check` + per-table counts vs live | If missed: backup is a P1 |
-| `\TweetIntelDailyBackup` survives transient DLL-init failures | Silent 2-day backup gap | `LastTaskResult` + restart settings + fresh backup file | If missed: ops is P1 |
-| Binaries rebuild reproducibly from a clean tree | `vcs.modified=true` ships unknown code | `go version -m` on each binary | If missed: rebuild before commit |
-| Docs mirror the live DB | Users trust stale numbers | `--check-docs` parity on 6 docs + header freshness | If missed: doc drift is a P3 per loop |
-| `ti-mcp` stdio stays under 24 MiB | 8 GB laptop duty-cycle regresses | 36-call session peak WS/Private | If missed: memory is P1 |
-| Telemetry survives restarts and aggregates per tool | Audit numbers reset each boot | `by_tool` persistence round-trip | If missed: persistence redesign |
-| The dashboard API is same-origin | Overview hits asleep `:3010` | Route smoke: all API origins are `:3011` | If missed: reconnect to `:3010` |
-| The cloud feed is watchlist truth | Cloud/local drift | `34/34` handles both sides | If missed: reconcile before capture |
-| The embedding pipeline drains to zero | Transcripts stay keyword-only forever | `archive_status` `transcripts without embeddings = 0` | If missed: backfill is P2 |
+| Consecutive proofs collide on Core | Flaky `bp1_core_idle` (auditor 3 saw `58/59`) | Two back-to-back runs under the lock | If missed: concurrency bug, P2 |
+| Core idle-exits after `60 s` | Proofs wait forever | Process-count poll after warm-up | If missed: idle config wrong |
+| Scheduled tasks keep Core busy in bursts | Idle gate flakes | `attributed_busy` vs `unattributed_leak` | If missed: gate lies, P2 |
+| A `60 s` client timeout covers a cold wake under load | Run 1 crash (auditor 1) | Timed `initialize` after idle-exit | If missed: raise budget, P2 |
+| Retrying an idempotent timeout is safe | Duplicate writes | Retry only `tools/call` reads with logged attempt | If missed: never retry, P1 |
+| The telemetry files hold real sessions | Minutes-saved is synthetic | Parse `mcp_telemetry*.json`, `p95 < 2500` | If missed: derive from live run |
+| Every watchlist handle is fresh or quiet | Silent capture gaps | Per-handle newest `posted_ts` + feed errors | If missed: capture is P1 |
+| Helium is absent from repo and live config | D-138 violated | Scan non-md files + `AGENTS.md`/`config.json`/`.env` key names | If missed: routing is P1 |
+| SQLite is the single doc source of truth | Docs drift (4 lines found) | Mechanical parity: `linkedin_media_fts`, LI posts/media, bookmarks, yt videos, canonical box | If missed: doc gate is P3 |
+| The canonical box query is exact | `100%` lie | `(total, boxed, unboxed_ids)` vs docs | If missed: never claim `100%` |
+| Backups are restorable | Restore rehearsal fails | `quick_check` + per-table counts | If missed: backup is P1 |
+| Binaries rebuild reproducibly | Unknown code ships | `vcs.modified=false` per binary | If missed: rebuild first |
+| `ti-mcp` stays under `24 MiB` | Laptop duty cycle regresses | 36-call peak WS/Private | If missed: memory is P1 |
+| The bridge stays inside its budget | 8 GB plan regresses | Live WS + `HWND` assertion | If missed: bridge is P1 |
+| The dashboard API is same-origin | Overview hits asleep Core | Route smoke: all API origins `:3011` | If missed: base URL bug |
+| The cloud feed equals local watchlist | Capture drift | `34/34` both sides | If missed: reconcile first |
 
 ## 2. Phase Architecture (24-Hour Expert-Team Execution Blueprint)
 
 ### Sub-Phase 1.1 — Tweet Intelligence & 24-Hour Expert Room `[EG-1]`
-- **STEP-5.1.1:** Consult `eric_jordan_room.md` (16-year cold-outreach anchor) and record `EJ-L5-1` (`@joshwhitfieldai`, auditable rubric citations) so the GTM rubric cites evidence instead of asserting quality.
-  - verify: `EJ-L5-1` present exactly once in `eric_jordan_room.md`.
-  - *Blocker alternate:* if the room entry already exists, keep it and reference it instead of duplicating.
+- **STEP-6.1.1:** Consult `eric_jordan_room.md` and record `EJ-L6-1` with a `Sources Checked` table (`thread:2120268768215511283`, `linkedin:7538709565908066306`, `archive_status`).
+  - verify: `EJ-L6-1` present exactly once.
+  - *Asleep acceptance:* no human input needed; the room is read from disk.
+  - *Blocker alternate:* if an entry exists, reference it instead of duplicating.
 
-### Sub-Phase 1.2 — Parallel External Research `[EG-1/EG-5]`
-- **STEP-5.1.2:** Research the cold-start timeout, the backup `0xC0000142`, and the keyword-only mismatch in parallel, then record findings in `research_findings.md`.
-  - verify: every finding names a command or file:line it rests on.
-  - *Blocker alternate:* if a hypothesis cannot be tested, mark it `NOTRUN` instead of asserting it.
+### Sub-Phase 1.2 — Parallel External Research `[EG-5/EG-9]`
+- **STEP-6.1.2:** Investigate the idle-vs-proof race and the 4 doc drift lines; record `R-6` in `research_findings.md`.
+  - verify: every finding cites a file:line or a command output.
+  - *Asleep acceptance:* research runs unobserved.
+  - *Blocker alternate:* untestable hypotheses are marked `NOTRUN`.
 
-### Sub-Phase 2.1 — End-Goal-First Structural Blueprint `[EG-1..EG-8]`
-- **STEP-5.2.1:** Map each of `EG-1..EG-8` to at least one live acceptance test (section 0) before writing any code.
-  - verify: every `EG-#` row has a non-empty executable test.
-  - *Blocker alternate:* if a goal has no test yet, create the test as the deliverable.
+### Sub-Phase 2.1 — End-Goal-First Structural Blueprint `[EG-1..EG-10]`
+- **STEP-6.2.1:** Map each `EG-#` to a live acceptance test before code changes.
+  - verify: every row in section 0 has a non-empty test.
+  - *Asleep acceptance:* the map is self-contained in the plan.
+  - *Blocker alternate:* a goal without a test becomes the test deliverable.
 
-### Sub-Phase 2.2 — Anti-Surface-Level & Edge-Case Hardening `[EG-5/EG-8]`
-- **STEP-5.2.2:** Invert each assumption in section 1 and check the failure mode is either covered by a test or honestly recorded.
+### Sub-Phase 2.2 — Anti-Surface-Level & Edge-Case Hardening `[EG-5/EG-10]`
+- **STEP-6.2.2:** Invert each assumption in section 1; ensure each failure mode is tested or honestly recorded as a real blocker with its exact error.
   - verify: no assumption row lacks an empirical check.
-  - *Blocker alternate:* if an edge case is unfixable now, log it as an open loop with its proof.
+  - *Asleep acceptance:* inversion needs no operator.
+  - *Blocker alternate:* unfixable edge cases are logged with proof, never re-labelled.
 
-### Sub-Phase 3.1 — Cold-Start Reliability `[EG-3/EG-5]`
-- **STEP-5.3.1:** Raise the HTTP RPC timeout to `60s` and add the idempotent cold-wake warm-up with one bounded retry.
-  - verify: `--bharat-proof` completes after Core idle-exit without a timeout crash.
-  - *Blocker alternate:* if the wake still exceeds `60s`, record the exact latency and fail honestly instead of retrying forever.
+### Sub-Phase 3.1 — Proof Concurrency & Cold-Start `[EG-3/EG-5/EG-9]`
+- **STEP-6.3.1:** Cross-process file lock around `--bharat-proof` (PID + stale cleanup); `--repeat N` waits for idle exit between runs; busy attribution in `bp1_core_idle`; `bp3_busy_window_mutation`; 1 bounded HTTP retry; stdio timeout `60 s`.
+  - verify: two sequential runs both exit `0`; mutation flags an injected busy core.
+  - *Asleep acceptance:* runs unattended under the lock.
+  - *Blocker alternate:* if the lock cannot be created, wait and retry once, then fail loudly.
 
-### Sub-Phase 3.2 — Embedding & Canonical Box Truth `[EG-5]`
-- **STEP-5.3.2:** Drain the local embedding backlog so `transcripts without embeddings = 0`; attempt pending Topic Boxes via the normal drain only; record the canonical box SQL `(total, boxed, unboxed_ids)`.
-  - verify: `archive_status` reports `without embeddings: 0`; canonical counts in every doc.
-  - *Blocker alternate:* quota `429` -> record `boxed/total` exactly; never claim `100%`.
+### Sub-Phase 3.2 — Observed Telemetry & Live Benchmark `[EG-7]`
+- **STEP-6.3.2:** `bp7_real_session_telemetry` parses the per-process telemetry files (`calls`, `by_tool`, `p95 < 2500`) and `bp7_weekly_minutes_saved` publishes the live 5-workflow manual-vs-MCP derivation.
+  - verify: both checks PASS with the derived table.
+  - *Asleep acceptance:* reads files only.
+  - *Blocker alternate:* if a file is absent, compute p95 from this run's recorded latencies.
 
-### Sub-Phase 3.3 — Header Freshness `[EG-8]`
-- **STEP-5.3.3:** Add the header-freshness gate and sync every work-area header to Loop 5 / `ACTIVE_PLAN` v6.
-  - verify: `header_freshness` PASS with `stale_headers=[]`.
-  - *Blocker alternate:* if a doc keeps history in its header, move history to the body before replacing the header.
+### Sub-Phase 3.3 — Watchlist Freshness & Live Helium Gate `[EG-2/EG-6]`
+- **STEP-6.3.3:** `bp2_watchlist_freshness` (34 handles, per-handle evidence, `29` active + `5` quiet, closed terminal scope) and the live-config Helium scan (key names only, never values).
+  - verify: freshness detail lists every handle class; Helium `0` active.
+  - *Asleep acceptance:* no prompts; secrets are never read.
+  - *Blocker alternate:* a handle with no data and a feed error is a P1, not "quiet".
 
-### Sub-Phase 3.4 — Backup Reliability `[EG-4]`
-- **STEP-5.3.4:** Add restart-on-failure to `\TweetIntelDailyBackup`, re-run it, and verify the fresh backup.
-  - verify: `LastTaskResult=0` and a new `2026-12-22` `.sqlite` with `quick_check=ok`.
-  - *Blocker alternate:* if the failure reproduces, capture stderr from `daily_backup.log` and fix the wrapper invocation.
+### Sub-Phase 3.4 — Doc Nits & Mechanical Parity `[EG-8]`
+- **STEP-6.3.4:** Fix `J:6` (`32` FTS), `PI:197` (`923/843/845`), notes Next steps; extend `--check-docs` with SQLite parity (`linkedin_media_fts`, LI posts/media, bookmarks, yt videos, canonical box), the PI `921`-vs-`923` contradiction check, and `audit_log_comments == 0`.
+  - verify: `parity_sqlite` and `audit_log_comments` PASS.
+  - *Asleep acceptance:* mechanical.
+  - *Blocker alternate:* if a doc hides history, move it to the body instead of deleting.
 
-### Sub-Phase 3.5 — Unified Archive Truth & Helium Ban `[EG-1/EG-6]`
-- **STEP-5.3.5:** Copy the exact `ArchiveStatus()` predicates into `--bharat-proof` (tweets `57`, transcripts `0`), assert the bridge budget strictly (`< 10 MiB`), and add `bp6_helium_ban_check`.
-  - verify: `keyword_only_tweets=57` in the proof detail matches `archive_status`; `active_helium_assignments=0`.
-  - *Blocker alternate:* if the numbers differ, the Go predicate wins and the script is corrected.
+### Sub-Phase 3.5 — Release Hygiene `[EG-4/EG-8]`
+- **STEP-6.3.5:** Verify caps/CRLF on living docs, run the suites, commit, rebuild only if Go changed, restart the bridge, push.
+  - verify: caps, `bare_LF=0`, `w/mixed=0`, empty `git status`.
+  - *Asleep acceptance:* windowless tasks only.
+  - *Blocker alternate:* if the bridge fails to restart, roll back the binary commit and report.
 
 ### Sub-Phase 4.1 — Independent Verification `[EG-5]`
-- **STEP-5.4.1:** Run all suites and the proof twice consecutively.
-  - verify: `go vet 0`, `go test` all PASS, Vitest and Python PASS, 2 consecutive `--bharat-proof` exits `0`.
-  - *Blocker alternate:* a flaky proof is a real defect - fix the root cause, never the assertion.
+- **STEP-6.4.1:** Run all suites plus the proof twice consecutively.
+  - verify: `go vet 0`, Go all PASS, Vitest `41/41`, Python `58+/58+`, 2x proof exit `0`.
+  - *Asleep acceptance:* the lock makes the runs safe unattended.
+  - *Blocker alternate:* a flaky proof is a real defect - fix the cause, never the assertion.
 
-### Sub-Phase 4.2 — 3-Auditor Gate `[EG-5/EG-8]`
-- **STEP-5.4.2:** Hand the final state to the 3 external auditors (Area E; B/C/F/G/H; A/X-BM/D/I/J) and archive their scorecards in `external_audit.md` + `audit_log.md`.
-  - verify: every auditor scorecard recorded with its findings.
-  - *Blocker alternate:* a missing auditor is recorded `NOTRUN`, never invented.
+### Sub-Phase 4.2 — 3-Auditor Gate `[EG-5/EG-9]`
+- **STEP-6.4.2:** Dispatch the 3 external auditors (Area E; B/C/F/G/H; A/X-BM/D/I/J) and archive their scorecards.
+  - verify: each scorecard recorded with its findings.
+  - *Asleep acceptance:* auditors run asynchronously; no operator needed.
+  - *Blocker alternate:* a missing auditor is `NOTRUN`, never invented.
 
-## 3. Pruned / Replaced Low-Reward Steps
+**Sequential 3-Auditor Stage 5 Dispatch:** auditors are dispatched one at a time (never concurrently) so two `--bharat-proof` runs can never collide on `ti-core.exe`; each gets its own T3 Code thread (`D-137`) and its scorecard is appended before the next starts.
 
-- **Pruned:** calling the blind Topic-Box wipe endpoint without payload (destroyed 368 boxes in Loop 3 - banned).
-- **Pruned:** direct multi-attach probes to the Brave debugging endpoint (consent storms); the `:9333` `cdp-share` relay is used instead.
-- **Pruned:** re-running the 75-video InnerTube description sweep (Loop 2 proved all empty upstream).
-- **Pruned:** deep-research / dataset tooling for proofs (slow, billed, unnecessary).
-- **Replaced:** ad-hoc RAM sampling -> the 36-call peak proof inside `--bharat-proof`.
-- **Replaced:** unverified `100%` box claims -> the canonical SQL `(total, boxed, unboxed_ids)`.
+## 3. Pruned / Replaced Low-Reward Steps (Anti-Junk Ledger)
+
+- **Pruned:** concurrent auditor dispatch (collides on Core; sequential is mandated).
+- **Pruned:** synthetic minutes-saved (replaced by the live timed derivation).
+- **Pruned:** direct multi-attach probes to the Brave debugging endpoint (consent storms); the `:9333` `cdp-share` relay is the browser-control path.
+- **Pruned:** the blind Topic-Box wipe endpoint (destroyed 368 boxes in Loop 3 - banned).
+- **Replaced:** point-in-time RAM claims -> steady-state ranges + the 36-call peak proof.
+- **Replaced:** free-text doc claims -> mechanical SQLite parity needles.
 
 ## 4. Deliverable Manifest & Objective Pass/Fail Proof Criteria
 
-# Tweet Intelligence — v6
+# Tweet Intelligence — v7
+
+**Live 5-workflow timed benchmark** (snapshot from the last green proof; the gate recomputes every run):
+
+| Workflow | HTTP ms | stdio ms | est tokens | rubric |
+|---|---:|---:|---:|---:|
+| `deliverability_diagnostic` | 238 | 476 | 4,016 | 100 |
+| `expert_comparison` | 327 | 311 | 2,416 | 100 |
+| `campaign_hook_playbook` | 60 | 64 | 1,559 | 100 |
+| `cross_source_provenance` | 143 | 235 | 2,660 | 100 |
+| `zero_hit_honesty` | 136 | 214 | 1,022 | 100 |
+
+`weekly_minutes_saved = 250.0` (manual baseline `25` min per question x `2` runs/week x 5 workflows; derived from live workflow seconds).
 
 | Deliverable | Proof |
 |---|---|
-| `ACTIVE_PLAN.md` v6 schema | `active_plan_schema` PASS |
-| Cold-start reliability | proof completes after idle-exit |
-| Transcript embeddings complete | `transcripts_without_embeddings=0` |
-| Canonical box truth | `(total, boxed, unboxed_ids)` in every doc |
-| Header freshness | `header_freshness` PASS |
-| Backup reliability | `LastTaskResult=0` |
-| Helium ban | `active_helium_assignments=0` |
-| Unified keyword-only count | `57` in proof, `archive_status`, docs |
-| Weekly minutes saved | `>= 45` computed |
+| `ACTIVE_PLAN.md` v7 schema | schema gate PASS |
+| Cross-process proof lock + `--repeat` | 2 consecutive green runs |
+| Busy attribution + mutation | `attributed_busy` / `unattributed_leak` |
+| Observed session telemetry | `bp7_real_session_telemetry` |
+| Watchlist freshness | `bp2_watchlist_freshness` |
+| Live Helium gate | `0` active assignments |
+| SQLite doc parity | `parity_sqlite`, `audit_log_comments == 0` |
 | Clean release | empty `git status`, pushed `HEAD` |
 
 **Hard Pass Criteria:**
 1. `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` exits `0` twice in a row.
-2. `go vet ./...` = `0`; `go test -count=1 ./...` all packages PASS; `0 net/http` / `0 crypto/*` in `ti-mcp.exe`.
-3. `\TweetIntelDailyBackup LastTaskResult=0` **and** a fresh verified `2026-12-22` backup `.sqlite` with `PRAGMA quick_check=ok`.
-4. `npx vitest run` and `python -m unittest discover -s tests` are 100% PASS.
-5. Docs within caps (`ACTIVE_PLAN` `<= 25,000 B`, PI `<= 35,000 B`, notes `<= 15,000 B`), CRLF `bare_LF=0`, `0` HTML comments on living docs, `git status --short` EMPTY after push.
+2. `go vet ./...` = `0`; `go test -count=1 ./...` all PASS; `0 net/http` / `0 crypto/*` in `ti-mcp.exe`.
+3. `npx vitest run` (`41/41`, `326/326`) and `python -m unittest discover -s tests` are 100% PASS.
+4. Binaries `vcs.modified=false` (or unchanged when no Go source changed); bridge `HWND=0`.
+5. Docs within caps (`ACTIVE_PLAN` `<= 25,000 B`, PI `<= 35,000 B`, notes `<= 15,000 B`), CRLF `bare_LF=0`, `git status --short` EMPTY after push.

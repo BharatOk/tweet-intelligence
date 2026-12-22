@@ -1,6 +1,6 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-21 - Loop 5 Stage 3 / ACTIVE_PLAN v6 · Loop 4 Audit @ `9f3c571`):**
+> **Live Status (2026-12-21 - Loop 6 Stage 3 / ACTIVE_PLAN v7 · Loop 5 Audit @ `7079771`):**
 > - **Loop 2 live media breakdown (`1,311` total, `1,195` downloaded, `116` undownloaded):** `58` `error='skipped_policy_class'` (intentional policy skip, do not retry); `58` `error=''` (**100% `non_watchlist`**, `0` bookmarked). **`0` eligible watchlist media, `0` bookmarked media, and `0` permanent 404 retry loops** undownloaded. `0` pending watchlist Vision, `729` Vision = `729` FTS, `17/17` bookmark media + `31/31` LinkedIn media Vision-indexed.
 
 ### Product Intent
