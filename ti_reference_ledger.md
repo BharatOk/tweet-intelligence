@@ -55,6 +55,8 @@
 | `TI-L11-02` | `youtube:HW882ky-744:en:True@box:b16` | `youtube_box` | Reply | Structured email warmup & inbox filtering before outbound | `ACTIVE` |
 | `TI-L11-03` | `youtube:gVtnCF3mmPE:en:True#4@62700` | `youtube` | Reply | 4-part pre-send deliverability checklist (domain, accounts, sequences, prospects) | `ACTIVE` |
 | `TI-L11-04` | `tweet:2124920956376498319` | `tweet` | `@Shaursbtw` | Automated inbox rotation, warmup & sending-limit orchestration | `ACTIVE` |
+| `TI-L15-01` | `tweet:2135310123694190920` | `tweet` | `@treg_ai` | Multi-platform live data aggregation (Amazon + LinkedIn + 4,400 data points) | `ACTIVE` |
+| `TI-L15-02` | `youtube:yKImVaiPXzQ:en:True#4@84880` | `youtube` | `@outboundphd` (Eric Nowoslawski) | GTM leaders adopting terminal/CLI agent tools (Claude Code / Codex / Cursor) | `ACTIVE` |
 
 ---
 
@@ -174,3 +176,11 @@
 - **`TI-L11-04` (`tweet:2124920956376498319`, `tweet`) — `@Shaursbtw`:**
   > "Managing 1,000+ cold email inboxes is a nightmare. And the funny part? Sending emails isn't even the hard part. It's everything that comes with it."
   > "Imagine having a system that automatically rotates your inboxes, manages warmup cycles, and adjusts sending limits without your team having to touch every single inbox."
+---
+
+## Part B: Round 15 Appended Verbatim Extracts (Net-New Only — Live `http://127.0.0.1:3011/mcp`, 2026-12-22)
+
+| Ledger ID | Discovery Tool + Query/Filter | Verbatim Tool Receipt (`pull` + Exact Short Verbatim Quote) | Mapped Deliverable Component & `EG-#` | Confidence |
+|---|---|---|---|---|
+| `TI-L15-01` | `whats_new(days=7)` -> `pull` (`tweet:2135310123694190920`) | `pull`: `"/last30days can now pull live amazon, linkedin data + 4,400 data points with Treg for free"` / `"Go rip it"` | Multi-Source Live Capture & Retrieval (`EG-1`, `EG-2`) | High |
+| `TI-L15-02` | `related_content(ref="youtube:zmZi70uM668:en:True@box:b11")` -> `pull` (`youtube:yKImVaiPXzQ:en:True#4@84880`) | `pull`: `"If you are a goto market leader and you keep seeing people posting about cla code or codeex or cursor and you still keep thinking, I don't know what to do with this. I'm going to ignore it. I would really recommend you stop ignoring it and you you really got to start checking these tools out."` | Dual-Transport CLI/MCP GTM Agent Ergonomics (`EG-1`, `EG-7`) | High |
