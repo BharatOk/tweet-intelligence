@@ -65,7 +65,7 @@
 - **Average:** `9.69/10` (Loop 34 `9.40/10`).
 - **Verdict:** `D-127` gate **NOT MET** -> Audit Loop 36 Ready.
 
-## Mega-Wave 108 closures (`SOURCE_SHA 4c17c153884261417eac7a7712730201c7285fcc` -> `BIN_SHA 1ed0cd0ca84fbcf38d430f96446c6758d8a5e03b`)
+## Mega-Wave 108 closures (`SOURCE_SHA 4c17c153884261417eac7a7712730201c7285fcc` -> `BIN_SHA 1ed0cd0ca84fbcf38d43037071ed820e02de` -> `BIN_SHA 1ed0cd0ca84fbcf38d43037071ed820e02de`)
 
 - All 11 Loop 35 P1-P3 gaps across code, UI, and collectors (`feat(wave108)` commit): `runs.go` and `server.go` run/status hardening, MCP `media.go`/`server.go` byte accounting and `browseManifest` guards, `research.go` narrow metadata-only fallback, Channels/Diagnostics UI, LinkedIn/X cloud/bookmarks collectors, Python tests.
 - **Live:** Go `9/9`, Vitest `40/40` (`318/318`), Python `36/36`; `narrow` `desc [verbatim]:` = `0`; backup `5,608 ms` / `19` tables; 8/8 tasks hidden; 5/5 `D-122` clients.
@@ -221,7 +221,7 @@
 | Plan Step ID | Status: PASS/FAIL | Exact file:line or live runtime proof |
 |---|---|---|
 | `STEP-5.1` | PASS | `ACTIVE_PLAN.md:1` `# ACTIVE_PLAN — v6` (`ord14=0x2014`, `14,322 B <= 25,000 B`, CRLF), `Locked & Deliverable Areas`, `15` rows in §1 Assumptions table (`:26-44`), exact mandated `Sub-Phase 1.1`–`4.2`, `DL-6.1`–`DL-6.6` citing `L4-A1..L4-A6`/`EJ-L5-1`, zero literal `< 12 MiB` or `DevToolsActivePort`; `external_audit.md` archives Loop 4 3-auditor scorecards; `audit_log.md` & `eric_jordan_room.md` (`EJ-L5-1`) updated. |
-| `STEP-5.2` | PASS | Live MCP `archive_status` verified: `transcripts: complete=845 | without embeddings: 0`, `tweets: complete=3299, partial=33 | without embeddings: 57 (watchlist=0, other=57)`, `articles: complete=91, preview=2 | without embeddings: 4 (watchlist=0, other=4)`, `linkedin: experts=2, posts=55, media=32 (vision=32)`, `94349 IVF16 + 2766 extra_vecs`, `0 unresolved / 2752` errors; `ARCHIVE_TWEET_NOEMB_SQL` unified in `scripts/agent_loop_check.py:678,1065`; canonical `yt_ge13m_box` honestly `344/346` (`3ELTgwA1VX0`, `Ghu6Od2nCuA` pending LLM `429`). |
+| `STEP-5.2` | PASS | Live MCP `archive_status` verified: `transcripts: complete=845 \| without embeddings: 0`, `tweets: complete=3299, partial=33 \| without embeddings: 57 (watchlist=0, other=57)`, `articles: complete=91, preview=2 \| without embeddings: 4 (watchlist=0, other=4)`, `linkedin: experts=2, posts=55, media=32 (vision=32)`, `94349 IVF16 + 2766 extra_vecs`, `0 unresolved / 2752` errors; `ARCHIVE_TWEET_NOEMB_SQL` unified in `scripts/agent_loop_check.py:678,1065`; canonical `yt_ge13m_box` honestly `344/346` (`3ELTgwA1VX0`, `Ghu6Od2nCuA` pending LLM `429`). |
 | `STEP-5.3` | PASS | `\TweetIntelDailyBackup` fixed with restart-on-failure (`2` retries / `5` min) + start-when-available, re-run live `LastTaskResult=0`, fresh `ti_backup_20261222_014035.sqlite` (`220,114,944 B`, `quick_check=ok`, `verified_at 2026-12-22T01:40:35Z`); all 7 non-daemon tasks `LastTaskResult=0`, Bridge daemon running. |
 | `STEP-5.4` | PASS | `scripts/agent_loop_check.py`: `HTTPClient.rpc` `timeout=60` (`:81`), `cold_wake_warmup` (`:466-482`), strict `bridge_ws < 10.0` (`:595`), live-growth-safe `bp5_canonical_yt_box` `boxed >= 344` (`:1032-1046`), `tr_noemb == 0` (`:1049-1086`), auditable `_rubric` + `bp7_weekly_minutes_saved >= 45` (`:842-900`), `bp6_helium_ban_check` (`0` active across 311 files, `:915-931`), `header_freshness` (`:1186-1201`). |
 | `STEP-5.5` | PASS | `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` **`59/59 PASS (exit 0)` x2 consecutive runs**; `go vet 0`, `go test 10/10`, `0 net/http`/`crypto/*`, Vitest `41/41 (326/326)`, Python `58/58`, `git status -s` empty, pushed `f4552f32de58921684b7f19b2e72d62fd8cb0d08`. |
@@ -253,3 +253,14 @@
 - `bp7_real_session_telemetry`: `core calls=696, tools=12, p95=937.0ms, 2633B`; `stdio calls=84, tools=19, p95=2405.6ms, 3279B`.
 - `bp6_helium_ban_check`: `0` active assignments (311 non-md files + live `AGENTS.md`).
 - `parity_sqlite`: `linkedin_media_fts` `32=32`, PI claims `[923]` = live `923`, `audit_log_comments=0`, canonical box `344/346`.
+
+## Loop 6 — External Auditor Scores (v7 @ 075295d5, Sequential Dispatch)
+
+| Auditor | Scope | Locked-1 | Locked-2 | Area E / EG mean | Key findings |
+|---|---|---:|---:|---:|---|
+| 1 | Area E (`ordinal:59`) | 98 | 97 | **Area E 99** (`63/63` x2 PASS) | `0` P0–P3 gaps; recommends archiving a real agent session proof (`L6-A1-1`) |
+| 2 | B/C/F/G/H (`ordinal:61`) | 96 | 94 | Mean 95.2 (`63/63` x2 PASS) | `0` P0; `stdio p95=2405.6ms` close to ceiling, uncited 25-min baseline, lock-contention & live-config Helium extensions (`L6-A2-1..4`) |
+| 3 | A/X-BM/D/I/J (`ordinal:70`) | 96 | 91 | Mean 94.3 (`62/63` x2) | Single deterministic FAIL: `bp7_real_session_telemetry` cumulative ring-buffer `p95=11,458.2 ms > 2500 ms` from historical cold-wake spikes (`L6-A3-1`); `last_seen_at`, extended `parity_sqlite`, lock/unknown-proc mutation (`L6-A3-2..3`) |
+
+- **GitSync Policy (`D-133`, Bharat `2026-12-22 08:04 IST`):** Neon authors & pushes 100% of code and living `.md` edits directly via GitHub MCP `push_files`; T3 Code (`TI Glm`) is strictly a Windows-only pull/build/verify runner (zero T3 file editing).
+- **Actioned into `ACTIVE_PLAN — v8`:** `DL-8.1`–`DL-8.4` (`STEP-7.1`–`STEP-7.5`).
