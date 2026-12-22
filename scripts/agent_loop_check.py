@@ -1270,7 +1270,7 @@ def check_canonical_box(reporter: CheckReporter, data_dir: str) -> None:
     d = Path("work areas") / "D - youtube.md"
     txt = d.read_text(encoding="utf-8") if d.is_file() else ""
     box_pairs = [(int(b), int(t)) for b, t in re.findall(r"`(\d+)/(\d+)`", txt)]
-    doc_floor_ok = any(344 <= b <= boxed and t <= tot and (tot - t) <= 50 for b, t in box_pairs)
+    doc_floor_ok = any(344 <= b <= boxed and (boxed - b) <= 50 and t <= tot and (tot - t) <= 50 for b, t in box_pairs)
     false_100 = boxed < tot and re.search(r"\b100%\b", txt) is not None
     ok = boxed >= 344 and doc_floor_ok and not false_100
     reporter.add("bharat", "bp5_canonical_yt_box", ok, 0, 0,
@@ -1597,7 +1597,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     dbox = Path("work areas") / "D - youtube.md"
     dbox_s = dbox.read_text(encoding="utf-8") if dbox.is_file() else ""
     dbox_pairs = [(int(b), int(t)) for b, t in re.findall(r"`(\d+)/(\d+)`", dbox_s)]
-    box_doc_ok = boxed_box >= 344 and any(344 <= b <= boxed_box and t <= tot_box and (tot_box - t) <= 50 for b, t in dbox_pairs)
+    box_doc_ok = boxed_box >= 344 and any(344 <= b <= boxed_box and (boxed_box - b) <= 50 and t <= tot_box and (tot_box - t) <= 50 for b, t in dbox_pairs)
     etxt_s = (Path("work areas") / "E - retrieval-mcp.md").read_text(encoding="utf-8") if (Path("work areas") / "E - retrieval-mcp.md").is_file() else ""
     bm_doc_ok = bm >= 20 and f"{bm}/{bm} bookmarks" in etxt_s
     proof_doc_ok = (Path("docs") / "real_gtm_session_proof.md").is_file()
