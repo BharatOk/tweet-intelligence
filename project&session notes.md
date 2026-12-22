@@ -1,16 +1,16 @@
-﻿# Project & Session Notes
+# Project & Session Notes
 
 ## Standing instructions
 - Preserve detail over compression; keep this file and `project intelligence.md` current; never print raw secrets; evidence-only reports; no visible shell windows; never kill/restart Brave.
 - Repo: `C:\Users\mohit\OneDrive\Documents\Tweet Intelligence` (`BharatOk/tweet-intelligence`, `master`).
 
 ## Current state (`D-119` / `D-133`)
-- **Source SHA:** `c1427fa37876da216b33096394775d7bca7d379a` (`SOURCE_SHA_117B`)
-- **Bin SHA:** `0751605360e24e27f81b64adfaad1f8aa5ee7a05` (`BIN_SHA_116`, unchanged - no Go changes)
+- **Source SHA:** `b59ec66564aa0f89ff8cc3eca6b488ef5ccdcf9f` (`SOURCE_SHA_LOOP4`)
+- **Bin SHA:** `49add5f3e7b37aa4563b333ce7b8fd92d2a30f38` (`BIN_SHA_LOOP4`, rebuilt from `b59ec66`)
 - **Historical baseline (2026-12-20, pre-Loop-2 @ `2eb247c`):** 0 P0 / 0 P1, Area E `9.9/9.9` x3, Repo `9.61`, Prod `9.48` (archived in `audit_log.md`).
   - Loop 45 scores: **0 P0 / 0 P1**, Area E **`9.9 / 9.9` (3rd consecutive round)**, Repo mean **`9.61 / 10`**, Prod mean **`9.48 / 10`**.
   - Area A (`29/34` in SQLite, `24/34` in latest rolling `feed.json`): **no case/normalization bug** (`watchlist` all lowercase, `skipped_non_watchlist=0`); 5 quiet handles with `0` DB tweets & `0` feed errors: `capiab`, `georgeytishin`, `guslevitate`, `makowskialex_`, `tombeemsays`. `cdp-share status` & `:9333/json/version` agree (`running: true`, `pid: 1052`, `rssMB: 7`, HTTP `200`).
-  - Area D: **`344/344` (`100%`)** `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description` (no YT spam performed).
+  - Area D: **`344/345`** (canonical SQL) — `1` unboxed `>=13m` transcript (`Ghu6Od2nCuA`) pending LLM `429` quota; never claim `100%` until canonical SQL shows `0` unboxed `>=13m` complete videos have `box_valid=1` & `topic_boxes` JSON (`336` `chunk_meta.box` + `8` newer indexed in `extra_vecs`/`558` vecs); `74/842` complete missing `videos.description` (no YT spam performed).
   - Area I (`114` undownloaded): `58` `skipped_policy_class` (`46` `story`, `12` `ad`) + `56` empty-error **100% `non_watchlist`** (`0` eligible watchlist/bookmarked/404 retry loops).
   - Synced all 10 `work areas/*.md` headers (+ `G §6`) to Wave 118 / Loop 45 -> Audit Loop 46 Ready.
 - **Mega-Wave 117b (2026-12-20, MANDATORY X Bell Sync & Cookie Self-Heal LIVE-PROVEN):**
