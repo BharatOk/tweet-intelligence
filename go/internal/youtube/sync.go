@@ -428,19 +428,6 @@ func excludeChannelShorts(db *sqlite.DB, channelID string) int {
 
 // SyncYouTube discovers new videos via RSS for enabled channels and fetches
 // transcripts for pending videos. channelIDs empty = all enabled channels.
-func upsertYouTubeError(db *sqlite.DB, rid, code, msg, itemID, now string) {
-	var existingID int64
-	_ = db.Query("SELECT id FROM errors WHERE source='youtube' AND code=? AND item_id=? AND resolved=0 ORDER BY id DESC LIMIT 1",
-		func(st *sqlite.Stmt) error { existingID = st.ColumnInt64(0); return nil }, code, itemID)
-	if existingID > 0 {
-		_, _ = db.ExecArgs("UPDATE errors SET run_id=?, message=?, last_seen_at=?, occurrences=COALESCE(occurrences,1)+1, stale=0 WHERE id=?",
-			rid, truncate(msg, 1000), now, existingID)
-		return
-	}
-	_, _ = db.ExecArgs("INSERT INTO errors(run_id, source, facet, code, message, item_id, resolved, first_seen_at, last_seen_at, occurrences, stale) VALUES (?,?,'youtube',?,?,?,0,?,?,1,0)",
-		rid, "youtube", code, truncate(msg, 1000), itemID, now, now)
-}
-
 func SyncYouTube(eng *search.Engine, channelIDs []string, maxTranscripts int) (map[string]any, error) {
 	return SyncYouTubeWithTrigger(eng, channelIDs, maxTranscripts, "manual")
 }
@@ -614,7 +601,7 @@ func SyncYouTubeWithTrigger(eng *search.Engine, channelIDs []string, maxTranscri
 		stats["channels_synced"] = stats["channels_synced"].(int) + 1
 		markChannelSyncSuccess(eng.DB, ch.id, now)
 		// Subsequent success supersedes prior stale RSS failures for this channel.
-		_, _ = eng.DB.ExecArgs("UPDATE errors SET resolved=1 WHERE code='RSS_SYNC_FAILED' AND item_id=? AND resolved=0", ch.id)
+		_, _ = eng.DB.ExecArgs("UPDATE errors SET resolved=1, action=?, last_seen_at=? WHERE code='RSS_SYNC_FAILED' AND item_id=? AND resolved=0", rssAutoResolvedAction, now, ch.id)
 
 		shortFilterSQL := ""
 		if !allowShorts {
