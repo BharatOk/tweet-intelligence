@@ -118,7 +118,7 @@ func TestApplyRSSEscalationPreservesTerminal(t *testing.T) {
 
 func TestEscalateStaleRSSErrorsStartupSweep(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "rss_sweep.sqlite")
-	db, err := sqlite.Open(dbPath)
+	db, err := sqlite.Open(dbPath, false)
 	if err != nil {
 		t.Fatalf("sqlite.Open: %v", err)
 	}
