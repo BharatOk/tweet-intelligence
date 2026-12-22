@@ -1,6 +1,6 @@
 # Work Area E - retrieval-mcp
 
-> **Live Status (2026-12-22 - Loop 8 / ACTIVE_PLAN v9 · Loop 7 Audit @ `29f9ae7f`):**
+> **Live Status (2026-12-22 - Loop 9 / ACTIVE_PLAN v10 · Loop 8 Audit @ `0faf10d1`):**
 > - **Loop 1 External Audit Area E:** `92/100` (`Locked-1: 88`, `Locked-2: 85`); **Loop 2 live DB parity:** `26/26 bookmarks` (`17/17` media Vision), `55 LinkedIn posts` (`32/32 LinkedIn media Vision`), `3,299 complete tweets` (`32` partial, `watchlist=0` unembedded, `2,640` `extra_vecs`), `923 videos (845 complete)`, `tweet_media` `1,311/1,195/729` (`total/downloaded/vision`).
 > - **Wave 112 RAM/health:** `ti-mcp` memory stays inside the `D-125` budget: last measured 36-call peak WS `19.84 MiB` / Private `22.84 MiB` (`< 24 MiB`). `/health` is idle-fast (`96 ms` asleep) and non-blocking (`needsEngine=false`; bridge `probeHealthTimeout=500ms` dial, `probeReadTimeout=1500ms` read).
 > - **Wave 109-110 Area E:** media base64 single-image cap + legacy OCR label, bookmarked manifest param clamps, `Narrow` metadata-only fallback (0 `desc [verbatim]:`).

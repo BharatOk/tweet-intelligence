@@ -1,6 +1,6 @@
 # Work Area J - LinkedIn Full Posts & Multi-Image Cloud Intelligence
 
-> **Live Status (2026-12-22 - Loop 8 / ACTIVE_PLAN v9 · Loop 7 Audit @ `29f9ae7f`):**
+> **Live Status (2026-12-22 - Loop 9 / ACTIVE_PLAN v10 · Loop 8 Audit @ `0faf10d1`):**
 > - **Schema:** `linkedin_posts.content_state` is tracked and read back; tables include `linkedin_media_fts`.
 > - **Wave 109:** `_merge_record` recomputes `content_state`.
 > - **Mega-Wave 112 closures:** `55` posts, `32/32` media Vision-indexed, `linkedin_media_fts` `32` rows, `linkedin_media.error` column live; `sync-linkedin` runs `BelowNormal`; headless `#/linkedin` tab verified `0` 404s / `0` console errors.
@@ -40,7 +40,7 @@ Bharat follows high-signal GTM, outbound, and B2B experts on LinkedIn whose post
 - **SQLite Schema, CLI, Vision & MCP (`go/internal/search/linkedin.go`, `go/internal/httpapi/linkedin.go`, `go/internal/llm/`, `go/internal/mcp/`):**
   - Tables (Wave 72/73 live): `linkedin_experts` (`handle`, `profile_url`, `display_name`, `enabled`, `added_at`, `last_synced_at`, `last_error`), `linkedin_posts` (`post_id`, `author_handle`, `author_name`, `post_url`, `text`, `posted_at`, `likes`, `comments`, `reposts`, `media_count`, `fetched_at`), `linkedin_media` (`post_id`, `media_index`, `url`, `local_path`, `vision_summary`, `processed_at`, `error`), and `linkedin_posts_fts` (FTS5).
   - Local sync: `ti-core sync-linkedin` (also invoked by `ti-core sync-cloud`) pulls `cloud-x-feed:linkedin_feed.json`, downloads carousel images (`data/media/linkedin/`, max 10 MB/image), runs `LinkedInVisionFunc` (`D-114`, `D-125` 1-worker cap), refreshes `linkedin_posts_fts` with `[LinkedIn Vision]`, and re-embeds combined text + vision summaries into `extra_vecs` (`kind='linkedin'`, unit-proven in Loop 16).
-  - MCP tools: `search(kind=\"linkedin\")`, `research(kind=\"linkedin\")`, `pull(linkedin:<post_id>)`, `read_source(linkedin:<post_id>)`, `read_media(linkedin:<post_id>)`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, and `archive_status` (with by-ref `enabled=1` joins and updated LinkedIn descriptions) verified in Loop 16.
+  - MCP tools: `search(kind="linkedin")`, `research(kind="linkedin")`, `pull(linkedin:<post_id>)`, `read_source(linkedin:<post_id>)`, `read_media(linkedin:<post_id>)`, `expert_dossier`, `list_experts`, `whats_new`, `daily_brief`, and `archive_status` (with by-ref `enabled=1` joins and updated LinkedIn descriptions) verified in Loop 16.
 
 ### Open Loops
 - None (`0` P0s, `0` P1s, `0` pending media/vision).
