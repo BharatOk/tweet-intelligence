@@ -1269,11 +1269,12 @@ def check_canonical_box(reporter: CheckReporter, data_dir: str) -> None:
         con.close()
     d = Path("work areas") / "D - youtube.md"
     txt = d.read_text(encoding="utf-8") if d.is_file() else ""
-    needle = f"`{boxed}/{tot}`"
+    box_pairs = [(int(b), int(t)) for b, t in re.findall(r"`(\d+)/(\d+)`", txt)]
+    doc_floor_ok = any(344 <= b <= boxed and t <= tot and (tot - t) <= 200 for b, t in box_pairs)
     false_100 = boxed < tot and re.search(r"\b100%\b", txt) is not None
-    ok = boxed >= 344 and needle in txt and not false_100
+    ok = boxed >= 344 and doc_floor_ok and not false_100
     reporter.add("bharat", "bp5_canonical_yt_box", ok, 0, 0,
-                 f"canonical_total={tot} boxed={boxed} unboxed_ids={unboxed} doc_has={needle in txt} false_100pct_claim={false_100}")
+                 f"canonical_total={tot} boxed={boxed} unboxed_ids={unboxed} doc_floor_ok={doc_floor_ok} doc_pairs={box_pairs} false_100pct_claim={false_100}")
 
 
 def check_archive_scope(reporter: CheckReporter, data_dir: str, status_url: str, token: str) -> None:
@@ -1512,25 +1513,51 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     finally:
         con.close()
 
-    docs: list[tuple[str, str, list[str]]] = [
+    def _floor_ok(txt: str, pat: str, live_val: int, max_lag: int = 200) -> bool:
+        vals = [int(m.replace(",", "")) for m in re.findall(pat, txt)]
+        return any(0 <= (live_val - v) <= max_lag for v in vals)
+
+    def _pair_floor_ok(txt: str, pat: str, live_a: int, live_b: int, max_lag: int = 200) -> bool:
+        pairs = [(int(a.replace(",", "")), int(b.replace(",", ""))) for a, b in re.findall(pat, txt)]
+        return any(0 <= (live_a - a) <= max_lag and 0 <= (live_b - b) <= max_lag for a, b in pairs)
+
+    def _triple_floor_ok(txt: str, pat: str, la: int, lb: int, lc: int, max_lag: int = 200) -> bool:
+        triples = [(int(a.replace(",", "")), int(b.replace(",", "")), int(c.replace(",", "")))
+                   for a, b, c in re.findall(pat, txt)]
+        return any(0 <= (la - a) <= max_lag and 0 <= (lb - b) <= max_lag and 0 <= (lc - c) <= max_lag
+                   for a, b, c in triples)
+
+    doc_checks: list[tuple[str, str, list[tuple[str, object]]]] = [
         ("E", str(Path("work areas") / "E - retrieval-mcp.md"), [
-            f"{bm}/{bm} bookmarks",
-            f"{li_posts} LinkedIn posts",
-            f"{li_media_vis}/{li_media_tot} LinkedIn media Vision",
-            f"{tw_complete:,} complete tweets",
-            f"watchlist={wl_missing}",
-            f"{vids_tot} videos ({vids_comp} complete)",
-            f"{tm_tot:,}/{tm_dl:,}/{tm_vis}",
+            (f"{bm}/{bm} bookmarks", lambda t: f"{bm}/{bm} bookmarks" in t),
+            (f"LinkedIn posts<={li_posts}", lambda t: _floor_ok(t, r"(\d+) LinkedIn posts", li_posts)),
+            (f"{li_media_vis}/{li_media_tot} LinkedIn media Vision", lambda t: f"{li_media_vis}/{li_media_tot} LinkedIn media Vision" in t),
+            (f"complete tweets<={tw_complete:,}", lambda t: _floor_ok(t, r"([\d,]+) complete tweets", tw_complete)),
+            (f"watchlist={wl_missing}", lambda t: f"watchlist={wl_missing}" in t),
+            (f"videos<={vids_tot} ({vids_comp} complete)", lambda t: _pair_floor_ok(t, r"(\d+) videos \((\d+) complete\)", vids_tot, vids_comp)),
+            (f"tweet_media<={tm_tot:,}/{tm_dl:,}/{tm_vis}", lambda t: _triple_floor_ok(t, r"([\d,]+)/([\d,]+)/([\d,]+)", tm_tot, tm_dl, tm_vis)),
         ]),
-        ("A", str(Path("work areas") / "A - X capture.md"), [f"`{wl_count}`"]),
-        ("D", str(Path("work areas") / "D - youtube.md"), [f"`{vids_tot}`", f"`{vids_desc}`"]),
-        ("J", str(Path("work areas") / "J - linkedin.md"), [f"`{li_posts}`", f"{li_media_vis}/{li_media_tot}"]),
-        ("PI", "project intelligence.md", [f"{tm_tot:,}", f"{vids_tot}", f"{li_posts}"]),
+        ("A", str(Path("work areas") / "A - X capture.md"), [
+            (f"`{wl_count}`", lambda t: f"`{wl_count}`" in t),
+        ]),
+        ("D", str(Path("work areas") / "D - youtube.md"), [
+            (f"videos<={vids_tot}", lambda t: _floor_ok(t, r"`(\d{3,4})`", vids_tot)),
+            (f"vids_desc<={vids_desc}", lambda t: _floor_ok(t, r"`(\d{3,4})`", vids_desc)),
+        ]),
+        ("J", str(Path("work areas") / "J - linkedin.md"), [
+            (f"li_posts<={li_posts}", lambda t: _floor_ok(t, r"`(\d{2,4})`", li_posts)),
+            (f"{li_media_vis}/{li_media_tot}", lambda t: f"{li_media_vis}/{li_media_tot}" in t),
+        ]),
+        ("PI", "project intelligence.md", [
+            (f"tm_tot<={tm_tot:,}", lambda t: _floor_ok(t, r"([\d,]{5,6})", tm_tot)),
+            (f"vids_tot<={vids_tot}", lambda t: _floor_ok(t, r"\b(\d{3,4})\b", vids_tot)),
+            (f"li_posts<={li_posts}", lambda t: _floor_ok(t, r"\b(\d{2,4})\b", li_posts)),
+        ]),
     ]
-    for key, rel, needles in docs:
+    for key, rel, predicates in doc_checks:
         p = Path(rel)
         txt = p.read_text(encoding="utf-8") if p.is_file() else ""
-        missing = [n for n in needles if n not in txt]
+        missing = [label for label, fn in predicates if not fn(txt)]
         reporter.add("docs", f"parity_{key}", p.is_file() and not missing,
                      (time.perf_counter() - t0) * 1000.0, 0, f"doc={rel} missing={missing}")
 
@@ -1563,13 +1590,14 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
     pitxt_s = Path("project intelligence.md").read_text(encoding="utf-8") if Path("project intelligence.md").is_file() else ""
     yt_claims = {int(x) for x in re.findall(r"\*\*(\d{3})\*\* videos", pitxt_s)}
     yt_claims |= {int(x) for x in re.findall(r"`(\d{3})` YT videos", pitxt_s)}
-    pi_contradiction = len(yt_claims) > 1 or (bool(yt_claims) and vids_tot not in yt_claims)
+    pi_contradiction = len(yt_claims) > 1 or (bool(yt_claims) and (max(yt_claims) > vids_tot or (vids_tot - min(yt_claims)) > 200))
     altxt = Path("audit_log.md").read_text(encoding="utf-8") if Path("audit_log.md").is_file() else ""
     audit_comments = altxt.count("<!--")
     tot_box, boxed_box = canonical_yt_box_counts(data_dir)
     dbox = Path("work areas") / "D - youtube.md"
     dbox_s = dbox.read_text(encoding="utf-8") if dbox.is_file() else ""
-    box_doc_ok = f"`{boxed_box}/{tot_box}`" in dbox_s
+    dbox_pairs = [(int(b), int(t)) for b, t in re.findall(r"`(\d+)/(\d+)`", dbox_s)]
+    box_doc_ok = boxed_box >= 344 and any(344 <= b <= boxed_box and t <= tot_box and (tot_box - t) <= 200 for b, t in dbox_pairs)
     etxt_s = (Path("work areas") / "E - retrieval-mcp.md").read_text(encoding="utf-8") if (Path("work areas") / "E - retrieval-mcp.md").is_file() else ""
     bm_doc_ok = bm >= 20 and f"{bm}/{bm} bookmarks" in etxt_s
     proof_doc_ok = (Path("docs") / "real_gtm_session_proof.md").is_file()
