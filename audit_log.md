@@ -215,3 +215,13 @@
 | 3 | A/X-BM/D/I/J (`ordinal:64`) | 95 | 91 | EG-4 89, EG-5 88 | `partial-spans=1`; `344/346`; `57` vs `113` |
 
 - **Actioned into `ACTIVE_PLAN — v6`:** `DL-6.1`–`DL-6.6` (mapped to `L4-A1`–`L4-A6`, `EJ-L5-1`).
+
+## Loop 5 — Stage 4 Independent Subagent Verification (ACTIVE_PLAN v6 @ f4552f32)
+
+| Plan Step ID | Status: PASS/FAIL | Exact file:line or live runtime proof |
+|---|---|---|
+| `STEP-5.1` | PASS | `ACTIVE_PLAN.md:1` `# ACTIVE_PLAN — v6` (`ord14=0x2014`, `14,322 B <= 25,000 B`, CRLF), `Locked & Deliverable Areas`, `15` rows in §1 Assumptions table (`:26-44`), exact mandated `Sub-Phase 1.1`–`4.2`, `DL-6.1`–`DL-6.6` citing `L4-A1..L4-A6`/`EJ-L5-1`, zero literal `< 12 MiB` or `DevToolsActivePort`; `external_audit.md` archives Loop 4 3-auditor scorecards; `audit_log.md` & `eric_jordan_room.md` (`EJ-L5-1`) updated. |
+| `STEP-5.2` | PASS | Live MCP `archive_status` verified: `transcripts: complete=845 | without embeddings: 0`, `tweets: complete=3299, partial=33 | without embeddings: 57 (watchlist=0, other=57)`, `articles: complete=91, preview=2 | without embeddings: 4 (watchlist=0, other=4)`, `linkedin: experts=2, posts=55, media=32 (vision=32)`, `94349 IVF16 + 2766 extra_vecs`, `0 unresolved / 2752` errors; `ARCHIVE_TWEET_NOEMB_SQL` unified in `scripts/agent_loop_check.py:678,1065`; canonical `yt_ge13m_box` honestly `344/346` (`3ELTgwA1VX0`, `Ghu6Od2nCuA` pending LLM `429`). |
+| `STEP-5.3` | PASS | `\TweetIntelDailyBackup` fixed with restart-on-failure (`2` retries / `5` min) + start-when-available, re-run live `LastTaskResult=0`, fresh `ti_backup_20261222_014035.sqlite` (`220,114,944 B`, `quick_check=ok`, `verified_at 2026-12-22T01:40:35Z`); all 7 non-daemon tasks `LastTaskResult=0`, Bridge daemon running. |
+| `STEP-5.4` | PASS | `scripts/agent_loop_check.py`: `HTTPClient.rpc` `timeout=60` (`:81`), `cold_wake_warmup` (`:466-482`), strict `bridge_ws < 10.0` (`:595`), live-growth-safe `bp5_canonical_yt_box` `boxed >= 344` (`:1032-1046`), `tr_noemb == 0` (`:1049-1086`), auditable `_rubric` + `bp7_weekly_minutes_saved >= 45` (`:842-900`), `bp6_helium_ban_check` (`0` active across 311 files, `:915-931`), `header_freshness` (`:1186-1201`). |
+| `STEP-5.5` | PASS | `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof` **`59/59 PASS (exit 0)` x2 consecutive runs**; `go vet 0`, `go test 10/10`, `0 net/http`/`crypto/*`, Vitest `41/41 (326/326)`, Python `58/58`, `git status -s` empty, pushed `f4552f32de58921684b7f19b2e72d62fd8cb0d08`. |
