@@ -1,9 +1,9 @@
-# 24-Hour GTM War-Room Office Simulation — Living Evolutionary Ledger (Current: Loop 16)
+# 24-Hour GTM War-Room Office Simulation — Living Evolutionary Ledger (Current: Loop 17)
 
-**Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v17`)
+**Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v18`)
 **Protocol:** `context/AUDIT_LOOP_PROTOCOL.md` (Verbatim Infrasuite Protocol @ `9d4426a9` — `sub_q_savant@maxeffort`, Stop Condition `> 98.9` on `0.0–100.0` scale, Two-Layer Upgrade-in-Place + 3-Ring Boundary Contract + Append-Only `ti_reference_ledger.md`)
 **Timestamp:** 2026-12-23
-**Reference Ledger:** Every `[TI-L{N}-{seq}]` citation maps 1-to-1 to a verbatim `pull`/`read_source`/`read_media` extract in **`ti_reference_ledger.md`** (`34/34` `ACTIVE` rows, zero summary-only citations). Historical Rounds 9–13 full transcripts remain archived verbatim in `eric_jordan_office.md` (zero deletion); latest 2 rounds (`## Round 14`, `## Round 15` & `## Round 16`) are maintained inline below per protocol.
+**Reference Ledger:** Every `[TI-L{N}-{seq}]` citation maps 1-to-1 to a verbatim `pull`/`read_source`/`read_media` extract in **`ti_reference_ledger.md`** (`34/34` `ACTIVE` rows, zero summary-only citations). Historical Rounds 9–13 full transcripts remain archived verbatim in `eric_jordan_office.md` (zero deletion); latest rounds (`## Round 14`, `## Round 15`, `## Round 16`, `## Round 17`) are maintained inline below per protocol.
 
 ---
 
@@ -222,6 +222,78 @@
   - `OFF-16.1` | `WAR-03` | Room 1 | `TI-L16-02` | `EG-3, EG-4, EG-6` | Verify scoped Defender exclusions (`bin/`, `.t3\scratch`), restored `bin/ti-bridge.exe` (`87F1E24B...`, PE `Subsystem=2`, `HWND=0`), `8/8` hidden tasks, `:3011/health` `200`, fresh backup `ti_backup_20261223_030625.sqlite` | `TI Glm` `ordinal:632` + `64/64` x2 PASS
   - `OFF-16.2` | `WAR-08` | Room 2 | `TI-L16-01, TI-L7-08` | `Locked-1, Locked-2, EG-8` | Upgrade `ACTIVE_PLAN.md` -> `# ACTIVE_PLAN — v17 (Tier: M)` (adding §4 AV pre-flight & v8 `9d4426a9` ref), append `TI-L16-01/02` (`34/34` ACTIVE), append `## Round 16`, align living context headers (`stale_headers=[]`) | Stage 2 `+patch` `COVERAGE_OK` + Guard `#9` + Stage 4 PASS
   - `OFF-16.3` | `WAR-06` | Room 5 | `TI-L7-13, TI-L16-02` | `EG-5, EG-9` | Run idle-host `--repeat 2` (`64/64` x2) + Vitest `326/326` + Go `10/10` + Python `58/58` + sequential 3-auditor v8 Stage 5 (`> 98.9`) | `audit_log.md` + `external_audit.md`
+- **Adjacent Idea Parking Lot (Ring 3 — DO NOT EXECUTE, max 5 lines):**
+  1. New synthetic meta-gates in `scripts/agent_loop_check.py` | `[TI-L7-09]` | Capped at `64` gates (`PG-04`) | None
+  2. Further decorative edits to `docs/real_gtm_session_proof.md` | `[TI-L7-05]` | Complete & frozen baseline (`PG-05`) | None
+  3. LLM-as-a-judge eval pipeline inside `--bharat-proof` | `[TI-L7-04]` | Non-deterministic flake/token waste (`PG-01`) | Separate eval project
+  4. Standalone Research Web UI / Cloud SaaS rewrite | `[TI-L7-04]` | Out of scope (`D-059`) | Future SaaS project
+  5. Automated clean-install OS reboot test harness | `[TI-L7-06]` | Requires physical OS reboot (Closed Truth Ledger) | Future installer project
+---
+
+## Round 17 — Static 1-Hour Whole-Office Conference Critique & Upgrade (`# ACTIVE_PLAN — v18 (Tier: M)` / `# Tweet Intelligence — v18`)
+
+### A. Static 1-Hour Executive Conference Critique (Jordan & Eric + Whole Office)
+*Prompt answered verbatim every round: "What would Eric and Jordan criticize about both the current `ACTIVE_PLAN.md` and the current deliverable(s) after seeing both and discussing with each other after a deep 1-hour conference in their whole office? State every top criticism for BOTH documents separately with cited `[TI-L*-*]` refs."*
+
+**Jordan Crawford (`[TI-L16-02]`, `[TI-L7-02]`):** "Loop 16 proved recovery works in the real world: all 3 sequential `T3 SubQ-Savant-1.4 @ max_effort` auditors verified `G-L15-1` (Defender quarantine P1) is **100% closed** with **0 P0, 0 P1** findings and **0 `AUD-L16-*` blind spots**. Auditor 3 reproduced **`64/64` x2 PASS (exit 0)** and scored `Locked-1 99.0`, `EG-3 99.0`, `A/X-BM/I/J 9.8`, `D 9.7`. The ONLY non-stop-condition P3 left across all 3 auditors is `G-L16-1`: `project intelligence.md` still carries its Loop 12 / `v13` verified-state header."
+
+**Eric Nowoslawski (`[TI-L16-01]`, `[TI-L7-08]`):** "Fix `G-L16-1` once and for all, keep the living docs razor-clean with zero Ring-3 bloat, and run Loop 17 on a quiet host so all 3 sequential auditors clear `> 98.9` cleanly:"
+
+- **Top Criticisms of Current `ACTIVE_PLAN.md` (at `v17` / `0ea9b920`, with cited `[TI-L*-*]`):**
+  1. **Stale `external_audit.md` Loop 15 Baseline Referenced (`G-L16-2`, `[TI-L7-08]`):** `v17` still carried Loop 15 outage scores in its Delta Ledger continuity line. Fixed in `v18` (`DL-18.2`): records exact Loop 16 3-auditor scores (`A1 99.0/98.0/98.5`, `A2 98.0/97.0/mean 97.5`, `A3 99.0/98.0/EG-3 99.0`).
+  2. **Explicit `G-L16-1` Header Scope Needed (`[TI-L7-08]`):** `v17` deferred `project intelligence.md` header refresh; `v18` pulls and updates it explicitly under `DL-18.1` (`STEP-17.1`).
+- **Top Criticisms of Current Deliverable(s) (at `0ea9b920`, with cited `[TI-L*-*]`):**
+  1. **Stale `project intelligence.md` Verified-State Header (`G-L16-1`, P3, `[TI-L7-08]`):** `project intelligence.md` still carried Loop 12 / `v13` header while live DB grew cleanly (`937` videos, `852/852` embedded, `57` LinkedIn `32/32` Vision, `3,180` extra_vecs, `0` unresolved errors). Fixed in `STEP-17.1` (Loop 17).
+  2. **Concurrent Host Activity During Auditor 1/2 `--repeat 2` (`A1 P3-1`, `[TI-L7-13]`):** Auditor 1 hit `attributed_busy=1` (`waited_s=195`, no leak) from concurrent host work and Auditor 2's Run 2 hit a T3 server restart, whereas Auditor 3 passed `64/64` x2 cleanly. Keep `8/8` tasks, `:3011/health` `200`, and sequential quiet-host Stage 5 dispatch (`STEP-17.3`).
+- **Sacred-Cow Stress-Test (Mandatory — 2 Previously `KEEP` `WAR-ID`s):**
+  1. **Sacred Cow 1 — `WAR-02` (Zero New Gates — `64` Cap):** Re-attacked after `G-L16-1` noticed `header_freshness` does not check `project intelligence.md`. **Verdict (`KEEP & EXPAND`):** Keep the `64`-gate cap (`PG-04`, zero script bloat); track `project intelligence.md` header freshness directly in `STEP-17.1` and Stage 4 verification.
+  2. **Sacred Cow 2 — `WAR-08` (3-Ring Scope Fence Under `> 98.9` Bar):** Re-attacked to verify zero Ring-3 drift while pushing from `97.5–98.5` to `> 98.9`. **Verdict (`KEEP & EXPAND`):** Zero new dashboards, zero `go/`/`bin/` edits (`BIN_SHA 0447b6f8` immutable), zero edits to frozen `docs/real_gtm_session_proof.md` (`PG-05`).
+
+### B. 4-Bucket Evolutionary Disposition Table
+| Disposition | Target (`WAR-ID` / Scenario / Plan Step) | Cited `[TI-L*-*]` / Empirical Proof | Exact Action |
+|---|---|---|---|
+| **KEEP & EXPAND** | `WAR-01`, `WAR-02`, `WAR-03`, `WAR-06`, `WAR-07`, `WAR-08` | Loop 16 3-auditor `0 P0/P1`, `64/64` x2 (A3), `0 AUD-L16-*` | Preserve verbatim; enforce quiet-host sequential Stage 5 dispatch |
+| **ADJUST** | `project intelligence.md` header & `ACTIVE_PLAN.md` `v18` | `G-L16-1`, `G-L16-2`, `[TI-L7-08]` | Refresh PI verified-state header to Loop 17 / `v18` + record Loop 16 3-auditor scorecard |
+| **CHANGE** | Stage 5 dispatch pacing | `A1 P3-1`, `[TI-L7-13]` | Confirm quiet host before each auditor's `--repeat 2` and avoid overlapping test commands |
+| **REMOVE / PURGE** | Outdated Loop 15 outage baseline in `external_audit.md` | `0ea9b920` (A1/A2/A3) | Overwritten with Loop 16 `0 P0/P1` 3-auditor scorecard |
+
+### C. Live 24-Hour Chronological Upgrade Simulation (5 Competing-KPI Rooms + 5-Slot Cards)
+- **Room 1 — Mitchell Keller (`@MitchellKeller_`):** *"Zero code churn: `BIN_SHA 0447b6f8` untouched, `64` gates cap held, `git diff 0447b6f8..HEAD -- bin/` empty."*
+  1. `[TI-L7-06]` Bounded CLI verification, zero cleanup debt
+  2. `Deliverable Component`: `bin/ti-{core,mcp,bridge}.exe` & `scripts/agent_loop_check.py`
+  3. `Failure Mode / Resilience Triad`: Spurious rebuild -> immutable `BIN_SHA 0447b6f8` + PE `Subsystem=2` + `sha256` attestation
+  4. `Threshold`: `vcs.modified=false x3`, `64` gates, `0` new gates `[SOURCE-BACKED]`
+  5. `Exact Spec`: `STEP-17.3`
+- **Room 2 — Christian Plascencia (`@coldemailchris`):** *"Close `G-L16-1` by refreshing `project intelligence.md` header to Loop 17 / `v18` and record exact Loop 16 3-auditor scores in `external_audit.md` & `audit_log.md`."*
+  1. `[TI-L7-08]`, `[TI-L16-01]` Single-source-of-truth living context
+  2. `Deliverable Component`: `project intelligence.md`, `ACTIVE_PLAN.md` v18, `eric_jordan_room.md`, `external_audit.md`, `audit_log.md`
+  3. `Failure Mode / Resilience Triad`: Stale doc header -> read live line 1–25 + update via GitHub MCP `push_files` + Guard `#9` receipt
+  4. `Threshold`: PI `<= 35,000 B`, `ACTIVE_PLAN <= 25,000 B` CRLF, `34/34` ACTIVE rows, `0` HTML comments `[SOURCE-BACKED]`
+  5. `Exact Spec`: `STEP-17.1`, `STEP-17.2`
+- **Room 3 — Nick Abraham (`@NickAbraham12`):** *"Zero Ring-3 drift; push strictly Ring 1/2 honesty & quiet-host repeatability to clear `> 98.9`."*
+  1. `[TI-L7-09]`, `[TI-L7-10]` Anti-vanity-theater ROI discipline
+  2. `Deliverable Component`: 3-Ring Fence (`WAR-08`, `PG-04`, `PG-05`)
+  3. `Failure Mode / Resilience Triad`: Ring-3 bloat -> Parking Lot shunt + Stage 4 verifier check
+  4. `Threshold`: `0` Ring-3 additions `[SOURCE-BACKED]`
+  5. `Exact Spec`: `STEP-17.2`
+- **Room 4 — Dean Fiacco (`@DeanFiacco`):** *"Live DB verified growing cleanly: `937` videos, `852/852` embedded, `57` LinkedIn (`32/32` Vision), `3,180` extra_vecs, `0` unresolved errors, `quick_check=ok`."*
+  1. `[TI-L7-11]`, `[TI-L15-01]` 95%+ verified data purity
+  2. `Deliverable Component`: SQLite archive + daily backup receipt
+  3. `Failure Mode / Resilience Triad`: Unembedded capture -> `ti-core.exe backfill-vectors` + `unresolved_blocking=0`
+  4. `Threshold`: `quick_check=ok`, `fk=0`, `transcripts_without_embeddings=0` `[SOURCE-BACKED]`
+  5. `Exact Spec`: `STEP-17.3`
+- **Room 5 — Treg (`@treg_ai`):** *"Run Stage 4 verifier + sequential 3-auditor `T3 SubQ-Savant-1.4 @ max_effort` sweep (`> 98.9` bar) on a quiet host with zero overlapping commands."*
+  1. `[TI-L7-13]`, `[TI-L16-02]` Host telemetry transparency & sequential orchestration
+  2. `Deliverable Component`: Stage 4 & Stage 5 sequential external audit pipeline
+  3. `Failure Mode / Resilience Triad`: Transient relay/restart -> idempotent resume ladder + sequential dispatch + full `maxCharsPerItem=20000` read
+  4. `Threshold`: All 3 auditors `> 98.9` (`0.0–100.0`) on every locked & deliverable area `[SOURCE-BACKED]`
+  5. `Exact Spec`: `Phase 4`
+
+### D. Office-to-Plan Handoff Ledger & Adjacent Idea Parking Lot
+- **Handoff Ledger (Ring 1 & Ring 2 ONLY):**
+  - `OFF-17.1` | `WAR-08` | Room 2 | `TI-L7-08` | `EG-8, Locked-1` | Refresh `project intelligence.md` stale Loop 12/`v13` header to Loop 17/`v18` (`G-L16-1`) | Guard `#9` receipt + Stage 4 verifier
+  - `OFF-17.2` | `WAR-06` | Room 2 | `TI-L16-01, TI-L7-08` | `Locked-2, EG-5` | Update `ACTIVE_PLAN.md` (`v18`), `eric_jordan_room.md` (`## Round 17`), `external_audit.md` (Loop 16 3-auditor scorecard), `audit_log.md` | `<= 25,000 B` CRLF + `0` deletions + Stage 4 PASS
+  - `OFF-17.3` | `WAR-03` | Room 5 | `TI-L7-13, TI-L16-02` | `EG-3, EG-4, EG-5` | Quiet-host Stage 4 `--repeat 2` (`64/64` x2) + sequential 3-auditor v8 Stage 5 sweep (`> 98.9`) | `audit_log.md` + `external_audit.md`
 - **Adjacent Idea Parking Lot (Ring 3 — DO NOT EXECUTE, max 5 lines):**
   1. New synthetic meta-gates in `scripts/agent_loop_check.py` | `[TI-L7-09]` | Capped at `64` gates (`PG-04`) | None
   2. Further decorative edits to `docs/real_gtm_session_proof.md` | `[TI-L7-05]` | Complete & frozen baseline (`PG-05`) | None
