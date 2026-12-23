@@ -57,6 +57,8 @@
 | `TI-L11-04` | `tweet:2124920956376498319` | `tweet` | `@Shaursbtw` | Automated inbox rotation, warmup & sending-limit orchestration | `ACTIVE` |
 | `TI-L15-01` | `tweet:2135310123694190920` | `tweet` | `@treg_ai` | Multi-platform live data aggregation (Amazon + LinkedIn + 4,400 data points) | `ACTIVE` |
 | `TI-L15-02` | `youtube:yKImVaiPXzQ:en:True#4@84880` | `youtube` | `@outboundphd` (Eric Nowoslawski) | GTM leaders adopting terminal/CLI agent tools (Claude Code / Codex / Cursor) | `ACTIVE` |
+| `TI-L16-01` | `tweet:2121268852994826355` | `tweet` | `@coldemailchris` | CLI/MCP Agent Outbound Shift (Ring 1-D) | `ACTIVE` |
+| `TI-L16-02` | `youtube:xHLPeIW-iR0:en:True@box:b4` | `youtube_box` | `Jordan Crawford (Blueprint)` | Self-Healing Recovery & Subagent Context Discipline (Ring 2) | `ACTIVE` |
 
 ---
 
@@ -184,3 +186,11 @@
 |---|---|---|---|---|
 | `TI-L15-01` | `whats_new(days=7)` -> `pull` (`tweet:2135310123694190920`) | `pull`: `"/last30days can now pull live amazon, linkedin data + 4,400 data points with Treg for free"` / `"Go rip it"` | Multi-Source Live Capture & Retrieval (`EG-1`, `EG-2`) | High |
 | `TI-L15-02` | `related_content(ref="youtube:zmZi70uM668:en:True@box:b11")` -> `pull` (`youtube:yKImVaiPXzQ:en:True#4@84880`) | `pull`: `"If you are a goto market leader and you keep seeing people posting about cla code or codeex or cursor and you still keep thinking, I don't know what to do with this. I'm going to ignore it. I would really recommend you stop ignoring it and you you really got to start checking these tools out."` | Dual-Transport CLI/MCP GTM Agent Ergonomics (`EG-1`, `EG-7`) | High |
+---
+
+## Part B: Round 16 Appended Verbatim Extracts (Net-New Only — Live `http://127.0.0.1:3011/mcp`, 2026-12-23)
+
+| Ledger ID | Discovery Tool + Query/Filter | Verbatim Tool Receipt (`pull(budget=20000)` + Exact Short Verbatim Quote) | Mapped Deliverable Component & `EG-#` | Confidence |
+|---|---|---|---|---|
+| `TI-L16-01` | `related_content(ref="youtube:yKImVaiPXzQ:en:True#4@84880", max_tokens=2000)` -> `pull(budget=20000)` (`tweet:2121268852994826355`) | `pull`: `"Claude Code hit $1B in annualized revenue within 6 months of launch... It was built for writing code, and my team has moved our ENTIRE outbound into it."` | Dual-Transport CLI/MCP GTM Agent Layer (`EG-1`, `EG-7`) | High |
+| `TI-L16-02` | `search(kind="youtube", query="GTM agent pipeline recovery verification", offset=2)` -> `pull(budget=20000)` (`youtube:xHLPeIW-iR0:en:True@box:b4`) | `pull`: `"Topic Box [b4]: Claude Code and Opus 4.6 execute the pipeline plan, requiring context window management under fifty percent, self-healing error recovery, and subagent delegation to prevent context rot."` | Self-Healing Host Recovery & Subagent Verification (`EG-3`, `EG-5`, `EG-6`) | High |
