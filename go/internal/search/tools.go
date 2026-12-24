@@ -460,6 +460,10 @@ func (e *Engine) WhatsNew(days, maxTokens int) string {
 }
 
 func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) string {
+	return e.WhatsNewWithExclude(days, maxTokens, bookmarkedOnly, nil)
+}
+
+func (e *Engine) WhatsNewWithExclude(days, maxTokens int, bookmarkedOnly bool, excl *ExcludeSet) string {
 	if days <= 0 {
 		days = 7
 	}
@@ -469,6 +473,9 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 	}
 	budget := int(float64(max(500, min(maxTokens, 12000))) * CharsPerToken)
 	cutoff := time.Now().Unix() - int64(days)*86400
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
+	}
 
 	type entry struct {
 		kind  string
@@ -495,8 +502,11 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,'') "+
 			// Wave 92A: Bharat's explicit bookmark is authoritative - never hide ad/story bookmarks.
 			// Wave 105 (D-060): never fall back to verbatim clean_text/raw_text in whats_new manifests.
-			"FROM tweets WHERE COALESCE(is_bookmarked,0)=1 AND (COALESCE(posted_ts,0) >= ? OR COALESCE(bookmarked_at,'') >= ?) ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT 100",
+			"FROM tweets WHERE COALESCE(is_bookmarked,0)=1 AND (COALESCE(posted_ts,0) >= ? OR COALESCE(bookmarked_at,'') >= ?) ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
+				if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(3)) {
+					return nil
+				}
 				pts := st.ColumnInt64(1)
 				desc := strings.TrimSpace(st.ColumnText(2))
 				aiCls := strings.TrimSpace(st.ColumnText(5))
@@ -506,13 +516,16 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 				items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X [bookmark] %s %s tweet:%s: %s",
 					st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
 				return nil
-			}, cutoff, cutISO)
+			}, cutoff, cutISO, excl.FetchLimit(100, 2000))
 	} else {
 		wlTweets := e.watchlistSQL("")
 		wlT := e.watchlistSQL("t")
 		_ = e.DB.Query("SELECT COALESCE(author_handle,''), COALESCE(posted_ts,0), COALESCE(ai_summary,''), tweet_id, COALESCE(content_state,'complete'), COALESCE(ai_class,'') "+
-			"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT 200",
+			"FROM tweets WHERE posted_ts >= ? AND length(COALESCE(clean_text,'')) >= 140 AND COALESCE(ai_class,'keep')='keep' AND COALESCE(thread_id,'')=''"+wlTweets+" ORDER BY posted_ts DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
+				if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(3)) {
+					return nil
+				}
 				pts := st.ColumnInt64(1)
 				desc := strings.TrimSpace(st.ColumnText(2))
 				aiCls := strings.TrimSpace(st.ColumnText(5))
@@ -523,11 +536,14 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 				items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X %s %s tweet:%s: %s",
 					st.ColumnText(0), formatDay(pts), st.ColumnText(3), stateful(desc, st.ColumnText(4), ""))})
 				return nil
-			}, cutoff)
+			}, cutoff, excl.FetchLimit(200, 2000))
 
 	_ = e.DB.Query("SELECT th.thread_id, COALESCE(t.author_handle,''), COALESCE(t.posted_ts, th.updated_ts, 0), COALESCE(th.ai_summary,''), th.members "+
-		"FROM threads th LEFT JOIN tweets t ON t.tweet_id=th.root_tweet_id WHERE th.coverage_state='complete' AND COALESCE(t.posted_ts, th.updated_ts, 0) >= ?"+wlT+" ORDER BY 3 DESC LIMIT 200",
+		"FROM threads th LEFT JOIN tweets t ON t.tweet_id=th.root_tweet_id WHERE th.coverage_state='complete' AND COALESCE(t.posted_ts, th.updated_ts, 0) >= ?"+wlT+" ORDER BY 3 DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("thread", st.ColumnText(0)) {
+				return nil
+			}
 			var mems []any
 			_ = json.Unmarshal([]byte(st.ColumnText(4)), &mems)
 			if len(mems) < 2 {
@@ -538,11 +554,14 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 			items = append(items, entry{"x", pts, desc != "", fmt.Sprintf("X thread %s %s thread:%s: %s",
 				st.ColumnText(1), formatDay(pts), st.ColumnText(0), stateful(desc, "complete", ""))})
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(200, 2000))
 
 	_ = e.DB.Query("SELECT COALESCE(title,''), COALESCE(author_handle,''), COALESCE(published_ts,0), COALESCE(ai_summary,''), article_id, COALESCE(content_state,'complete') "+
 		"FROM articles WHERE published_ts >= ?"+wlTweets+" ORDER BY published_ts DESC",
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("article", st.ColumnText(4)) {
+				return nil
+			}
 			pts := st.ColumnInt64(2)
 			desc := strings.TrimSpace(st.ColumnText(3))
 			items = append(items, entry{"article", pts, desc != "" || strings.TrimSpace(st.ColumnText(0)) != "", fmt.Sprintf("Article %s %s article:%s: %s",
@@ -556,6 +575,9 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 			pts := st.ColumnInt64(2)
 			gen := st.ColumnInt64(5) != 0
 			ref := fmt.Sprintf("youtube:%s:%s:%s", st.ColumnText(3), st.ColumnText(4), ensureBinary(gen))
+			if excl != nil && excl.MatchesRef(ref) {
+				return nil
+			}
 			boxSummary := ""
 			if rawBoxes := strings.TrimSpace(st.ColumnText(7)); rawBoxes != "" {
 				type rawBox struct {
@@ -607,10 +629,13 @@ func (e *Engine) WhatsNewFiltered(days, maxTokens int, bookmarkedOnly bool) stri
 				FROM linkedin_posts p
 				JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
 				WHERE le.enabled = 1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
-				ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 40`, func(st *sqlite.Stmt) error {
+				ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT ?`, func(st *sqlite.Stmt) error {
+				if excl != nil && excl.MatchesKindID("linkedin", st.ColumnText(0)) {
+					return nil
+				}
 				liRows = append(liRows, liRow{st.ColumnText(0), st.ColumnText(1), st.ColumnText(2), st.ColumnText(3), st.ColumnText(4)})
 				return nil
-			}, cutISO)
+			}, cutISO, excl.FetchLimit(40, 1000))
 			for _, row := range liRows {
 				auth := "@" + row.handle
 				if nm := strings.TrimSpace(row.name); nm != "" {
@@ -969,8 +994,15 @@ func isLowSignalVisionSummary(s string) bool {
 }
 
 func (e *Engine) WeeklyPulse(days, limit int) string {
+	return e.WeeklyPulseWithExclude(days, limit, nil)
+}
+
+func (e *Engine) WeeklyPulseWithExclude(days, limit int, excl *ExcludeSet) string {
 	days, limit = clampPulseParams(days, limit)
 	cutoff := time.Now().Unix() - int64(days)*86400
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
+	}
 
 	var wlCount int64
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
@@ -1043,19 +1075,31 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	if e.hasTableColumn("articles", "text") {
 		_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,''), COALESCE(text,'') FROM articles WHERE COALESCE(published_ts,0) >= ? AND length(COALESCE(text,'')) >= 120"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
+				if artCount >= limit {
+					return nil
+				}
+				if excl != nil && excl.MatchesKindID("article", st.ColumnText(0)) {
+					return nil
+				}
 				title := sanitizeArticleTitle(st.ColumnText(1), st.ColumnText(3))
 				artLines = append(artLines, fmt.Sprintf("- %q %s article:%s", title, displayHandle(st.ColumnText(2)), st.ColumnText(0)))
 				artCount++
 				return nil
-			}, cutoff, limit)
+			}, cutoff, excl.FetchLimit(limit, 500))
 	} else {
 		_ = e.DB.Query("SELECT article_id, COALESCE(title,''), COALESCE(author_handle,'') FROM articles WHERE COALESCE(published_ts,0) >= ?"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
 			func(st *sqlite.Stmt) error {
+				if artCount >= limit {
+					return nil
+				}
+				if excl != nil && excl.MatchesKindID("article", st.ColumnText(0)) {
+					return nil
+				}
 				title := sanitizeArticleTitle(st.ColumnText(1), "")
 				artLines = append(artLines, fmt.Sprintf("- %q %s article:%s", title, displayHandle(st.ColumnText(2)), st.ColumnText(0)))
 				artCount++
 				return nil
-			}, cutoff, limit)
+			}, cutoff, excl.FetchLimit(limit, 500))
 	}
 	if artCount == 0 {
 		b.WriteString("- (none in window)\n")
@@ -1072,17 +1116,21 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,'') FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
 		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!='' AND (1=1"+strings.Replace(wlFilter, "author_handle", "t.author_handle", 1)+") ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("tweet", tid) {
+				return nil
+			}
 			summary := strings.TrimSpace(st.ColumnText(2))
 			if isLowSignalVisionSummary(summary) {
 				return nil
 			}
 			rawVis = append(rawVis, visualHighlightRow{
-				TweetID: st.ColumnText(0),
+				TweetID: tid,
 				Handle:  displayHandle(st.ColumnText(1)),
 				Summary: clipWords(strings.Join(strings.Fields(summary), " "), 160),
 			})
 			return nil
-		}, cutoff, max(limit*4, 24))
+		}, cutoff, excl.FetchLimit(max(limit*4, 24), 1000))
 	for _, vr := range dedupVisualHighlights(rawVis, limit) {
 		visLines = append(visLines, fmt.Sprintf("- %s tweet:%s — %s%s", vr.Handle, vr.TweetID, vr.Summary, formatVisualExtraNote(vr.Extra)))
 		visCount++
@@ -1105,6 +1153,12 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 	}
 	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.duration_ms,0), (SELECT COUNT(*) FROM transcripts tr WHERE tr.video_id=v.video_id AND tr.box_valid=1), COALESCE(y.handle,''), "+boxSub+" FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE COALESCE(v.published_ts,0) >= ? AND COALESCE(y.enabled,0)=1 AND COALESCE(v.transcript_status,'') NOT IN ('unavailable','short_skipped','excluded','captions_disabled') AND (COALESCE(v.duration_ms,0) > 0 OR EXISTS (SELECT 1 FROM transcripts tr2 WHERE tr2.video_id=v.video_id AND tr2.content_state='complete')) ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			if vidCount >= limit {
+				return nil
+			}
+			if excl != nil && excl.MatchesKindID("youtube", st.ColumnText(0)) {
+				return nil
+			}
 			boxCnt := st.ColumnInt64(4)
 			parsedCnt, topDesc := extractTopicBoxStats(st.ColumnText(6))
 			if parsedCnt > 0 {
@@ -1118,7 +1172,7 @@ func (e *Engine) WeeklyPulse(days, limit int) string {
 			vidLines = append(vidLines, fmt.Sprintf("- %s%s — %q (%s, %d topic boxes)%s youtube:%s", st.ColumnText(2), xNote, st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, st.ColumnText(0)))
 			vidCount++
 			return nil
-		}, cutoff, limit)
+		}, cutoff, excl.FetchLimit(limit, 500))
 	if vidCount == 0 {
 		b.WriteString("- (none in window)\n")
 	}
@@ -1286,21 +1340,29 @@ func (e *Engine) PulseData(days, limit int) PulseResult {
 
 // DailyBrief composes deterministic plain newspaper front page matching brief.py.
 func (e *Engine) DailyBrief(hours int) string {
-	txt, _, _ := e.BriefBundle(hours)
+	txt, _, _ := e.BriefBundleWithExclude(hours, nil)
 	return txt
 }
 
-// BriefSections returns the structured brief (sections + gaps) for the last
+func (e *Engine) DailyBriefWithExclude(hours int, excl *ExcludeSet) string {
+	txt, _, _ := e.BriefBundleWithExclude(hours, excl)
+	return txt
+}
+
+// BriefSections returns the structured per-section daily brief for the last N
 // hours, backed by the same single-pass BriefBundle computation as DailyBrief.
 func (e *Engine) BriefSections(hours int) (map[string][]map[string]any, []string) {
-	_, sections, gaps := e.BriefBundle(hours)
+	_, sections, gaps := e.BriefBundleWithExclude(hours, nil)
 	return sections, gaps
 }
 
 // BriefBundle computes both the plain-text daily brief and its structured
-// sections + gaps in a single SQLite pass so text and JSON views stay in exact
-// parity and /v1/brief avoids duplicate queries.
+// sections in a single pass so HTTP /v1/brief and MCP daily_brief never drift.
 func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []string) {
+	return e.BriefBundleWithExclude(hours, nil)
+}
+
+func (e *Engine) BriefBundleWithExclude(hours int, excl *ExcludeSet) (string, map[string][]map[string]any, []string) {
 	if hours <= 0 {
 		hours = 24
 	}
@@ -1418,9 +1480,15 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 		wlFilterT = " AND lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
 	}
 
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
+	}
 	_ = e.DB.Query("SELECT article_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(title,''), COALESCE(published_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(text,''), raw_text, '') "+
-		"FROM articles WHERE published_ts >= ? AND length(COALESCE(text,'')) >= 120"+wlFilter+" ORDER BY published_ts DESC LIMIT 40",
+		"FROM articles WHERE published_ts >= ? AND length(COALESCE(text,'')) >= 120"+wlFilter+" ORDER BY published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("article", st.ColumnText(0)) {
+				return nil
+			}
 			ts := st.ColumnInt64(4)
 			aiSum := st.ColumnText(6)
 			fullTxt := st.ColumnText(7)
@@ -1436,11 +1504,14 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 				state: st.ColumnText(5), scoreText: sTxt, score: scoreItem("articles", sTxt, ageH(ts)), ts: ts,
 			})
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(40, 1000))
 
 	_ = e.DB.Query("SELECT tweet_id, COALESCE(url,''), COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_class,'') "+
-		"FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id))"+wlFilter+" ORDER BY posted_ts DESC LIMIT 80",
+		"FROM tweets WHERE posted_ts >= ? AND (COALESCE(thread_id,'')='' OR NOT EXISTS (SELECT 1 FROM threads th WHERE th.thread_id=tweets.thread_id))"+wlFilter+" ORDER BY posted_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+				return nil
+			}
 			aiCls := strings.TrimSpace(st.ColumnText(7))
 			if aiCls != "" && aiCls != "keep" {
 				return nil
@@ -1475,11 +1546,14 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 				quick = append(quick, it)
 			}
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(80, 2000))
 
 	_ = e.DB.Query("SELECT th.thread_id, COALESCE(tw.url,''), COALESCE(NULLIF(tw.author_handle,''), tw.author_name, 'unknown'), COALESCE(tw.posted_ts, th.updated_ts, 0), COALESCE(th.coverage_state,'complete'), COALESCE(th.ai_summary,''), COALESCE(th.members,'[]') "+
-		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlFilterTw+" ORDER BY 4 DESC LIMIT 40",
+		"FROM threads th LEFT JOIN tweets tw ON tw.tweet_id=th.root_tweet_id WHERE COALESCE(tw.posted_ts, th.updated_ts, 0) >= ?"+wlFilterTw+" ORDER BY 4 DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("thread", st.ColumnText(0)) {
+				return nil
+			}
 			ts := st.ColumnInt64(3)
 			var mems []struct {
 				Text string `json:"text"`
@@ -1508,14 +1582,17 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 				scoreText: sTxt, score: scoreItem("threads", sTxt, ageH(ts)), ts: ts,
 			})
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(40, 1000))
 
 	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.url,''), COALESCE(NULLIF(y.name,''), NULLIF(y.handle,''), 'YouTube'), COALESCE(v.title, t.title, ''), MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)), COALESCE(t.content_state, v.transcript_status, 'pending'), COALESCE(t.language,''), COALESCE(t.is_generated, 0), COALESCE(t.text,''), COALESCE(t.topic_boxes,'') "+
 		"FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id "+
 		"LEFT JOIN transcripts t ON t.video_id=v.video_id AND t.rowid=(SELECT rowid FROM transcripts WHERE video_id=v.video_id ORDER BY is_generated ASC, fetched_ts DESC LIMIT 1) "+
-		"WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,0)=1 ORDER BY 5 DESC LIMIT 40",
+		"WHERE MAX(COALESCE(v.published_ts, 0), COALESCE(t.fetched_ts, 0)) >= ? AND COALESCE(y.enabled,0)=1 ORDER BY 5 DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			vid := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("youtube", vid) {
+				return nil
+			}
 			url := st.ColumnText(1)
 			if url == "" {
 				url = "https://www.youtube.com/watch?v=" + vid
@@ -1552,17 +1629,20 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 				scoreText: sTxt, score: scoreItem("videos", sTxt, ageH(ts)), ts: ts,
 			})
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(40, 1000))
 
 	var rawBriefVis []visualHighlightRow
 	_ = e.DB.Query("SELECT tm.tweet_id, COALESCE(t.author_handle,''), COALESCE(tm.vision_summary,''), COALESCE(t.url,''), COALESCE(t.posted_ts,0), COALESCE(tm.local_path,''), COALESCE(NULLIF(t.clean_text,''), t.raw_text, '') "+
 		"FROM tweet_media tm JOIN tweets t ON t.tweet_id = tm.tweet_id "+
-		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!=''"+wlFilterT+" ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT 60",
+		"WHERE t.posted_ts >= ? AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(tm.vision_summary,'')!=''"+wlFilterT+" ORDER BY t.posted_ts DESC, tm.media_index ASC LIMIT ?",
 		func(st *sqlite.Stmt) error {
 			if isRawRetweet(st.ColumnText(6)) {
 				return nil
 			}
 			twID := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("tweet", twID) {
+				return nil
+			}
 			who := strings.TrimSpace(st.ColumnText(1))
 			if who != "" && !strings.HasPrefix(who, "@") {
 				who = "@" + who
@@ -1584,7 +1664,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 				TweetID: twID, Handle: who, Summary: summary, URL: url, ServeURL: serveURL, TS: ts,
 			})
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(60, 1000))
 	for _, vr := range dedupVisualHighlights(rawBriefVis, 0) {
 		sum := vr.Summary + formatVisualExtraNote(vr.Extra)
 		visuals = append(visuals, briefItem{
@@ -1655,8 +1735,11 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 			FROM linkedin_posts p
 			JOIN linkedin_experts le ON LOWER(le.handle)=LOWER(p.author_handle)
 			WHERE le.enabled = 1 AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?
-			ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT 30`, func(st *sqlite.Stmt) error {
+			ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC LIMIT ?`, func(st *sqlite.Stmt) error {
 			pid := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("linkedin", pid) {
+				return nil
+			}
 			who := "@" + st.ColumnText(2)
 			if nm := strings.TrimSpace(st.ColumnText(3)); nm != "" {
 				who = nm + " (@" + st.ColumnText(2) + ")"
@@ -1673,7 +1756,7 @@ func (e *Engine) BriefBundle(hours int) (string, map[string][]map[string]any, []
 				state: "complete", scoreText: txt, score: scoreItem("posts", txt, ageH(ts)), ts: ts,
 			})
 			return nil
-		}, cutISO)
+		}, cutISO, excl.FetchLimit(30, 1000))
 	}
 	linkedin = rankCap(linkedin, 6)
 
@@ -2300,10 +2383,17 @@ func (e *Engine) GetArticleText(articleID string) string {
 }
 
 func (e *Engine) GetRecentTweetsText(limit int, hours int) string {
+	return e.GetRecentTweetsTextWithExclude(limit, hours, nil)
+}
+
+func (e *Engine) GetRecentTweetsTextWithExclude(limit int, hours int, excl *ExcludeSet) string {
 	if limit <= 0 {
 		limit = 20
 	}
 	limit = max(1, min(limit, 100))
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
+	}
 	sqlStr := "SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(content_state,'complete'), COALESCE(url,''), COALESCE(NULLIF(clean_text,''), raw_text, '') FROM tweets WHERE COALESCE(ai_class,'keep') NOT IN ('ad','story')" + e.watchlistSQL("")
 	var args []any
 	if hours > 0 {
@@ -2311,10 +2401,16 @@ func (e *Engine) GetRecentTweetsText(limit int, hours int) string {
 		args = append(args, time.Now().Unix()-int64(hours)*3600)
 	}
 	sqlStr += " ORDER BY posted_ts DESC LIMIT ?"
-	args = append(args, limit)
+	args = append(args, excl.FetchLimit(limit, 2000))
 	out := []string{fmt.Sprintf("=== Recent Tweets (limit %d) ===", limit), ""}
 	cnt := 0
 	_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+		if cnt >= limit {
+			return nil
+		}
+		if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+			return nil
+		}
 		cnt++
 		out = append(out, fmt.Sprintf("[Tweet] ID: %s | Author: %s | Date: %s | Status: [%s]\nURL: %s\n%s\n---",
 			st.ColumnText(0), st.ColumnText(1), formatDateStr(st.ColumnText(2)), st.ColumnText(3), st.ColumnText(4), st.ColumnText(5)))
@@ -2327,6 +2423,10 @@ func (e *Engine) GetRecentTweetsText(limit int, hours int) string {
 }
 
 func (e *Engine) GetChannelVideosText(channelID string, limit int) string {
+	return e.GetChannelVideosTextWithExclude(channelID, limit, nil)
+}
+
+func (e *Engine) GetChannelVideosTextWithExclude(channelID string, limit int, excl *ExcludeSet) string {
 	if limit <= 0 {
 		limit = 20
 	}
@@ -2335,15 +2435,65 @@ func (e *Engine) GetChannelVideosText(channelID string, limit int) string {
 	cnt := 0
 	_ = e.DB.Query("SELECT v.video_id, COALESCE(v.title,''), COALESCE(v.url,''), COALESCE(v.published_at,''), COALESCE(v.transcript_status,'pending') FROM videos v LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id WHERE v.channel_id=? AND COALESCE(y.enabled,0)=1 ORDER BY v.published_ts DESC LIMIT ?",
 		func(st *sqlite.Stmt) error {
+			if cnt >= limit {
+				return nil
+			}
+			if excl != nil && excl.MatchesKindID("youtube", st.ColumnText(0)) {
+				return nil
+			}
 			cnt++
 			out = append(out, fmt.Sprintf("- %s | %s | [%s] | %s | %s",
 				st.ColumnText(0), formatDateStr(st.ColumnText(3)), st.ColumnText(4), st.ColumnText(1), st.ColumnText(2)))
 			return nil
-		}, channelID, limit)
+		}, channelID, excl.FetchLimit(limit, 1000))
 	if cnt == 0 {
 		return fmt.Sprintf("No videos found for channel '%s'.", channelID)
 	}
 	return strings.Join(out, "\n")
+}
+
+// FormatPinnedPlaybooksWithExclude formats saved GTM playbooks with pre-truncation exclusions.
+func (e *Engine) FormatPinnedPlaybooksWithExclude(tag string, limit int, excl *ExcludeSet) string {
+	if excl.Empty() {
+		return e.FormatPinnedPlaybooks(tag, limit)
+	}
+	if limit <= 0 {
+		limit = 50
+	}
+	excl.ExpandThreads(e.DB)
+	EnsurePinsSchema(e.DB)
+	tag = strings.TrimSpace(tag)
+	var args []any
+	sqlStr := `SELECT ref, tag, author, title, note, pinned_ts FROM pins`
+	if tag != "" {
+		sqlStr += ` WHERE LOWER(tag)=LOWER(?)`
+		args = append(args, tag)
+	}
+	sqlStr += ` ORDER BY pinned_ts DESC LIMIT ?`
+	args = append(args, excl.FetchLimit(limit, 1000))
+	var lines []string
+	_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+		if len(lines) >= limit {
+			return nil
+		}
+		ref := st.ColumnText(0)
+		if excl.MatchesRef(ref) {
+			return nil
+		}
+		ln := fmt.Sprintf("- [%s] %s (%s) — %s", st.ColumnText(1), ref, st.ColumnText(2), st.ColumnText(3))
+		if n := strings.TrimSpace(st.ColumnText(4)); n != "" {
+			ln += " | note: " + n
+		}
+		lines = append(lines, ln)
+		return nil
+	}, args...)
+	if len(lines) == 0 {
+		if tag != "" {
+			return fmt.Sprintf("No pinned playbooks matching tag %q (after exclusions).", tag)
+		}
+		return "No pinned playbooks found (after exclusions)."
+	}
+	return fmt.Sprintf("PINNED PLAYBOOKS (%d)\n", len(lines)) + strings.Join(lines, "\n")
 }
 
 func nullableAny(s string) any {
