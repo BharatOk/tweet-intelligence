@@ -1,3 +1,5 @@
+> **Historical (pre-`bd5205c`):** This file is the pre-`bd5205c` war-room history (Loop 17 era). It is superseded by `eric_war_office.md` (`bd5205c` topology: Layer 1 + Layer 1B + latest 2 rounds inline, older rounds in `archive/war_room_rounds/`). Content below is preserved verbatim as history — do not extend this file; add new rounds to `eric_war_office.md`.
+
 # 24-Hour GTM War-Room Office Simulation — Living Evolutionary Ledger (Current: Loop 17)
 
 **Project & Deliverable:** Tweet Intelligence GTM Knowledge Engine (`BharatOk/tweet-intelligence`, `# Tweet Intelligence — v18`)

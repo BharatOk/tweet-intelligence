@@ -18,7 +18,7 @@ These project-level rules supplement the global `AGENTS.md` and `mandatory-agent
 ## Context Document Maintenance
 - **Sole Owner**: Gemini maintains all context docs (`project intelligence.md`, `project&session notes.md`, `context/*`, `work areas/A..J`).
 - **Caps & Discipline**: `project intelligence.md <= 35,000` bytes, `project&session notes.md <= 15,000` bytes, CRLF. Supersede in place; one home per fact; never duplicate a work area across multiple files; always preserve verbatim user prompts in `BHARATS_VERBATIM_PROMPTS.md`.
-- **`D-135` Lean Auditor Context**: NEVER feed `context/AUDIT_LOOP_PROTOCOL.md`, `audit_log.md`, `ACTIVE_PLAN.md`, or any unneeded file to auditors. Feed ONLY `project intelligence.md` + their assigned `work areas/*.md`.
+- **`D-135` Lean Auditor Context (amended 2026-12-25 by `bd5205c`):** Mandatory `bd5205c` audit docs (`BHARATS_VERBATIM_PROMPTS.md`, `context/AUDIT_LOOP_PROTOCOL.md`, `ACTIVE_PLAN.md`, `external_audit.md`, GTM-conditional `ti_reference_ledger.md`/`eric_war_office.md`, `project intelligence.md` + assigned `work areas/*.md`) are IN-SCOPE — feed them to auditors. The lean ban applies only to out-of-scope docs: NEVER feed `audit_log.md` bulk archive or unassigned area files.
 - **Git Hygiene (`D-012`)**: Named-file commits only. Never `git add -A`. Never commit `data/`, `bin/`, or `dist/`.
 
 ## Error Ledger

@@ -1,7 +1,7 @@
 # Work Area D - youtube
 
-> **Live Status (2026-12-21 - Loop 6 Stage 3 / ACTIVE_PLAN v7 · Loop 5 Audit @ `7079771`):**
-> - **Loop 2 live DB:** `923` videos (`845` complete, `72` unavailable, `4` captions_disabled, `2` no_matching_language; `843` with `videos.description`). **InnerTube description sweep (2026-12-21):** checked all `75/75` completed videos missing description (`remaining_unprobed=0`, `backfilled=0`, `confirmed_empty_on_youtube=75`, `0` HTTP errors, `0` new transcript errors; spot-checked watch HTML across 5 channels confirms empty `shortDescription`). **`344/346` (`Ghu6Od2nCuA`, `3ELTgwA1VX0` pending LLM quota)** `>=13m` complete videos have `box_valid=1`; `sync-youtube` & `backfill-published` run `BelowNormal`.
+> **Live Status (2026-12-25 — Loop 26 / ACTIVE_PLAN v26):**
+> - **Loop 26 live DB (2026-12-25 snapshot):** `948` videos (`854` complete, `88` unavailable, `4` captions_disabled, `2` no_matching_language; `868` with `videos.description`). Canonical boxed `352/353` `>=13m` complete videos have `box_valid=1`; `sync-youtube` & `backfill-published` run `BelowNormal`.
 
 ## 1. Standing directives & user standards (area-scoped)
 

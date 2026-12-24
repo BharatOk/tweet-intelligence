@@ -1,8 +1,8 @@
 # Work Area G - protocol
 
-> **Live Status (2026-12-21 - Loop 6 Stage 3 / ACTIVE_PLAN v7 · Loop 5 Audit @ `7079771`):**
+> **Live Status (2026-12-25 — Loop 26 / ACTIVE_PLAN v26):**
 > - **Mega-Wave 114:** `280` tracked files; Go `9/9` (`go vet` 0), Vitest `41/41` (`323/323`), Python `49/49`; cold MCP `initialize` `422 ms`, `/v1/status` `160 ms`, `/health` max `59 ms`; 8/8 zero-window tasks `Hidden=True`; binaries `vcs.modified=false`; all living `.md` docs synced (`D-093`/`D-134`).
-> - **Auditor routing (`D-135` + `D-136`):** primary auditors = 3 Gemini Tasks web threads with `Neon` selected (lean context: `project intelligence.md` + assigned area docs only); full fallback = T3 `SubQ Savant 1.4` (`max`).
+> - **Auditor routing (`bd5205c`, 2026-12-25):** primary auditor = `T3 deepseekfree@higheffort` (single auditor; stop strictly `> 98.9` on `0.0-100.0`); `D-124`/`D-126`/`D-127`/`D-131`/`D-135`/`D-136`/`D-137` clauses superseded/amended by `bd5205c` + Bharat 2026-12-25 override (see `project intelligence.md` Standing Directives); lean context (`D-135` as amended) feeds mandatory bd5205c audit docs + `project intelligence.md` + assigned area docs only.
 
 ## 1. What "Done" looks like to him & how things are supposed to work
 

@@ -1,7 +1,7 @@
 # Work Area I - X Media & Vision Intelligence
 
-> **Live Status (2026-12-21 - Loop 6 Stage 3 / ACTIVE_PLAN v7 · Loop 5 Audit @ `7079771`):**
-> - **Loop 2 live media breakdown (`1,311` total, `1,195` downloaded, `116` undownloaded):** `58` `error='skipped_policy_class'` (intentional policy skip, do not retry); `58` `error=''` (**100% `non_watchlist`**, `0` bookmarked). **`0` eligible watchlist media, `0` bookmarked media, and `0` permanent 404 retry loops** undownloaded. `0` pending watchlist Vision, `729` Vision = `729` FTS, `17/17` bookmark media + `31/31` LinkedIn media Vision-indexed.
+> **Live Status (2026-12-25 — Loop 26 / ACTIVE_PLAN v26):**
+> - **Loop 26 live media breakdown (2026-12-25 snapshot):** `1,313` total, `1,197` downloaded, `116` undownloaded; `731` Vision = `731` FTS, `18/18` bookmark media + `33/33` LinkedIn media Vision-indexed. Prior Loop 2 breakdown superseded by this snapshot.
 
 ### Product Intent
 Bharat's X archive frequently includes high-signal images (pricing screenshots, GTM architecture diagrams, complex benchmark charts, cold-email copy screenshots, revenue dashboards). Text-only capture misses the data inside those images, and OCR cannot accurately interpret complex graphs, charts, dashboards, or chat threads (**D-114: Vision LLM ONLY — zero OCR fallback anywhere**). Whenever an image is attached to any watched notifications-ON (`device_follow`) X item, Tweet Intelligence MUST download it locally, link it in SQLite, extract its semantic/visual data via Multimodal Vision LLM into `tweet_media_fts` + `fts` + `extra_vecs`, AND deliver both extracted Vision summaries and native MCP image blocks on demand.

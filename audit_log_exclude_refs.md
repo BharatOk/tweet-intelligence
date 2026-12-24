@@ -52,3 +52,6 @@
   - All 11 cited commit SHAs verified verbatim (`55b189de`, `38fc1b86`, `3ec64c62`, `bf8d980a`, `b7feed20`, `8be15a54`, `0201163c`, `5db8709a`, `455c6251`, `946aed8f`, `211b0c82`).
   - `python scripts/agent_loop_check.py --transport both --check-docs --bharat-proof`: **`64/64` `AGENT_LOOP_CHECK_EXIT=0`**.
   - **Disclosed Non-Blocking Items:** `go/internal/search/research.go` (`cloneExcludeWithSeed`, `148,999 B`) copies 7 maps manually and does not propagate `related_content` hit counts back to `base` (`still_present=False`); `isUnsafeLedgerPath` delegates Windows ADS rejection to `os.Stat`; stdio 258-ref ledger latency (`3424.6ms` vs warm HTTP `478.2ms`); `audit_log.md` (`73,627 B` LF) preserved untouched at `0a0718d`.
+
+## Correction Note (2026-12-25)
+- Current `audit_log.md` = 74,082 B; current `go/internal/search/research.go` = 154,452 B (verified by file size 2026-12-25; earlier receipts citing 73,627 B / 148,999 B are superseded on size only, all other receipt content unchanged).

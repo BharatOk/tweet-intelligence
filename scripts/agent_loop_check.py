@@ -1613,11 +1613,21 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
                  f"bookmarks={bm}(doc_ok={bm_doc_ok}) unresolved_blocking={unresolved_errs} retryable_transient_errors={retryable_errs} "
                  f"real_gtm_proof={proof_doc_ok} truth_ledger={truth_ledger_ok}")
 
-    # Header freshness: no stale Loop 2/Loop 3/v3/v4 text in the leading header region.
+    # Header freshness: no stale Loop/vN text in the leading header region (bd5205c Loop 26 widening:
+    # A-J + PI + notes, first 3 lines / 15 for notes; existing E/J/notes coverage preserved, never weakened).
     stale_hdr: list[str] = []
     for rel, nlines in (
+        (str(Path("work areas") / "A - X capture.md"), 3),
+        (str(Path("work areas") / "B - run lifecycle.md"), 3),
+        (str(Path("work areas") / "C - core.md"), 3),
+        (str(Path("work areas") / "D - youtube.md"), 3),
         (str(Path("work areas") / "E - retrieval-mcp.md"), 3),
+        (str(Path("work areas") / "F - operations.md"), 3),
+        (str(Path("work areas") / "G - protocol.md"), 3),
+        (str(Path("work areas") / "H - YouTube error surfacing & Channels UI.md"), 3),
+        (str(Path("work areas") / "I - X Media & Vision Intelligence.md"), 3),
         (str(Path("work areas") / "J - linkedin.md"), 3),
+        ("project intelligence.md", 3),
         ("project&session notes.md", 15),
     ):
         hp = Path(rel)
@@ -1625,7 +1635,7 @@ def check_docs_drift(data_dir: str, reporter: CheckReporter) -> None:
             stale_hdr.append(f"{rel}:missing")
             continue
         headtxt = "\n".join(hp.read_text(encoding="utf-8").splitlines()[:nlines])
-        if re.search(r"Loop [234567]\b", headtxt) or re.search(r"ACTIVE_PLAN v[345678]\b", headtxt):
+        if re.search(r"Loop [2-9]\b|Loop 1[0-9]\b|v[3-9]\b|v1[0-9]\b|v2[0-5]\b", headtxt):
             stale_hdr.append(rel)
     reporter.add("docs", "header_freshness", not stale_hdr, (time.perf_counter() - t0) * 1000.0, 0,
                  f"stale_headers={stale_hdr}")

@@ -27,7 +27,7 @@ Every row below questions a prior method/assumption from the start (method-first
 | `cloneExcludeWithSeed` manual 7-map copy is enough (no `base.Clone()`, no HitCount back-propagation) | `[INTEGRITY-INVARIANT]` | `related_content` telemetry under-reports hits (P2-1); copy drift risk on new fields | Unit+live test: excluded seed hit increments cloned and base hit counts equally | CHALLENGED / SWITCH CANDIDATE to `base.Clone()` + propagation |
 | `isUnsafeLedgerPath` rejects ADS/dirs/reserved/UNC/oversized/binary ledgers uniformly | `[INTEGRITY-INVARIANT]` | Path-oracle leaks or server crash on hostile ledger paths | 5c/P2-2 live retest (invalid path warn-only, dedup telemetry) | CHALLENGED — retest live under v26 binaries |
 | War Office migration preserves all substance (Rounds 9-12 archived, 13-14 inline) | `[PROMPT-MANDATED]` | Silent WAR-ID loss breaks traceability (auto-fail class) | WAR-01..08 + PG-01..05 presence check across `eric_war_office.md` + archive | SWITCH applied this commit; CHALLENGED pending auditor |
-| `audit_log.md` (73,627 B) preserved intact; feature receipts in `audit_log_exclude_refs.md` | `[INTEGRITY-INVARIANT]` | Inline rewrite truncation loses Loop 1-15 archive | Byte-prefix check + harness comment-ledger/parity gates | KEEP (applied, verified by prefix hash) |
+| `audit_log.md` (74,082 B) preserved intact; feature receipts in `audit_log_exclude_refs.md` | `[INTEGRITY-INVARIANT]` | Inline rewrite truncation loses Loop 1-15 archive | Byte-prefix check + harness comment-ledger/parity gates | KEEP (applied, verified by prefix hash) |
 | stdio and HTTP transports behave identically for discovery/exclusion | `[SOURCE-BACKED]` | Transport-specific drift doubles verification cost | Paired same-args calls both transports with identical refs/telemetry diff (to run) | CHALLENGED pending paired test |
 | Auditor effort equivalence after switch to `T3 deepseekfree@higheffort` | `[PROMPT-MANDATED]` | Weaker audit lets Ring-3/low-signal work pass | First PLAN-ONLY PRE-AUDIT + Loop 26 audit outcomes vs `> 98.9` bar | CHALLENGED pending first audit |
 | Legacy tools dispatch identically via HTTP (not in tools/list) and stdio legacy env | `[SOURCE-BACKED]` | REG1/REG2-class bugs hide on one transport | REG1 + REG2 live calls both transports (v23/v24 PASS evidence) | CHALLENGED — re-run live under v26 |
@@ -48,7 +48,7 @@ Every row below questions a prior method/assumption from the start (method-first
   - Bookmark parity: `28/28 bookmarks` (5b live proof: `0 net-new rows - excluded 28 known hits of 28`).
   - Zero-window & security: `ti-bridge.exe` PE `0x20B` `Subsystem=2`, `MainWindowHandle=0`, unauth `/health=401`, Bearer `/health=200`.
   - Size & dependency caps: `ti-mcp.exe` `< 24 MiB`, `net/http=0`, `crypto/*=0`, `vcs.modified=false` x3.
-  - Disclosed non-blocking item: `go/internal/search/research.go` (`cloneExcludeWithSeed`, `148,999 B`) copies 7 maps manually instead of `base.Clone()` and does not propagate `related_content` hit count back to `base` (exclusion itself works: `still_present=False`) — challenged in Loop 26, not hidden.
+  - Disclosed non-blocking item: `go/internal/search/research.go` (`cloneExcludeWithSeed`, `154,452 B`) copies 7 maps manually instead of `base.Clone()` and does not propagate `related_content` hit count back to `base` (exclusion itself works: `still_present=False`) — challenged in Loop 26, not hidden.
 
 ## 4. Manifest & Proofs
 | Artifact | Exact SHA / Size | Proof Status |
@@ -60,5 +60,6 @@ Every row below questions a prior method/assumption from the start (method-first
 | `eric_war_office.md` (CRLF working copy) | 34248 B | Layer 1 + 1B + Rounds 13-14 inline; WAR-01..08 preserved |
 | `archive/war_room_rounds/round_9_12.md` | 34089 B | Rounds 9-12 verbatim segment |
 | `research_findings.md` (CRLF working copy) | 17905 B | Loop 26 manifest + method-switch rows appended |
-| `ACTIVE_PLAN.md` (this file, CRLF working copy) | 12617 B | v26 schema; harness predicates verified pre-commit |
+| `ACTIVE_PLAN.md` (this file, CRLF working copy) | 12,750 B | v26 schema; harness predicates verified pre-commit |
+| `scripts/agent_loop_check.py` (CRLF working copy) | 83,907 B | header_freshness broadened Loop 26 (A-J + PI + notes); 64 gates |
 | Live verification | v24: REG1/P2-2/5a/5b/5c PASS both transports; harness `64/64` x2 exit 0 at `455c6251` | v26: pending PLAN-ONLY PRE-AUDIT on `T3 deepseekfree@higheffort` |

@@ -1,5 +1,8 @@
 # Loop 5 Final External Audit - `ACTIVE_PLAN - v25` (PASS - 5/5 Areas Strictly `> 98.9`)
 
+> **Prior-auditor history:** The Loop 5 verdict recorded here was made by `T3 Helium at High Effort` and is preserved verbatim as prior-auditor history. It is superseded as the active auditor by `T3 deepseekfree@higheffort` under `bd5205c` (Bharat 2026-12-25); scores below remain the Loop 5 record, not a Loop 26 verdict.
+
+
 - **Single Authorized Auditor:** `T3 Helium at High Effort` (`antigravity/gemini-helium`, `executedModel: gemini-helium-high`, `mcp:b09f4a7c-14c0-4cfd-9330-0deaab51bb09`, `ordinal:10`)
 - **Verdict:** **PASS (`5/5` Areas Strictly `> 98.9`)**
 - **Locked Commit SHA (`LOCKED_SHA_v25`):** `211b0c82b428f20229bbec55ecc0f63d2eaceefe` (docs-only delta from Loop 4 `455c6251944db753e21ba1178fc4ce9522d9f126` - zero `.go`, binary, or GTM doc diff)

@@ -201,4 +201,3 @@
 4. **`REMOVE / PURGE`:** Imprecise `"all 16 stamped"` and continuous-state `"7/7 == 0"` claims (`G-L11-1`, `A1-L11-P3`).
 
 ---
-
