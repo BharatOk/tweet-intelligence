@@ -70,7 +70,7 @@ func TestWave104ResearchBookmarkedAndD060Manifests(t *testing.T) {
 	}
 
 	// 2. D-060: bookmarkedManifestSearch must emit [undescribed] instead of verbatim clean_text when ai_summary is empty.
-	man := eng.bookmarkedManifestSearch([]string{"cold email"}, "", 0, 10, 0)
+	man := eng.bookmarkedManifestSearch([]string{"cold email"}, "", 0, 10, 0, nil)
 	if !strings.Contains(man, "[undescribed]") {
 		t.Fatalf("bookmarkedManifestSearch missing [undescribed] for undescribed bookmark:\n%s", man)
 	}
