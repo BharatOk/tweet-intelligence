@@ -629,12 +629,14 @@ func appendExcludeWarnings(out string, excl *search.ExcludeSet) string {
 		return out
 	}
 	var suffix []string
+	tel := ""
 	if excl.Active() {
-		if tel := excl.TelemetryLine(excl.HitCount()); tel != "" {
+		tel = excl.TelemetryLine(excl.HitCount())
+		if tel != "" {
 			suffix = append(suffix, tel)
 		}
 	}
-	if len(excl.Warnings) > 0 {
+	if len(excl.Warnings) > 0 && !strings.Contains(tel, "exclude_ledger_warning:") {
 		suffix = append(suffix, "[exclude warning: "+strings.Join(excl.Warnings, "; ")+"]")
 	}
 	if len(suffix) == 0 {
