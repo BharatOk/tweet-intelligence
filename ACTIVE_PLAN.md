@@ -21,22 +21,22 @@
 - **Delta Ledger (`v21` -> `v22` — Loop 1 External Audit Gaps Closed):**
   - `DL-22.1` (`exclude.go` + `exclude_test.go`, `2293cedb`): Added atomic `hits int64`, `HitCount()`, `recordHit(bool)`, `Clone()` preserving all maps/metadata/aliases; removed dead `HasYouTubeBox()`; added `TestExcludeSetCloneHitsAndTelemetry`.
   - `DL-22.2` (`go/internal/mcp/server.go`, `46327707`): Wired `excl.TelemetryLine(excl.HitCount())` into `appendExcludeWarnings` (retaining `[exclude warning: ...]`) and added `BROWSE MANIFEST (0 net-new rows — excluded %d known hits of %d)` to `browseManifest`.
-  - `DL-22.3` (`go/internal/mcp/exclude_mcp_test.go`): Updated `TestParseExcludeAndWarnings` to assert the live telemetry footer with zero warning.
-  - `DL-22.4` (Doc & Harness Parity): Restored `Locked & Deliverable Areas`, `Sub-Phase 1.1..4.2`, 12 rows in `## 1.`, and `Closed Truth Ledger` in `ACTIVE_PLAN.md`; replaced `external_audit.md` with Loop 1 findings.
+  - `DL-22.3` (`go/internal/mcp/exclude_mcp_test.go`, `a9555fcf`): Updated `TestParseExcludeAndWarnings` to assert the live telemetry footer with zero warning.
+  - `DL-22.4` (Doc & Harness Parity): Restored `Locked & Deliverable Areas`, `Sub-Phase 1.1..4.2`, 12 rows in Section 1, and `Closed Truth Ledger` in `ACTIVE_PLAN.md`; replaced `external_audit.md` with Loop 1 findings; updated `project&session notes.md` with `a9555fcf` and `b39f4eec`.
 
 ## 1. Locked & Deliverable Areas
 | Area / Invariant | Target Bar (`> 98.9`) | Loop 1 Score | Status |
 | :--- | :--- | :---: | :--- |
-| **`Locked-1`** — Intent, Scope Fence & End-Goals Fidelity | Non-GTM Ring 1/2 only; telemetry + exhaustion + zero-reg | **96.0** | `v22` closing |
+| **`Locked-1`** — Intent, Scope Fence & End-Goals Fidelity | Non-GTM Ring 1/2 only; telemetry + exhaustion + zero-reg | **96.0** | `v22` live-verified |
 | **`Locked-2`** — `ACTIVE_PLAN.md` Ambition & Traceability | Schema-valid `v22`, `Closed Truth Ledger`, `audit_log.md` receipt | **93.5** | `v22` closing |
-| **`Area F-1`** — Core Exclusion Engine (`exclude.go`) | Atomic `HitCount()`, `Clone()`, no dead `HasYouTubeBox()`, hardened ledger | **96.5** | `v22` pushed (`2293cedb`) |
-| **`Area F-2`** — Pre-Truncation Backfill & 19 Tools | All 19 tools `overlap=0`, telemetry wired, browse exhaustion truthful | **94.5** | `v22` pushed (`46327707`) |
-| **`Area F-3`** — Dual-Transport Runtime & Zero-Reg Suite | Stdio + `:3011/mcp`, `go test 10/10`, `agent_loop_check.py 64/64 x2` | **93.0** | `v22` verifying |
-| Invariant: `ti-mcp.exe` Size | `< 24 MiB` (`4.07 MiB` verified at `4ee695f2`) | PASS | Re-verify `v22` |
-| Invariant: `ti-mcp.exe` Zero HTTP/Crypto | `0 net/http`, `0 crypto/*` | PASS | Re-verify `v22` |
-| Invariant: `ti-bridge.exe` Windowless | PE `Subsystem=2`, `MainWindowHandle=0` | PASS | Re-verify `v22` |
-| Invariant: Bridge Health Auth | Unauth `401`, Bearer `/health = 200` (`bridge:ready`) | PASS | Re-verify `v22` |
-| Invariant: `vcs.modified` | `false` on all 3 binaries (`ti-{core,mcp,bridge}.exe`) | PASS | Re-verify `v22` |
+| **`Area F-1`** — Core Exclusion Engine (`exclude.go`) | Atomic `HitCount()`, `Clone()`, no dead `HasYouTubeBox()`, hardened ledger | **96.5** | `v22` green (`2293cedb`) |
+| **`Area F-2`** — Pre-Truncation Backfill & 19 Tools | All 19 tools `overlap=0`, telemetry wired, browse exhaustion truthful | **94.5** | `v22` live-verified (`b39f4eec`) |
+| **`Area F-3`** — Dual-Transport Runtime & Zero-Reg Suite | Stdio + `:3011/mcp`, `go test 10/10`, `agent_loop_check.py 64/64 x2` | **93.0** | `v22` closing docs |
+| Invariant: `ti-mcp.exe` Size | `< 24 MiB` (`4.07 MiB` verified at `b39f4eec`) | PASS | Verified `v22` |
+| Invariant: `ti-mcp.exe` Zero HTTP/Crypto | `0 net/http`, `0 crypto/*` | PASS | Verified `v22` |
+| Invariant: `ti-bridge.exe` Windowless | PE `Subsystem=2`, `MainWindowHandle=0` | PASS | Verified `v22` |
+| Invariant: Bridge Health Auth | Unauth `401`, Bearer `/health = 200` (`bridge:ready`, `core:awake`) | PASS | Verified `v22` |
+| Invariant: `vcs.modified` | `false` on all 3 binaries (`ti-{core,mcp,bridge}.exe`) | PASS | Verified `v22` |
 | Invariant: Non-GTM Repo Integrity | `0 bytes` diff on ledger/room/office/prompts | PASS | Locked |
 | Invariant: Single Auditor Override | `T3 Helium at High Effort` (`mcp:b09f4a7c-...`) | PASS | Locked |
 
@@ -45,19 +45,20 @@
 - **Sub-Phase 1.2 (`DONE`):** `PLAN-ONLY PRE-AUDIT` (`T3 Helium`, `ordinal:1`, `Locked-1: 96.5`, `Locked-2: 89.0`) folded into `v21`.
 - **Sub-Phase 2.1 (`DONE`):** Core `exclude.go`, `exclude_test.go`, `engine.go`, `research.go`, `research_bookmarked.go`, `dossier.go`, `tools.go`, `gtm_intel.go`, `mcp/server.go` (`f42f0ecf`, `BIN_SHA 4ee695f2`).
 - **Sub-Phase 2.2 (`DONE`):** Stage 4 dual-transport Proofs 1–7 (`TI Glm` `ordinal:661`, `FAILURES=[]`) + Loop 1 External Audit (`T3 Helium`, `ordinal:2` @ `55b189de`).
-- **Sub-Phase 3.1 (`DONE`):** Push `exclude.go` + `exclude_test.go` (`2293cedb`), `mcp/server.go` (`46327707`), `mcp/exclude_mcp_test.go`.
+- **Sub-Phase 3.1 (`DONE`):** Push `exclude.go` + `exclude_test.go` (`2293cedb`), `mcp/server.go` (`46327707`), `mcp/exclude_mcp_test.go` (`a9555fcf`).
 - **Sub-Phase 3.2 (`DONE`):** Update `ACTIVE_PLAN.md` (`v22`) and `external_audit.md` (Loop 1 full findings).
-- **Sub-Phase 3.3 (`IN PROGRESS`):** `TI Glm` pull, `go vet ./... && go test -count=1 ./...` (10/10 packages green).
-- **Sub-Phase 3.4 (`PENDING`):** Stop `\TweetIntelBridge` + `ti-core serve`, rebuild `bin/ti-{core,mcp,bridge}.exe` (`scripts\build-go.ps1`), push `BIN_SHA_v22`, restart `\TweetIntelBridge` (`HWND=0`, Bearer `/health = 200`).
-- **Sub-Phase 3.5 (`PENDING`):** Live dual-transport verification of `[exclude_refs: ...]`, `BROWSE MANIFEST (0 net-new rows — excluded ...)`, invalid ledger warning, and 257+ ref ledger.
-- **Sub-Phase 4.1 (`PENDING`):** Sync `work areas/E - retrieval-mcp.md` (`28/28 bookmarks`) + `audit_log.md` + `project&session notes.md` -> `agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2` **`64/64` x2 `exit 0`**.
+- **Sub-Phase 3.3 (`DONE`):** `TI Glm` `ordinal:665` pull `a9555fcf`, `go vet ./...` (`0`), `go test -count=1 ./...` (`10/10` packages PASS).
+- **Sub-Phase 3.4 (`DONE`):** Rebuild `bin/ti-{core,mcp,bridge}.exe` (`BIN_SHA_v22 = b39f4eec443e83ee2fde326b7e39d3b768bee717`), restart `\TweetIntelBridge` (`PID 5764`, `HWND=0`, Bearer `/health = 200`).
+- **Sub-Phase 3.5 (`DONE`):** Live dual-transport verification of 5a (`[exclude_refs: 8 unique (excluded 30 known hits)]`), 5b (`BROWSE MANIFEST (0 net-new rows — excluded 28 known hits of 28)`), 5c (`[exclude warning: exclude_ledger_path unreadable or invalid]`), 5d (`[exclude_refs: 258 unique from ledger (excluded 32 known hits)]`).
+- **Sub-Phase 4.1 (`IN PROGRESS`):** Sync `work areas/E - retrieval-mcp.md` (`28/28 bookmarks`) + `audit_log.md` + `project&session notes.md` -> `agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2` **`64/64` x2 `exit 0`**.
 - **Sub-Phase 4.2 (`PENDING`):** Final `LOCKED_SHA` push + Loop 2 External Audit (`T3 Helium at High Effort`) until ALL 5 areas score strictly **`> 98.9`**.
 
 ## 3. Closed Truth Ledger
 | Fact / Check | Verified Live Value | Source / SHA |
 | :--- | :--- | :--- |
-| Live X Bookmarks | `28/28 bookmarks` | `T3 Helium` `ordinal:2` (`55b189de`) & `TI Glm` `ordinal:664` |
+| Live X Bookmarks | `28/28 bookmarks` | `T3 Helium` `ordinal:2` (`55b189de`) & `TI Glm` `ordinal:665` |
 | Discovery Tools With `exclude_refs` + `exclude_ledger_path` | `19/19` (default `tools/list=23`, `TI_SHOW_LEGACY_TOOLS=1` `=32`) | Live stdio + `:3011/mcp` |
-| Binary Invariants (`vcs.modified=false`) | `ti-mcp.exe < 24 MiB`, `0 net/http`, `0 crypto/*`, `ti-bridge.exe` PE `Subsystem=2`, `HWND=0` | `4ee695f2` (refreshing in `v22`) |
+| Binary Invariants (`vcs.modified=false`) | `ti-mcp.exe = 4.07 MiB < 24 MiB`, `0 net/http`, `0 crypto/*`, `ti-bridge.exe` PE `Subsystem=2`, `HWND=0` | `b39f4eec443e83ee2fde326b7e39d3b768bee717` |
+| Source / Binary SHAs (`v22`) | `SOURCE_SHA_v22 = a9555fcf54556219bd15f2230f8b914d6347ab42`, `BIN_SHA_v22 = b39f4eec443e83ee2fde326b7e39d3b768bee717` | `TI Glm` `ordinal:665` |
 | Loop 1 Scores (`T3 Helium`, `ordinal:2`) | `Locked-1: 96.0`, `Locked-2: 93.5`, `F-1: 96.5`, `F-2: 94.5`, `F-3: 93.0` | `55b189de0119e0103628ecb8f692bc6c521efeae` |
 | Non-GTM Scope | `ti_reference_ledger.md`, `eric_jordan_room.md`, `eric_jordan_office.md`, `BHARATS_VERBATIM_PROMPTS.md`: `0 bytes` diff | `git diff 739e3ebd..55b189de` |
