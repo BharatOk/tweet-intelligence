@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"tweet-intelligence/internal/sqlite"
 )
 
 func TestExcludeSetNilAndEmpty(t *testing.T) {
@@ -205,5 +207,38 @@ func TestExcludeSetCloneHitsAndTelemetry(t *testing.T) {
 	tel := cloned.TelemetryLine(cloned.HitCount())
 	if !strings.Contains(tel, "exclude_refs:") || !strings.Contains(tel, "excluded 1 known hits") {
 		t.Fatalf("unexpected TelemetryLine: %q", tel)
+	}
+}
+
+func TestExpandThreadsObjectMembers(t *testing.T) {
+	db, err := sqlite.Open(filepath.Join(t.TempDir(), "ex_threads.sqlite"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	if err := db.Exec(`CREATE TABLE threads (thread_id TEXT PRIMARY KEY, root_tweet_id TEXT, members TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, thread_id TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`INSERT INTO threads (thread_id, root_tweet_id, members) VALUES ('2123848516581892181', '2123848516581892181', '[{"tweet_id":"2123850306153062427"}]')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`INSERT INTO tweets (tweet_id, thread_id) VALUES ('2123848516581892181', '2123848516581892181'), ('2123850306153062427', '2123848516581892181'), ('2123850306153099999', '2123848516581892181')`); err != nil {
+		t.Fatal(err)
+	}
+
+	ex := NewExcludeSet([]string{"thread:2123848516581892181"})
+	ex.ExpandThreads(db)
+	if !ex.Match("tweet:2123848516581892181") {
+		t.Errorf("expected root tweet excluded")
+	}
+	if !ex.Match("tweet:2123850306153062427") {
+		t.Errorf("expected object-array member tweet excluded")
+	}
+	if !ex.Match("tweet:2123850306153099999") {
+		t.Errorf("expected tweets.thread_id SQL fallback member tweet excluded")
 	}
 }

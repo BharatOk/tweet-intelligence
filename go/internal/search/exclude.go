@@ -379,12 +379,22 @@ func (ex *ExcludeSet) ExpandThreads(db *sqlite.DB) {
 				ex.XNumericIDs[rid] = struct{}{}
 			}
 			if memJSON != "" {
-				var members []string
-				if json.Unmarshal([]byte(memJSON), &members) == nil {
-					for _, m := range members {
-						m = strings.TrimSpace(m)
-						if m != "" {
+				var strMembers []string
+				if json.Unmarshal([]byte(memJSON), &strMembers) == nil {
+					for _, m := range strMembers {
+						if m = strings.TrimSpace(m); m != "" {
 							ex.XNumericIDs[m] = struct{}{}
+						}
+					}
+				} else {
+					var objMembers []struct {
+						TweetID string `json:"tweet_id"`
+					}
+					if json.Unmarshal([]byte(memJSON), &objMembers) == nil {
+						for _, om := range objMembers {
+							if m := strings.TrimSpace(om.TweetID); m != "" {
+								ex.XNumericIDs[m] = struct{}{}
+							}
 						}
 					}
 				}
@@ -409,7 +419,7 @@ func (ex *ExcludeSet) ExpandThreads(db *sqlite.DB) {
 			args := make([]any, len(chunk))
 			for j, tid := range chunk {
 				ph[j] = "?"
-				args = append(args, tid)
+				args[j] = tid
 			}
 			q := "SELECT tweet_id FROM tweets WHERE thread_id IN (" + strings.Join(ph, ",") + ")"
 			_ = db.Query(q, func(st *sqlite.Stmt) error {
