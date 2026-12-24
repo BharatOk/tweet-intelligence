@@ -60,7 +60,7 @@ func newWave110BookmarkedTestEngine(t *testing.T) (*Engine, *sqlite.DB) {
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	EnsureMediaSchema(db)
 	_ = db.Exec(`CREATE TABLE tweets (tweet_id TEXT PRIMARY KEY, url TEXT, author_id TEXT, author_handle TEXT, author_name TEXT, raw_text TEXT, clean_text TEXT, posted_at TEXT, posted_ts INTEGER, collected_at TEXT, likes INTEGER DEFAULT 0, replies INTEGER DEFAULT 0, reposts INTEGER DEFAULT 0, thread_id TEXT, is_thread_root INTEGER DEFAULT 0, reply_to_tweet_id TEXT, quote_tweet_id TEXT, content_state TEXT, chunk_spans TEXT, model_name TEXT, ai_class TEXT, ai_summary TEXT, ai_done_at TEXT, unread_media INTEGER DEFAULT 0, is_bookmarked INTEGER, bookmarked_at TEXT)`)
 	_ = db.Exec(`CREATE VIRTUAL TABLE fts USING fts5(ext_id, kind, text)`)
@@ -72,7 +72,7 @@ func newWave110BookmarkedTestEngine(t *testing.T) (*Engine, *sqlite.DB) {
 
 func TestWave109BookmarkedManifestClampsParams(t *testing.T) {
 	eng, _ := newWave110BookmarkedTestEngine(t)
-	out := eng.bookmarkedManifestSearch([]string{"cold email"}, "", 0, 0, -5)
+	out := eng.bookmarkedManifestSearch([]string{"cold email"}, "", 0, 0, -5, nil)
 	if !strings.Contains(out, "bookmarked_only=true") || !strings.Contains(out, "tweet:bm1") {
 		t.Fatalf("expected bookmarkedManifestSearch to clamp params and return tweet:bm1, got %q", out)
 	}
