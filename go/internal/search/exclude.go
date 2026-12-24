@@ -40,12 +40,23 @@ type ExcludeSet struct {
 	LedgerWarning string
 	Warnings      []string
 	threadsDone   bool
+	// Internal map aliases (same underlying maps) used by package-internal clone helpers
+	xIDs       map[string]struct{}
+	articleIDs map[string]struct{}
+	ytVideos   map[string]struct{}
+	ytBoxes    map[string]struct{}
+	ytChunks   map[string]struct{}
+	liIDs      map[string]struct{}
+	rawExact   map[string]struct{}
 }
 
 // NewExcludeSet builds an ExcludeSet from inline exclude_refs and/or a read-only
 // markdown/text ledger file at ledgerPath. Never fails fatally on missing/invalid paths.
-func NewExcludeSet(refs []string, ledgerPath string) *ExcludeSet {
-	ledgerPath = strings.TrimSpace(ledgerPath)
+func NewExcludeSet(refs []string, ledgerPaths ...string) *ExcludeSet {
+	ledgerPath := ""
+	if len(ledgerPaths) > 0 {
+		ledgerPath = strings.TrimSpace(ledgerPaths[0])
+	}
 	if len(refs) == 0 && ledgerPath == "" {
 		return nil
 	}
@@ -60,6 +71,13 @@ func NewExcludeSet(refs []string, ledgerPath string) *ExcludeSet {
 		LinkedInIDs: make(map[string]struct{}, 16),
 		LedgerPath:  ledgerPath,
 	}
+	ex.xIDs = ex.XNumericIDs
+	ex.articleIDs = ex.XNonNumeric
+	ex.ytVideos = ex.YTVideos
+	ex.ytBoxes = ex.YTBoxes
+	ex.ytChunks = ex.YTChunks
+	ex.liIDs = ex.LinkedInIDs
+	ex.rawExact = ex.Exact
 
 	for _, r := range refs {
 		if ex.Add(r) {
@@ -409,7 +427,10 @@ func NewExcludeSetFromInputs(refs []string, ledgerPath string) *ExcludeSet {
 
 // Active returns true if at least one normalized exclusion ref is loaded.
 func (ex *ExcludeSet) Active() bool {
-	return ex != nil && ex.UniqueCount > 0
+	if ex == nil {
+		return false
+	}
+	return ex.UniqueCount > 0 || len(ex.Exact) > 0 || len(ex.XNumericIDs) > 0 || len(ex.XNonNumeric) > 0 || len(ex.ThreadIDs) > 0 || len(ex.YTVideos) > 0 || len(ex.YTBoxes) > 0 || len(ex.YTChunks) > 0 || len(ex.LinkedInIDs) > 0
 }
 
 // Empty returns true when ex is nil or holds zero normalized exclusion refs.
@@ -627,7 +648,14 @@ func (ex *ExcludeSet) FetchLimit(want, capMax int) int {
 	if !ex.Active() {
 		return want
 	}
-	n := want + ex.UniqueCount + 24
+	count := ex.UniqueCount
+	if m := len(ex.Exact); m > count {
+		count = m
+	}
+	if m := len(ex.XNumericIDs); m > count {
+		count = m
+	}
+	n := want + count + 24
 	if capMax > 0 && n > capMax {
 		n = capMax
 	}
