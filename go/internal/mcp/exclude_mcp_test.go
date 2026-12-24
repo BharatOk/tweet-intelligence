@@ -117,8 +117,13 @@ func TestParseExcludeAndWarnings(t *testing.T) {
 	if !excl.MatchesKindID("linkedin", "7300000000000000001") {
 		t.Error("expected ledger linkedin ref to match")
 	}
-	if out := appendExcludeWarnings("ok", excl); out != "ok" {
-		t.Errorf("expected unchanged output with zero warnings, got %q", out)
+	out := appendExcludeWarnings("ok", excl)
+	wantOut := "ok\n\n[exclude_refs: 4 unique (3 ledger + 1 inline, excluded 4 known hits)]"
+	if out != wantOut {
+		t.Errorf("expected telemetry suffix %q, got %q", wantOut, out)
+	}
+	if strings.Contains(out, "[exclude warning:") {
+		t.Errorf("unexpected warning suffix for valid ledger: %q", out)
 	}
 
 	bad := parseExclude(map[string]any{
