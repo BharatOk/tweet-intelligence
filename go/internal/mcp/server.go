@@ -1049,7 +1049,7 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 			author, s.eng.DescribeAuthorCandidates(res.Candidates)), false
 	}
 	if len(res.Items) == 0 {
-		return fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), false
+		return appendExcludeWarnings(fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), excl), false
 	}
 	headerTarget := query
 	if strings.TrimSpace(headerTarget) == "" && strings.TrimSpace(author) != "" {
