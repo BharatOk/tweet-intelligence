@@ -38,6 +38,7 @@ type ExcludeSet struct {
 	UniqueCount   int
 	LedgerPath    string
 	LedgerWarning string
+	Warnings      []string
 	threadsDone   bool
 }
 
@@ -69,6 +70,9 @@ func NewExcludeSet(refs []string, ledgerPath string) *ExcludeSet {
 	if ledgerPath != "" {
 		extracted, warn := readLedgerRefs(ledgerPath)
 		ex.LedgerWarning = warn
+		if warn != "" {
+			ex.Warnings = append(ex.Warnings, warn)
+		}
 		for _, r := range extracted {
 			if ex.Add(r) {
 				ex.LedgerCount++
@@ -398,9 +402,48 @@ func (ex *ExcludeSet) ExpandThreads(db *sqlite.DB) {
 	}
 }
 
+// NewExcludeSetFromInputs is an alias for NewExcludeSet used by MCP handlers.
+func NewExcludeSetFromInputs(refs []string, ledgerPath string) *ExcludeSet {
+	return NewExcludeSet(refs, ledgerPath)
+}
+
 // Active returns true if at least one normalized exclusion ref is loaded.
 func (ex *ExcludeSet) Active() bool {
 	return ex != nil && ex.UniqueCount > 0
+}
+
+// Empty returns true when ex is nil or holds zero normalized exclusion refs.
+func (ex *ExcludeSet) Empty() bool {
+	return !ex.Active()
+}
+
+// MatchesRef returns true if an archive ref string is excluded.
+func (ex *ExcludeSet) MatchesRef(ref string) bool {
+	return ex.Match(ref)
+}
+
+// MatchesSource returns true if a chunk source string is excluded.
+func (ex *ExcludeSet) MatchesSource(source string) bool {
+	return ex.Match(source)
+}
+
+// MatchesKindID checks whether a typed archive item (tweet, thread, article, youtube, linkedin) is excluded.
+func (ex *ExcludeSet) MatchesKindID(kind, id string) bool {
+	if !ex.Active() || id == "" {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(kind)) {
+	case "tweet", "article":
+		return ex.MatchXID(id)
+	case "thread":
+		return ex.MatchThread(id)
+	case "youtube":
+		return ex.MatchYouTubeVideo(id)
+	case "linkedin":
+		return ex.MatchLinkedIn(id)
+	default:
+		return ex.Match(kind + ":" + id)
+	}
 }
 
 // HasWarning returns true if exclude_ledger_path produced a non-fatal warning.
