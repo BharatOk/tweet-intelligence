@@ -124,16 +124,18 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "search",
 			Description: "[START HERE] Manifest-first hybrid search returning compact labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
 			InputSchema: objSchema(map[string]any{
-				"queries":        strArrSchema(),
-				"query":          map[string]any{"type": "string", "description": "Optional single-query alias for queries (e.g. 'cold email deliverability')."},
-				"rows_per_query": intSchema(8),
-				"limit":          intSchema(8),
-				"kind":           strSchema(),
-				"author":         strSchema(),
-				"days":            intSchema(0),
-				"prefer_recent":   boolSchema(true),
-				"bookmarked_only": boolSchema(false),
-				"offset":          intSchema(0),
+				"queries":             strArrSchema(),
+				"query":               map[string]any{"type": "string", "description": "Optional single-query alias for queries (e.g. 'cold email deliverability')."},
+				"rows_per_query":      intSchema(8),
+				"limit":               intSchema(8),
+				"kind":                strSchema(),
+				"author":              strSchema(),
+				"days":                intSchema(0),
+				"prefer_recent":       boolSchema(true),
+				"bookmarked_only":     boolSchema(false),
+				"offset":              intSchema(0),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}),
 		},
 		{
@@ -170,15 +172,17 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "research",
 			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, YouTube transcripts, and LinkedIn posts.",
 			InputSchema: objSchema(map[string]any{
-				"questions":     strArrSchema(),
-				"query":         map[string]any{"type": "string", "description": "Optional single-query alias for questions (e.g. 'cold email deliverability')."},
-				"max_tokens":    intSchema(6000),
-				"kind":          strSchema(),
-				"author":        strSchema(),
-				"days":          intSchema(0),
-				"per_author":      intSchema(4),
-				"prefer_recent":   boolSchema(true),
-				"bookmarked_only": boolSchema(false),
+				"questions":           strArrSchema(),
+				"query":               map[string]any{"type": "string", "description": "Optional single-query alias for questions (e.g. 'cold email deliverability')."},
+				"max_tokens":          intSchema(6000),
+				"kind":                strSchema(),
+				"author":              strSchema(),
+				"days":                intSchema(0),
+				"per_author":          intSchema(4),
+				"prefer_recent":       boolSchema(true),
+				"bookmarked_only":     boolSchema(false),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}),
 		},
 		{
@@ -195,9 +199,11 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "related_content",
 			Description: "Find archive material semantically similar to a ref, excluding that source.",
 			InputSchema: objSchema(map[string]any{
-				"ref":        strSchema(),
-				"max_tokens": intSchema(4000),
-				"per_author": intSchema(3),
+				"ref":                 strSchema(),
+				"max_tokens":          intSchema(4000),
+				"per_author":          intSchema(3),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}, "ref"),
 		},
 		{
@@ -208,34 +214,38 @@ func (s *Server) ToolDefs() []ToolDef {
 		{
 			Name:        "whats_new",
 			Description: "Digest of posts, articles, and videos added in the last N days.",
-			InputSchema: objSchema(map[string]any{"days": intSchema(7), "max_tokens": intSchema(3000), "bookmarked_only": boolSchema(false)}),
+			InputSchema: objSchema(map[string]any{"days": intSchema(7), "max_tokens": intSchema(3000), "bookmarked_only": boolSchema(false), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema()}),
 		},
 		{
 			Name:        "daily_brief",
 			Description: "Daily morning brief of niche arrivals grouped by format with citations.",
-			InputSchema: objSchema(map[string]any{"hours": intSchema(24)}),
+			InputSchema: objSchema(map[string]any{"hours": intSchema(24), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema()}),
 		},
 		{
 			Name:        "weekly_pulse",
 			Description: "Executive GTM digest: most active curated experts, new X articles, visual/image highlights, and new YouTube videos with topic boxes.",
-			InputSchema: objSchema(map[string]any{"days": intSchema(7), "limit": intSchema(10)}),
+			InputSchema: objSchema(map[string]any{"days": intSchema(7), "limit": intSchema(10), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema()}),
 		},
 		{
 			Name:        "expert_dossier",
 			Description: "Single-call cross-platform creator dossier: X posts, X articles, visual frameworks, YouTube videos/topic boxes, LinkedIn posts, and pinned playbooks for one expert.",
 			InputSchema: objSchema(map[string]any{
-				"author": strSchema(),
-				"handle": map[string]any{"type": "string", "description": "Optional alias for author (X handle with/without @, YouTube channel name/handle, or LinkedIn slug)."},
-				"days":   intSchema(0),
-				"limit":  intSchema(8),
+				"author":              strSchema(),
+				"handle":              map[string]any{"type": "string", "description": "Optional alias for author (X handle with/without @, YouTube channel name/handle, or LinkedIn slug)."},
+				"days":                intSchema(0),
+				"limit":               intSchema(8),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}),
 		},
 		{
 			Name:        "pinned_playbooks",
 			Description: "List Bharat's saved/pinned GTM playbooks (optionally filtered by tag).",
 			InputSchema: objSchema(map[string]any{
-				"tag":   strSchema(),
-				"limit": intSchema(50),
+				"tag":                 strSchema(),
+				"limit":               intSchema(50),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}),
 		},
 		{
@@ -258,45 +268,55 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "compare_experts",
 			Description: "Side-by-side comparison of what multiple watched experts say about one GTM topic across X posts, Vision LLM charts/screenshots, X articles, and YouTube videos.",
 			InputSchema: objSchema(map[string]any{
-				"topic":   strSchema(),
-				"authors": strArrSchema(),
-				"days":    intSchema(0),
-				"limit":   intSchema(6),
+				"topic":               strSchema(),
+				"authors":             strArrSchema(),
+				"days":                intSchema(0),
+				"limit":               intSchema(6),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}, "topic"),
 		},
 		{
 			Name:        "playbook_synthesis",
 			Description: "Single-call token-budgeted GTM playbook pack for one topic: Core X tactics, Vision LLM visual/chart frameworks, X articles, and YouTube playbooks with exact refs.",
 			InputSchema: objSchema(map[string]any{
-				"topic":      strSchema(),
-				"days":       intSchema(0),
-				"max_tokens": intSchema(3500),
+				"topic":               strSchema(),
+				"days":                intSchema(0),
+				"max_tokens":          intSchema(3500),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}, "topic"),
 		},
 		{
 			Name:        "trending_topics",
 			Description: "GTM Trending Radar over the last N days: hottest themes, most active watched experts, top-engaged posts, and newest Vision LLM visual frameworks.",
 			InputSchema: objSchema(map[string]any{
-				"days":  intSchema(7),
-				"limit": intSchema(8),
+				"days":                intSchema(7),
+				"limit":               intSchema(8),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}),
 		},
 		{
 			Name:        "campaign_diagnose",
 			Description: "Decompose a GTM campaign symptom (e.g. '0.6% cold email reply rate') into Deliverability, Targeting/Enrichment, Copy/Offer, and Visual Benchmarks from watched experts.",
 			InputSchema: objSchema(map[string]any{
-				"symptom": strSchema(),
-				"niche":   strSchema(),
-				"days":    intSchema(0),
+				"symptom":             strSchema(),
+				"niche":               strSchema(),
+				"days":                intSchema(0),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}, "symptom"),
 		},
 		{
 			Name:        "hook_bank",
 			Description: "Extract top-performing opening hooks and headline angles from watched experts for any GTM topic, ranked by engagement and relevance.",
 			InputSchema: objSchema(map[string]any{
-				"topic": strSchema(),
-				"days":  intSchema(0),
-				"limit": intSchema(10),
+				"topic":               strSchema(),
+				"days":                intSchema(0),
+				"limit":               intSchema(10),
+				"exclude_refs":        strArrSchema(),
+				"exclude_ledger_path": strSchema(),
 			}),
 		},
 		{
@@ -321,7 +341,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
 				"historical": map[string]any{"type": "boolean", "default": false, "description": "When true, includes older historical tweets beyond default recency windows."},
-				"limit": intSchema(50), "offset": intSchema(0),
+				"limit": intSchema(50), "offset": intSchema(0), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema(),
 			}, "query"),
 		},
 		{
@@ -337,19 +357,19 @@ func (s *Server) ToolDefs() []ToolDef {
 		{
 			Name:        "get_recent_tweets",
 			Description: "[LEGACY — prefer whats_new or search(queries=[''])] List most recent stored tweets.",
-			InputSchema: objSchema(map[string]any{"limit": intSchema(20), "hours": intSchema(0)}),
+			InputSchema: objSchema(map[string]any{"limit": intSchema(20), "hours": intSchema(0), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema()}),
 		},
 		{
 			Name:        "get_tweets_by_author",
 			Description: "[LEGACY — prefer expert_dossier] List tweets saved for a specific X author handle or author_id.",
-			InputSchema: objSchema(map[string]any{"author": strSchema(), "limit": intSchema(25)}, "author"),
+			InputSchema: objSchema(map[string]any{"author": strSchema(), "limit": intSchema(25), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema()}, "author"),
 		},
 		{
 			Name:        "search_youtube_transcripts",
 			Description: "[LEGACY — prefer search(kind='youtube')] Hybrid search over YouTube transcripts.",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "author": strSchema(), "days": intSchema(0),
-				"limit": intSchema(20), "offset": intSchema(0),
+				"limit": intSchema(20), "offset": intSchema(0), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema(),
 			}, "query"),
 		},
 		{
@@ -360,65 +380,67 @@ func (s *Server) ToolDefs() []ToolDef {
 		{
 			Name:        "get_channel_videos",
 			Description: "[LEGACY — prefer list_experts or expert_dossier] List videos discovered for a YouTube channel_id.",
-			InputSchema: objSchema(map[string]any{"channel_id": strSchema(), "limit": intSchema(20)}, "channel_id"),
+			InputSchema: objSchema(map[string]any{"channel_id": strSchema(), "limit": intSchema(20), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema()}, "channel_id"),
 		},
 		{
 			Name:        "search_all",
 			Description: "[LEGACY — prefer search] Unified hybrid search across tweets, articles, and YouTube transcripts.",
 			InputSchema: objSchema(map[string]any{
 				"query": strSchema(), "kind": strSchema(), "author": strSchema(),
-				"days": intSchema(0), "limit": intSchema(30), "offset": intSchema(0),
+				"days": intSchema(0), "limit": intSchema(30), "offset": intSchema(0), "exclude_refs": strArrSchema(), "exclude_ledger_path": strSchema(),
 			}, "query"),
 		},
 	}
 }
 
 var mcpParamDescriptions = map[string]string{
-	"queries":         "1-6 search queries for hybrid FTS+vector search, or [] / [\"\"] to browse newest items.",
-	"query":           "Search query string or topic phrase.",
-	"questions":       "1-6 research questions to pack evidence for within max_tokens.",
-	"question":        "Focused sub-question to re-rank refs against.",
-	"refs":            "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>).",
-	"ref":             "Single archive ref (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, or linkedin:<id>).",
-	"budget":          "Total output token budget across all pulled refs (500-30000, default 8000).",
-	"max_tokens":      "Maximum output tokens for this response.",
-	"include_images":  "When true, attaches native MCP image content blocks for X photos alongside text.",
-	"kind":            "Optional filter: tweet, thread, article, youtube, linkedin, or all.",
-	"bookmarked_only": "When true, restricts X results to bookmarked tweets (is_bookmarked = 1).",
-	"author":          "Optional X handle (with or without @) or YouTube channel name/handle filter.",
-	"handle":          "X handle (e.g. @alexberman) or YouTube channel name/handle.",
-	"experts":         "2-5 X handles or YouTube channel names to compare side-by-side.",
-	"days":            "Lookback window in days (0 = all time).",
-	"hours":           "Lookback window in hours (default 24, max 336).",
-	"limit":           "Maximum number of items to return.",
-	"rows_per_query":  "Maximum manifest rows returned per query (default 8).",
-	"per_author":      "Maximum passages per author to keep results diverse.",
-	"prefer_recent":   "When true, applies a gentle recency boost to recent archive items.",
-	"cursor":          "Character/chunk offset for paginating long sources.",
-	"video_id":        "11-character YouTube video ID.",
-	"topic":           "GTM topic, tactic, or framework to synthesize or analyze.",
-	"problem":         "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
-	"note":            "Short note explaining why this item was pinned to Bharat's playbook library.",
-	"tag":             "Category tag for the pin (e.g. deliverability, hooks, clay, pricing).",
-	"action":          "Action to perform (list, add, remove, update).",
-	"weight":          "Author ranking multiplier (0.25-4.0; default 1.0).",
-	"since":           "Optional ISO date (YYYY-MM-DD) lower bound.",
-	"until":           "Optional ISO date (YYYY-MM-DD) upper bound.",
-	"article_id":      "X Article ID to fetch.",
-	"authors":         "List of 2-5 X handles or YouTube channel names to compare.",
-	"capabilities":    "Optional client capability metadata.",
-	"channel_id":      "YouTube channel ID (e.g. UC...) or handle.",
-	"error":           "Optional error code or message filter.",
-	"facet":           "Error facet filter (e.g. x, youtube, llm, media, core).",
-	"items":           "List of items or refs to inspect.",
-	"niche":           "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
-	"offset":          "Pagination offset for search, browse, and list queries (default 0).",
-	"source":          "Source filter (x, youtube, llm, media, core).",
-	"stale_only":      "When true, returns only stale error ledger rows.",
-	"symptom":         "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
-	"thread_id":       "Root tweet ID of an X thread.",
-	"tools":           "Optional list of tool names to filter or inspect.",
-	"unresolved_only": "When true, returns only unresolved error rows.",
+	"queries":             "1-6 search queries for hybrid FTS+vector search, or [] / [\"\"] to browse newest items.",
+	"query":               "Search query string or topic phrase.",
+	"questions":           "1-6 research questions to pack evidence for within max_tokens.",
+	"question":            "Focused sub-question to re-rank refs against.",
+	"refs":                "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>).",
+	"ref":                 "Single archive ref (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, or linkedin:<id>).",
+	"budget":              "Total output token budget across all pulled refs (500-30000, default 8000).",
+	"max_tokens":          "Maximum output tokens for this response.",
+	"include_images":      "When true, attaches native MCP image content blocks for X photos alongside text.",
+	"kind":                "Optional filter: tweet, thread, article, youtube, linkedin, or all.",
+	"bookmarked_only":     "When true, restricts X results to bookmarked tweets (is_bookmarked = 1).",
+	"author":              "Optional X handle (with or without @) or YouTube channel name/handle filter.",
+	"handle":              "X handle (e.g. @alexberman) or YouTube channel name/handle.",
+	"experts":             "2-5 X handles or YouTube channel names to compare side-by-side.",
+	"days":                "Lookback window in days (0 = all time).",
+	"hours":               "Lookback window in hours (default 24, max 336).",
+	"limit":               "Maximum number of items to return.",
+	"rows_per_query":      "Maximum manifest rows returned per query (default 8).",
+	"per_author":          "Maximum passages per author to keep results diverse.",
+	"prefer_recent":       "When true, applies a gentle recency boost to recent archive items.",
+	"cursor":              "Character/chunk offset for paginating long sources.",
+	"video_id":            "11-character YouTube video ID.",
+	"topic":               "GTM topic, tactic, or framework to synthesize or analyze.",
+	"problem":             "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
+	"note":                "Short note explaining why this item was pinned to Bharat's playbook library.",
+	"tag":                 "Category tag for the pin (e.g. deliverability, hooks, clay, pricing).",
+	"action":              "Action to perform (list, add, remove, update).",
+	"weight":              "Author ranking multiplier (0.25-4.0; default 1.0).",
+	"since":               "Optional ISO date (YYYY-MM-DD) lower bound.",
+	"until":               "Optional ISO date (YYYY-MM-DD) upper bound.",
+	"article_id":          "X Article ID to fetch.",
+	"authors":             "List of 2-5 X handles or YouTube channel names to compare.",
+	"capabilities":        "Optional client capability metadata.",
+	"channel_id":          "YouTube channel ID (e.g. UC...) or handle.",
+	"error":               "Optional error code or message filter.",
+	"facet":               "Error facet filter (e.g. x, youtube, llm, media, core).",
+	"items":               "List of items or refs to inspect.",
+	"niche":               "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
+	"offset":              "Pagination offset for search, browse, and list queries (default 0).",
+	"source":              "Source filter (x, youtube, llm, media, core).",
+	"stale_only":          "When true, returns only stale error ledger rows.",
+	"symptom":             "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
+	"thread_id":           "Root tweet ID of an X thread.",
+	"tools":               "Optional list of tool names to filter or inspect.",
+	"unresolved_only":     "When true, returns only unresolved error rows.",
+	"exclude_refs":        "Optional list of already-seen archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>) to exclude BEFORE top-K/limit/token truncation so results backfill with net-new items.",
+	"exclude_ledger_path": "Optional local path to a markdown/text ledger file (e.g. ti_reference_ledger.md, <=5 MiB) whose archive refs are regex-extracted read-only and unioned with exclude_refs before truncation.",
 }
 
 func objSchema(props map[string]any, req ...string) map[string]any {
@@ -593,10 +615,27 @@ func (s *Server) callToolContent(name string, args map[string]any) ([]map[string
 	return content, isErr
 }
 
+func parseExclude(args map[string]any) *search.ExcludeSet {
+	refs := asStringSlice(args["exclude_refs"])
+	ledger := strings.TrimSpace(asString(args["exclude_ledger_path"]))
+	if len(refs) == 0 && ledger == "" {
+		return nil
+	}
+	return search.NewExcludeSetFromInputs(refs, ledger)
+}
+
+func appendExcludeWarnings(out string, excl *search.ExcludeSet) string {
+	if excl == nil || len(excl.Warnings) == 0 {
+		return out
+	}
+	return out + "\n\n[exclude warning: " + strings.Join(excl.Warnings, "; ") + "]"
+}
+
 func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 	if args == nil {
 		args = map[string]any{}
 	}
+	excl := parseExclude(args)
 	switch name {
 	case "search":
 		qs := asStringSlice(args["queries"])
@@ -611,7 +650,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		}
 		bookmarkedOnly := asBool(args["bookmarked_only"], false)
 		if len(qs) == 0 {
-			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq, asInt(args["offset"], 0), bookmarkedOnly)
+			return s.browseManifest(asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0), rpq, asInt(args["offset"], 0), bookmarkedOnly, excl)
 		}
 		aw := s.eng.LoadAuthorWeights()
 		out, err := s.eng.ManifestSearch(search.ManifestParams{
@@ -624,11 +663,12 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			PreferRecent:   asBool(args["prefer_recent"], true),
 			BookmarkedOnly: bookmarkedOnly,
 			AuthorWeights:  aw,
+			Exclude:        excl,
 		})
 		if err != nil {
 			return err.Error(), true
 		}
-		return out, false
+		return appendExcludeWarnings(out, excl), false
 
 	case "pull":
 		out, err := s.eng.Pull(asStringSlice(args["refs"]), asInt(args["budget"], 8000))
@@ -668,7 +708,7 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			rDays := asInt(args["days"], 0)
 			rBookmarked := asBool(args["bookmarked_only"], false)
 			if rKind != "" || rAuth != "" || rDays > 0 || rBookmarked {
-				return s.browseManifest(rKind, rAuth, rDays, 12, 0, rBookmarked)
+				return s.browseManifest(rKind, rAuth, rDays, 12, 0, rBookmarked, excl)
 			}
 			return "Provide at least one research question via 'questions' or 'query' (or filter by 'kind'/'author'/'days').", true
 		}
@@ -676,11 +716,11 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			if rk := strings.ToLower(strings.TrimSpace(asString(args["kind"]))); rk != "" && rk != "tweet" && rk != "tweets" && rk != "x" && rk != "all" {
 				return fmt.Sprintf("bookmarked_only=true only supports X tweets (got kind=%q).", rk), true
 			}
-			res, err := s.eng.ResearchBookmarkedE(qs, asString(args["author"]), asInt(args["days"], 0), asInt(args["max_tokens"], 6000), asInt(args["per_author"], 4), asBool(args["prefer_recent"], true))
+			res, err := s.eng.ResearchBookmarkedWithExclude(qs, asString(args["author"]), asInt(args["days"], 0), asInt(args["max_tokens"], 6000), asInt(args["per_author"], 4), asBool(args["prefer_recent"], true), excl)
 			if err != nil {
 				return "bookmarked research failed: " + err.Error(), true
 			}
-			return search.FormatPack(res), false
+			return appendExcludeWarnings(search.FormatPack(res), excl), false
 		}
 		aw := s.eng.LoadAuthorWeights()
 		res, err := s.eng.Research(search.ResearchParams{
@@ -692,11 +732,12 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			PerAuthor:     asInt(args["per_author"], 4),
 			PreferRecent:  asBool(args["prefer_recent"], true),
 			AuthorWeights: aw,
+			Exclude:       excl,
 		})
 		if err != nil {
 			return err.Error(), true
 		}
-		return search.FormatPack(res), false
+		return appendExcludeWarnings(search.FormatPack(res), excl), false
 
 	case "read_source":
 		var cursorPtr *int
@@ -721,14 +762,15 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 			PerAuthor:     asInt(args["per_author"], 3),
 			SeedSource:    src,
 			AuthorWeights: s.eng.LoadAuthorWeights(),
+			Exclude:       excl,
 		})
 		if err != nil {
 			return err.Error(), true
 		}
 		if len(res.Passages) == 0 {
-			return fmt.Sprintf("No related archive passages found for %q (the ref may not be embedded yet or has no resolvable title/terms). Try search(queries=[...]) with key topics from the post.", ref), false
+			return appendExcludeWarnings(fmt.Sprintf("No related archive passages found for %q (the ref may not be embedded yet or has no resolvable title/terms). Try search(queries=[...]) with key topics from the post.", ref), excl), false
 		}
-		return search.FormatPack(res), false
+		return appendExcludeWarnings(search.FormatPack(res), excl), false
 
 	case "list_experts", "list_authors":
 		return s.eng.ListExperts(asInt(args["limit"], 40)), false
@@ -737,23 +779,23 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return s.eng.ListExperts(asInt(args["limit"], 40)), false
 
 	case "whats_new":
-		return s.eng.WhatsNewFiltered(asInt(args["days"], 7), asInt(args["max_tokens"], 3000), asBool(args["bookmarked_only"], false)), false
+		return appendExcludeWarnings(s.eng.WhatsNewWithExclude(asInt(args["days"], 7), asInt(args["max_tokens"], 3000), asBool(args["bookmarked_only"], false), excl), excl), false
 
 	case "daily_brief":
-		return s.eng.DailyBrief(asInt(args["hours"], 24)), false
+		return appendExcludeWarnings(s.eng.DailyBriefWithExclude(asInt(args["hours"], 24), excl), excl), false
 
 	case "weekly_pulse":
-		return s.eng.WeeklyPulse(asInt(args["days"], 7), asInt(args["limit"], 10)), false
+		return appendExcludeWarnings(s.eng.WeeklyPulseWithExclude(asInt(args["days"], 7), asInt(args["limit"], 10), excl), excl), false
 
 	case "expert_dossier":
 		author := strings.TrimSpace(asString(args["author"]))
 		if author == "" {
 			author = strings.TrimSpace(asString(args["handle"]))
 		}
-		return s.eng.ExpertDossier(author, asInt(args["days"], 0), asInt(args["limit"], 8)), false
+		return appendExcludeWarnings(s.eng.ExpertDossierWithExclude(author, asInt(args["days"], 0), asInt(args["limit"], 8), excl), excl), false
 
 	case "pinned_playbooks":
-		return s.eng.FormatPinnedPlaybooks(asString(args["tag"]), asInt(args["limit"], 50)), false
+		return appendExcludeWarnings(s.eng.FormatPinnedPlaybooksWithExclude(asString(args["tag"]), asInt(args["limit"], 50), excl), excl), false
 
 	case "pin_item":
 		rec, err := s.eng.PinItem(asString(args["ref"]), asString(args["note"]), asString(args["tag"]))
@@ -773,13 +815,13 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return fmt.Sprintf("Unpinned %s.", asString(args["ref"])), false
 
 	case "compare_experts":
-		return s.eng.CompareExperts(asString(args["topic"]), strings.Join(asStringSlice(args["authors"]), ","), asInt(args["days"], 0), asInt(args["limit"], 6)), false
+		return appendExcludeWarnings(s.eng.CompareExpertsWithExclude(asString(args["topic"]), strings.Join(asStringSlice(args["authors"]), ","), asInt(args["days"], 0), asInt(args["limit"], 6), excl), excl), false
 
 	case "playbook_synthesis":
-		return s.eng.PlaybookSynthesis(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500)), false
+		return appendExcludeWarnings(s.eng.PlaybookSynthesisWithExclude(asString(args["topic"]), asInt(args["days"], 0), asInt(args["max_tokens"], 3500), excl), excl), false
 
 	case "trending_topics":
-		return s.eng.TrendingTopics(asInt(args["days"], 7), asInt(args["limit"], 8)), false
+		return appendExcludeWarnings(s.eng.TrendingTopicsWithExclude(asInt(args["days"], 7), asInt(args["limit"], 8), excl), excl), false
 
 	case "campaign_diagnose":
 		sym := strings.TrimSpace(asString(args["symptom"]))
@@ -792,10 +834,10 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		if sym == "" {
 			sym = strings.TrimSpace(asString(args["query"]))
 		}
-		return s.eng.CampaignDiagnose(sym, asString(args["niche"]), asInt(args["days"], 0)), false
+		return appendExcludeWarnings(s.eng.CampaignDiagnoseWithExclude(sym, asString(args["niche"]), asInt(args["days"], 0), excl), excl), false
 
 	case "hook_bank":
-		return s.eng.HookBank(asString(args["topic"]), asInt(args["days"], 0), asInt(args["limit"], 10)), false
+		return appendExcludeWarnings(s.eng.HookBankWithExclude(asString(args["topic"]), asInt(args["days"], 0), asInt(args["limit"], 10), excl), excl), false
 
 	case "archive_status", "get_status":
 		return s.eng.ArchiveStatus(), false
@@ -811,15 +853,15 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 
 	case "search_tweets":
 		return s.legacySearch(asString(args["query"]), "tweet", asString(args["author"]), asInt(args["days"], 0),
-			asBool(args["historical"], false), asInt(args["limit"], 50), asInt(args["offset"], 0), "search_tweets")
+			asBool(args["historical"], false), asInt(args["limit"], 50), asInt(args["offset"], 0), "search_tweets", excl)
 
 	case "search_youtube_transcripts", "search_youtube":
 		return s.legacySearch(asString(args["query"]), "youtube", asString(args["author"]), asInt(args["days"], 0),
-			asBool(args["historical"], false), asInt(args["limit"], 20), asInt(args["offset"], 0), name)
+			asBool(args["historical"], false), asInt(args["limit"], 20), asInt(args["offset"], 0), name, excl)
 
 	case "search_all":
 		return s.legacySearch(asString(args["query"]), asString(args["kind"]), asString(args["author"]), asInt(args["days"], 0),
-			asBool(args["historical"], false), asInt(args["limit"], 30), asInt(args["offset"], 0), "search_all")
+			asBool(args["historical"], false), asInt(args["limit"], 30), asInt(args["offset"], 0), "search_all", excl)
 
 	case "get_thread":
 		tid := strings.TrimSpace(asString(args["thread_id"]))
@@ -847,14 +889,14 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		return out, false
 
 	case "get_recent_tweets":
-		return s.eng.GetRecentTweetsText(asInt(args["limit"], 20), asInt(args["hours"], 0)), false
+		return appendExcludeWarnings(s.eng.GetRecentTweetsTextWithExclude(asInt(args["limit"], 20), asInt(args["hours"], 0), excl), excl), false
 
 	case "get_tweets_by_author":
 		auth := strings.TrimSpace(asString(args["author"]))
 		if auth == "" {
 			return "Provide an X author handle or author_id. Call list_experts to see available authors.", true
 		}
-		return s.legacySearch("", "tweet", auth, 0, false, asInt(args["limit"], 25), 0, "get_tweets_by_author")
+		return s.legacySearch("", "tweet", auth, 0, false, asInt(args["limit"], 25), 0, "get_tweets_by_author", excl)
 
 	case "get_video_transcript", "get_transcript":
 		vid := strings.TrimSpace(asString(args["video_id"]))
@@ -872,14 +914,14 @@ func (s *Server) callTool(name string, args map[string]any) (string, bool) {
 		if cid == "" {
 			return "Provide a YouTube channel_id. Call list_experts to see tracked channels.", true
 		}
-		return s.eng.GetChannelVideosText(cid, asInt(args["limit"], 20)), false
+		return appendExcludeWarnings(s.eng.GetChannelVideosTextWithExclude(cid, asInt(args["limit"], 20), excl), excl), false
 
 	default:
 		return fmt.Sprintf("Unknown tool: %s", name), true
 	}
 }
 
-func (s *Server) browseManifest(kind, author string, days, limit, offset int, bookmarkedOnly bool) (string, bool) {
+func (s *Server) browseManifest(kind, author string, days, limit, offset int, bookmarkedOnly bool, excl *search.ExcludeSet) (string, bool) {
 	if bookmarkedOnly {
 		if rk := strings.ToLower(strings.TrimSpace(kind)); rk != "" && rk != "tweet" && rk != "tweets" && rk != "x" && rk != "all" {
 			return fmt.Sprintf("bookmarked_only=true only supports X tweets (got kind=%q).", rk), true
@@ -907,6 +949,7 @@ func (s *Server) browseManifest(kind, author string, days, limit, offset int, bo
 		WatchlistOnly:  true,
 		BookmarkedOnly: bookmarkedOnly,
 		AuthorWeights:  s.eng.LoadAuthorWeights(),
+		Exclude:        excl,
 	})
 	if err != nil {
 		return err.Error(), true
@@ -916,7 +959,7 @@ func (s *Server) browseManifest(kind, author string, days, limit, offset int, bo
 			s.eng.DescribeAuthorCandidates(res.Candidates)), false
 	}
 	if len(res.Items) == 0 {
-		return fmt.Sprintf("BROWSE MANIFEST (0 of %d) | no items matched filters (kind=%q, author=%q, days=%d).", res.Total, kind, author, days), false
+		return appendExcludeWarnings(fmt.Sprintf("BROWSE MANIFEST (0 of %d) | no items matched filters (kind=%q, author=%q, days=%d).", res.Total, kind, author, days), excl), false
 	}
 	out := []string{fmt.Sprintf("BROWSE MANIFEST (newest first | showing %d of %d) | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(res.Items), res.Total)}
 	for _, it := range res.Items {
@@ -967,10 +1010,10 @@ func (s *Server) browseManifest(kind, author string, days, limit, offset int, bo
 		}
 		out = append(out, fmt.Sprintf("- [%s] %s | %s | %s | ref: %s", label, auth, dt, summary, ref))
 	}
-	return strings.Join(out, "\n"), false
+	return appendExcludeWarnings(strings.Join(out, "\n"), excl), false
 }
 
-func (s *Server) legacySearch(query, kind, author string, days int, hist bool, limit, offset int, label string) (string, bool) {
+func (s *Server) legacySearch(query, kind, author string, days int, hist bool, limit, offset int, label string, excl *search.ExcludeSet) (string, bool) {
 	res, err := s.eng.SearchContent(search.SearchParams{
 		Query:         query,
 		Kind:          kind,
@@ -980,6 +1023,7 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 		Limit:         limit,
 		Offset:        offset,
 		AuthorWeights: s.eng.LoadAuthorWeights(),
+		Exclude:       excl,
 	})
 	if err != nil {
 		return fmt.Sprintf("Error executing %s: %v", label, err), true
@@ -989,7 +1033,7 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 			author, s.eng.DescribeAuthorCandidates(res.Candidates)), false
 	}
 	if len(res.Items) == 0 {
-		return fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), false
+		return appendExcludeWarnings(fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), excl), false
 	}
 	headerTarget := query
 	if strings.TrimSpace(headerTarget) == "" && strings.TrimSpace(author) != "" {
@@ -1003,7 +1047,7 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 	for _, it := range res.Items {
 		out = append(out, search.FormatLegacySearchItem(it), "---")
 	}
-	return strings.Join(out, "\n"), false
+	return appendExcludeWarnings(strings.Join(out, "\n"), excl), false
 }
 
 // ServeStdio runs MCP JSON-RPC 2.0 over stdin/stdout and exits promptly on
