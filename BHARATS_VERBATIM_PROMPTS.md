@@ -559,3 +559,26 @@ In addition to exclude_refs: string[], add an optional exclude_ledger_path: stri
 3. Single External Auditor Only: Use ONLY ONE External Auditor for this entire feature loop: T3 Helium at High Effort (T3_HELIUM@HIGH_EFFORT). Do NOT dispatch multiple/3 sequential auditors.
 4. Other Pre-Flight Hygiene: Clear any remaining pre-flight blockers (stale Loop 18 timers/schedules, uncommitted repo drift, outdated ACTIVE_PLAN.md refs), push clean pre-flight state + ACTIVE_PLAN.md, run mandatory PLAN-ONLY PRE-AUDIT with T3 Helium at High Effort, and enter the new feature-only Audit Loop until the stop condition is met.
 ```
+
+---
+## 2026-12-25 — Full-Product Resume, Protocol Upgrade & Method-First Reset (Verbatim)
+
+```text
+Please pick up this project across the full product now, including the new feature. Okay, I updated the protocol again. Please pull it in full. Replace the old one, fill in the placeholders for the exact score, minimum and maximum score, and auditor name. 
+
+After you replace the protocol and make those edits, please enter the loop.
+
+https://github.com/BharatOk/LATEST-AUDIT-LOOP-PROTOCOL/blob/main/AUDIT_LOOP_PROTOCOL.md
+
+Also, after you read this new protocol, you will realize that you will need to change some things in the protocol-related files. You'll have to restructure them, add new stuff, maybe delete some stuff, and do all that stuff. So please make sure you do all that stuff in all the protocol files according to the new audit protocol standards. then go until stop condition
+.
+Just letting you know that there are a lot of big changes happening there, so I think you and the auditor probably would need to actually find the most efficient and effective way to do stuff in the next rounds according to the new standards.
+
+Also, this applies to deliverable. From the very start, I want you and the auditor to question everything about all three of those deliverable and thier methods themselves -from the start. -According to the new protocol standards so deliverables can be changed according to the new standards. Please also add this exact prompt into the verbatim prompts file and push it before you call the auditor because this is important too.
+
+also, Just letting you know that there were a lot of big changes happening in the new protocol, so I think you and the auditor probably would need to actually find the most efficient way to do stuff in the next rounds according to the new standards. Actually, please append this exact prompt into the verbatim prompts file and push it before you call the third-party auditor. Because you and the auditor need to question the choices from the very start.
+
+Question the actual methods that were used and whether they were the right methods or the efficient methods or not,
+
+So yeah, make sure this gets into verbatim prompt and the most effective yet the most efficient thing is found, methods are found from the future. Also, your primary auditor is now changed to T3 deepseekfree@higheffort.
+```
