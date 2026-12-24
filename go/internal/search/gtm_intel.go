@@ -16,6 +16,10 @@ import (
 // different watched experts say about one topic across X posts, X articles,
 // Vision LLM visual frameworks, and YouTube videos.
 func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit int) string {
+	return e.CompareExpertsWithExclude(topic, authorsCSV, days, limit, nil)
+}
+
+func (e *Engine) CompareExpertsWithExclude(topic string, authorsCSV string, days int, limit int, excl *ExcludeSet) string {
 	q := strings.TrimSpace(topic)
 	if q == "" {
 		return "Provide a topic to compare across experts (e.g. 'cold email deliverability' or 'Clay waterfall enrichment')."
@@ -29,6 +33,9 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 	tokens := extractQueryTokens(q, 8)
 	if len(tokens) == 0 {
 		return fmt.Sprintf("Topic %q has no searchable keywords.", q)
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
 	}
 
 	var authorFilter map[string]bool
@@ -116,12 +123,15 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		where += " AND COALESCE(t.posted_ts,0) >= ?"
 		args = append(args, cutoff)
 	}
-	args = append(args, 250)
+	args = append(args, excl.FetchLimit(250, 2000))
 	_ = e.DB.Query(`SELECT t.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 	                       COALESCE(t.author_name,''), COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
 	                       COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, '')
 	                FROM tweets t `+where+` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+				return nil
+			}
 			handle := strings.TrimSpace(st.ColumnText(1))
 			key := strings.ToLower(handle)
 			if authorFilter != nil && !authorFilter[key] {
@@ -156,12 +166,15 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		vWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 		vArgs = append(vArgs, cutoff)
 	}
-	vArgs = append(vArgs, 150)
+	vArgs = append(vArgs, excl.FetchLimit(150, 2000))
 	_ = e.DB.Query(`SELECT m.tweet_id, LTRIM(COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), '@'),
 	                       COALESCE(t.author_name,''), COALESCE(t.posted_ts,0), COALESCE(t.likes,0),
 	                       COALESCE(NULLIF(m.vision_summary,''), NULLIF(m.ocr_text,''), m.alt_text, '')
 	                FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id `+vWhere+` ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+				return nil
+			}
 			handle := strings.TrimSpace(st.ColumnText(1))
 			key := strings.ToLower(handle)
 			if authorFilter != nil && !authorFilter[key] {
@@ -196,12 +209,15 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		aWhere += " AND COALESCE(published_ts,0) >= ?"
 		aArgs = append(aArgs, cutoff)
 	}
-	aArgs = append(aArgs, 60)
+	aArgs = append(aArgs, excl.FetchLimit(60, 1000))
 	_ = e.DB.Query(`SELECT article_id, LTRIM(COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), '@'),
 	                       COALESCE(author_name,''), COALESCE(published_ts,0), COALESCE(title,''),
 	                       COALESCE(NULLIF(ai_summary,''), NULLIF(text,''), raw_text, '')
 	                FROM articles `+aWhere+` ORDER BY COALESCE(published_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("article", st.ColumnText(0)) {
+				return nil
+			}
 			handle := strings.TrimSpace(st.ColumnText(1))
 			key := strings.ToLower(handle)
 			if authorFilter != nil && !authorFilter[key] {
@@ -242,7 +258,7 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
 	}
-	yArgs = append(yArgs, 60)
+	yArgs = append(yArgs, excl.FetchLimit(60, 1000))
 	boxSel := "''"
 	if hasBoxes {
 		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
@@ -254,6 +270,9 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
 	                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("youtube", st.ColumnText(0)) {
+				return nil
+			}
 			ch := strings.TrimSpace(st.ColumnText(1))
 			if ch == "" {
 				return nil
@@ -442,6 +461,10 @@ func (e *Engine) CompareExperts(topic string, authorsCSV string, days int, limit
 // for one topic across X posts, Vision LLM chart/dashboard analyses, X articles,
 // and YouTube topic boxes.
 func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string {
+	return e.PlaybookSynthesisWithExclude(topic, days, maxTokens, nil)
+}
+
+func (e *Engine) PlaybookSynthesisWithExclude(topic string, days int, maxTokens int, excl *ExcludeSet) string {
 	q := strings.TrimSpace(topic)
 	if q == "" {
 		return "Provide a GTM topic to synthesize a playbook for (e.g. 'cold email deliverability' or 'outbound Clay enrichment')."
@@ -455,6 +478,9 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 	tokens := extractQueryTokens(q, 8)
 	if len(tokens) == 0 {
 		return fmt.Sprintf("Topic %q has no searchable keywords.", q)
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
 	}
 	var cutoff int64
 	if days > 0 {
@@ -500,7 +526,7 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		where += " AND COALESCE(t.posted_ts,0) >= ?"
 		args = append(args, cutoff)
 	}
-	args = append(args, 200)
+	args = append(args, excl.FetchLimit(200, 2000))
 	type xRow struct {
 		ref, author, date, body string
 		likes                   int64
@@ -512,6 +538,9 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 	                       COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, '')
 	                FROM tweets t `+where+` ORDER BY COALESCE(t.likes,0) DESC, COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+				return nil
+			}
 			body := strings.TrimSpace(st.ColumnText(4))
 			mc := countTokenHits(strings.ToLower(body), tokens)
 			if len(tokens) >= 2 && mc < 2 {
@@ -547,7 +576,7 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 	}
 
 	// Section 2: Visual / Chart / Dashboard Frameworks (Vision LLM)
-	visHits := e.mediaManifestHits(q, "", days, 6)
+	visHits := e.mediaManifestHitsWithExclude(q, "", days, 6, excl)
 	if len(visHits) > 0 {
 		writeLine("\n== 2. Visual, Chart & Dashboard Evidence (Vision LLM) ==\n")
 		for _, vh := range visHits {
@@ -571,11 +600,14 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		aWhere += " AND COALESCE(published_ts,0) >= ?"
 		aArgs = append(aArgs, cutoff)
 	}
-	aArgs = append(aArgs, 20)
+	aArgs = append(aArgs, excl.FetchLimit(20, 1000))
 	_ = e.DB.Query(`SELECT article_id, LTRIM(COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), '@'),
 	                       COALESCE(published_ts,0), COALESCE(title,''), COALESCE(NULLIF(ai_summary,''), NULLIF(text,''), '')
 	                FROM articles `+aWhere+` ORDER BY COALESCE(published_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("article", st.ColumnText(0)) {
+				return nil
+			}
 			blob := strings.ToLower(st.ColumnText(3) + " " + st.ColumnText(4))
 			mc := countTokenHits(blob, tokens)
 			if len(tokens) >= 2 && mc < 2 {
@@ -617,7 +649,7 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 		yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 		yArgs = append(yArgs, cutoff)
 	}
-	yArgs = append(yArgs, 40)
+	yArgs = append(yArgs, excl.FetchLimit(40, 1000))
 	boxSel := "''"
 	if hasBoxes {
 		boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
@@ -638,6 +670,9 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 	                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
 	                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("youtube", st.ColumnText(0)) {
+				return nil
+			}
 			ytMetas = append(ytMetas, ytMeta{
 				videoID:  st.ColumnText(0),
 				chName:   st.ColumnText(1),
@@ -727,6 +762,10 @@ func (e *Engine) PlaybookSynthesis(topic string, days int, maxTokens int) string
 // most active watched experts, top-engaged posts, and newest Vision LLM visual
 // frameworks over the last N days.
 func (e *Engine) TrendingTopics(days int, limit int) string {
+	return e.TrendingTopicsWithExclude(days, limit, nil)
+}
+
+func (e *Engine) TrendingTopicsWithExclude(days int, limit int, excl *ExcludeSet) string {
 	if days <= 0 {
 		days = 7
 	}
@@ -740,6 +779,9 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 		limit = 20
 	}
 	cutoff := time.Now().Unix() - int64(days)*86400
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
+	}
 
 	var wlCount int64
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
@@ -762,8 +804,11 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                       COALESCE(NULLIF(ai_summary,''), NULLIF(clean_text,''), raw_text, '')
 	                FROM tweets
 	                WHERE COALESCE(posted_ts,0) >= ? AND COALESCE(ai_class,'keep') NOT IN ('ad','story')`+wlSQL+`
-	                ORDER BY COALESCE(likes,0) DESC, COALESCE(posted_ts,0) DESC LIMIT 300`,
+	                ORDER BY COALESCE(likes,0) DESC, COALESCE(posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+				return nil
+			}
 			txt := st.ColumnText(4)
 			if isRetweetText(txt) || strings.Contains(strings.ToLower(txt), "mock fallback") {
 				return nil
@@ -798,7 +843,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 				fallbackPosts = append(fallbackPosts, p)
 			}
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(300, 2000))
 	if len(posts) < limit {
 		for _, fp := range fallbackPosts {
 			if len(posts) >= limit {
@@ -900,16 +945,19 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                FROM tweet_media m JOIN tweets t ON t.tweet_id=m.tweet_id
 	                WHERE COALESCE(m.vision_summary,'')!='' AND COALESCE(t.ai_class,'keep') NOT IN ('ad','story') AND COALESCE(t.posted_ts,0) >= ?`+
 		strings.ReplaceAll(wlSQL, "author_handle", "t.author_handle")+`
-	                ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT 20`,
+	                ORDER BY COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
 			if len(visLines) >= 5 {
+				return nil
+			}
+			tid := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("tweet", tid) {
 				return nil
 			}
 			visSummary := st.ColumnText(3)
 			if isLowSignalVisionSummary(visSummary) {
 				return nil
 			}
-			tid := st.ColumnText(0)
 			if seenVis[tid] {
 				return nil
 			}
@@ -917,7 +965,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 			visLines = append(visLines, fmt.Sprintf("- [@%s | %s] %s | ref: tweet:%s\n",
 				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(visSummary, 180), tid))
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(20, 500))
 	if len(visLines) > 0 {
 		b.WriteString("\n== Recent Visual & Chart Highlights (Vision LLM) ==\n")
 		for _, ln := range visLines {
@@ -939,8 +987,14 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 	                LEFT JOIN youtube_channels y ON y.channel_id=v.channel_id
                 LEFT JOIN transcripts tr ON tr.video_id=v.video_id
                 WHERE COALESCE(y.enabled,0)=1 AND COALESCE(v.published_ts,0) >= ?
-                GROUP BY v.video_id ORDER BY `+ytOrder+` LIMIT 5`,
+                GROUP BY v.video_id ORDER BY `+ytOrder+` LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if len(ytLines) >= 5 {
+				return nil
+			}
+			if excl != nil && excl.MatchesKindID("youtube", st.ColumnText(0)) {
+				return nil
+			}
 			_, topDesc := extractTopicBoxStats(st.ColumnText(4))
 			suffix := ""
 			if topDesc != "" {
@@ -949,7 +1003,7 @@ func (e *Engine) TrendingTopics(days int, limit int) string {
 			ytLines = append(ytLines, fmt.Sprintf("- [%s | %s] %s%s | ref: youtube:%s\n",
 				st.ColumnText(1), formatDay(st.ColumnInt64(2)), truncateOneLine(st.ColumnText(3), 160), suffix, st.ColumnText(0)))
 			return nil
-		}, cutoff)
+		}, cutoff, excl.FetchLimit(5, 500))
 	if len(ytLines) > 0 {
 		b.WriteString("\n== Recent YouTube Releases (Topic Boxes) ==\n")
 		for _, ln := range ytLines {
@@ -997,6 +1051,10 @@ func countTokenHits(lowerBlob string, tokens []string) int {
 // into 4 diagnostic dimensions (Deliverability & Infra, Targeting & List Enrichment,
 // Copy/Offer/CTA, and Visual Benchmarks) from watched experts.
 func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string {
+	return e.CampaignDiagnoseWithExclude(symptom, niche, days, nil)
+}
+
+func (e *Engine) CampaignDiagnoseWithExclude(symptom string, niche string, days int, excl *ExcludeSet) string {
 	sym := strings.TrimSpace(symptom)
 	if sym == "" {
 		return "Describe the campaign symptom to diagnose (e.g. '0.6% cold email reply rate', 'high bounce rate', 'low LinkedIn accept rate')."
@@ -1004,6 +1062,9 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 	var cutoff int64
 	if days > 0 {
 		cutoff = time.Now().Unix() - int64(days)*86400
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
 	}
 	var wlCount int64
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
@@ -1051,7 +1112,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			args = append(args, cutoff)
 		}
 		// Wave 76 Area E P1-1: Cap selected text to 1500 chars and LIMIT 40 (only 4 rows/section print).
-		args = append(args, 40)
+		args = append(args, excl.FetchLimit(40, 2000))
 		type cand struct {
 			ref, author, date, text string
 			likes                   int64
@@ -1063,7 +1124,11 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		                       substr(COALESCE(NULLIF(t.ai_summary,''), NULLIF(t.clean_text,''), t.raw_text, ''), 1, 1500)
 		                FROM tweets t `+where+` ORDER BY COALESCE(t.likes,0) DESC, COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
-				ref := "tweet:" + st.ColumnText(0)
+				tid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("tweet", tid) {
+					return nil
+				}
+				ref := "tweet:" + tid
 				if usedRefs[ref] {
 					return nil
 				}
@@ -1120,7 +1185,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 	// 4. Visual Benchmarks (Vision LLM)
 	// Wave 70: enforce whole-output max 3 rows per author across Vision section too.
 	// Wave 76 Area E P1-1: Lower vision manifest limit from 320 -> 120 (12 * 10).
-	visHits := e.mediaManifestHits(sym+" "+niche, "", days, 12)
+	visHits := e.mediaManifestHitsWithExclude(sym+" "+niche, "", days, 12, excl)
 	var visPicked []int
 	for idx, vh := range visHits {
 		if len(visPicked) >= 4 {
@@ -1172,7 +1237,7 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 			yWhere += " AND COALESCE(v.published_ts,0) >= ?"
 			yArgs = append(yArgs, cutoff)
 		}
-		yArgs = append(yArgs, 20)
+		yArgs = append(yArgs, excl.FetchLimit(20, 1000))
 		boxSel := "''"
 		if hasBoxes {
 			boxSel = "COALESCE(MAX(CASE WHEN tr.box_valid=1 THEN tr.topic_boxes END), '')"
@@ -1196,6 +1261,9 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 		                LEFT JOIN transcripts tr ON tr.video_id=v.video_id `+yWhere+`
 		                GROUP BY v.video_id ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				if excl != nil && excl.MatchesKindID("youtube", st.ColumnText(0)) {
+					return nil
+				}
 				ytDiagMetas = append(ytDiagMetas, ytDiagMeta{
 					videoID:  st.ColumnText(0),
 					dispName: strings.TrimSpace(st.ColumnText(1)),
@@ -1306,6 +1374,10 @@ func (e *Engine) CampaignDiagnose(symptom string, niche string, days int) string
 // HookBank extracts high-engagement opening hooks and headline angles from watched
 // experts for any GTM topic, ranked by likes and topic relevance.
 func (e *Engine) HookBank(topic string, days int, limit int) string {
+	return e.HookBankWithExclude(topic, days, limit, nil)
+}
+
+func (e *Engine) HookBankWithExclude(topic string, days int, limit int, excl *ExcludeSet) string {
 	q := strings.TrimSpace(topic)
 	if limit <= 0 {
 		limit = 10
@@ -1316,6 +1388,9 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 	var cutoff int64
 	if days > 0 {
 		cutoff = time.Now().Unix() - int64(days)*86400
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
 	}
 	var wlCount int64
 	_ = e.DB.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error { wlCount = st.ColumnInt64(0); return nil })
@@ -1342,7 +1417,7 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 		args = append(args, cutoff)
 	}
 	whereSQL := "WHERE " + strings.Join(whereParts, " AND ") + wlSQL
-	args = append(args, limit*6)
+	args = append(args, excl.FetchLimit(limit*6, 2000))
 
 	visSel := "0"
 	hasMediaTable := false
@@ -1364,6 +1439,9 @@ func (e *Engine) HookBank(topic string, days int, limit int) string {
 	                       COALESCE(t.ai_summary,''), `+visSel+`
 	                FROM tweets t `+strings.ReplaceAll(whereSQL, "author_handle", "t.author_handle")+` ORDER BY COALESCE(t.likes,0) DESC, COALESCE(t.posted_ts,0) DESC LIMIT ?`,
 		func(st *sqlite.Stmt) error {
+			if excl != nil && excl.MatchesKindID("tweet", st.ColumnText(0)) {
+				return nil
+			}
 			txt := strings.TrimSpace(st.ColumnText(4))
 			if txt == "" {
 				return nil
