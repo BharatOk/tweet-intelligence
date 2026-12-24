@@ -18,6 +18,11 @@ func (e *Engine) ResearchBookmarked(qs []string, author string, days int, maxTok
 
 // ResearchBookmarkedE returns SQL errors explicitly and honors preferRecent + FTS5 ranking.
 func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTok int, perAuth int, preferRecent bool) (*ResearchResult, error) {
+	return e.ResearchBookmarkedWithExclude(qs, author, days, maxTok, perAuth, preferRecent, nil)
+}
+
+// ResearchBookmarkedWithExclude runs bookmarked evidence-pack retrieval with pre-truncation exclusions.
+func (e *Engine) ResearchBookmarkedWithExclude(qs []string, author string, days int, maxTok int, perAuth int, preferRecent bool, excl *ExcludeSet) (*ResearchResult, error) {
 	if maxTok <= 0 {
 		maxTok = 6000
 	}
@@ -39,6 +44,9 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 	}
 	if e == nil || e.DB == nil {
 		return res, nil
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
 	}
 	type cand struct {
 		tid      string
@@ -85,7 +93,7 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 			where += " AND COALESCE(posted_ts,0) >= ?"
 			args = append(args, cutoff)
 		}
-		args = append(args, 64)
+		args = append(args, excl.FetchLimit(64, 2000))
 		qerr := e.DB.Query(`SELECT tweet_id, COALESCE(author_handle,''), COALESCE(url,''),
 			COALESCE(NULLIF(posted_at,''), collected_at, ''), COALESCE(posted_ts,0),
 			COALESCE(NULLIF(clean_text,''), raw_text, ''), COALESCE(ai_summary,'')
@@ -93,6 +101,9 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 			ORDER BY COALESCE(posted_ts,0) DESC, COALESCE(NULLIF(bookmarked_at,''), collected_at, '') DESC
 			LIMIT ?`, func(st *sqlite.Stmt) error {
 			tid := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("tweet", tid) {
+				return nil
+			}
 			txt := strings.TrimSpace(st.ColumnText(5))
 			summ := strings.TrimSpace(st.ColumnText(6))
 			handle := strings.TrimPrefix(st.ColumnText(1), "@")
@@ -159,13 +170,16 @@ func (e *Engine) ResearchBookmarkedE(qs []string, author string, days int, maxTo
 					ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 					ftsArgs = append(ftsArgs, cutoff)
 				}
-				ftsArgs = append(ftsArgs, 64)
+				ftsArgs = append(ftsArgs, excl.FetchLimit(64, 2000))
 				if ftsErr := e.DB.Query(`SELECT t.tweet_id, COALESCE(t.author_handle,''), COALESCE(t.url,''),
 					COALESCE(NULLIF(t.posted_at,''), t.collected_at, ''), COALESCE(t.posted_ts,0),
 					COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(t.ai_summary,''), bm25(fts)
 					FROM fts f JOIN tweets t ON t.tweet_id = f.ext_id `+ftsWhere+`
 					ORDER BY bm25(fts) ASC LIMIT ?`, func(st *sqlite.Stmt) error {
 					tid := st.ColumnText(0)
+					if excl != nil && excl.MatchesKindID("tweet", tid) {
+						return nil
+					}
 					bm, _ := strconv.ParseFloat(st.ColumnText(7), 64)
 					ftsScore := 1.0 / (1.0 + max(0.0, -bm))
 					if prev, ok := candMap[tid]; ok {

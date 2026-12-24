@@ -15,6 +15,10 @@ import (
 // for one creator (X posts + X articles + visual/image frameworks + YouTube
 // videos/topic boxes + pinned playbooks).
 func (e *Engine) ExpertDossier(author string, days int, limit int) string {
+	return e.ExpertDossierWithExclude(author, days, limit, nil)
+}
+
+func (e *Engine) ExpertDossierWithExclude(author string, days int, limit int, excl *ExcludeSet) string {
 	raw := strings.TrimSpace(author)
 	if raw == "" {
 		return "Provide an author handle or creator name (e.g. 'NickSaraev', '@ericnowoslawski', or 'Alex Berman'). Call list_experts to see all creators."
@@ -28,6 +32,9 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	var cutoff int64
 	if days > 0 {
 		cutoff = time.Now().Unix() - int64(days)*86400
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
 	}
 
 	clean := strings.ToLower(strings.TrimPrefix(raw, "@"))
@@ -247,15 +254,21 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 	var pinLines []string
 	if checkHandle != "" {
 		_ = e.DB.Query(
-			`SELECT ref, tag, title, note FROM pins WHERE LOWER(LTRIM(author,'@'))=? OR LOWER(author) LIKE ? ORDER BY pinned_ts DESC LIMIT 5`,
+			`SELECT ref, tag, title, note FROM pins WHERE LOWER(LTRIM(author,'@'))=? OR LOWER(author) LIKE ? ORDER BY pinned_ts DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				if len(pinLines) >= 5 {
+					return nil
+				}
+				if excl != nil && excl.MatchesRef(st.ColumnText(0)) {
+					return nil
+				}
 				ln := fmt.Sprintf("- [%s] %s — %s", st.ColumnText(1), st.ColumnText(0), st.ColumnText(2))
 				if n := strings.TrimSpace(st.ColumnText(3)); n != "" {
 					ln += " | note: " + n
 				}
 				pinLines = append(pinLines, ln)
 				return nil
-			}, checkHandle, like,
+			}, checkHandle, like, excl.FetchLimit(5, 200),
 		)
 	}
 	if len(pinLines) > 0 {
@@ -276,13 +289,20 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			   AND length(trim(COALESCE(NULLIF(text,''), raw_text, ai_summary, ''))) >= 120
 			 ORDER BY COALESCE(published_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				if artCount >= min(limit, 6) {
+					return nil
+				}
+				aid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("article", aid) {
+					return nil
+				}
 				summary := st.ColumnText(3)
 				title := sanitizeArticleTitle(st.ColumnText(1), summary)
 				b.WriteString(fmt.Sprintf("- [%s] %q — %s | ref: article:%s\n",
-					formatDay(st.ColumnInt64(2)), title, truncateOneLine(summary, 180), st.ColumnText(0)))
+					formatDay(st.ColumnInt64(2)), title, truncateOneLine(summary, 180), aid))
 				artCount++
 				return nil
-			}, strings.ToLower(xHandle), cutoff, cutoff, min(limit, 6),
+			}, strings.ToLower(xHandle), cutoff, cutoff, excl.FetchLimit(min(limit, 6), 500),
 		)
 		if artCount == 0 {
 			b.WriteString("- (none in window)\n")
@@ -314,8 +334,12 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			 ORDER BY COALESCE(t.posted_ts,0) DESC, COALESCE(t.likes,0) DESC
 			 LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				tid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("tweet", tid) {
+					return nil
+				}
 				dp := dossierPost{
-					id: st.ColumnText(0), ts: st.ColumnInt64(1), likes: st.ColumnInt64(2),
+					id: tid, ts: st.ColumnInt64(1), likes: st.ColumnInt64(2),
 					text: st.ColumnText(3), rawLen: st.ColumnInt64(4),
 					mc: st.ColumnInt64(5), vc: st.ColumnInt64(6),
 				}
@@ -327,7 +351,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 					fallback = append(fallback, dp)
 				}
 				return nil
-			}, strings.ToLower(xHandle), cutoff, cutoff, max(limit*6, 60),
+			}, strings.ToLower(xHandle), cutoff, cutoff, excl.FetchLimit(max(limit*6, 60), 2000),
 		)
 		sort.Slice(highSig, func(i, j int) bool {
 			if highSig[i].score != highSig[j].score {
@@ -379,17 +403,21 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			   AND (?=0 OR COALESCE(t.posted_ts,0) >= ?)
 			 ORDER BY COALESCE(t.posted_ts,0) DESC, m.media_index ASC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				tid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("tweet", tid) {
+					return nil
+				}
 				sum := strings.TrimSpace(st.ColumnText(2))
 				if isLowSignalVisionSummary(sum) {
 					return nil
 				}
 				rawVis = append(rawVis, visualHighlightRow{
-					TweetID: st.ColumnText(0),
+					TweetID: tid,
 					TS:      st.ColumnInt64(1),
 					Summary: truncateOneLine(sum, 200),
 				})
 				return nil
-			}, strings.ToLower(xHandle), cutoff, cutoff, max(visCap*4, 24),
+			}, strings.ToLower(xHandle), cutoff, cutoff, excl.FetchLimit(max(visCap*4, 24), 1000),
 		)
 		dedupVis := dedupVisualHighlights(rawVis, visCap)
 		for _, vr := range dedupVis {
@@ -425,7 +453,13 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			 WHERE v.channel_id=? AND (?=0 OR COALESCE(v.published_ts,0) >= ?)
 			 ORDER BY COALESCE(v.published_ts,0) DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				if vCount >= min(limit, 6) {
+					return nil
+				}
 				vid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("youtube", vid) {
+					return nil
+				}
 				vidURL := strings.TrimSpace(st.ColumnText(7))
 				if vidURL == "" && vid != "" {
 					vidURL = "https://www.youtube.com/watch?v=" + vid
@@ -446,7 +480,7 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 					formatDay(st.ColumnInt64(2)), st.ColumnText(1), formatMMSS(st.ColumnInt64(3)), boxCnt, topicSuffix, vid))
 				vCount++
 				return nil
-			}, ytChannelID, cutoff, cutoff, min(limit, 6),
+			}, ytChannelID, cutoff, cutoff, excl.FetchLimit(min(limit, 6), 500),
 		)
 		if vCount == 0 {
 			b.WriteString("- (none in window)\n")
@@ -467,11 +501,18 @@ func (e *Engine) ExpertDossier(author string, days int, limit int) string {
 			 WHERE LOWER(author_handle) = LOWER(?) AND (?='' OR COALESCE(NULLIF(posted_at,''), fetched_at, '') >= ?)
 			 ORDER BY COALESCE(NULLIF(posted_at,''), fetched_at, '') DESC LIMIT ?`,
 			func(st *sqlite.Stmt) error {
+				if liShown >= limit {
+					return nil
+				}
+				pid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("linkedin", pid) {
+					return nil
+				}
 				b.WriteString(fmt.Sprintf("- [%s | %d likes] %s | ref: linkedin:%s\n",
-					formatDateStr(st.ColumnText(1)), st.ColumnInt64(2), truncateOneLine(st.ColumnText(3), 200), st.ColumnText(0)))
+					formatDateStr(st.ColumnText(1)), st.ColumnInt64(2), truncateOneLine(st.ColumnText(3), 200), pid))
 				liShown++
 				return nil
-			}, liHandle, cutISO, cutISO, limit,
+			}, liHandle, cutISO, cutISO, excl.FetchLimit(limit, 1000),
 		)
 		if liShown == 0 {
 			b.WriteString("- (no posts yet)\n")
