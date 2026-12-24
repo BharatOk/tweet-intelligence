@@ -26,6 +26,7 @@ type ResearchParams struct {
 	PreferRecent  bool
 	SeedSource    string
 	AuthorWeights map[string]float64
+	Exclude       *ExcludeSet
 }
 
 type ResearchPassage struct {
@@ -326,7 +327,7 @@ func (e *Engine) buildFilter(kind string, authorIDs []string, days int, requireA
 }
 
 // chunkLexicalHits runs FTS5 to shortlist matching source IDs and scores constituent usable chunks via IDF.
-func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, days int, excludeSrc string, want int) []uint32 {
+func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, days int, excludeSrc string, excl *ExcludeSet, want int) []uint32 {
 	if e.DB == nil {
 		return nil
 	}
@@ -354,7 +355,8 @@ func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, day
 			sqlStr += " AND kind = ?"
 			args = append(args, kind)
 		}
-		sqlStr += " ORDER BY rank LIMIT 35"
+		sqlStr += " ORDER BY rank LIMIT ?"
+		args = append(args, excl.FetchLimit(35, 2000))
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 			k, ext := st.ColumnText(0), st.ColumnText(1)
 			s := ext
@@ -362,6 +364,9 @@ func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, day
 				s = "tweet:" + ext
 			} else if k == "article" {
 				s = "article:" + ext
+			}
+			if excl != nil && excl.MatchesSource(s) {
+				return nil
 			}
 			if s != excludeSrc && !srcSeen[s] {
 				srcSeen[s] = true
@@ -382,7 +387,8 @@ func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, day
 					sqlStr += " AND kind = ?"
 					args = append(args, kind)
 				}
-				sqlStr += " ORDER BY rank LIMIT 25"
+				sqlStr += " ORDER BY rank LIMIT ?"
+				args = append(args, excl.FetchLimit(25, 2000))
 				_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 					k, ext := st.ColumnText(0), st.ColumnText(1)
 					s := ext
@@ -390,6 +396,9 @@ func (e *Engine) chunkLexicalHits(q string, kind string, authorIDs []string, day
 						s = "tweet:" + ext
 					} else if k == "article" {
 						s = "article:" + ext
+					}
+					if excl != nil && excl.MatchesSource(s) {
+						return nil
 					}
 					if s != excludeSrc && !srcSeen[s] {
 						srcSeen[s] = true
@@ -560,8 +569,15 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		return nil, err
 	}
 	res.Kind = wantedKind
+	excl := p.Exclude
+	if strings.TrimSpace(p.SeedSource) != "" {
+		excl = cloneExcludeWithSeed(p.Exclude, p.SeedSource)
+	}
+	if excl != nil {
+		excl.ExpandThreads(e.DB)
+	}
 	if wantedKind == "linkedin" {
-		return e.researchLinkedIn(res, qs, p.Author, p.Days, maxTok, perAuth), nil
+		return e.researchLinkedIn(res, qs, p.Author, p.Days, maxTok, perAuth, excl), nil
 	}
 	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
@@ -607,7 +623,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		} else {
 			var merged []vectors.ScoredHit
 			if e.IVF != nil && nChunks > 0 {
-				hits, best, hasBest, err := e.IVF.Search(qVec, flt, 200, false)
+				hits, best, hasBest, err := e.IVF.Search(qVec, flt, excl.FetchLimit(200, 2000), false)
 				if err != nil {
 					return nil, err
 				}
@@ -620,6 +636,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			// Bounded extra_vecs cosine scan merged with IVF hits before RRF.
 			var extraHits []vectors.ScoredHit
 			e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
+				if excl != nil && excl.MatchesSource(src) {
+					return
+				}
 				if p.SeedSource != "" && (strings.EqualFold(src, p.SeedSource) || strings.HasPrefix(strings.ToLower(src), strings.ToLower(p.SeedSource)+":") || strings.HasPrefix(strings.ToLower(src), strings.ToLower(p.SeedSource)+"#")) {
 					return
 				}
@@ -646,8 +665,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 					}
 					return merged[i].GID < merged[j].GID
 				})
-				if len(merged) > 260 {
-					merged = merged[:260]
+				mergedCap := excl.FetchLimit(260, 2000)
+				if len(merged) > mergedCap {
+					merged = merged[:mergedCap]
 				}
 			}
 			if len(merged) > 0 {
@@ -659,12 +679,12 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			}
 		}
 		if e.IVF != nil && nChunks > 0 {
-			if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, p.SeedSource, 200); len(lex) > 0 {
+			if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, p.SeedSource, excl, 200); len(lex) > 0 {
 				ranked = append(ranked, lex)
 			}
 		}
 		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
-			ytTitleHits, ytExactHits := e.queryYTTitleHits(q, authorIDs, getSynthGID)
+			ytTitleHits, ytExactHits := e.queryYTTitleHits(q, authorIDs, getSynthGID, excl)
 			if len(ytTitleHits) > 0 {
 				ranked = append(ranked, ytTitleHits)
 			}
@@ -673,7 +693,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			}
 		}
 		if wantedKind == "" || wantedKind == "tweet" {
-			if visTids := e.researchMediaFTSHits(q, authorIDs, p.Days, p.SeedSource, 60); len(visTids) > 0 {
+			if visTids := e.researchMediaFTSHits(q, authorIDs, p.Days, p.SeedSource, excl, 60); len(visTids) > 0 {
 				vIDs := make([]uint32, 0, len(visTids))
 				for _, tid := range visTids {
 					vIDs = append(vIDs, getSynthGID("tweet:"+tid))
@@ -714,7 +734,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 			sflt.MinFloor = math.Max(SemanticFloor, 0.35)
 			var merged []vectors.ScoredHit
 			if e.IVF != nil && nChunks > 0 {
-				hits, _, _, _ := e.IVF.Search(sv, sflt, 120, false)
+				hits, _, _, _ := e.IVF.Search(sv, sflt, excl.FetchLimit(120, 2000), false)
 				for _, h := range hits {
 					if !seedExcluded[h.GID] {
 						merged = append(merged, h)
@@ -722,6 +742,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 				}
 			}
 			e.scoreExtraVecs(sv, sflt, func(src string, sim float64) {
+				if excl != nil && excl.MatchesSource(src) {
+					return
+				}
 				lowSrc, lowSeed := strings.ToLower(src), strings.ToLower(p.SeedSource)
 				if lowSrc == lowSeed || strings.HasPrefix(lowSrc, lowSeed+":") || strings.HasPrefix(lowSrc, lowSeed+"#") {
 					return
@@ -729,10 +752,11 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 				merged = append(merged, vectors.ScoredHit{GID: getSynthGID(src), Score: sim})
 			})
 			sort.Slice(merged, func(i, j int) bool { return merged[i].Score > merged[j].Score })
-			ids := make([]uint32, 0, min(100, len(merged)))
+			seedCap := excl.FetchLimit(100, 1000)
+			ids := make([]uint32, 0, min(seedCap, len(merged)))
 			for _, h := range merged {
 				ids = append(ids, h.GID)
-				if len(ids) >= 100 {
+				if len(ids) >= seedCap {
 					break
 				}
 			}
@@ -922,6 +946,9 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 		if g >= synthGIDBase && perSrcCnt[c.Source] > 0 {
 			continue
 		}
+		if excl != nil && (excl.MatchesSource(c.Source) || (c.Ref != "" && excl.MatchesRef(c.Ref)) || (c.ThreadID != "" && excl.MatchesKindID("thread", c.ThreadID))) {
+			continue
+		}
 		if p.SeedSource != "" && (strings.EqualFold(c.Source, p.SeedSource) || strings.HasPrefix(strings.ToLower(c.Source), strings.ToLower(p.SeedSource)+":") || strings.HasPrefix(strings.ToLower(c.Source), strings.ToLower(p.SeedSource)+"#")) {
 			continue
 		}
@@ -1065,7 +1092,7 @@ func (e *Engine) Research(p ResearchParams) (*ResearchResult, error) {
 // scoped to authorIDs when an author filter is active, and distinguishes exact
 // video_id or full normalized title matches so callers can pin them to rank #1.
 // Collects rows into a slice before follow-up DB lookups to avoid mutex re-entrancy.
-func (e *Engine) queryYTTitleHits(q string, authorIDs []string, getSynthGID func(string) uint32) ([]uint32, []uint32) {
+func (e *Engine) queryYTTitleHits(q string, authorIDs []string, getSynthGID func(string) uint32, excl *ExcludeSet) ([]uint32, []uint32) {
 	if e.DB == nil {
 		return nil, nil
 	}
@@ -1096,11 +1123,11 @@ func (e *Engine) queryYTTitleHits(q string, authorIDs []string, getSynthGID func
 			args = append(args, aid)
 		}
 	}
-	sqlStr += " ORDER BY CASE WHEN LOWER(v.video_id) = ? THEN 0 WHEN LOWER(TRIM(COALESCE(v.title,''))) = ? THEN 1 ELSE 2 END, COALESCE(v.published_ts,0) DESC LIMIT 12"
-	args = append(args, qClean, qClean)
+	sqlStr += " ORDER BY CASE WHEN LOWER(v.video_id) = ? THEN 0 WHEN LOWER(TRIM(COALESCE(v.title,''))) = ? THEN 1 ELSE 2 END, COALESCE(v.published_ts,0) DESC LIMIT ?"
+	args = append(args, qClean, qClean, excl.FetchLimit(12, 500))
 	_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 		vid := strings.TrimSpace(st.ColumnText(0))
-		if vid == "" {
+		if vid == "" || (excl != nil && excl.MatchesKindID("youtube", vid)) {
 			return nil
 		}
 		title := strings.Join(strings.Fields(strings.ToLower(strings.TrimSpace(st.ColumnText(1)))), " ")
@@ -1145,7 +1172,7 @@ func (e *Engine) queryYTTitleHits(q string, authorIDs []string, getSynthGID func
 // researchLinkedIn serves Research(kind="linkedin") exclusively from
 // linkedin_posts_fts / linkedin_posts joined to enabled linkedin_experts,
 // never falling through to X tweets or articles.
-func (e *Engine) researchLinkedIn(res *ResearchResult, qs []string, author string, days int, maxTok int, perAuth int) *ResearchResult {
+func (e *Engine) researchLinkedIn(res *ResearchResult, qs []string, author string, days int, maxTok int, perAuth int, excl *ExcludeSet) *ResearchResult {
 	if e == nil || e.DB == nil || !linkedInTableExists(e.DB, "linkedin_posts") {
 		return res
 	}
@@ -1174,7 +1201,7 @@ func (e *Engine) researchLinkedIn(res *ResearchResult, qs []string, author strin
 			where += " AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?"
 			args = append(args, cutISO)
 		}
-		args = append(args, 24)
+		args = append(args, excl.FetchLimit(24, 2000))
 		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(p.post_url,''),
 			COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text
 			FROM linkedin_posts_fts f
@@ -1184,7 +1211,7 @@ func (e *Engine) researchLinkedIn(res *ResearchResult, qs []string, author strin
 			ORDER BY bm25(linkedin_posts_fts) ASC, COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC
 			LIMIT ?`, func(st *sqlite.Stmt) error {
 			pid := st.ColumnText(0)
-			if seen[pid] {
+			if seen[pid] || (excl != nil && excl.MatchesKindID("linkedin", pid)) {
 				return nil
 			}
 			handle := st.ColumnText(1)
@@ -1360,6 +1387,7 @@ type ManifestParams struct {
 	PreferRecent   bool
 	BookmarkedOnly bool
 	AuthorWeights  map[string]float64
+	Exclude        *ExcludeSet
 }
 
 type manifestRow struct {
@@ -1551,14 +1579,17 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if p.Exclude != nil {
+		p.Exclude.ExpandThreads(e.DB)
+	}
 	if p.BookmarkedOnly {
 		if wantedKind != "" && wantedKind != "tweet" {
 			return "", fmt.Errorf("bookmarked_only=true only supports X tweets (got kind=%q)", wantedKind)
 		}
-		return e.bookmarkedManifestSearch(qs, p.Author, p.Days, rpq, offset), nil
+		return e.bookmarkedManifestSearch(qs, p.Author, p.Days, rpq, offset, p.Exclude), nil
 	}
 	if wantedKind == "linkedin" {
-		return e.linkedInManifestSearch(qs, p.Author, p.Days, rpq, offset), nil
+		return e.linkedInManifestSearch(qs, p.Author, p.Days, rpq, offset, p.Exclude), nil
 	}
 	var authorIDs []string
 	if strings.TrimSpace(p.Author) != "" {
@@ -1615,7 +1646,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		if qVec == nil {
 			deg = true
 		} else {
-			hits, best, hasBest, err := e.IVF.Search(qVec, flt, 200, false)
+			hits, best, hasBest, err := e.IVF.Search(qVec, flt, p.Exclude.FetchLimit(200, 2000), false)
 			if err != nil {
 				return "", err
 			}
@@ -1627,6 +1658,9 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			merged = append(merged, hits...)
 			var extraHits []vectors.ScoredHit
 			e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
+				if p.Exclude != nil && p.Exclude.MatchesSource(src) {
+					return
+				}
 				if bestSim == nil || sim > *bestSim {
 					b := sim
 					bestSim = &b
@@ -1650,8 +1684,9 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 					}
 					return merged[i].GID < merged[j].GID
 				})
-				if len(merged) > 260 {
-					merged = merged[:260]
+				mergedCap := p.Exclude.FetchLimit(260, 2000)
+				if len(merged) > mergedCap {
+					merged = merged[:mergedCap]
 				}
 			}
 			ids := make([]uint32, len(merged))
@@ -1660,13 +1695,13 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 			ranked = append(ranked, ids)
 		}
-		if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, "", 200); len(lex) > 0 {
+		if lex := e.chunkLexicalHits(q, wantedKind, authorIDs, p.Days, "", p.Exclude, 200); len(lex) > 0 {
 			ranked = append(ranked, lex)
 		}
 		exactGIDs := make(map[uint32]bool)
 		hasExactMatch := false
 		if (wantedKind == "" || wantedKind == "youtube") && e.DB != nil {
-			ytTitleHits, ytExactHits := e.queryYTTitleHits(q, authorIDs, getSynthGID)
+			ytTitleHits, ytExactHits := e.queryYTTitleHits(q, authorIDs, getSynthGID, p.Exclude)
 			if len(ytTitleHits) > 0 {
 				ranked = append(ranked, ytTitleHits)
 			}
@@ -1766,9 +1801,11 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			baseOrder = append(baseOrder, g)
 		}
 		sort.Slice(baseOrder, func(i, j int) bool { return fused[baseOrder[i]] > fused[baseOrder[j]] })
-		headLim := min(80, len(baseOrder))
+		headCap := p.Exclude.FetchLimit(80, 1200)
+		famCap := p.Exclude.FetchLimit(25, 400)
+		headLim := min(headCap, len(baseOrder))
 		inHead := make(map[uint32]bool, headLim)
-		order := make([]uint32, 0, headLim+75)
+		order := make([]uint32, 0, headLim+famCap*3)
 		for _, g := range baseOrder[:headLim] {
 			inHead[g] = true
 			order = append(order, g)
@@ -1795,7 +1832,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			} else {
 				continue
 			}
-			if famCount[kc] >= 25 {
+			if famCount[kc] >= famCap {
 				continue
 			}
 			famCount[kc]++
@@ -1926,7 +1963,13 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 					refs = []string{c.Ref}
 				}
 			}
+			if p.Exclude != nil && c.Ref != "" && p.Exclude.MatchesRef(c.Ref) {
+				continue
+			}
 			for _, r := range refs {
+				if p.Exclude != nil && (p.Exclude.MatchesRef(r) || p.Exclude.MatchesSource(c.Source)) {
+					continue
+				}
 				if strings.HasPrefix(r, "tweet:") {
 					if ti := tweetInfo[r[6:]]; ti != nil && (ti.cls == "ad" || ti.cls == "story") {
 						continue
@@ -2033,7 +2076,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 		}
 
 		if wantedKind == "" {
-			liItems := e.linkedInManifestHits(sq.q, p.Author, p.Days, min(rpq, 4))
+			liItems := e.linkedInManifestHitsWithExclude(sq.q, p.Author, p.Days, min(rpq, 4), p.Exclude)
 			if len(liItems) > 0 {
 				existingLI := make(map[string]bool, len(items))
 				for _, it := range items {
@@ -2048,7 +2091,7 @@ func (e *Engine) ManifestSearch(p ManifestParams) (string, error) {
 			}
 		}
 		if wantedKind == "" || wantedKind == "tweet" {
-			mediaItems := e.mediaManifestHits(sq.q, p.Author, p.Days, min(rpq, 8))
+			mediaItems := e.mediaManifestHitsWithExclude(sq.q, p.Author, p.Days, min(rpq, 8), p.Exclude)
 			if len(mediaItems) > 0 {
 				existing := make(map[string]int, len(items))
 				for idx, it := range items {
@@ -2377,6 +2420,10 @@ func selectBalancedManifest(items []*manifestRow, k int) []*manifestRow {
 
 // linkedInManifestHits queries linkedin_posts_fts / linkedin_posts for ManifestSearch.
 func (e *Engine) linkedInManifestHits(q string, author string, days int, limit int) []*manifestRow {
+	return e.linkedInManifestHitsWithExclude(q, author, days, limit, nil)
+}
+
+func (e *Engine) linkedInManifestHitsWithExclude(q string, author string, days int, limit int, excl *ExcludeSet) []*manifestRow {
 	if e == nil || e.DB == nil || limit <= 0 || !linkedInTableExists(e.DB, "linkedin_posts") {
 		return nil
 	}
@@ -2403,7 +2450,7 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 			where += " AND COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') >= ?"
 			args = append(args, cutISO)
 		}
-		args = append(args, limit)
+		args = append(args, excl.FetchLimit(limit, 2000))
 		var rows []*manifestRow
 		_ = e.DB.Query(`SELECT p.post_id, p.author_handle, COALESCE(p.author_name,''), COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text, COALESCE(p.media_count, 0)
 			FROM linkedin_posts_fts f
@@ -2412,7 +2459,13 @@ func (e *Engine) linkedInManifestHits(q string, author string, days int, limit i
 			`+where+`
 			ORDER BY bm25(linkedin_posts_fts) ASC, COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC
 			LIMIT ?`, func(st *sqlite.Stmt) error {
+			if len(rows) >= limit {
+				return nil
+			}
 			pid := st.ColumnText(0)
+			if excl != nil && excl.MatchesKindID("linkedin", pid) {
+				return nil
+			}
 			handle := st.ColumnText(1)
 			name := strings.TrimSpace(st.ColumnText(2))
 			authorDisp := "@" + handle
@@ -2470,10 +2523,10 @@ func linkedInManifestPreview(text, aiSummary string, mediaCount int64) string {
 	return preview
 }
 
-func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rpq int, offset int) string {
+func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rpq int, offset int, excl *ExcludeSet) string {
 	out := []string{fmt.Sprintf("MANIFESTS for %d queries | kind=linkedin | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(qs))}
 	for qn, q := range qs {
-		rows := e.linkedInManifestHits(q, author, days, offset+rpq)
+		rows := e.linkedInManifestHitsWithExclude(q, author, days, offset+rpq, excl)
 		if offset > 0 {
 			if offset < len(rows) {
 				rows = rows[offset:]
@@ -2494,7 +2547,7 @@ func (e *Engine) linkedInManifestSearch(qs []string, author string, days int, rp
 	return strings.Join(out, "\n")
 }
 
-func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, rpq int, offset int) string {
+func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, rpq int, offset int, excl *ExcludeSet) string {
 	if rpq <= 0 {
 		rpq = 10
 	}
@@ -2534,12 +2587,18 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 					ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 					ftsArgs = append(ftsArgs, cutoff)
 				}
-				ftsArgs = append(ftsArgs, rpq, offset)
-				_ = e.DB.Query(`SELECT t.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_at,''), COALESCE(t.ai_summary,''), COALESCE(NULLIF(t.clean_text,''), t.raw_text, '')
-					FROM fts f JOIN tweets t ON t.tweet_id = f.ext_id `+ftsWhere+`
-					ORDER BY bm25(fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ? OFFSET ?`, func(st *sqlite.Stmt) error {
+				ftsSQL := `SELECT t.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_at,''), COALESCE(t.ai_summary,''), COALESCE(NULLIF(t.clean_text,''), t.raw_text, '')
+					FROM fts f JOIN tweets t ON t.tweet_id = f.ext_id ` + ftsWhere + `
+					ORDER BY bm25(fts) ASC, COALESCE(t.posted_ts,0) DESC LIMIT ?`
+				if excl.Empty() {
+					ftsSQL += " OFFSET ?"
+					ftsArgs = append(ftsArgs, rpq, offset)
+				} else {
+					ftsArgs = append(ftsArgs, excl.FetchLimit(offset+rpq, 5000))
+				}
+				_ = e.DB.Query(ftsSQL, func(st *sqlite.Stmt) error {
 					tid := st.ColumnText(0)
-					if seen[tid] {
+					if seen[tid] || (excl != nil && excl.MatchesKindID("tweet", tid)) {
 						return nil
 					}
 					seen[tid] = true
@@ -2584,10 +2643,19 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 				where += " AND COALESCE(posted_ts,0) >= ?"
 				args = append(args, cutoff)
 			}
-			args = append(args, rpq, offset)
-			_ = e.DB.Query(`SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, '')
-				FROM tweets `+where+` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ? OFFSET ?`, func(st *sqlite.Stmt) error {
+			likeSQL := `SELECT tweet_id, COALESCE(NULLIF(author_handle,''), author_name, 'unknown'), COALESCE(posted_at,''), COALESCE(ai_summary,''), COALESCE(NULLIF(clean_text,''), raw_text, '')
+				FROM tweets ` + where + ` ORDER BY COALESCE(posted_ts,0) DESC, tweet_id DESC LIMIT ?`
+			if excl.Empty() {
+				likeSQL += " OFFSET ?"
+				args = append(args, rpq, offset)
+			} else {
+				args = append(args, excl.FetchLimit(offset+rpq, 5000))
+			}
+			_ = e.DB.Query(likeSQL, func(st *sqlite.Stmt) error {
 				tid := st.ColumnText(0)
+				if excl != nil && excl.MatchesKindID("tweet", tid) {
+					return nil
+				}
 				auth := st.ColumnText(1)
 				dt := formatDateStr(st.ColumnText(2))
 				desc := strings.TrimSpace(st.ColumnText(3))
@@ -2600,6 +2668,13 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 					auth, dt, toks, clipWords(desc, DescMax), tid))
 				return nil
 			}, args...)
+		}
+		if !excl.Empty() {
+			if offset >= len(rows) {
+				rows = nil
+			} else {
+				rows = rows[offset:min(offset+rpq, len(rows))]
+			}
 		}
 		out = append(out, "", fmt.Sprintf("Q%d %q (%d rows)", qn+1, q, len(rows)))
 		if len(rows) == 0 {
@@ -2614,6 +2689,10 @@ func (e *Engine) bookmarkedManifestSearch(qs []string, author string, days int, 
 // mediaManifestHits searches tweet_media (vision_summary, ocr_text, alt_text)
 // directly so screenshot/image-only text is first-class in ManifestSearch.
 func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit int) []*manifestRow {
+	return e.mediaManifestHitsWithExclude(q, authorID, days, limit, nil)
+}
+
+func (e *Engine) mediaManifestHitsWithExclude(q string, authorID string, days int, limit int, excl *ExcludeSet) []*manifestRow {
 	if e == nil || e.DB == nil || limit <= 0 {
 		return nil
 	}
@@ -2658,7 +2737,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 		args = append(args, cutoff)
 	}
 	// Wave 76 Area E P1-1: Cap media manifest SQL scan (320 -> 120 for CampaignDiagnose).
-	args = append(args, max(120, limit*10))
+	args = append(args, max(120, excl.FetchLimit(limit*10, 2000)))
 
 	type hit struct {
 		tweetID string
@@ -2673,6 +2752,9 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 	bestByTweet := make(map[string]*hit)
 	scoreRow := func(st *sqlite.Stmt) error {
 		tid := st.ColumnText(0)
+		if excl != nil && excl.MatchesKindID("tweet", tid) {
+			return nil
+		}
 		vis := strings.TrimSpace(st.ColumnText(4))
 		ocr := strings.TrimSpace(st.ColumnText(5))
 		alt := strings.TrimSpace(st.ColumnText(6))
@@ -2738,7 +2820,7 @@ func (e *Engine) mediaManifestHits(q string, authorID string, days int, limit in
 			ftsWhere += " AND COALESCE(t.posted_ts,0) >= ?"
 			ftsArgs = append(ftsArgs, cutoff)
 		}
-		ftsArgs = append(ftsArgs, max(120, limit*10))
+		ftsArgs = append(ftsArgs, max(120, excl.FetchLimit(limit*10, 2000)))
 		ftsSQL := `SELECT m.tweet_id, COALESCE(NULLIF(t.author_handle,''), t.author_name, 'unknown'), COALESCE(t.posted_ts,0),
 		                  COALESCE(NULLIF(t.clean_text,''), t.raw_text, ''), COALESCE(m.vision_summary,''), '', COALESCE(m.alt_text,''), CAST(bm25(tweet_media_fts) AS TEXT)
 		           FROM tweet_media_fts f
@@ -4455,7 +4537,7 @@ func (e *Engine) formatCompactQuotedTweetLine(quoteID string) string {
 
 // researchMediaFTSHits runs a tweet_media_fts lookup for Research, enforcing
 // ai_class NOT IN ('ad','story') and watchlist purity.
-func (e *Engine) researchMediaFTSHits(q string, authorIDs []string, days int, excludeSrc string, limit int) []string {
+func (e *Engine) researchMediaFTSHits(q string, authorIDs []string, days int, excludeSrc string, excl *ExcludeSet, limit int) []string {
 	if e == nil || e.DB == nil || strings.TrimSpace(q) == "" {
 		return nil
 	}
@@ -4500,7 +4582,7 @@ func (e *Engine) researchMediaFTSHits(q string, authorIDs []string, days int, ex
 	if limit <= 0 {
 		limit = 60
 	}
-	args = append(args, limit*2)
+	args = append(args, excl.FetchLimit(limit*2, 2000))
 	sqlStr := `SELECT m.tweet_id
 	           FROM tweet_media_fts f
 	           JOIN tweet_media m ON m.tweet_id=f.tweet_id AND m.media_index=f.media_index
@@ -4511,6 +4593,9 @@ func (e *Engine) researchMediaFTSHits(q string, authorIDs []string, days int, ex
 	_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 		tid := strings.TrimSpace(st.ColumnText(0))
 		if tid == "" || seen[tid] {
+			return nil
+		}
+		if excl != nil && excl.MatchesKindID("tweet", tid) {
 			return nil
 		}
 		if excludeSrc != "" && ("tweet:"+tid == excludeSrc) {
@@ -4840,4 +4925,39 @@ func (e *Engine) validThreadID(tid string) string {
 		return tid
 	}
 	return ""
+}
+
+// cloneExcludeWithSeed merges an optional ExcludeSet with a SeedSource ref so
+// related_content never self-leaks across colliding tweet/article/thread IDs.
+func cloneExcludeWithSeed(base *ExcludeSet, seed string) *ExcludeSet {
+	seed = strings.TrimSpace(seed)
+	if seed == "" {
+		return base
+	}
+	out := NewExcludeSet([]string{seed})
+	if base != nil {
+		for k := range base.xIDs {
+			out.xIDs[k] = struct{}{}
+		}
+		for k := range base.articleIDs {
+			out.articleIDs[k] = struct{}{}
+		}
+		for k := range base.ytVideos {
+			out.ytVideos[k] = struct{}{}
+		}
+		for k := range base.ytBoxes {
+			out.ytBoxes[k] = struct{}{}
+		}
+		for k := range base.ytChunks {
+			out.ytChunks[k] = struct{}{}
+		}
+		for k := range base.liIDs {
+			out.liIDs[k] = struct{}{}
+		}
+		for k := range base.rawExact {
+			out.rawExact[k] = struct{}{}
+		}
+		out.Warnings = append(out.Warnings, base.Warnings...)
+	}
+	return out
 }
