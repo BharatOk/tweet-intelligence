@@ -668,18 +668,19 @@ func (e *Engine) ResolveAuthorFilter(filter string) AuthorResolution {
 
 // SearchParams configures hybrid REST / legacy search.
 type SearchParams struct {
-	Query         string
-	Kind          string
-	Author        string
-	Days          int
-	Historical    bool
-	Limit         int
-	Offset        int
-	CaptureStatus string
+	Query          string
+	Kind           string
+	Author         string
+	Days           int
+	Historical     bool
+	Limit          int
+	Offset         int
+	CaptureStatus  string
 	HasMedia       bool
 	WatchlistOnly  bool
 	BookmarkedOnly bool
 	AuthorWeights  map[string]float64
+	Exclude        *ExcludeSet
 }
 
 // SearchResult matches Python search_content() HTTP payload shape.
@@ -742,6 +743,9 @@ func FTS5Query(q string, useOr bool) string {
 func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 	if e == nil || e.DB == nil {
 		return &SearchResult{Items: []map[string]any{}, Limit: p.Limit, Offset: p.Offset, Query: p.Query}, nil
+	}
+	if p.Exclude != nil {
+		p.Exclude.ExpandThreads(e.DB)
 	}
 	if p.Limit <= 0 {
 		p.Limit = 50
@@ -840,7 +844,11 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 	}
 	semBySource := make(map[string]semInfo)
 	if qVec != nil && e.IVF != nil {
-		hits, _, _, err := e.IVF.Search(qVec, flt, 350, false)
+		ivfK := 350
+		if !p.Exclude.Empty() {
+			ivfK = p.Exclude.FetchLimit(350, 2000)
+		}
+		hits, _, _, err := e.IVF.Search(qVec, flt, ivfK, false)
 		if err != nil {
 			return nil, err
 		}
@@ -854,6 +862,9 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 			if c == nil || c.AI {
 				continue
 			}
+			if p.Exclude != nil && p.Exclude.MatchesSource(c.Source) {
+				continue
+			}
 			prev, ok := semBySource[c.Source]
 			if !ok || h.Score > prev.sim {
 				semBySource[c.Source] = semInfo{sim: h.Score, gid: h.GID, idx: int32(c.Idx)}
@@ -861,6 +872,9 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 		}
 		// Score any extra_vecs from live sync-cloud additions
 		e.scoreExtraVecs(qVec, flt, func(src string, sim float64) {
+			if p.Exclude != nil && p.Exclude.MatchesSource(src) {
+				return
+			}
 			prev, ok := semBySource[src]
 			if !ok || sim > prev.sim {
 				semBySource[src] = semInfo{sim: sim, gid: 0, idx: 0}
@@ -904,7 +918,12 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 			sqlStr += " AND kind = ?"
 			args = append(args, wantedKind)
 		}
-		sqlStr += " ORDER BY rank LIMIT 150"
+		kwSQLCap := 150
+		if !p.Exclude.Empty() {
+			kwSQLCap = p.Exclude.FetchLimit(150, 2000)
+		}
+		sqlStr += " ORDER BY rank LIMIT ?"
+		args = append(args, kwSQLCap)
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
 			k := st.ColumnText(0)
 			ext := st.ColumnText(1)
@@ -913,6 +932,9 @@ func (e *Engine) SearchContent(p SearchParams) (*SearchResult, error) {
 				srcKey = "tweet:" + ext
 			} else if k == "article" {
 				srcKey = "article:" + ext
+			}
+			if p.Exclude != nil && p.Exclude.MatchesSource(srcKey) {
+				return nil
 			}
 			if !kwSeen[srcKey] {
 				kwSeen[srcKey] = true
@@ -1375,9 +1397,13 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 		// Media lives only on tweets: HasMedia browse is tweet-only.
 		mixed = false
 	}
+	useMemSlice := mixed || !p.Exclude.Empty()
 	fetchLimit := p.Limit
-	if mixed {
+	if useMemSlice {
 		fetchLimit = p.Offset + p.Limit
+	}
+	if !p.Exclude.Empty() {
+		fetchLimit = p.Exclude.FetchLimit(p.Offset+p.Limit, 5000)
 	}
 	cutoff := int64(0)
 	if p.Days > 0 {
@@ -1419,16 +1445,19 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 			"COALESCE(posted_at,'unknown'), COALESCE(posted_ts,0), COALESCE(content_state,'complete'), COALESCE(NULLIF(clean_text,''), raw_text, ''), " +
 			"ai_summary, ai_class, COALESCE(unread_media,0) " + where + " ORDER BY posted_ts DESC, tweet_id DESC LIMIT ?"
 		args := append(append([]any{}, wargs...), fetchLimit)
-		if !mixed {
+		if !useMemSlice {
 			sqlStr += " OFFSET ?"
 			args = append(args, p.Offset)
 		}
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			tid := st.ColumnText(0)
+			if p.Exclude != nil && p.Exclude.MatchesKindID("tweet", tid) {
+				return nil
+			}
 			var aiS any
 			if !st.ColumnIsNull(8) {
 				aiS = st.ColumnText(8)
 			}
-			tid := st.ColumnText(0)
 			txt := clipRunes(st.ColumnText(7), 280)
 			obj := map[string]any{
 				"id":                tid,
@@ -1479,16 +1508,19 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 			"ai_summary, COALESCE(NULLIF(text,''), raw_text, ''), COALESCE(unread_media,0) " + where +
 			" ORDER BY COALESCE(published_ts,0) DESC, article_id DESC LIMIT ?"
 		args := append(append([]any{}, wargs...), fetchLimit)
-		if !mixed {
+		if !useMemSlice {
 			sqlStr += " OFFSET ?"
 			args = append(args, p.Offset)
 		}
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			aid := st.ColumnText(0)
+			if p.Exclude != nil && p.Exclude.MatchesKindID("article", aid) {
+				return nil
+			}
 			var aiS any
 			if !st.ColumnIsNull(8) {
 				aiS = st.ColumnText(8)
 			}
-			aid := st.ColumnText(0)
 			txt := clipRunes(st.ColumnText(9), 280)
 			obj := map[string]any{
 				"id":                aid,
@@ -1533,7 +1565,7 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 			"COALESCE(NULLIF(v.published_at,''), v.discovered_at, 'unknown'), COALESCE(v.published_ts,0) " + where +
 			" ORDER BY COALESCE(v.published_ts,0) DESC, v.video_id DESC LIMIT ?"
 		args := append(append([]any{}, wargs...), fetchLimit)
-		if !mixed {
+		if !useMemSlice {
 			sqlStr += " OFFSET ?"
 			args = append(args, p.Offset)
 		}
@@ -1545,8 +1577,12 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 		}
 		var vidRows []vidRow
 		_ = e.DB.Query(sqlStr, func(st *sqlite.Stmt) error {
+			vid := st.ColumnText(0)
+			if p.Exclude != nil && p.Exclude.MatchesKindID("youtube", vid) {
+				return nil
+			}
 			vidRows = append(vidRows, vidRow{
-				vid: st.ColumnText(0), url: st.ColumnText(1), authorID: st.ColumnText(2),
+				vid: vid, url: st.ColumnText(1), authorID: st.ColumnText(2),
 				author: st.ColumnText(3), title: st.ColumnText(4), date: st.ColumnText(5), ts: st.ColumnInt64(6),
 			})
 			return nil
@@ -1644,12 +1680,15 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 			"COALESCE(NULLIF(p.posted_at,''), p.fetched_at, ''), p.text " + liWhere +
 			" ORDER BY COALESCE(NULLIF(p.posted_at,''), p.fetched_at, '') DESC, p.post_id DESC LIMIT ?"
 		liQArgs := append(append([]any{}, liArgs...), fetchLimit)
-		if !mixed {
+		if !useMemSlice {
 			liSQL += " OFFSET ?"
 			liQArgs = append(liQArgs, p.Offset)
 		}
 		_ = e.DB.Query(liSQL, func(st *sqlite.Stmt) error {
 			pid := st.ColumnText(0)
+			if p.Exclude != nil && p.Exclude.MatchesKindID("linkedin", pid) {
+				return nil
+			}
 			dtStr := st.ColumnText(4)
 			var ts int64
 			if tm, perr := time.Parse(time.RFC3339, dtStr); perr == nil {
@@ -1692,7 +1731,7 @@ func (e *Engine) emptyQueryBrowseMulti(p SearchParams, wantedKind string, author
 		})
 	}
 	items := make([]map[string]any, 0, p.Limit)
-	if mixed {
+	if useMemSlice {
 		if p.Offset < len(merged) {
 			end := min(p.Offset+p.Limit, len(merged))
 			for _, di := range merged[p.Offset:end] {
