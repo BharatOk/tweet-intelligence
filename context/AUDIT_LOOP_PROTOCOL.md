@@ -1,6 +1,6 @@
 (LOCKED FILE: This file Cannot be edited without Bharat's explicit approval)
 # AUDIT_LOOP_PROTOCOL
-**Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat). **Scope:** Global (`workflows/tasks_protocol`, GTM/non-GTM, simple–80x). Auditor: T3 SubQ-Savant-1.4 @ max_effort (never use helium).
+**Status:** MANDATORY, PERMANENT, NON-NEGOTIABLE (mandated by Bharat). **Scope:** Global (`workflows/tasks_protocol`, GTM/non-GTM, simple–80x). Auditor: T3 Helium at High Effort.
 
 <Restricted-Area-1>
 ## Core Goal & Stop Condition
@@ -80,9 +80,9 @@
 
 ## Visual `ACTIVE_PLAN.md`, `research_findings.md` & Empirical Guards
 ```text
-[P1.1 TI/WarOffice + P1.2 Research] -> [P2 Blueprint & Inversion] -> [P3 Build 3.1..3.K]
+[P1.1 TI/WarOffice + P1.2 Research] -> [P2 Blueprint & Pre-Exec Audit (new phase, Tier M/L/XL)] -> [P3 Build 3.1..3.K]
   (Tier S: skip P1.1 on non-GTM, skip P1.2 only if no web facts needed)      |
-+--- Loop if any area <=98.9 <--- [P5 Push/Blob/Audit] <--- [P4 Sensor + Adversarial QA]
++--- Loop if any area <= Stop Condition Score <--- [P5 Push/Blob/Audit] <--- [P4 Sensor + Adversarial QA]
 ```
 - **Schema (`# ACTIVE_PLAN — v{N} (Tier: S, M, L/XL)`):**
   - `## 0` Boundary (Ring 1/2/3+Parking Lot), `EG-1..K`+50x Bar, Flow, Delta (Anti-Rubber-Stamping Proof: `Audit-Gap-ID`, `Office-ID`, `WAR-ID`, `Research-ID`, refresh counts, zero repeated filler).
@@ -137,7 +137,7 @@
     using the Project-Agnostic Phased Structure (with mandatory `## 0` Boundary Contract + Delta Ledger).
     Sync every `eric_jordan_room.md` `CHANGE`/`PURGE` into `§3`.
   - **Step 4:** Verify zero-truncation full reads of `external_audit.md`, `ti_reference_ledger.md`, `eric_jordan_room.md`, and `research_findings.md`.
-    Invoke a lightweight read-only subagent to check whether `ACTIVE_PLAN.md` fully captures every required Ring 1/2 next step/phase (and rejects Ring 3 drift) and return `COVERAGE_OK` or a mandatory `+patch`; apply any `+patch` before Stage 3.
+    Invoke a lightweight read-only subagent that reads `external_audit.md` and `ACTIVE_PLAN.md` to check whether `ACTIVE_PLAN.md` fully captures every required Ring 1/2 next step/phase (and rejects Ring 3 drift) and return `COVERAGE_OK` or a mandatory `+patch`; apply any `+patch` before Stage 3. On Loop 1 or any new phase's first `ACTIVE_PLAN.md` (Tier M/L/XL, before Stage 3), push project docs + `ACTIVE_PLAN.md` and send the Exact External Auditor Prompt prefixed with "PLAN-ONLY PRE-AUDIT (Stage 3 not run yet — skip deliverable scoring/auto-fail)" to catch flawed assumptions or inefficient methods; apply fixes before Stage 3.
 - **Stage 3 — Execute `ACTIVE_PLAN.md` (Step 5):** Execute thoroughly; when looping, execute every single new Ring 1/2 change added in the latest `ACTIVE_PLAN.md` update to make or edit deliverable(s).
 - **Stage 4 — Independent Subagent Deliverable Verification & Version Bump (Step 6):**
   - Subagent checks deliverable file(s) for gaps and verifies whether the latest `ACTIVE_PLAN.md` was fully and correctly executed —
@@ -150,10 +150,10 @@
       `git pull` & verify exact SHA; read every in-scope project doc + `BHARATS_VERBATIM_PROMPTS.md` (`verbatim_prompts.md`);
       read deliverables + `ACTIVE_PLAN.md` + `ti_reference_ledger.md` + `eric_jordan_room.md`
       (auto-fail if Line 1 of `ACTIVE_PLAN.md` did not increment, if `## Round {N}` is missing from `eric_jordan_room.md`, or if `ACTIVE` `WAR-ID`s were silently deleted);
-    - execute the Two-Step Tweet Intelligence Audit; report every Ring 1/2 gap, score `0.0–100.0` with empirical evidence/reasoning, and list every exact Ring 1/2 plan steps and phase adjustment / added next steps/phases for 100.0 & 50x.
+    - execute the Two-Step Tweet Intelligence Audit; report every Ring 1/2 gap, score `Minimum Score–Maximum Score` with empirical evidence/reasoning, and list every exact Ring 1/2 plan steps and phase adjustment / added next steps/phases for Maximum Score & 50x.
     - Read the External Auditor's entire response word-for-word without skimming and put it verbatim into `external_audit.md` (`external-audit.md`) with header `# External Audit — Loop {N} — SHA {SHA}`.
   - **Step 8 (`audit_log.md`):** Log exact loop number (`Loop {N}`), `ACTIVE_PLAN.md` version (`v{N}`), SHA, exact auditor scores, empirical evidence, reasons, and exact suggestions for every locked & deliverable area.
-  - **Step 9:** If any area scored `<= 98.9`, loop back to Step 1 immediately, update `ACTIVE_PLAN.md` based on the full content of `external_audit.md`, `ti_reference_ledger.md`, `eric_jordan_room.md`, and `research_findings.md`,
+  - **Step 9:** If any area scored `<= Stop Condition Score`, loop back to Step 1 immediately, update `ACTIVE_PLAN.md` based on the full content of `external_audit.md`, `ti_reference_ledger.md`, `eric_jordan_room.md`, and `research_findings.md`,
     increment Line 1 to `# ACTIVE_PLAN — v{N+1}`, and execute every step through Step 8 again.
 
 ## Exact External Auditor Prompt (Send Verbatim Every Loop — Never Alter)
@@ -164,7 +164,7 @@ Audit Loop <LOOP_NUMBER> — Locked Commit SHA: <PUSHED_COMMIT_SHA>
 1. Run `git pull` and verify that your checked-out repo SHA matches `<PUSHED_COMMIT_SHA>` character-for-character.
 2. Read every in-scope project document and `BHARATS_VERBATIM_PROMPTS.md` (`verbatim_prompts.md`) before starting the audit to deeply understand Bharat's every intention, Deliverable Boundary Contract (Ring 1/2 vs. Ring 3), and end-goal.
 (Do not read any doc outside your intent scope.)
-3. Read the deliverable(s), `ACTIVE_PLAN.md`, `ti_reference_ledger.md`, and `eric_jordan_room.md` (`eric_war_office.md`) in full.
+3. Read the deliverable(s) plus protocol files `ACTIVE_PLAN.md`, `ti_reference_ledger.md`, and `eric_jordan_room.md` (`eric_war_office.md`) in full.
 Auto-fail this loop if: (a) Line 1 of `ACTIVE_PLAN.md` (`# ACTIVE_PLAN — v{N}`) did not increment since the last loop,
 (b) `## Round <LOOP_NUMBER>` is missing from `eric_jordan_room.md` (`eric_war_office.md`), or (c) previously `ACTIVE` `WAR-ID`s or `ti_reference_ledger.md` rows were silently deleted instead of upgraded/tagged.
 
@@ -173,7 +173,7 @@ MANDATORY SCOPE-FENCE & ANTI-SCOPE-CREEP LAW (NON-NEGOTIABLE):
 NEVER an invitation to invent Ring 3 deliverables for adjacent or downstream business stages Bharat did not ask for
 (such as unrequested standalone software apps/dashboards, agency pricing/business-model redesigns, post-sale legal/contract/onboarding/fulfillment kits, or meta-machinery busywork).
 - You are strictly FORBIDDEN from deducting score points, failing the 50x test, or issuing next-plan steps for Ring 3 adjacent deliverables.
-Once Ring 1/2 are verified, NEVER invent Ring 3 tasks just to keep a score below `98.9`.
+Once Ring 1/2 are verified, NEVER invent Ring 3 tasks just to keep a score below `Stop Condition Score`.
 - Conversely, if the Main Agent wastes compute building Ring 3 adjacent deliverables while Ring 1/2 gaps remain open, DEDUCT points under `Locked-1` and `Locked-2` for scope drift and mandate parking them into `later_suggestions/`.
 - On Loop 1 (and whenever Bharat adds a prompt), audit the Deliverable Boundary Contract itself against `BHARATS_VERBATIM_PROMPTS.md` so Ring 1/2 is neither under-scoped nor bloated with Ring 3.
 
@@ -209,9 +209,14 @@ Think of all that's ambitiously possible for Bharat's end-goals using the tools 
 Rethink every one of your own previous load-bearing (for end-goals) assumptions, and `ACTIVE_PLAN.md`'s load-bearing assumptions in each area, to see whether you arrive at a delta in your conclusion;
 if yes, in your final response state what and how much your conclusion changed, if anything did.
 Scrutinize every load-bearing assumption and load-bearing conclusion in `ACTIVE_PLAN.md` and `eric_war_office.md`.
-Don't just stop at scrutinizing — pull actual data from both the web research layers and the tweet-intelligence layers and suggest reference-based better ideas/methods based on evidence.
+Don't just stop at scrutinizing — pull actual data from both the web research layers and net-new (not yet in `ti_reference_ledger.md`) items from the tweet-intelligence layer, and suggest reference-based better ideas/methods based on evidence.
 Do not present any low-confidence ideas or steps.
 </Restricted-Area-3>
+
+Important: 
+- If multiple approaches exist to achieve the exact same thing, choose the approach/method that is the simplest yet does not lose the end effectiveness of the deliverable. Even if that approach/method is something you yourself derived and is not exactly something Eric, Jordan, and any expert from the archive would do. Make sure you don't unnecessarily overcomplicate an approach just for the sake of complication. Always think include criticizing how exactly an approach or method can be simplified to achieve the exact same or maybe better, more effective deliverables, if it can be, state the method (and its next work and exact steps) in detail.
+- Before choosing or proposing the simplest/most-efficient steps, find from the tweet-intelligence layer, and (when needed) your own web-research and/or empirical investigation layer(using all web use tools you have, and remote browsers) so simplicity never relies on guesses or sacrifices deliverable effectiveness. Treat Bharat's stated execution methods as end-state quality bars, not rigid pipelines — always insert cheap fail-fast pre-filters and early-exits before heavy work whenever the final deliverable loses zero quality.
+- Just because there are multiple rooms in the office does not do not mean the other rooms have to work on unrequested deliverables. Every room in the office must collaborate with each other to work on the exact deliverable or deliverables requested by Bharat, not unrequested deliverables.
 
 CHECKLIST:
 - Plan: `# ACTIVE_PLAN — v{N}` (`Tier: S, M, L/XL`), `## 0–4` (`Audit-Gap-ID`, `Office-ID`, `WAR-ID`, `Research-ID`, `Grey-Zone`, `Non-Cosmetic Rule`), `P1–P5` (`Method-Switch Log`, auto-diff+canary+adversarial QA, `#9`), `Guards #1–#16`.
@@ -219,13 +224,13 @@ CHECKLIST:
 - TI Ledger: `ti_reference_ledger.md` (`Ring 1-D/1-I/2`, `cursor=`, `offset=`, 4-tool ban, semantic dupes, `WEAK COVERAGE`, `/i/article/<ARTICLE_ID>`, `narrow()` Step A).
 TWO-STEP TI AUDIT (skip non-GTM):
 - **A:** Part A, `narrow(refs=, question=)` + verbatim `pull(budget=20000..30000)`/`read_source(ref=, cursor=)` on top 5–8 refs to verify Main Agent did not distort, cherry-pick, or misapply them.
-- **B1a:** Excl. existing IDs, sweep `search(kind="article")` (`offset=`), `youtube`+`list_boxes(video_id=)`, `linkedin`, `tweet`, `bookmarked_only=true`.
+- **B1a:** Read Part A IDs first; use fresh angles + `rows_per_query=15–20`/`offset=` across `search(kind="article")`, `youtube`+`list_boxes(video_id=)`, `linkedin`, `tweet`, `bookmarked_only=true`, and diff manifest refs against `ti_reference_ledger.md` BEFORE `pull()`/`read_source()` so only net-new refs are pulled.
 - **B1b:** Sweep `list_experts`, `expert_dossier`, `pinned_playbooks`, `daily_brief`, `trending_topics`, `weekly_pulse`, `whats_new`, `hook_bank`, `campaign_diagnose`, `related_content(ref=)` (top 2–3 `ACTIVE`), `read_media(ref=)`.
 - **B2:** Teasers -> `/i/article/<ARTICLE_ID>` (fallback `search(kind="article", author=, query=)`). Verbatim pulls only. Return high-confidence R1/2 refs only (zero low/medium-confidence filler) as `AUD-L<LOOP_NUMBER>-*`.
 STATIC 1-HR CRITIQUE: "What would Eric & Jordan criticize about BOTH `ACTIVE_PLAN.md` & deliverable(s) after seeing both and discussing with each other for 1 hr?
 Separate criticisms (multi-ref+why), `Sacred-Cow Stress-Test`, `KEEP & EXPAND`, `ADJUST`, `CHANGE`, `REMOVE / PURGE`, & R1/2 24-hr phases/sub-phases."
-SCORING (`0.0–100.0`/area): `Locked-1`, `Locked-2`, + deliverable areas (`BHARATS_VERBATIM_PROMPTS.md`).
-Per area: (1) R1/2 gaps (empirical evidence required)+R3 flags, (2) score+reasoning, (3) exact R1/2 steps & phase adjustment to `100.0` & `50x`.
+SCORING (`Minimum Score–Maximum Score`/area): `Locked-1`, `Locked-2`, + deliverable areas (`BHARATS_VERBATIM_PROMPTS.md`).
+Per area: (1) R1/2 gaps (empirical evidence required)+R3 flags, (2) score+reasoning, (3) exact R1/2 steps & phase adjustment to `Maximum Score` & `50x`.
 ```
 
 **Recency Anchor:** Stay inside Ring 1 & Ring 2, zero deleted restricted words or active ledger/WAR rows, zero flattening/low-signal edits, run auto-diff + canary + adversarial QA before PASS.
