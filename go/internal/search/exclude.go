@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 
 	"tweet-intelligence/internal/sqlite"
 )
@@ -40,6 +41,7 @@ type ExcludeSet struct {
 	LedgerWarning string
 	Warnings      []string
 	threadsDone   bool
+	hits          int64 // atomic count of matched/excluded items during this request
 	// Internal map aliases (same underlying maps) used by package-internal clone helpers
 	xIDs       map[string]struct{}
 	articleIDs map[string]struct{}
@@ -407,7 +409,7 @@ func (ex *ExcludeSet) ExpandThreads(db *sqlite.DB) {
 			args := make([]any, len(chunk))
 			for j, tid := range chunk {
 				ph[j] = "?"
-				args[j] = tid
+				args = append(args, tid)
 			}
 			q := "SELECT tweet_id FROM tweets WHERE thread_id IN (" + strings.Join(ph, ",") + ")"
 			_ = db.Query(q, func(st *sqlite.Stmt) error {
@@ -472,9 +474,59 @@ func (ex *ExcludeSet) HasWarning() bool {
 	return ex != nil && ex.LedgerWarning != ""
 }
 
-// HasYouTubeBox returns true if any box-level YouTube exclusions are present.
-func (ex *ExcludeSet) HasYouTubeBox() bool {
-	return ex != nil && len(ex.YTBoxes) > 0
+// HitCount returns the number of matched/excluded items recorded against this ExcludeSet.
+func (ex *ExcludeSet) HitCount() int {
+	if ex == nil {
+		return 0
+	}
+	return int(atomic.LoadInt64(&ex.hits))
+}
+
+func (ex *ExcludeSet) recordHit(matched bool) bool {
+	if matched && ex != nil {
+		atomic.AddInt64(&ex.hits, 1)
+	}
+	return matched
+}
+
+// Clone returns a deep copy preserving all lookup maps and metadata fields.
+func (ex *ExcludeSet) Clone() *ExcludeSet {
+	if ex == nil {
+		return nil
+	}
+	dupMap := func(m map[string]struct{}) map[string]struct{} {
+		out := make(map[string]struct{}, len(m))
+		for k := range m {
+			out[k] = struct{}{}
+		}
+		return out
+	}
+	c := &ExcludeSet{
+		Exact:         dupMap(ex.Exact),
+		XNumericIDs:   dupMap(ex.XNumericIDs),
+		XNonNumeric:   dupMap(ex.XNonNumeric),
+		ThreadIDs:     dupMap(ex.ThreadIDs),
+		YTVideos:      dupMap(ex.YTVideos),
+		YTBoxes:       dupMap(ex.YTBoxes),
+		YTChunks:      dupMap(ex.YTChunks),
+		LinkedInIDs:   dupMap(ex.LinkedInIDs),
+		InlineCount:   ex.InlineCount,
+		LedgerCount:   ex.LedgerCount,
+		UniqueCount:   ex.UniqueCount,
+		LedgerPath:    ex.LedgerPath,
+		LedgerWarning: ex.LedgerWarning,
+		Warnings:      append([]string(nil), ex.Warnings...),
+		threadsDone:   ex.threadsDone,
+		hits:          atomic.LoadInt64(&ex.hits),
+	}
+	c.xIDs = c.XNumericIDs
+	c.articleIDs = c.XNonNumeric
+	c.ytVideos = c.YTVideos
+	c.ytBoxes = c.YTBoxes
+	c.ytChunks = c.YTChunks
+	c.liIDs = c.LinkedInIDs
+	c.rawExact = c.Exact
+	return c
 }
 
 // Len returns the number of unique normalized exclusion entries.
@@ -496,7 +548,7 @@ func (ex *ExcludeSet) Match(ref string) bool {
 	}
 	if excludeDigitsRe.MatchString(s) {
 		_, ok := ex.XNumericIDs[s]
-		return ok
+		return ex.recordHit(ok)
 	}
 	colon := strings.IndexByte(s, ':')
 	if colon <= 0 || colon == len(s)-1 {
@@ -513,16 +565,16 @@ func (ex *ExcludeSet) Match(ref string) bool {
 		}
 		idLow := strings.ToLower(strings.TrimRight(id, ".,;:!?-_"))
 		if _, ok := ex.Exact[prefix+":"+idLow]; ok {
-			return true
+			return ex.recordHit(true)
 		}
 		if _, ok := ex.XNumericIDs[idLow]; ok {
-			return true
+			return ex.recordHit(true)
 		}
 		if _, ok := ex.XNonNumeric[idLow]; ok {
-			return true
+			return ex.recordHit(true)
 		}
 		if _, ok := ex.ThreadIDs[idLow]; ok {
-			return true
+			return ex.recordHit(true)
 		}
 		return false
 
@@ -532,16 +584,16 @@ func (ex *ExcludeSet) Match(ref string) bool {
 			return false
 		}
 		if _, ok := ex.YTVideos[vid]; ok {
-			return true
+			return ex.recordHit(true)
 		}
 		if boxID != "" {
 			if _, ok := ex.YTBoxes[vid+"@box:"+boxID]; ok {
-				return true
+				return ex.recordHit(true)
 			}
 		}
 		if chunkIdx != "" {
 			if _, ok := ex.YTChunks[vid+"#"+chunkIdx]; ok {
-				return true
+				return ex.recordHit(true)
 			}
 		}
 		return false
@@ -553,12 +605,12 @@ func (ex *ExcludeSet) Match(ref string) bool {
 		}
 		id = strings.TrimRight(id, ".,;:!?-_")
 		if _, ok := ex.LinkedInIDs[id]; ok {
-			return true
+			return ex.recordHit(true)
 		}
 		if strings.HasPrefix(id, "urn:li:") {
 			if lastColon := strings.LastIndexByte(id, ':'); lastColon > 0 && lastColon < len(id)-1 {
 				if _, ok := ex.LinkedInIDs[id[lastColon+1:]]; ok {
-					return true
+					return ex.recordHit(true)
 				}
 			}
 		}
@@ -576,22 +628,22 @@ func (ex *ExcludeSet) MatchXID(id string) bool {
 	}
 	low := strings.ToLower(strings.TrimSpace(id))
 	if _, ok := ex.XNumericIDs[low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	if _, ok := ex.XNonNumeric[low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	if _, ok := ex.ThreadIDs[low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	if _, ok := ex.Exact["tweet:"+low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	if _, ok := ex.Exact["thread:"+low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	if _, ok := ex.Exact["article:"+low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	return false
 }
@@ -603,10 +655,10 @@ func (ex *ExcludeSet) MatchThread(threadID string) bool {
 	}
 	low := strings.ToLower(strings.TrimSpace(threadID))
 	if _, ok := ex.ThreadIDs[low]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	_, ok := ex.XNumericIDs[low]
-	return ok
+	return ex.recordHit(ok)
 }
 
 // MatchLinkedIn checks a LinkedIn post ID directly.
@@ -623,7 +675,7 @@ func (ex *ExcludeSet) MatchYouTubeVideo(vid string) bool {
 		return false
 	}
 	_, ok := ex.YTVideos[strings.TrimSpace(vid)]
-	return ok
+	return ex.recordHit(ok)
 }
 
 // MatchYouTubeBox checks whether a YouTube video or specific topic box is excluded.
@@ -633,11 +685,11 @@ func (ex *ExcludeSet) MatchYouTubeBox(vid, boxID string) bool {
 	}
 	v := strings.TrimSpace(vid)
 	if _, ok := ex.YTVideos[v]; ok {
-		return true
+		return ex.recordHit(true)
 	}
 	if boxID != "" {
 		_, ok := ex.YTBoxes[v+"@box:"+strings.ToLower(strings.TrimSpace(boxID))]
-		return ok
+		return ex.recordHit(ok)
 	}
 	return false
 }

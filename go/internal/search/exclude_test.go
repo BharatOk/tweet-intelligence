@@ -179,3 +179,31 @@ func TestExcludeSetLedgerFileAndSecurity(t *testing.T) {
 		}
 	}
 }
+
+func TestExcludeSetCloneHitsAndTelemetry(t *testing.T) {
+	base := NewExcludeSet([]string{"tweet:2104572840175714434", "linkedin:7533177232630984704"}, "")
+	if base == nil {
+		t.Fatalf("expected non-nil ExcludeSet")
+	}
+	base.threadsDone = true
+	base.LedgerWarning = "test-warn"
+	base.Warnings = []string{"test-warn"}
+	if !base.Match("tweet:2104572840175714434") {
+		t.Fatalf("expected hit match")
+	}
+	if base.HitCount() != 1 {
+		t.Fatalf("expected HitCount()==1, got %d", base.HitCount())
+	}
+	cloned := base.Clone()
+	cloned.Add("article:art_1789782865367_06zmx")
+	if !cloned.threadsDone || cloned.InlineCount != base.InlineCount || cloned.LedgerWarning != "test-warn" {
+		t.Fatalf("Clone() dropped metadata fields: %+v", cloned)
+	}
+	if cloned.UniqueCount != base.UniqueCount+1 {
+		t.Fatalf("expected cloned UniqueCount=%d, got %d", base.UniqueCount+1, cloned.UniqueCount)
+	}
+	tel := cloned.TelemetryLine(cloned.HitCount())
+	if !strings.Contains(tel, "exclude_refs:") || !strings.Contains(tel, "excluded 1 known hits") {
+		t.Fatalf("unexpected TelemetryLine: %q", tel)
+	}
+}
