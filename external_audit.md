@@ -1,39 +1,38 @@
-# External Audit — Loop 17 — SHA 124306b93f1f2c06da4796763005f8fcfffcf776
+# External Audit — Loop 1 — SHA 55b189de0119e0103628ecb8f692bc6c521efeae
 
-> **Audit Scope & Protocol:** Strictly sequential 3-auditor external audit (`T3 SubQ-Savant-1.4 @ max_effort`, zero Helium) under `AUDIT_LOOP_PROTOCOL.md` (Tasks Protocol v8, commit `9d4426a974125c9d1cea52f3099487d020aaaa96`, stop condition `>98.9` on `0.0–100.0` scale). All 3 auditors verified Locked SHA `124306b93f1f2c06da4796763005f8fcfffcf776` character-for-character and **ALL 3 auditors + `TI Glm` passed `64/64` x2 exit 0** on a quiet host.
-> **Stop Condition Check (`> 98.9` on EVERY locked & deliverable area across all 3 auditors):** **NOT MET** (**0 P0, 0 P1** across all 3 auditors; Auditor 1 scored `Locked-1 99.0` & **`Area E 99.0`**; Auditor 3 scored `Locked-1 99.0` & `EG-3 99.0`). Remaining P3 items are strictly Ring 2 doc-truth fixes: `G-L17-1` (`project intelligence.md:177` still reads Loop 12/`v13`), `G-L17-2` (`ACTIVE_PLAN.md §2` carries stale Loop-16 text/`C_free`), `G-L17-3` (`TI-L9-06` mojibake glyph), and `AUD-L17-01` (`tweet:2133723411029397824`). **Rolling immediately into Loop 18 (`ACTIVE_PLAN — v19`).**
+> **Audit Scope & Protocol:** Single external auditor override (`T3 Helium at High Effort`, `antigravity/gemini-helium`, `thought_level: high`, `mcp:b09f4a7c-14c0-4cfd-9330-0deaab51bb09`, `ordinal:2`) under `context/AUDIT_LOOP_PROTOCOL.md` (stop condition `> 98.9` on `0.0–100.0`). Non-GTM engineering feature: **Server-Side `exclude_refs` + `exclude_ledger_path` Net-New Retrieval** in `BharatOk/tweet-intelligence` (`master`).
+> **Verdict:** **NO-PASS (Below `> 98.9` Stop Condition — 1 tight surgical `v22` loop required)**
+> **Auto-Fail Checks:** (a) `ACTIVE_PLAN.md` L1 incremented (`v20 -> v21`) **PASS**; (b) `## Round 1` in `eric_jordan_room.md` **SKIP (non-GTM)**; (c) No silent deletions in ledger/room/prompts (`0 bytes` diff) **PASS**.
+> **Two-Step GTM TI Audit & War Office:** Intentionally **skipped** (non-GTM engineering deliverable). Live TI MCP tools used **strictly** for empirical testing of `exclude_refs` / `exclude_ledger_path`.
 
-## Auditor 1 — Area E (`mcp:c1919447-3f4f-4767-8500-9751ace52bd3`, `ordinal:86`, SHA `124306b93f1f2c06da4796763005f8fcfffcf776`)
+## Scores (`0.0–100.0`, Stop Condition `> 98.9`)
 
-- **Auto-fail checks:** (a) v17 -> v18 PASS (`ord14=0x2014`, `24,206 B <= 25,000`); (b) `## Round 17` present (line 233) PASS; (c) ledger `48 -> 48` rows (`34/34` `ACTIVE`, `removed=[]`), `WAR-ID` unchanged PASS.
-- **Empirical outputs:** `--bharat-proof --repeat 2`: **RUN 1 `64/64` · RUN 2 `64/64` -> exit 0** (`unresolved_blocking=0`, `retryable_transient_errors=0` both runs). `bp4_mcp_ram_36` peak WS `18.46/18.37 MiB`, private `20.99/21.46 MiB`; `bp7` core `live_p95=233.1/506.4 ms`, stdio `351.8/348.1 ms`; `bp2_warm_status_5x` `[2.4,2.4,3.2,2.2,2.1]/[4.3,4.5,2.8,5.7,8.6]`; `bp1_core_idle` `working_set_mib=0`, `bridge_hwnd=0`, bridge `4.72/3.52 MiB`; `bp3` `blocked_with_pid=True` (`pid 6300`); `bp5` `344/353` `false_100pct_claim=False`. `go vet 0`, `go test 10/10` ok. Binaries `vcs.modified=false x3`.
-- **TI Audit Step A/B:** `narrow` (best sem `0.25`, WEAK) + `pull` faithful; first use of `pinned_playbooks`, `hook_bank`, `daily_brief`, `trending_topics` (147 keep posts / 19 experts). Zero `AUD-L17-*` blind spots.
-- **Scores (`0.0–100.0`):**
-  - **Locked-1:** **`99.0 / 100.0`**
-  - **Locked-2:** **`98.0 / 100.0`** (`P3-1`: `project intelligence.md:177` unchanged since Loop 12 despite `STEP-17.1` claim; minor `C_free=40.637` snapshot)
-  - **Area E (Deep):** **`99.0 / 100.0`** (`Repo/Code/Test/Doc/Overall Production 9.9/10.0` — **UP from `98.5`**)
+| Area | Score | Status |
+| :--- | :---: | :--- |
+| **`Locked-1`** — Intent, Scope Fence & End-Goals Fidelity | **96.0** | Below `> 98.9` |
+| **`Locked-2`** — `ACTIVE_PLAN.md` Ambition, Scope Discipline & Traceability | **93.5** | Below `> 98.9` |
+| **`Area F-1`** — Core Exclusion Engine, Normalization, Thread Expansion & Hardened Ledger | **96.5** | Below `> 98.9` |
+| **`Area F-2`** — Pre-Truncation Backfill & Multi-Tool Integration | **94.5** | Below `> 98.9` |
+| **`Area F-3`** — Dual-Transport Live Runtime, Scale Hardening & Zero-Regression Proof | **93.0** | Below `> 98.9` |
 
-## Auditor 2 — Areas B/C/F/G/H (`mcp:5e9cc145-1da4-4205-b36b-611042907bb0`, `ordinal:81`, SHA `124306b93f1f2c06da4796763005f8fcfffcf776`)
+## Empirical Evidence Verified Live (Locked SHA `55b189de0119e0103628ecb8f692bc6c521efeae`)
 
-- **Auto-fail checks:** (a) v17 -> v18 PASS (`24,206 B`, CRLF, `0` bare LF); (b) `## Round 17` present PASS; (c) ledger `0` removed / `8` added lines, `34/34` `ACTIVE`, `WAR-01..08` + `PG-01..05` intact PASS.
-- **Empirical outputs:** `--bharat-proof --repeat 2`: **`64/64` x2 PASS, `GATE_EXIT=0`**. `8/8` tasks hidden, `7/7` non-daemon `LastResult=0`, `\TweetIntelBridge` Running (`pid=14504`, `HWND=0`, `4.73 MiB`), `:3011/` HTTP 200, PE `Subsystem=2`. Binaries `vcs.revision=e1f5cb2c`, `vcs.modified=false x3`, exact SHA256 triplet. Go `vet 0` + `10/10` PASS; Vitest `41/41 (326/326)` exit 0; Python OK. DB `quick_check=ok`, FK `[]`, live tweets `3,382`; backup `ti_backup_20261223_030625.sqlite` (`222,531,584 B`, `verified:true`); `C_free=36.17 GiB`.
-- **TI Audit Step A/B:** 7/7 `ACTIVE` refs verbatim-exact (`narrow` best sem `0.48`). Net-new **`AUD-L17-01`** = `tweet:2133723411029397824` (`@freddiexpott` — multi-account agentic LinkedIn outbound infra, "30 LinkedIn accounts agentically on Claude... no window on screen").
-- **Scores (`0.0–100.0`, Mean `97.71`, `0 P0 / 0 P1`):**
-  - **Locked-1:** **`98.0`** · **Locked-2:** **`97.0`**
-  - **B:** `98.0` · **C:** `98.0` · **F:** `98.0` · **G:** `97.0` · **H:** `98.0`
-- **Actionable v19 Steps:** `STEP-18.7.1` refresh `project intelligence.md:177`; `STEP-18.7.2` retire closed `G-L15-1` text & stale `C_free=40.637`; `STEP-18.7.3` append ring tags (`Ring 1-D/1-I/2`) & `narrow()` provenance on remaining `ACTIVE` ledger rows.
+- **Build & Binaries:** `go vet ./...` PASS (`0`), `go test -count=1 ./...` PASS (`10/10` packages), binaries built at `vcs.revision=f42f0ecf11de2971f87a3ce201c58a7ac09f0817` (`vcs.modified=false`), `ti-bridge.exe` PE `Subsystem=2`, PID `12980`, `MainWindowHandle=0`, `WS=3.40 MiB`; `ti-mcp.exe` `0 net/http`, `0 crypto/*`, `WS=18.09 MiB`, `Private=20.53 MiB` (`<24 MiB`); unauth `/health` `401`, Bearer `/health` `200`.
+- **Schemas & Backfill:** Default `tools/list=23`, `TI_SHOW_LEGACY_TOOLS=1` `=32`, all 19 discovery tools expose `exclude_refs` + `exclude_ledger_path`. `search("cold email", limit=8)` R1->R2 `overlap=0` on both stdio (`243ms -> 269.8ms`) and HTTP (`165.6ms -> 174.4ms`). Filters `article/youtube/linkedin/tweet/bookmarked_only` `overlap=0`.
+- **Adversarial & Ledger:** `ADV-A` real thread expansion (`thread:2123848516581892181` -> excludes non-root `tweet:2123850306153062427`) PASS; `ADV-B` YT case-preservation + `@box:b1` (keeps `b7`) PASS; `ADV-C` non-numeric articles unit+SQL PASS (preview-only live); `ADV-D` 50/93 collision (`article:2014747791164145909`) PASS; `ADV-E` 10 Windows/binary/device/UNC paths uniform non-oracle warning PASS; 300+ ref ledger + union merge `overlap=0` PASS.
+- **Scale Latency:** Warm HTTP `0: 166.8ms -> 50: 227.5ms -> 200: 397.1ms -> 500: 578.2ms`; Stdio `200: 947.6ms -> 500: 1305.6ms`.
 
-## Auditor 3 — Areas A/X-BM/D/I/J (`mcp:08c3f068-7074-4642-8c62-a46249faed4d`, `ordinal:90`, SHA `124306b93f1f2c06da4796763005f8fcfffcf776`)
+## 4 Exact Gaps to Clear `> 98.9` in Loop 2 (`v22`)
 
-- **Auto-fail checks:** (a) v17 -> v18 PASS (`24,206 B`); (b) `## Round 17` present PASS; (c) ledger `34/34` `ACTIVE`, `WAR-01..08`/`PG-01..05` intact PASS.
-- **Empirical outputs:** `--bharat-proof --repeat 2`: **RUN 1 `64/64` · RUN 2 `64/64` -> exit 0** (`waited 88s for Core idle exit`). `bp1_core_idle` x2 `PASS` (`bridge_http=200`, `working_set_mib=0`, `bridge_hwnd=0`, bridge `4.68/3.46 MiB`, `lock_holder_pid=20724`); `bp7` core `live_p95=464.4/328.5 ms`; `parity_sqlite` `pi_contradiction=False`, `live_videos=937`, `canonical_box=344/353`, `unresolved_blocking=0`. Python `58/58` OK; Go `vet 0` + `10/10` PASS; Vitest `41/41 (326/326)` exit 0 (`104.21 s`). DB `quick_check=ok`, `fk=0`, `937` videos, `852` complete transcripts, `57` LinkedIn (`32/32` Vision), `3,180` extra_vecs, `0` unresolved errors. Binaries `vcs.modified=false x3`.
-- **TI Audit Step A/B:** `narrow` (best sem `0.46`) + `pull` verified `TI-L9-05` verbatim; flagged **`TI-L9-06`** mojibake (`£22M` -> `A22M` on Windows). Zero `AUD-L17-*` blind spots in Areas A/X-BM/D/I/J.
-- **Gap Register (`0 P0 / 0 P1 / 0 P2`):**
-  - **`G-L17-1` (P3 — EG-8/Locked-2):** `project intelligence.md:177` still reads `Loop 12 / ACTIVE_PLAN v13` despite `DL-18.1` claim.
-  - **`G-L17-2` (P3 — EG-8/Locked-2):** `ACTIVE_PLAN.md §2` carries stale Loop-16 text (`HEAD == 9d4426a9`, repeated AV/ledger steps).
-  - **`G-L17-3` (P3 — EG-8):** `TI-L9-06` mojibake glyph (`£22M` -> `A22M`).
-  - **`G-L17-4` (P3 — EG-5):** `> 98.9` stop condition unmet across all 3 auditors.
-- **Scores (`0.0–100.0`):**
-  - **Locked-1:** **`99.0`** · **Locked-2:** **`98.0`**
-  - **EG-1:** `98.0` · **EG-2:** `98.0` · **EG-3:** **`99.0`** · **EG-4:** `98.0` · **EG-5:** `96.0` · **EG-6:** `98.0` · **EG-7:** `98.0` · **EG-8:** `97.0` (-1.0) · **EG-9:** `97.0` · **EG-10:** `98.0`
-- **Deliverable Production (`1–10`):** Area A `9.8`, X-BM `9.8`, D `9.7`, I `9.8`, J `9.8`.
+1. **Dead `TelemetryLine()` & `HasYouTubeBox()`** (`exclude.go`): 0 callers outside `exclude.go`; live R2 & ledger calls returned `HAS_TELEMETRY=False`. **Fix in `v22`:** Add atomic `hits int64` + `HitCount()` + `recordHit(bool)` in `exclude.go`, remove dead `HasYouTubeBox()`, wire `excl.TelemetryLine(excl.HitCount())` into `appendExcludeWarnings` (`server.go`).
+2. **Unfiltered `browseManifest` Total & Missing Exhaustion Notice** (`server.go`): Excluding all 28 bookmarks returned `BROWSE MANIFEST (0 of 28) | no items matched filters`. **Fix in `v22`:** Return `BROWSE MANIFEST (0 net-new rows — excluded %d known hits of %d)` when `excl.Active()` and `len(res.Items)==0`.
+3. **`cloneExcludeWithSeed` Drops 7 Metadata Fields** (`research.go:4932-4962`): Drops `ThreadIDs`, `UniqueCount`, `InlineCount`, `LedgerCount`, `LedgerWarning`, `LedgerPath`, `threadsDone`. **Fix in `v22`:** Add `(*ExcludeSet).Clone()` preserving all maps/metadata and call `base.Clone()` in `cloneExcludeWithSeed`.
+4. **Zero-Regression Harness & Receipt** (`agent_loop_check.py`): Exited `1` (`61/64` x2: `parity_E` missing `28/28 bookmarks`, `active_plan_schema` missing `Locked & Deliverable Areas` / `Sub-Phase 1.1..4.2`, `parity_sqlite` missing `Closed Truth Ledger`) + `audit_log.md` missing Step 4.2 verification receipt. **Fix in `v22`:** Update `work areas/E - retrieval-mcp.md`, `ACTIVE_PLAN.md` (`v22`), `audit_log.md`, and `project&session notes.md`; re-run `agent_loop_check.py --transport both --check-docs --bharat-proof --repeat 2` to `64/64` x2 `exit 0`.
+
+## Noticed, Not Fixed (Out-of-Scope Pre-Existing Observations)
+
+1. `paginateBalanced` short-page bug (`research.go:2279-2314`): returns `rpq - offset` rows.
+2. Presentation clustering post-pagination (`research.go:2134`): `0.82` dedup can emit 7 rows when `limit=8`.
+3. Windows ADS: `isUnsafeLedgerPath` relies on `os.Stat` blocking `ads.md:stream`.
+4. Tracked binaries in git (`bin/ti-{bridge,core,mcp}.exe`).
+5. `author=NickSaraev` handle mismatch vs watchlist.
