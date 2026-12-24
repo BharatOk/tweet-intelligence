@@ -177,10 +177,8 @@ Versus any X items could be missed or if any fidelity could be mixed. Think if t
 Then, also, since this repository is public, here's what I also want you to do. Before you start the loop and while the T3 agent is actually working, aside from you reading the files in your brain folder, since the repository is public, I actually want you to read the project intelligence document, the project and session notes.md document, and all the full documents in the work area folder of the GitHub repository. I want you to read all those documents in full by fetching them. I want you to figure out a way to read them fully so you can understand all my intents that are written there perfectly, so you can get an idea of what would, like, what impressive looks like to me. I have to deeply understand my intent and optimize things, include brainstorming, take creative liberty to introduce new features, improve features, and optimize literally many different things, improve multiple different things that can be improved about the project, fix multiple different things, according to understanding my intent. After you understand my intent, brainstorm all that, brainstorm every single thing that can be, whether that's big or small, that can be substantially improved to blow my mind according to my intentions, even though I did not say it outright. Any feature, any improvement, whatever. Every fix that would—yeah, any kind of every single fix and all that stuff. Brainstorm all that stuff after seeing the context documents and seeing the audit. And then create and add all of that stuff, append all of that comprehensive stuff into your brain.md file so it's saved there so you can take reference from it and don't forget it after you take turns. And be like super fucking insanely mega comprehensive in your thinking and the braid.md doc there. When it comes to the brainstorming and features improvements, new feature introductions, fixes, and all that stuff for me, you have full creative liberty, full responsibility, and full authority to do whatever the fuck you want. And then start fucking working. Get to work. And start looping. (I also just realized this would be a better idea if you would directly manage all the context documents. The context documents mean the two root-level project intelligence document, the project and session notes document, and all the work area documents. It would be better if you directly manage them yourself so that you always understand my intent and goals. You would be the owner of directly reading them and editing them whenever required, using and pushing edits in your own GitHub, on your own virtual machine, and pushing the changes to the repo.
 
 To do that, use the Brave integration to go to my GitHub account and create a full access token for yourself. So you can do this and you have my full authority to do that on my behalf. I think that doing this would be the best for us because I want you to deeply understand all my goals, and I want you to have those documents so you can always compare the context documents to the current thing. That way you can always compare the intent from the product and avoid premature declaration of victory.)
-
 Do not stop. Be super ambitious all throughout.
 ```
-
 
 ---
 
@@ -491,3 +489,73 @@ Replace SubQ Savant 1.4 max as the primary third-party auditor model with Gemini
 ## 2026-12-22 - D-138 Global Helium Ban (directive as delivered)
 
 > "D-138 (Global Helium Ban, Bharat 2026-12-22, PERMANENT): Helium (Gemini 4 Helium / antigravity/gemini-helium) is NEVER used for execution, NEVER used for reasoning, and NEVER used for auditing — ONLY use Helium if explicitly instructed by Bharat for a specific task."
+
+---
+
+## 2026-12-24 — Priority Pivot Directive: Server-Side `exclude_refs` Net-New Retrieval & Protocol Upgrade (Verbatim)
+
+```text
+PRIORITY PIVOT DIRECTIVE FROM BHARAT — PAUSE FULL-PRODUCT LOOP 18 & ENTER NEW FEATURE-SCOPED AUDIT LOOP
+
+Leave/pause the paused full-product rough-edges polish loop (Loop 18) immediately. Do NOT run Loop 18 for the full product. This new priority loop is strictly and exclusively for ONE new high-leverage feature in BharatOk/tweet-intelligence (master) that will power the next 1,000+ insanely ambitious multi-round GTM projects.
+
+1. Protocol Upgrade & New Primary Auditor (Execute FIRST)
+- Read your current AUDIT_LOOP_PROTOCOL.md in BharatOk/tweet-intelligence (master) and capture its exact current <STOP_CONDITION_SCORE> (98.9), <MINIMUM_SCORE> (0.0), and <MAXIMUM_SCORE> (100.0).
+- MANDATORY AUDITOR CHANGE (Explicit Bharat Override): Replace your previous primary auditor(s) (T3 SubQ-Savant-1.4 @ max_effort) with T3 Helium at High Effort (T3_HELIUM@HIGH_EFFORT) as your single new <PRIMARY_AUDITOR_AND_EFFORT>. Do NOT use the older auditors for this feature loop.
+- Pull the full latest AUDIT_LOOP_PROTOCOL.md from BharatOk/LATEST-AUDIT-LOOP-PROTOCOL (main, commit 41c09274aeff7239133ec4de7dcfa440bf06981d0f5612f69f8f974943ef66dd), populate all 4 placeholders, replace and push AUDIT_LOOP_PROTOCOL.md in BharatOk/tweet-intelligence (master), and read the new protocol in full before proceeding.
+
+2. Exact Feature Specification: Server-Side exclude_refs Net-New Retrieval
+Problem Being Solved:
+In multi-round Audit Loops (Loops 2–10+), main agents and external auditors repeatedly query the Tweet Intelligence MCP layer for a project's domain. Because search(), related_content(), expert_dossier(), etc. currently have no server-side exclude_refs parameter, repeated or similar queries keep returning the same top-ranked items already logged in ti_reference_ledger.md — clogging limit=8 windows, wasting pull() tokens on duplicates, and making the intelligence layer go stale after 2–3 rounds.
+
+Required Implementation (Ring 1 Scope — Feature Only):
+1. Optional exclude_refs: string[] Parameter across all net-new discovery/search MCP tools:
+   - search() (both hybrid FTS+vector search AND browse-newest queries=[]/[""] mode, across all kind values: tweet, thread, article, youtube, linkedin, all, interacting cleanly with offset, rows_per_query, limit, author, bookmarked_only, days).
+   - related_content() (excluding both the seed ref AND every ref in exclude_refs before per_author / max_tokens capping).
+   - expert_dossier() (skipping already-logged refs during repeated expert sweeps).
+   - Any other discovery/search wrapper in the MCP surface (e.g., research(), hook_bank(), playbook_synthesis(), etc.) where net-new filtering prevents duplicate retrieval — inspect all tools and apply cleanly with 100% backward compatibility when exclude_refs is omitted or empty.
+2. Pre-Truncation Ranking / SQL Filtering (NON-NEGOTIABLE):
+   - exclude_refs MUST filter BEFORE limit / rows_per_query / offset truncation (not after!). If an agent requests limit=8 and passes 45 exclude_refs, the tool must backfill and return 8 genuinely net-new ranked results (not 8 - 6 = 2 results).
+3. Robust Ref Normalization & Scale Hardening:
+   - Handle prefix/format variations cleanly (tweet:<id> / article:<id> / thread:<id> / raw IDs where appropriate, YouTube topic boxes youtube:<vid>:en:False@box:bN vs parent youtube:<vid>, LinkedIn linkedin:<id>, whitespace, duplicates, malformed/non-existent IDs).
+   - Stay fast even with large exclusion lists (100–500+ ledger refs) with zero SQLite parameter-limit errors or noticeable latency spikes.
+   - Surface compact, zero-bloat manifest telemetry when exclude_refs is active (e.g., excluded N known refs) and handle full exhaustion cleanly (0 net-new rows, zero errors).
+4. Live Runtime & Relay Parity:
+   - Ensure BOTH local stdio MCP and the live Windows 11 Streamable HTTP / Tailscale Funnel MCP endpoint expose the updated schemas and live exclude_refs behavior seamlessly, with zero regression to existing tools or health checks.
+
+3. Mandatory Empirical Verification Criteria (All Must Pass Live Before Claiming Completion):
+1. Live Schema Proof on both stdio and Streamable HTTP transports.
+2. Pre-Truncation Backfill Proof: search(limit=8, exclude_refs=[]) -> [R1..R8]; re-run with exclude_refs=[R1..R8] -> 8 brand-new refs [R9..R16] with 0% overlap.
+3. Pagination + Filter Composition Proof: offset=, rows_per_query=, kind=article/youtube/linkedin/tweet, author=, bookmarked_only=true, browse-newest (queries=[]).
+4. Cross-Format & Edge-Case Proof: X article:/tweet:/thread: normalization, YouTube @box:bN vs youtube:<vid>, linkedin:<id>, 200–500 ref latency benchmark, empty [] / omitted backward compatibility, malformed/non-existent refs, total-exhaustion 0-row response.
+5. Multi-Tool Proof on search(), related_content(), expert_dossier(), and every other updated discovery tool.
+6. Zero-Regression Proof: existing verification suite (--transport both --check-docs --bharat-proof --repeat 2 or full test suite) passes 100% with exit 0 and live /health = 200.
+
+4. Execution Loop Rules (Strict Feature-Only Scope):
+- Update BHARATS_VERBATIM_PROMPTS.md and ACTIVE_PLAN.md (incremented v{N}, strictly scoped to this exclude_refs feature — NOT the full product).
+- Follow the new AUDIT_LOOP_PROTOCOL.md strictly, including Stage 2 Step 4 PLAN-ONLY PRE-AUDIT with T3 Helium at High Effort BEFORE Stage 3 execution, Stage 3 build, Stage 4 empirical verification + adversarial QA, and Stage 5 full audit with T3 Helium at High Effort.
+- Do NOT stop before the stop condition (> 98.9) is met on every locked and deliverable area for this feature.
+```
+
+---
+
+## 2026-12-24 — Feature Addendum (`exclude_ledger_path`) & Mandatory Pre-Flight Checklist (Verbatim)
+
+```text
+FEATURE ADDENDUM & MANDATORY PRE-FLIGHT CHECKLIST FROM BHARAT (APPLY BEFORE PLAN-ONLY PRE-AUDIT & ENTERING THE NEW LOOP)
+
+1. Feature Spec Addition: Optional exclude_ledger_path Alongside exclude_refs
+In addition to exclude_refs: string[], add an optional exclude_ledger_path: string parameter to search(), related_content(), expert_dossier(), and every other updated discovery/search tool:
+- How it works: When a local T3 agent/auditor passes a path to a project's ledger file (e.g., C:/Users/mohit/<project>/ti_reference_ledger.md), the server reads the file (read-only, with a sensible file-size cap), regex-extracts all archive refs ((tweet|thread|article|youtube|linkedin):[A-Za-z0-9_:@-]+), merges them with any inline exclude_refs, and applies the exact same pre-truncation filtering and cross-kind normalization.
+- Why: Eliminates output-token burn and copy-paste truncation when ledgers reach 100–300+ refs across Loops 5–15, while remaining 100% stateless and synced with Git's ti_reference_ledger.md on disk. (Cloud Gemini continues using exclude_refs.)
+- Empirical live proofs required for exclude_ledger_path:
+  1. Live call passing a real markdown ledger file containing 50–300+ refs proves 0% overlap + full top-K backfill + fast parse latency.
+  2. Union merge test (exclude_ledger_path + inline exclude_refs together).
+  3. Graceful error/edge-case handling on missing/invalid path or empty file (zero server crash).
+
+2. Mandatory Pre-Flight Checks (Complete BEFORE PLAN-ONLY PRE-AUDIT & Entering the New Loop):
+1. Canonical Filename Alignment (Zero Clashes): canonical BHARATS_VERBATIM_PROMPTS.md, resolve/remove duplicate external-audit.md vs external_audit.md or stale context/ copies.
+2. Non-GTM Scope — Do NOT Use TI Layer as a GTM Info Layer: This feature is a non-GTM engineering deliverable (AUDIT_LOOP_PROTOCOL.md marks TI Ledger and 24-Hr War Office as [CONDITIONAL: GTM ONLY — SKIP ON NON-GTM]). Neither main agent nor External Auditor should use TI as a GTM info/research layer; use TI MCP tools strictly for live empirical testing and verification of the product/feature itself. State this clearly in ACTIVE_PLAN.md.
+3. Single External Auditor Only: Use ONLY ONE External Auditor for this entire feature loop: T3 Helium at High Effort (T3_HELIUM@HIGH_EFFORT). Do NOT dispatch multiple/3 sequential auditors.
+4. Other Pre-Flight Hygiene: Clear any remaining pre-flight blockers (stale Loop 18 timers/schedules, uncommitted repo drift, outdated ACTIVE_PLAN.md refs), push clean pre-flight state + ACTIVE_PLAN.md, run mandatory PLAN-ONLY PRE-AUDIT with T3 Helium at High Effort, and enter the new feature-only Audit Loop until the stop condition is met.
+```
