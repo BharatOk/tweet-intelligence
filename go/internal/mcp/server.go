@@ -124,14 +124,14 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "search",
 			Description: "[START HERE] Manifest-first hybrid search returning compact labeled manifests (no passage text). Pass 1-6 queries for hybrid search, or queries=[] / [\"\"] to browse newest items (respecting kind, author, days, limit, enabled=1, and watchlist purity). Follow with pull(refs=[...]).",
 			InputSchema: objSchema(map[string]any{
-				"queries":             strArrSchema(),
-				"query":               map[string]any{"type": "string", "description": "Optional single-query alias for queries (e.g. 'cold email deliverability')."},
-				"rows_per_query":      intSchema(8),
-				"limit":               intSchema(8),
-				"kind":                strSchema(),
-				"author":              strSchema(),
-				"days":                intSchema(0),
-				"prefer_recent":       boolSchema(true),
+				"queries":        strArrSchema(),
+				"query":          map[string]any{"type": "string", "description": "Optional single-query alias for queries (e.g. 'cold email deliverability')."},
+				"rows_per_query": intSchema(8),
+				"limit":          intSchema(8),
+				"kind":           strSchema(),
+				"author":         strSchema(),
+				"days":            intSchema(0),
+				"prefer_recent":   boolSchema(true),
 				"bookmarked_only":     boolSchema(false),
 				"offset":              intSchema(0),
 				"exclude_refs":        strArrSchema(),
@@ -172,13 +172,13 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "research",
 			Description: "Return a compact, token-budgeted evidence pack across saved X posts, Articles, YouTube transcripts, and LinkedIn posts.",
 			InputSchema: objSchema(map[string]any{
-				"questions":           strArrSchema(),
-				"query":               map[string]any{"type": "string", "description": "Optional single-query alias for questions (e.g. 'cold email deliverability')."},
-				"max_tokens":          intSchema(6000),
-				"kind":                strSchema(),
-				"author":              strSchema(),
-				"days":                intSchema(0),
-				"per_author":          intSchema(4),
+				"questions":     strArrSchema(),
+				"query":         map[string]any{"type": "string", "description": "Optional single-query alias for questions (e.g. 'cold email deliverability')."},
+				"max_tokens":    intSchema(6000),
+				"kind":          strSchema(),
+				"author":        strSchema(),
+				"days":          intSchema(0),
+				"per_author":      intSchema(4),
 				"prefer_recent":       boolSchema(true),
 				"bookmarked_only":     boolSchema(false),
 				"exclude_refs":        strArrSchema(),
@@ -230,8 +230,8 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "expert_dossier",
 			Description: "Single-call cross-platform creator dossier: X posts, X articles, visual frameworks, YouTube videos/topic boxes, LinkedIn posts, and pinned playbooks for one expert.",
 			InputSchema: objSchema(map[string]any{
-				"author":              strSchema(),
-				"handle":              map[string]any{"type": "string", "description": "Optional alias for author (X handle with/without @, YouTube channel name/handle, or LinkedIn slug)."},
+				"author": strSchema(),
+				"handle": map[string]any{"type": "string", "description": "Optional alias for author (X handle with/without @, YouTube channel name/handle, or LinkedIn slug)."},
 				"days":                intSchema(0),
 				"limit":               intSchema(8),
 				"exclude_refs":        strArrSchema(),
@@ -268,8 +268,8 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "compare_experts",
 			Description: "Side-by-side comparison of what multiple watched experts say about one GTM topic across X posts, Vision LLM charts/screenshots, X articles, and YouTube videos.",
 			InputSchema: objSchema(map[string]any{
-				"topic":               strSchema(),
-				"authors":             strArrSchema(),
+				"topic":   strSchema(),
+				"authors": strArrSchema(),
 				"days":                intSchema(0),
 				"limit":               intSchema(6),
 				"exclude_refs":        strArrSchema(),
@@ -280,7 +280,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "playbook_synthesis",
 			Description: "Single-call token-budgeted GTM playbook pack for one topic: Core X tactics, Vision LLM visual/chart frameworks, X articles, and YouTube playbooks with exact refs.",
 			InputSchema: objSchema(map[string]any{
-				"topic":               strSchema(),
+				"topic":      strSchema(),
 				"days":                intSchema(0),
 				"max_tokens":          intSchema(3500),
 				"exclude_refs":        strArrSchema(),
@@ -301,7 +301,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "campaign_diagnose",
 			Description: "Decompose a GTM campaign symptom (e.g. '0.6% cold email reply rate') into Deliverability, Targeting/Enrichment, Copy/Offer, and Visual Benchmarks from watched experts.",
 			InputSchema: objSchema(map[string]any{
-				"symptom":             strSchema(),
+				"symptom": strSchema(),
 				"niche":               strSchema(),
 				"days":                intSchema(0),
 				"exclude_refs":        strArrSchema(),
@@ -312,7 +312,7 @@ func (s *Server) ToolDefs() []ToolDef {
 			Name:        "hook_bank",
 			Description: "Extract top-performing opening hooks and headline angles from watched experts for any GTM topic, ranked by engagement and relevance.",
 			InputSchema: objSchema(map[string]any{
-				"topic":               strSchema(),
+				"topic": strSchema(),
 				"days":                intSchema(0),
 				"limit":               intSchema(10),
 				"exclude_refs":        strArrSchema(),
@@ -394,50 +394,50 @@ func (s *Server) ToolDefs() []ToolDef {
 }
 
 var mcpParamDescriptions = map[string]string{
-	"queries":             "1-6 search queries for hybrid FTS+vector search, or [] / [\"\"] to browse newest items.",
-	"query":               "Search query string or topic phrase.",
-	"questions":           "1-6 research questions to pack evidence for within max_tokens.",
-	"question":            "Focused sub-question to re-rank refs against.",
-	"refs":                "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>).",
-	"ref":                 "Single archive ref (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, or linkedin:<id>).",
-	"budget":              "Total output token budget across all pulled refs (500-30000, default 8000).",
-	"max_tokens":          "Maximum output tokens for this response.",
-	"include_images":      "When true, attaches native MCP image content blocks for X photos alongside text.",
-	"kind":                "Optional filter: tweet, thread, article, youtube, linkedin, or all.",
-	"bookmarked_only":     "When true, restricts X results to bookmarked tweets (is_bookmarked = 1).",
-	"author":              "Optional X handle (with or without @) or YouTube channel name/handle filter.",
-	"handle":              "X handle (e.g. @alexberman) or YouTube channel name/handle.",
-	"experts":             "2-5 X handles or YouTube channel names to compare side-by-side.",
-	"days":                "Lookback window in days (0 = all time).",
-	"hours":               "Lookback window in hours (default 24, max 336).",
-	"limit":               "Maximum number of items to return.",
-	"rows_per_query":      "Maximum manifest rows returned per query (default 8).",
-	"per_author":          "Maximum passages per author to keep results diverse.",
-	"prefer_recent":       "When true, applies a gentle recency boost to recent archive items.",
-	"cursor":              "Character/chunk offset for paginating long sources.",
-	"video_id":            "11-character YouTube video ID.",
-	"topic":               "GTM topic, tactic, or framework to synthesize or analyze.",
-	"problem":             "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
-	"note":                "Short note explaining why this item was pinned to Bharat's playbook library.",
-	"tag":                 "Category tag for the pin (e.g. deliverability, hooks, clay, pricing).",
-	"action":              "Action to perform (list, add, remove, update).",
-	"weight":              "Author ranking multiplier (0.25-4.0; default 1.0).",
-	"since":               "Optional ISO date (YYYY-MM-DD) lower bound.",
-	"until":               "Optional ISO date (YYYY-MM-DD) upper bound.",
-	"article_id":          "X Article ID to fetch.",
-	"authors":             "List of 2-5 X handles or YouTube channel names to compare.",
-	"capabilities":        "Optional client capability metadata.",
-	"channel_id":          "YouTube channel ID (e.g. UC...) or handle.",
-	"error":               "Optional error code or message filter.",
-	"facet":               "Error facet filter (e.g. x, youtube, llm, media, core).",
-	"items":               "List of items or refs to inspect.",
-	"niche":               "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
-	"offset":              "Pagination offset for search, browse, and list queries (default 0).",
-	"source":              "Source filter (x, youtube, llm, media, core).",
-	"stale_only":          "When true, returns only stale error ledger rows.",
-	"symptom":             "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
-	"thread_id":           "Root tweet ID of an X thread.",
-	"tools":               "Optional list of tool names to filter or inspect.",
+	"queries":         "1-6 search queries for hybrid FTS+vector search, or [] / [\"\"] to browse newest items.",
+	"query":           "Search query string or topic phrase.",
+	"questions":       "1-6 research questions to pack evidence for within max_tokens.",
+	"question":        "Focused sub-question to re-rank refs against.",
+	"refs":            "List of archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>).",
+	"ref":             "Single archive ref (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, or linkedin:<id>).",
+	"budget":          "Total output token budget across all pulled refs (500-30000, default 8000).",
+	"max_tokens":      "Maximum output tokens for this response.",
+	"include_images":  "When true, attaches native MCP image content blocks for X photos alongside text.",
+	"kind":            "Optional filter: tweet, thread, article, youtube, linkedin, or all.",
+	"bookmarked_only": "When true, restricts X results to bookmarked tweets (is_bookmarked = 1).",
+	"author":          "Optional X handle (with or without @) or YouTube channel name/handle filter.",
+	"handle":          "X handle (e.g. @alexberman) or YouTube channel name/handle.",
+	"experts":         "2-5 X handles or YouTube channel names to compare side-by-side.",
+	"days":            "Lookback window in days (0 = all time).",
+	"hours":           "Lookback window in hours (default 24, max 336).",
+	"limit":           "Maximum number of items to return.",
+	"rows_per_query":  "Maximum manifest rows returned per query (default 8).",
+	"per_author":      "Maximum passages per author to keep results diverse.",
+	"prefer_recent":   "When true, applies a gentle recency boost to recent archive items.",
+	"cursor":          "Character/chunk offset for paginating long sources.",
+	"video_id":        "11-character YouTube video ID.",
+	"topic":           "GTM topic, tactic, or framework to synthesize or analyze.",
+	"problem":         "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
+	"note":            "Short note explaining why this item was pinned to Bharat's playbook library.",
+	"tag":             "Category tag for the pin (e.g. deliverability, hooks, clay, pricing).",
+	"action":          "Action to perform (list, add, remove, update).",
+	"weight":          "Author ranking multiplier (0.25-4.0; default 1.0).",
+	"since":           "Optional ISO date (YYYY-MM-DD) lower bound.",
+	"until":           "Optional ISO date (YYYY-MM-DD) upper bound.",
+	"article_id":      "X Article ID to fetch.",
+	"authors":         "List of 2-5 X handles or YouTube channel names to compare.",
+	"capabilities":    "Optional client capability metadata.",
+	"channel_id":      "YouTube channel ID (e.g. UC...) or handle.",
+	"error":           "Optional error code or message filter.",
+	"facet":           "Error facet filter (e.g. x, youtube, llm, media, core).",
+	"items":           "List of items or refs to inspect.",
+	"niche":           "Optional GTM niche or vertical focus (e.g. B2B SaaS, agencies).",
+	"offset":          "Pagination offset for search, browse, and list queries (default 0).",
+	"source":          "Source filter (x, youtube, llm, media, core).",
+	"stale_only":      "When true, returns only stale error ledger rows.",
+	"symptom":         "Campaign symptom or GTM bottleneck to diagnose (e.g. low reply rate, spam placement).",
+	"thread_id":       "Root tweet ID of an X thread.",
+	"tools":           "Optional list of tool names to filter or inspect.",
 	"unresolved_only":     "When true, returns only unresolved error rows.",
 	"exclude_refs":        "Optional list of already-seen archive refs (tweet:<id>, thread:<id>, article:<id>, youtube:<id>, linkedin:<id>) to exclude BEFORE top-K/limit/token truncation so results backfill with net-new items.",
 	"exclude_ledger_path": "Optional local path to a markdown/text ledger file (e.g. ti_reference_ledger.md, <=5 MiB) whose archive refs are regex-extracted read-only and unioned with exclude_refs before truncation.",
@@ -625,10 +625,22 @@ func parseExclude(args map[string]any) *search.ExcludeSet {
 }
 
 func appendExcludeWarnings(out string, excl *search.ExcludeSet) string {
-	if excl == nil || len(excl.Warnings) == 0 {
+	if excl == nil {
 		return out
 	}
-	return out + "\n\n[exclude warning: " + strings.Join(excl.Warnings, "; ") + "]"
+	var suffix []string
+	if excl.Active() {
+		if tel := excl.TelemetryLine(excl.HitCount()); tel != "" {
+			suffix = append(suffix, tel)
+		}
+	}
+	if len(excl.Warnings) > 0 {
+		suffix = append(suffix, "[exclude warning: "+strings.Join(excl.Warnings, "; ")+"]")
+	}
+	if len(suffix) == 0 {
+		return out
+	}
+	return out + "\n\n" + strings.Join(suffix, "\n")
 }
 
 func (s *Server) callTool(name string, args map[string]any) (string, bool) {
@@ -959,6 +971,10 @@ func (s *Server) browseManifest(kind, author string, days, limit, offset int, bo
 			s.eng.DescribeAuthorCandidates(res.Candidates)), false
 	}
 	if len(res.Items) == 0 {
+		if excl != nil && excl.Active() {
+			msg := fmt.Sprintf("BROWSE MANIFEST (0 net-new rows — excluded %d known hits of %d) | no remaining items matched filters (kind=%q, author=%q, days=%d).", excl.HitCount(), res.Total, kind, author, days)
+			return appendExcludeWarnings(msg, excl), false
+		}
 		return appendExcludeWarnings(fmt.Sprintf("BROWSE MANIFEST (0 of %d) | no items matched filters (kind=%q, author=%q, days=%d).", res.Total, kind, author, days), excl), false
 	}
 	out := []string{fmt.Sprintf("BROWSE MANIFEST (newest first | showing %d of %d) | no passage text included | choose rows, then pull(refs=[...], budget=...)", len(res.Items), res.Total)}
@@ -1033,7 +1049,7 @@ func (s *Server) legacySearch(query, kind, author string, days int, hist bool, l
 			author, s.eng.DescribeAuthorCandidates(res.Candidates)), false
 	}
 	if len(res.Items) == 0 {
-		return appendExcludeWarnings(fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), excl), false
+		return fmt.Sprintf("No results found for '%s' (total: %d).", query, res.Total), false
 	}
 	headerTarget := query
 	if strings.TrimSpace(headerTarget) == "" && strings.TrimSpace(author) != "" {
