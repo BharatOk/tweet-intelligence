@@ -427,6 +427,61 @@ func TestWave93LocalhostStaticUIServingAndRemoteGuard(t *testing.T) {
 	}
 }
 
+func TestBridgeTokenInjectionLoopbackUI(t *testing.T) {
+	tmp := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(tmp, "assets"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	html := "<!doctype html><html><head><title>TI Dashboard</title></head><body>root</body></html>"
+	if err := os.WriteFile(filepath.Join(tmp, "app.html"), []byte(html), 0o644); err != nil {
+		t.Fatalf("write app.html: %v", err)
+	}
+	b := &bridge{
+		token:        "secret-bridge-token-9876543210",
+		upstreamHost: "127.0.0.1:1",
+		upstreamBase: "http://127.0.0.1:1",
+		uiDir:        tmp,
+		wakeFn: func() (bool, int64, error) {
+			t.Fatal("static UI serving must not wake core")
+			return false, 0, nil
+		},
+	}
+
+	// (a) Loopback GET / -> 200, Cache-Control: no-store, token injected before </head>.
+	status, hdrs, body := sendRawBridgeReqRaw(t, b, "GET / HTTP/1.1\r\nHost: 127.0.0.1:3011\r\n\r\n")
+	if !strings.Contains(status, "200 OK") {
+		t.Fatalf("(a) expected 200 for loopback GET /, got status=%q hdrs=%q body=%q", status, hdrs, body)
+	}
+	if !strings.Contains(hdrs, "Cache-Control: no-store") {
+		t.Fatalf("(a) expected Cache-Control: no-store, got hdrs=%q", hdrs)
+	}
+	if !strings.Contains(body, "window.__TI_BRIDGE_TOKEN__=") || !strings.Contains(body, "secret-bridge-token-9876543210") {
+		t.Fatalf("(a) expected injected __TI_BRIDGE_TOKEN__, got body=%q", body)
+	}
+	if idx := strings.Index(body, "window.__TI_BRIDGE_TOKEN__="); idx < 0 || idx > strings.Index(body, "</head>") {
+		t.Fatalf("(a) token script must be injected before </head>, got body=%q", body)
+	}
+
+	// (b) GET / with X-Forwarded-For -> rejected (403 proxy guard) and NO token leaked.
+	status, _, body = sendRawBridgeReqRaw(t, b, "GET / HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nX-Forwarded-For: 1.2.3.4\r\n\r\n")
+	if !strings.Contains(status, "403 Forbidden") {
+		t.Fatalf("(b) expected 403 for proxied GET /, got status=%q body=%q", status, body)
+	}
+	if strings.Contains(body, "secret-bridge-token-9876543210") || strings.Contains(body, "__TI_BRIDGE_TOKEN__") {
+		t.Fatalf("(b) proxied GET / must not leak token, got body=%q", body)
+	}
+
+	// (c) Unauth GET /health -> 401; Bearer GET /health -> 200.
+	status, _, _ = sendRawBridgeReqRaw(t, b, "GET /health HTTP/1.1\r\nHost: 127.0.0.1:3011\r\n\r\n")
+	if !strings.Contains(status, "401 Unauthorized") {
+		t.Fatalf("(c) expected 401 for unauth GET /health, got status=%q", status)
+	}
+	status, _, _ = sendRawBridgeReqRaw(t, b, "GET /health HTTP/1.1\r\nHost: 127.0.0.1:3011\r\nAuthorization: Bearer secret-bridge-token-9876543210\r\n\r\n")
+	if !strings.Contains(status, "200 OK") {
+		t.Fatalf("(c) expected 200 for Bearer GET /health, got status=%q", status)
+	}
+}
+
 func TestWave102HealthRespondsUnderOneSecondWhenUpstreamClosed(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

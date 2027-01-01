@@ -618,10 +618,18 @@ export class ApiClient {
     const timer = timeoutMs === null ? undefined : setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const headers = {
+      const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...(options.headers || {}),
+        ...((options.headers || {}) as Record<string, string>),
       };
+      if (!('Authorization' in headers)) {
+        const inj = (globalThis as unknown as { __TI_BRIDGE_TOKEN__?: string }).__TI_BRIDGE_TOKEN__;
+        let tok = typeof inj === 'string' && inj ? inj : '';
+        if (!tok) {
+          try { tok = localStorage.getItem(BRIDGE_TOKEN_STORAGE_KEY) || ''; } catch { tok = ''; }
+        }
+        if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      }
 
       const res = await fetch(url, {
         ...options,

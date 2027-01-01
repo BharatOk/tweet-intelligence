@@ -285,8 +285,30 @@ func (b *bridge) tryServeStaticUI(client net.Conn, method, pathOnly string) bool
 		writeJSONResp(client, 404, "Not Found", map[string]any{"error": "ui_asset_not_found"})
 		return true
 	}
+	if rel == "app.html" && b.token != "" {
+		data = injectBridgeToken(data, b.token)
+		cacheControl = "no-store"
+	}
 	writeStaticResp(client, 200, "OK", contentTypeForExt(filepath.Ext(full)), cacheControl, data, method == "HEAD")
 	return true
+}
+
+// injectBridgeToken embeds the loopback bridge token into app.html so the
+// same-origin dashboard can authenticate (loopback-only, no-store response).
+func injectBridgeToken(html []byte, token string) []byte {
+	tokJSON, err := json.Marshal(token)
+	if err != nil {
+		return html
+	}
+	snippet := "<script>window.__TI_BRIDGE_TOKEN__=" + string(tokJSON) + ";</script>"
+	s := string(html)
+	if i := strings.Index(s, "</head>"); i >= 0 {
+		return []byte(s[:i] + snippet + s[i:])
+	}
+	if i := strings.Index(s, "</HEAD>"); i >= 0 {
+		return []byte(s[:i] + snippet + s[i:])
+	}
+	return []byte(snippet + s)
 }
 
 func (b *bridge) upstreamAlive() bool {
