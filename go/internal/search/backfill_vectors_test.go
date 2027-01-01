@@ -135,12 +135,14 @@ func TestBackfillVectorsDryRunAndBoundedEmbed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dry-run failed: %v", err)
 	}
-	if dryStats["missing_tweets"] != 1 || dryStats["missing_youtube_videos"] != 1 || dryStats["missing_youtube_spans"] != 2 {
+	// Loop 26: watchlist gate removed — non-watchlist complete tweet t6 is now eligible too.
+	if dryStats["missing_tweets"] != 2 || dryStats["missing_youtube_videos"] != 1 || dryStats["missing_youtube_spans"] != 2 {
 		t.Fatalf("unexpected dry-run counts: %+v", dryStats)
 	}
 
-	// 2. Bounded run with limit=2: embeds t1 (1) + vid1 span 1 (1).
-	// vid1 still has span 2 missing, so transcripts.model_name MUST remain NULL.
+	// 2. Bounded run with limit=2: tweets embed first (t1 + non-watchlist t6), budget spent,
+	// so no YT spans run yet and vid1 model_name MUST remain NULL.
+	// Loop 26: with the watchlist gate gone there are 2 eligible tweets, not 1.
 	callCount := 0
 	fakeEmbed := func(txt string) ([]float32, bool) {
 		callCount++
@@ -150,7 +152,7 @@ func TestBackfillVectorsDryRunAndBoundedEmbed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("run1 failed: %v", err)
 	}
-	if run1["embedded_tweets"] != 1 || run1["embedded_youtube_spans"] != 1 || run1["remaining_tweets"] != 0 || run1["remaining_youtube_videos"] != 1 {
+	if run1["embedded_tweets"] != 2 || run1["embedded_youtube_spans"] != 0 || run1["remaining_tweets"] != 0 || run1["remaining_youtube_videos"] != 1 {
 		t.Fatalf("unexpected run1 stats: %+v", run1)
 	}
 
@@ -169,13 +171,24 @@ func TestBackfillVectorsDryRunAndBoundedEmbed(t *testing.T) {
 		t.Fatalf("vid1 model_name=%q want empty while span 2 is still unembedded", vid1Model)
 	}
 
-	// 3. Second run completes span 2 of vid1 and stamps model_name='all-MiniLM-L6-v2'.
+	// 3. Second run embeds both missing YT spans and stamps model_name.
 	run2, err := backfillVectorsWithEmbedder(dir, 10, false, fakeEmbed)
 	if err != nil {
 		t.Fatalf("run2 failed: %v", err)
 	}
-	if run2["embedded_tweets"] != 0 || run2["embedded_youtube_spans"] != 1 || run2["remaining_tweets"] != 0 || run2["remaining_youtube_videos"] != 0 {
+	if run2["embedded_tweets"] != 0 || run2["embedded_youtube_spans"] != 2 || run2["remaining_tweets"] != 0 || run2["remaining_youtube_videos"] != 0 {
 		t.Fatalf("unexpected run2 stats: %+v", run2)
+	}
+	// Non-watchlist t6 must have been embedded in extra_vecs by run1 (Loop 26 widening).
+	var t6VecLen int
+	dryDB, derr := sqlite.Open(filepath.Join(dir, "ti.sqlite"), true)
+	if derr != nil {
+		t.Fatal(derr)
+	}
+	_ = dryDB.Query("SELECT length(vec) FROM extra_vecs WHERE source='tweet:t6'", func(st *sqlite.Stmt) error { t6VecLen = int(st.ColumnInt64(0)); return nil })
+	dryDB.Close()
+	if t6VecLen == 0 {
+		t.Fatalf("non-watchlist t6 was not embedded after Loop 26 widening")
 	}
 
 	checkDB, err = sqlite.Open(filepath.Join(dir, "ti.sqlite"), true)
@@ -225,8 +238,9 @@ func TestBackfillVectorsArticlesAndFailClosedYT(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dry-run articles failed: %v", err)
 	}
-	if dry["missing_articles"] != 2 {
-		t.Fatalf("missing_articles=%v want 2", dry["missing_articles"])
+	// Loop 26: watchlist gate removed — non-watchlist complete article a5 is now eligible.
+	if dry["missing_articles"] != 3 {
+		t.Fatalf("missing_articles=%v want 3 (a1, a2, non-watchlist a5)", dry["missing_articles"])
 	}
 	if dry["missing_youtube_videos"] != 0 {
 		t.Fatalf("missing_youtube_videos=%v want 0 for NULL-enabled channel", dry["missing_youtube_videos"])
@@ -241,7 +255,7 @@ func TestBackfillVectorsArticlesAndFailClosedYT(t *testing.T) {
 	if err != nil {
 		t.Fatalf("live articles backfill failed: %v", err)
 	}
-	if run["embedded_articles"] != 2 || run["remaining_articles"] != 0 {
+	if run["embedded_articles"] != 3 || run["remaining_articles"] != 0 {
 		t.Fatalf("unexpected article backfill stats: %+v", run)
 	}
 

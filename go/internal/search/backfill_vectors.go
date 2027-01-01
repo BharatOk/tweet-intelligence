@@ -104,7 +104,10 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 		})
 	}
 
-	// 1. Find complete watchlist tweets missing usable vectors from BOTH chunk_meta and extra_vecs.
+	// 1. Find complete tweets missing usable vectors from BOTH chunk_meta and extra_vecs.
+	// Loop 26: watchlist gate removed — ALL complete non-empty tweets are eligible
+	// (ad/story exclusions below retained). The old wlCond stranded 60 non-watchlist
+	// complete tweets with no vector in either store.
 	var wlCount int64
 	_ = db.Query("SELECT COUNT(*) FROM watchlist", func(st *sqlite.Stmt) error {
 		wlCount = st.ColumnInt64(0)
@@ -121,10 +124,10 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	if hasBmCol {
 		bmOr = " OR COALESCE(t.is_bookmarked,0)=1"
 	}
+	// Loop 26: wlCond intentionally empty (watchlist restriction removed). bmOr still
+	// exempts bookmarked ad/story tweets from the ai_class exclusion below (Wave 93E).
 	wlCond := ""
-	if wlCount > 0 {
-		wlCond = " AND (lower(ltrim(COALESCE(t.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)" + bmOr + ")"
-	}
+	_ = wlCount
 	chunkTweetGuard := ""
 	if hasChunkMeta {
 		if hasChunkUsable {
@@ -265,10 +268,8 @@ func backfillVectorsWithEmbedder(dataDir string, limit int, dryRun bool, embedFn
 	if hasExtraVecs {
 		artExtraGuard = " AND NOT EXISTS (SELECT 1 FROM extra_vecs ev WHERE ev.kind='article' AND ev.source = 'article:' || a.article_id)"
 	}
+	// Loop 26: watchlist restriction removed for articles too (4 complete articles stranded).
 	artWlCond := ""
-	if wlCount > 0 {
-		artWlCond = " AND lower(ltrim(COALESCE(a.author_handle,''),'@')) IN (SELECT lower(ltrim(handle,'@')) FROM watchlist)"
-	}
 	hasArticles := false
 	_ = db.Query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='articles' LIMIT 1", func(st *sqlite.Stmt) error {
 		hasArticles = true
