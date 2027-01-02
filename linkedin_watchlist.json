@@ -1,0 +1,17 @@
+{
+  "generated_from": "sync_watchlist_cloud.ps1 (enabled linkedin_experts from data/ti.sqlite)",
+  "experts": [
+    {
+      "handle": "nick-abraham",
+      "profile_url": "https://www.linkedin.com/in/nick-abraham/",
+      "display_name": "Nick Abraham",
+      "enabled": true
+    },
+    {
+      "handle": "outboundphd",
+      "profile_url": "https://www.linkedin.com/in/outboundphd/",
+      "display_name": "Outbound PhD",
+      "enabled": true
+    }
+  ]
+}
